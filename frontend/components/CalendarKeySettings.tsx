@@ -21,8 +21,9 @@ const KEY = ["calendar-keys"];
 const SCOPES: { value: string; label: string; hint: string }[] = [
   { value: "calendar", label: "Calendar entries", hint: "Add, change and remove calendar entries, as you can." },
   { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." },
+  { value: "full", label: "Full access — everything you can do, Admin included", hint: "People, Admin, tasks, sickness — the lot. Never keys, passwords, sign-in links or anyone's email." },
 ];
-const SCOPE_LABEL: Record<string, string> = { calendar: "Calendar", bookings: "Bookings" };
+const SCOPE_LABEL: Record<string, string> = { calendar: "Calendar", bookings: "Bookings", full: "Full access" };
 const DAYS = [7, 30, 90];
 
 const when = (iso?: string | null) =>
@@ -36,6 +37,8 @@ export function CalendarKeySettings() {
   const [days, setDays] = useState(30);
   const [shown, setShown] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  /** The key whose access is being changed, and the ticks being made. */
+  const [changing, setChanging] = useState<{ id: number; scopes: string[] } | null>(null);
   const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await backend.calendar.listKeys()).keys });
   const keys = data ?? [];
 
@@ -47,6 +50,15 @@ export function CalendarKeySettings() {
       qc.invalidateQueries({ queryKey: KEY });
     },
     onError: (e: Error) => toast({ title: "Couldn't make a key", description: e.message, variant: "destructive" }),
+  });
+  const change = useMutation({
+    mutationFn: (c: { id: number; scopes: string[] }) => backend.calendar.updateKey(c.id, { scopes: c.scopes }),
+    onSuccess: () => {
+      setChanging(null);
+      qc.invalidateQueries({ queryKey: KEY });
+      toast({ title: "Key changed", description: "It works with the new access straight away." });
+    },
+    onError: (e: Error) => toast({ title: "Couldn't change the key", description: e.message, variant: "destructive" }),
   });
   const revoke = useMutation({
     mutationFn: (id: number) => backend.calendar.revokeKey(id),
@@ -100,7 +112,29 @@ export function CalendarKeySettings() {
 
         {keys.length > 0 && (
           <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
-            {keys.map((k) => (
+            {keys.map((k) => changing?.id === k.id ? (
+              <li key={k.id} className="space-y-2 px-3 py-3 text-sm">
+                <p className="font-medium">What "{k.name}" may do</p>
+                {SCOPES.map((s) => (
+                  <label key={s.value} className="flex cursor-pointer items-start gap-3 rounded-lg p-1.5 hover:bg-muted/50">
+                    <Checkbox
+                      checked={changing.scopes.includes(s.value)}
+                      onCheckedChange={() => setChanging({ id: k.id, scopes: changing.scopes.includes(s.value) ? changing.scopes.filter((x) => x !== s.value) : [...changing.scopes, s.value] })}
+                      className="mt-0.5"
+                      aria-label={s.label}
+                    />
+                    <span className="min-w-0">
+                      <span className="font-medium">{s.label}</span>
+                      <span className="block text-xs text-muted-foreground">{s.hint}</span>
+                    </span>
+                  </label>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" disabled={change.isPending || changing.scopes.length === 0} onClick={() => change.mutate(changing)}>Save</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setChanging(null)}>Cancel</Button>
+                </div>
+              </li>
+            ) : (
               <li key={k.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
                 <KeyRound className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
@@ -112,6 +146,9 @@ export function CalendarKeySettings() {
                     {" · "}{k.last_used_at ? `last used ${when(k.last_used_at)}` : "not used yet"}
                   </span>
                 </span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setChanging({ id: k.id, scopes: k.scopes ?? [] })} aria-label={`Change what ${k.name} may do`}>
+                  Change
+                </Button>
                 <Button
                   type="button"
                   size="sm"

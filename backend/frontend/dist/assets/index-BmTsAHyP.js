@@ -25372,6 +25372,7 @@ var calendar;
       this.createKey = this.createKey.bind(this);
       this.listKeys = this.listKeys.bind(this);
       this.revokeKey = this.revokeKey.bind(this);
+      this.updateKey = this.updateKey.bind(this);
       this.createInspectionEvent = this.createInspectionEvent.bind(this);
       this.deleteEvent = this.deleteEvent.bind(this);
       this.exportICS = this.exportICS.bind(this);
@@ -25389,6 +25390,11 @@ var calendar;
     }
     async listKeys() {
       const resp = await this.baseClient.callTypedAPI("GET", `/calendar/keys`);
+      return await resp.json();
+    }
+    /** Change what a key may do ("calendar", "bookings", "full"), or start it again for 7, 30 or 90 days. */
+    async updateKey(id, params) {
+      const resp = await this.baseClient.callTypedAPI("PATCH", `/calendar/keys/${encodeURIComponent(id)}`, JSON.stringify(params));
       return await resp.json();
     }
     async revokeKey(id) {
@@ -48146,78 +48152,25 @@ function RecordHistory({ profileId }) {
   ] });
 }
 function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
-  var _a3;
   const [step, setStep] = reactExports.useState(1);
   const [deactivationDate, setDeactivationDate] = reactExports.useState(
     (/* @__PURE__ */ new Date()).toISOString().split("T")[0]
   );
   const [reason, setReason] = reactExports.useState("");
-  const [replacementUserId, setReplacementUserId] = reactExports.useState("");
-  const [reassignTasks, setReassignTasks] = reactExports.useState(true);
-  const [reassignInspections, setReassignInspections] = reactExports.useState(true);
-  const [reassignAbsences, setReassignAbsences] = reactExports.useState(true);
-  const [preview, setPreview] = reactExports.useState(null);
-  const [activeUsers, setActiveUsers] = reactExports.useState([]);
+  const [openWork, setOpenWork] = reactExports.useState(null);
   const [loading, setLoading] = reactExports.useState(false);
   const { toast: toast2 } = useToast();
   reactExports.useEffect(() => {
-    if (open) {
-      loadActiveUsers();
-      loadPreview();
-    }
+    if (!open) return;
+    backendClient.admin.getReassignmentPreview(user2.id).then(setOpenWork).catch((error) => console.error("Failed to load their open work:", error));
   }, [open, user2.id]);
-  const loadActiveUsers = async () => {
-    try {
-      const { users } = await backendClient.admin.listUsers();
-      setActiveUsers(users.filter((u) => u.is_active && u.id !== user2.id));
-    } catch (error) {
-      console.error("Failed to load users:", error);
-    }
-  };
-  const loadPreview = async () => {
-    try {
-      const previewData = await backendClient.admin.getReassignmentPreview(user2.id);
-      setPreview(previewData);
-    } catch (error) {
-      console.error("Failed to load preview:", error);
-    }
-  };
-  const toHandOver = {
-    tasks: reassignTasks && ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0,
-    inspections: reassignInspections && ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0,
-    absences: reassignAbsences && ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0
-  };
-  const handingOver = toHandOver.tasks || toHandOver.inspections || toHandOver.absences;
-  const handleNext = () => {
-    if (step === 1) {
-      setStep(2);
-    } else if (step === 2) {
-      if (!replacementUserId && handingOver) {
-        toast2({
-          variant: "destructive",
-          title: "Error",
-          description: "Pick who takes over their open items — or untick them to leave them as they are."
-        });
-        return;
-      }
-      setStep(3);
-    }
-  };
-  const handleBack = () => {
-    setStep(step - 1);
-  };
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      if (replacementUserId && handingOver) {
-        await backendClient.admin.reassignAssets({
-          userId: user2.id,
-          replacementUserId,
-          assets: toHandOver
-        });
-      }
       await backendClient.admin.deactivateUser(user2.id, {
-        deactivationDate,
+        // The server takes a date-time, not a bare date ("2026-11-24" was
+        // refused: "invalid datetime"). Midday UTC keeps it on the day picked.
+        deactivationDate: `${deactivationDate}T12:00:00.000Z`,
         reason: reason || void 0
       });
       toast2({
@@ -48236,7 +48189,11 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
       setLoading(false);
     }
   };
-  const hasAssetsToReassign = ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0 || ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0 || ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0;
+  const openItems = [
+    ((openWork == null ? void 0 : openWork.taskCount) ?? 0) > 0 && `${openWork.taskCount} open task${openWork.taskCount === 1 ? "" : "s"}`,
+    ((openWork == null ? void 0 : openWork.inspectionCount) ?? 0) > 0 && `${openWork.inspectionCount} assigned inspection${openWork.inspectionCount === 1 ? "" : "s"}`,
+    ((openWork == null ? void 0 : openWork.absenceCount) ?? 0) > 0 && `${openWork.absenceCount} approval${openWork.absenceCount === 1 ? "" : "s"} waiting on them`
+  ].filter(Boolean);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-2xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { children: [
       user2.name,
@@ -48270,96 +48227,18 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
           }
         )
       ] }),
-      hasAssetsToReassign && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 flex gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-5 h-5 text-amber-500 mt-0.5" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium text-sm", children: "Assets requiring reassignment:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "mt-2 space-y-1 text-sm text-muted-foreground", children: [
-            ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-              "• ",
-              preview == null ? void 0 : preview.taskCount,
-              " open task(s)"
-            ] }),
-            ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-              "• ",
-              preview == null ? void 0 : preview.inspectionCount,
-              " assigned inspection(s)"
-            ] }),
-            ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-              "• ",
-              preview == null ? void 0 : preview.absenceCount,
-              " pending approval(s)"
-            ] })
-          ] })
+      openItems.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-muted/60 border border-border rounded-lg p-4 flex gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-5 h-5 text-muted-foreground mt-0.5 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 text-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium", children: "Still open — hand these over yourself:" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1 space-y-0.5 text-muted-foreground", children: openItems.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
+            "• ",
+            item
+          ] }, item)) })
         ] })
       ] })
     ] }),
-    step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-w-0 space-y-4", children: hasAssetsToReassign ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Who takes over their open items? Untick anything you'd rather leave as it is." }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "replacement", children: "Hand over to" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: replacementUserId, onValueChange: setReplacementUserId, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "replacement", className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select a user..." }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: activeUsers.map((u) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: u.id, children: [
-            u.name,
-            " (",
-            u.role,
-            ")"
-          ] }, u.id)) })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 pt-2", children: [
-        ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center space-x-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Checkbox,
-            {
-              id: "reassign-tasks",
-              checked: reassignTasks,
-              onCheckedChange: (checked) => setReassignTasks(checked === true)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-tasks", className: "cursor-pointer", children: [
-            "Reassign ",
-            preview == null ? void 0 : preview.taskCount,
-            " open task(s)"
-          ] })
-        ] }),
-        ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center space-x-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Checkbox,
-            {
-              id: "reassign-inspections",
-              checked: reassignInspections,
-              onCheckedChange: (checked) => setReassignInspections(checked === true)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-inspections", className: "cursor-pointer", children: [
-            "Reassign ",
-            preview == null ? void 0 : preview.inspectionCount,
-            " assigned inspection(s)"
-          ] })
-        ] }),
-        ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center space-x-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Checkbox,
-            {
-              id: "reassign-absences",
-              checked: reassignAbsences,
-              onCheckedChange: (checked) => setReassignAbsences(checked === true)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-absences", className: "cursor-pointer", children: [
-            "Reassign ",
-            preview == null ? void 0 : preview.absenceCount,
-            " pending approval(s)"
-          ] })
-        ] })
-      ] })
-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground", children: [
-      user2.name,
-      " has no open tasks, inspections or approvals to hand over, so no replacement is needed. Press Next."
-    ] }) }),
-    step === 3 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
+    step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Check the details before confirming:" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-muted rounded-lg p-4 space-y-2 text-sm", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
@@ -48373,18 +48252,6 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
         reason && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Reason:" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: reason })
-        ] }),
-        replacementUserId && handingOver && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Handed over to:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: (_a3 = activeUsers.find((u) => u.id === replacementUserId)) == null ? void 0 : _a3.name })
-        ] }),
-        replacementUserId && handingOver && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-2 border-t border-border", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground mb-1", children: "Handed over:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-1 ml-4", children: [
-            toHandOver.tasks && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Tasks" }),
-            toHandOver.inspections && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Inspections" }),
-            toHandOver.absences && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Absence Approvals" })
-          ] })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-destructive/10 border border-destructive/20 rounded-lg p-4 flex gap-3", children: [
@@ -48393,13 +48260,13 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "flex justify-between", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: step > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", onClick: handleBack, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: step > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", onClick: () => setStep(1), children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4 mr-1" }),
         "Back"
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: onClose, children: "Cancel" }),
-        step < 3 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: handleNext, children: [
+        step === 1 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: () => setStep(2), children: [
           "Next",
           /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-4 h-4 ml-1" })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "destructive", onClick: handleConfirm, disabled: loading, children: loading ? "Saving…" : "Confirm they've left" })
@@ -72858,9 +72725,10 @@ function AlertSettings() {
 const KEY = ["calendar-keys"];
 const SCOPES = [
   { value: "calendar", label: "Calendar entries", hint: "Add, change and remove calendar entries, as you can." },
-  { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." }
+  { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." },
+  { value: "full", label: "Full access — everything you can do, Admin included", hint: "People, Admin, tasks, sickness — the lot. Never keys, passwords, sign-in links or anyone's email." }
 ];
-const SCOPE_LABEL = { calendar: "Calendar", bookings: "Bookings" };
+const SCOPE_LABEL = { calendar: "Calendar", bookings: "Bookings", full: "Full access" };
 const DAYS = [7, 30, 90];
 const when = (iso2) => iso2 ? new Date(iso2).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null;
 function CalendarKeySettings() {
@@ -72871,6 +72739,7 @@ function CalendarKeySettings() {
   const [days, setDays] = reactExports.useState(30);
   const [shown, setShown] = reactExports.useState(null);
   const [copied, setCopied] = reactExports.useState(false);
+  const [changing, setChanging] = reactExports.useState(null);
   const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await backendClient.calendar.listKeys()).keys });
   const keys = data ?? [];
   const make = useMutation({
@@ -72881,6 +72750,15 @@ function CalendarKeySettings() {
       qc.invalidateQueries({ queryKey: KEY });
     },
     onError: (e) => toast2({ title: "Couldn't make a key", description: e.message, variant: "destructive" })
+  });
+  const change = useMutation({
+    mutationFn: (c) => backendClient.calendar.updateKey(c.id, { scopes: c.scopes }),
+    onSuccess: () => {
+      setChanging(null);
+      qc.invalidateQueries({ queryKey: KEY });
+      toast2({ title: "Key changed", description: "It works with the new access straight away." });
+    },
+    onError: (e) => toast2({ title: "Couldn't change the key", description: e.message, variant: "destructive" })
   });
   const revoke = useMutation({
     mutationFn: (id) => backendClient.calendar.revokeKey(id),
@@ -72921,7 +72799,32 @@ function CalendarKeySettings() {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-80", children: "Paste it only into the secure form Claude shows you when it asks for it — never into a chat or an email." })
       ] }),
-      keys.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 rounded-xl border border-border/70", children: keys.map((k) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-3 py-2.5 text-sm", children: [
+      keys.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 rounded-xl border border-border/70", children: keys.map((k) => (changing == null ? void 0 : changing.id) === k.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "space-y-2 px-3 py-3 text-sm", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-medium", children: [
+          'What "',
+          k.name,
+          '" may do'
+        ] }),
+        SCOPES.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-start gap-3 rounded-lg p-1.5 hover:bg-muted/50", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Checkbox,
+            {
+              checked: changing.scopes.includes(s.value),
+              onCheckedChange: () => setChanging({ id: k.id, scopes: changing.scopes.includes(s.value) ? changing.scopes.filter((x) => x !== s.value) : [...changing.scopes, s.value] }),
+              className: "mt-0.5",
+              "aria-label": s.label
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: s.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-muted-foreground", children: s.hint })
+          ] })
+        ] }, s.value)),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", disabled: change.isPending || changing.scopes.length === 0, onClick: () => change.mutate(changing), children: "Save" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", variant: "ghost", onClick: () => setChanging(null), children: "Cancel" })
+        ] })
+      ] }, k.id) : /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-3 py-2.5 text-sm", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "h-4 w-4 shrink-0 text-muted-foreground", "aria-hidden": "true" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: k.name }),
@@ -72936,6 +72839,7 @@ function CalendarKeySettings() {
             k.last_used_at ? `last used ${when(k.last_used_at)}` : "not used yet"
           ] })
         ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", variant: "ghost", onClick: () => setChanging({ id: k.id, scopes: k.scopes ?? [] }), "aria-label": `Change what ${k.name} may do`, children: "Change" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Button,
           {

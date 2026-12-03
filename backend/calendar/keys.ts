@@ -51,6 +51,7 @@ export const createKey = api<CreateKeyRequest, CreateKeyResponse>(
   { auth: true, expose: true, method: "POST", path: "/calendar/keys" },
   async ({ name, scopes, days }) => {
     const auth = getAuthData()!;
+    if (auth.keyId) throw APIError.permissionDenied("A key can't make keys.");
     let allowed: string[];
     try { allowed = cleanScopes(scopes ?? ["calendar"]); }
     catch (e) { throw APIError.invalidArgument((e as Error).message); }
@@ -101,6 +102,38 @@ export const listKeys = api<void, ListKeysResponse>(
       auth.userID
     );
     return { keys };
+  }
+);
+
+interface UpdateKeyRequest {
+  id: number;
+  /** What it may do now (lib/keyScopes.ts): "calendar", "bookings", "full". */
+  scopes?: string[];
+  /** Start it again for 7, 30 or 90 days from now. */
+  days?: number;
+}
+
+/** Change what a key may do (or give it longer) — signed in only; a key can't change keys. */
+export const updateKey = api<UpdateKeyRequest, CalendarKeyInfo>(
+  { auth: true, expose: true, method: "PATCH", path: "/calendar/keys/:id" },
+  async ({ id, scopes, days }) => {
+    const auth = getAuthData()!;
+    if (auth.keyId) throw APIError.permissionDenied("A key can't change keys.");
+    let allowed: string[] | null = null;
+    if (scopes !== undefined) {
+      try { allowed = cleanScopes(scopes); }
+      catch (e) { throw APIError.invalidArgument((e as Error).message); }
+    }
+    const row = await db.rawQueryRow<CalendarKeyInfo>(
+      `UPDATE calendar_keys
+       SET scopes = COALESCE($3, scopes), expires_at = COALESCE($4, expires_at)
+       WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())
+       RETURNING id, name, key_hint AS hint, created_at, last_used_at, scopes, expires_at`,
+      id, auth.userID, allowed, days === undefined ? null : keyExpiry(days)
+    );
+    if (!row) throw APIError.notFound("key not found");
+    await logActivity({ user_id: auth.userID, action: "calendar_key_changed", entity_type: "calendar_key", entity_id: String(id), details: { scopes: row.scopes, expires_at: row.expires_at } });
+    return row;
   }
 );
 

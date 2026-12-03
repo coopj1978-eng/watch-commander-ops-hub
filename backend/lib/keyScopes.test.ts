@@ -31,6 +31,19 @@ describe("keyMayCall", () => {
   });
 });
 
+describe("full access", () => {
+  it("reaches Admin and everything else its owner can", () => {
+    for (const [svc, ep] of [["admin", "deactivateUser"], ["admin", "setAdmin"], ["admin", "changeRole"], ["user", "update"], ["absence", "create"], ["task", "create"], ["calendar", "create"]]) {
+      expect(keyMayCall(["full"], svc, ep)).toBe(true);
+    }
+  });
+  it("still never touches keys, passwords or sign-in links", () => {
+    for (const [svc, ep] of [["calendar", "createKey"], ["calendar", "updateKey"], ["calendar", "revokeKey"], ["admin", "getInviteLink"], ["admin", "getPasswordResetLink"], ["localauth", "changePassword"], ["localauth", "signIn"]]) {
+      expect(keyMayCall(["full"], svc, ep)).toBe(false);
+    }
+  });
+});
+
 describe("cleanScopes / keyExpiry", () => {
   it("keeps known scopes only, and needs one", () => {
     expect(cleanScopes(["bookings", "calendar", "bookings", "everything"])).toEqual(["calendar", "bookings"]);

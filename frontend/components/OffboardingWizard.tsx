@@ -12,16 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/components/ui/use-toast";
-import { AlertCircle, ChevronRight, ChevronLeft } from "lucide-react";
+import { AlertCircle, ChevronRight, ChevronLeft, Info } from "lucide-react";
+
+// Someone has left the station: their last day and why, then confirm. There
+// is no replacement to pick (John, Dec 2026: "just remove the need for a
+// replacement, any handover can be done manually and verbally") — if they
+// still have open work, it's listed so you know what to hand over yourself.
 
 interface OffboardingWizardProps {
   user: User;
@@ -30,7 +27,7 @@ interface OffboardingWizardProps {
   onComplete: () => void;
 }
 
-interface ReassignmentPreview {
+interface OpenWork {
   taskCount: number;
   inspectionCount: number;
   absenceCount: number;
@@ -42,83 +39,25 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
     new Date().toISOString().split("T")[0]
   );
   const [reason, setReason] = useState("");
-  const [replacementUserId, setReplacementUserId] = useState("");
-  const [reassignTasks, setReassignTasks] = useState(true);
-  const [reassignInspections, setReassignInspections] = useState(true);
-  const [reassignAbsences, setReassignAbsences] = useState(true);
-  const [preview, setPreview] = useState<ReassignmentPreview | null>(null);
-  const [activeUsers, setActiveUsers] = useState<User[]>([]);
+  const [openWork, setOpenWork] = useState<OpenWork | null>(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
+  // What they still have open — shown only so you can hand it over yourself.
   useEffect(() => {
-    if (open) {
-      loadActiveUsers();
-      loadPreview();
-    }
+    if (!open) return;
+    backend.admin.getReassignmentPreview(user.id)
+      .then(setOpenWork)
+      .catch((error) => console.error("Failed to load their open work:", error));
   }, [open, user.id]);
-
-  const loadActiveUsers = async () => {
-    try {
-      const { users } = await backend.admin.listUsers();
-      setActiveUsers(users.filter((u) => u.is_active && u.id !== user.id) as unknown as User[]);
-    } catch (error) {
-      console.error("Failed to load users:", error);
-    }
-  };
-
-  const loadPreview = async () => {
-    try {
-      const previewData = await backend.admin.getReassignmentPreview(user.id);
-      setPreview(previewData);
-    } catch (error) {
-      console.error("Failed to load preview:", error);
-    }
-  };
-
-  // Only what they actually have counts — the boxes for things they have none
-  // of are hidden, and mustn't ask for a replacement (John, Dec 2026: Brian
-  // McPhee retired with nothing to hand over and couldn't get past this step).
-  const toHandOver = {
-    tasks: reassignTasks && (preview?.taskCount ?? 0) > 0,
-    inspections: reassignInspections && (preview?.inspectionCount ?? 0) > 0,
-    absences: reassignAbsences && (preview?.absenceCount ?? 0) > 0,
-  };
-  const handingOver = toHandOver.tasks || toHandOver.inspections || toHandOver.absences;
-
-  const handleNext = () => {
-    if (step === 1) {
-      setStep(2);
-    } else if (step === 2) {
-      if (!replacementUserId && handingOver) {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Pick who takes over their open items — or untick them to leave them as they are.",
-        });
-        return;
-      }
-      setStep(3);
-    }
-  };
-
-  const handleBack = () => {
-    setStep(step - 1);
-  };
 
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      if (replacementUserId && handingOver) {
-        await backend.admin.reassignAssets({
-          userId: user.id,
-          replacementUserId,
-          assets: toHandOver,
-        });
-      }
-
       await backend.admin.deactivateUser(user.id, {
-        deactivationDate: deactivationDate,
+        // The server takes a date-time, not a bare date ("2026-11-24" was
+        // refused: "invalid datetime"). Midday UTC keeps it on the day picked.
+        deactivationDate: `${deactivationDate}T12:00:00.000Z`,
         reason: reason || undefined,
       });
 
@@ -140,10 +79,11 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
     }
   };
 
-  const hasAssetsToReassign = 
-    (preview?.taskCount ?? 0) > 0 || 
-    (preview?.inspectionCount ?? 0) > 0 || 
-    (preview?.absenceCount ?? 0) > 0;
+  const openItems = [
+    (openWork?.taskCount ?? 0) > 0 && `${openWork!.taskCount} open task${openWork!.taskCount === 1 ? "" : "s"}`,
+    (openWork?.inspectionCount ?? 0) > 0 && `${openWork!.inspectionCount} assigned inspection${openWork!.inspectionCount === 1 ? "" : "s"}`,
+    (openWork?.absenceCount ?? 0) > 0 && `${openWork!.absenceCount} approval${openWork!.absenceCount === 1 ? "" : "s"} waiting on them`,
+  ].filter(Boolean) as string[];
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -177,21 +117,13 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
               />
             </div>
 
-            {hasAssetsToReassign && (
-              <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 flex gap-3">
-                <AlertCircle className="w-5 h-5 text-amber-500 mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium text-sm">Assets requiring reassignment:</p>
-                  <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                    {(preview?.taskCount ?? 0) > 0 && (
-                      <li>• {preview?.taskCount} open task(s)</li>
-                    )}
-                    {(preview?.inspectionCount ?? 0) > 0 && (
-                      <li>• {preview?.inspectionCount} assigned inspection(s)</li>
-                    )}
-                    {(preview?.absenceCount ?? 0) > 0 && (
-                      <li>• {preview?.absenceCount} pending approval(s)</li>
-                    )}
+            {openItems.length > 0 && (
+              <div className="bg-muted/60 border border-border rounded-lg p-4 flex gap-3">
+                <Info className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
+                <div className="flex-1 text-sm">
+                  <p className="font-medium">Still open — hand these over yourself:</p>
+                  <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                    {openItems.map((item) => <li key={item}>• {item}</li>)}
                   </ul>
                 </div>
               </div>
@@ -200,80 +132,6 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
         )}
 
         {step === 2 && (
-          <div className="min-w-0 space-y-4">
-            {hasAssetsToReassign ? (
-            <>
-            <p className="text-sm text-muted-foreground">
-              Who takes over their open items? Untick anything you'd rather leave as it is.
-            </p>
-
-            <div>
-              <Label htmlFor="replacement">Hand over to</Label>
-              <Select value={replacementUserId} onValueChange={setReplacementUserId}>
-                <SelectTrigger id="replacement" className="mt-1">
-                  <SelectValue placeholder="Select a user..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {activeUsers.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({u.role})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              {(preview?.taskCount ?? 0) > 0 && (
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="reassign-tasks"
-                    checked={reassignTasks}
-                    onCheckedChange={(checked) => setReassignTasks(checked === true)}
-                  />
-                  <Label htmlFor="reassign-tasks" className="cursor-pointer">
-                    Reassign {preview?.taskCount} open task(s)
-                  </Label>
-                </div>
-              )}
-
-              {(preview?.inspectionCount ?? 0) > 0 && (
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="reassign-inspections"
-                    checked={reassignInspections}
-                    onCheckedChange={(checked) => setReassignInspections(checked === true)}
-                  />
-                  <Label htmlFor="reassign-inspections" className="cursor-pointer">
-                    Reassign {preview?.inspectionCount} assigned inspection(s)
-                  </Label>
-                </div>
-              )}
-
-              {(preview?.absenceCount ?? 0) > 0 && (
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="reassign-absences"
-                    checked={reassignAbsences}
-                    onCheckedChange={(checked) => setReassignAbsences(checked === true)}
-                  />
-                  <Label htmlFor="reassign-absences" className="cursor-pointer">
-                    Reassign {preview?.absenceCount} pending approval(s)
-                  </Label>
-                </div>
-              )}
-            </div>
-
-            </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {user.name} has no open tasks, inspections or approvals to hand over, so no replacement is needed. Press Next.
-              </p>
-            )}
-          </div>
-        )}
-
-        {step === 3 && (
           <div className="min-w-0 space-y-4">
             <p className="text-sm text-muted-foreground">
               Check the details before confirming:
@@ -296,24 +154,6 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
                   <span className="font-medium">{reason}</span>
                 </div>
               )}
-              {replacementUserId && handingOver && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Handed over to:</span>
-                  <span className="font-medium">
-                    {activeUsers.find((u) => u.id === replacementUserId)?.name}
-                  </span>
-                </div>
-              )}
-              {replacementUserId && handingOver && (
-                <div className="pt-2 border-t border-border">
-                  <p className="text-muted-foreground mb-1">Handed over:</p>
-                  <ul className="space-y-1 ml-4">
-                    {toHandOver.tasks && <li>✓ Tasks</li>}
-                    {toHandOver.inspections && <li>✓ Inspections</li>}
-                    {toHandOver.absences && <li>✓ Absence Approvals</li>}
-                  </ul>
-                </div>
-              )}
             </div>
 
             <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 flex gap-3">
@@ -328,7 +168,7 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
         <DialogFooter className="flex justify-between">
           <div>
             {step > 1 && (
-              <Button variant="outline" onClick={handleBack}>
+              <Button variant="outline" onClick={() => setStep(1)}>
                 <ChevronLeft className="w-4 h-4 mr-1" />
                 Back
               </Button>
@@ -338,8 +178,8 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            {step < 3 ? (
-              <Button onClick={handleNext}>
+            {step === 1 ? (
+              <Button onClick={() => setStep(2)}>
                 Next
                 <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
