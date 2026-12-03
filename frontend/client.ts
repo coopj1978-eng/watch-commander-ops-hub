@@ -1460,6 +1460,7 @@ export namespace calendar {
             this.createKey = this.createKey.bind(this)
             this.listKeys = this.listKeys.bind(this)
             this.revokeKey = this.revokeKey.bind(this)
+            this.updateKey = this.updateKey.bind(this)
             this.createInspectionEvent = this.createInspectionEvent.bind(this)
             this.deleteEvent = this.deleteEvent.bind(this)
             this.exportICS = this.exportICS.bind(this)
@@ -1482,6 +1483,12 @@ export namespace calendar {
         public async listKeys(): Promise<{ keys: CalendarKeyInfo[] }> {
             const resp = await this.baseClient.callTypedAPI("GET", `/calendar/keys`)
             return await resp.json() as { keys: CalendarKeyInfo[] }
+        }
+
+        /** Change what a key may do ("calendar", "bookings", "full"), or start it again for 7, 30 or 90 days. */
+        public async updateKey(id: number, params: { scopes?: string[]; days?: number }): Promise<CalendarKeyInfo> {
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/calendar/keys/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as CalendarKeyInfo
         }
 
         public async revokeKey(id: number): Promise<{ revoked: boolean }> {
