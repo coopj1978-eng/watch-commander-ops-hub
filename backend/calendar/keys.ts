@@ -4,13 +4,16 @@ import db from "../db";
 import { logActivity } from "../logging/logger";
 import type { CalendarEvent } from "./types";
 import { cleanKeyEntry, hashCalendarKey, keyHint, looksLikeKey, newCalendarKey } from "../lib/calendarKeys";
+import { cleanScopes, keyExpiry } from "../lib/keyScopes";
 
-// Calendar keys (John, Dec 2026): "when I send you the date and time from my
-// Outlook, put it in the hub under my calendar" — work entries only. Someone
-// makes a key in Settings and hands it to their helper (Claude), which can
-// then add, list and remove entries in THEIR personal calendar, and nothing
-// else: the key isn't a login, it only works on the /calendar/by-key
-// endpoints below, sent in the X-Hub-Key header. Only a hash is kept.
+// Helper keys (John, Dec 2026): "when I send you the date and time from my
+// Outlook, put it in the hub under my calendar", then "head for heads … and
+// delete things that I ask you to". Someone makes a key in Settings, ticks
+// what it may do (lib/keyScopes.ts) and hands it to their helper (Claude).
+// Sent in the X-Hub-Key header, it works like their login in those areas
+// only, until it runs out (auth/auth.ts, auth/keyScope.ts). The
+// /calendar/by-key endpoints below are a simple way to add personal entries.
+// Only a hash of the key is kept.
 
 const MAX_KEYS = 5;
 
@@ -21,6 +24,10 @@ export interface CalendarKeyInfo {
   hint: string;
   created_at: Date;
   last_used_at?: Date | null;
+  /** What it may do: "calendar", "bookings". */
+  scopes: string[];
+  /** When it stops working. */
+  expires_at?: Date | null;
 }
 
 // ─── Your keys (signed in) ───────────────────────────────────────────────────
@@ -28,6 +35,10 @@ export interface CalendarKeyInfo {
 interface CreateKeyRequest {
   /** What it's for, e.g. "Claude". */
   name?: string;
+  /** What it may do (lib/keyScopes.ts): "calendar", "bookings". Default: calendar. */
+  scopes?: string[];
+  /** How long it lasts: 7, 30 or 90 days (default 30). */
+  days?: number;
 }
 
 interface CreateKeyResponse {
@@ -38,23 +49,27 @@ interface CreateKeyResponse {
 
 export const createKey = api<CreateKeyRequest, CreateKeyResponse>(
   { auth: true, expose: true, method: "POST", path: "/calendar/keys" },
-  async ({ name }) => {
+  async ({ name, scopes, days }) => {
     const auth = getAuthData()!;
+    let allowed: string[];
+    try { allowed = cleanScopes(scopes ?? ["calendar"]); }
+    catch (e) { throw APIError.invalidArgument((e as Error).message); }
     const count = await db.rawQueryRow<{ n: number }>(
-      `SELECT COUNT(*)::int AS n FROM calendar_keys WHERE user_id = $1 AND revoked_at IS NULL`, auth.userID
+      `SELECT COUNT(*)::int AS n FROM calendar_keys WHERE user_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())`, auth.userID
     );
     if ((count?.n ?? 0) >= MAX_KEYS) {
       throw APIError.resourceExhausted(`You have ${MAX_KEYS} keys already — remove one you don't use first.`);
     }
     const secret = newCalendarKey();
     const row = await db.rawQueryRow<CalendarKeyInfo>(
-      `INSERT INTO calendar_keys (user_id, name, key_hash, key_hint)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, name, key_hint AS hint, created_at, last_used_at`,
-      auth.userID, (name ?? "").replace(/\s+/g, " ").trim().slice(0, 60) || "Claude", hashCalendarKey(secret), keyHint(secret)
+      `INSERT INTO calendar_keys (user_id, name, key_hash, key_hint, scopes, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, name, key_hint AS hint, created_at, last_used_at, scopes, expires_at`,
+      auth.userID, (name ?? "").replace(/\s+/g, " ").trim().slice(0, 60) || "Claude", hashCalendarKey(secret), keyHint(secret),
+      allowed, keyExpiry(days)
     );
     if (!row) throw new Error("Couldn't make the key");
-    await logActivity({ user_id: auth.userID, action: "calendar_key_created", entity_type: "calendar_key", entity_id: String(row.id), details: { name: row.name } });
+    await logActivity({ user_id: auth.userID, action: "calendar_key_created", entity_type: "calendar_key", entity_id: String(row.id), details: { name: row.name, scopes: row.scopes, expires_at: row.expires_at } });
     return { key: row, secret };
   }
 );
@@ -80,8 +95,9 @@ export const listKeys = api<void, ListKeysResponse>(
   async () => {
     const auth = getAuthData()!;
     const keys = await db.rawQueryAll<CalendarKeyInfo>(
-      `SELECT id, name, key_hint AS hint, created_at, last_used_at FROM calendar_keys
-       WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at`,
+      `SELECT id, name, key_hint AS hint, created_at, last_used_at, scopes, expires_at FROM calendar_keys
+       WHERE user_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())
+       ORDER BY created_at`,
       auth.userID
     );
     return { keys };
@@ -110,10 +126,11 @@ async function keyOwner(key: string | undefined): Promise<{ keyId: number; userI
   const row = await db.rawQueryRow<{ key_id: number; user_id: string; name: string }>(
     `SELECT k.id AS key_id, u.id AS user_id, u.name
      FROM calendar_keys k JOIN users u ON u.id = k.user_id
-     WHERE k.key_hash = $1 AND k.revoked_at IS NULL AND u.left_at IS NULL AND u.is_active = true`,
+     WHERE k.key_hash = $1 AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at > NOW())
+       AND 'calendar' = ANY(k.scopes) AND u.left_at IS NULL AND u.is_active = true`,
     hashCalendarKey(key)
   );
-  if (!row) throw APIError.unauthenticated("That calendar key isn't valid, or has been removed.");
+  if (!row) throw APIError.unauthenticated("That key isn't valid for the calendar — it may have been removed, run out, or not been given the calendar.");
   await db.rawExec(`UPDATE calendar_keys SET last_used_at = NOW() WHERE id = $1`, row.key_id);
   return { keyId: row.key_id, userId: row.user_id, name: row.name };
 }

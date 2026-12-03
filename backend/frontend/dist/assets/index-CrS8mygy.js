@@ -35243,7 +35243,7 @@ function routineRuleFires(rule, dateIso) {
   if (rule === "quarter-last") return isLast && [1, 4, 7, 10].includes(m);
   return true;
 }
-const DAYS$2 = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+const DAYS$3 = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 const SHORT_NAME = { hfsv: "HFSV", high_rise: "Multi-storey inspection", hydrant: "Hydrants" };
 const CANTEEN_LINK = "/handover?tab=detachments&rota=canteen";
 function listOf(v) {
@@ -35283,7 +35283,7 @@ function shiftToday(i) {
   }
   if (!shift2.on_duty) {
     const onBoard = new Set(checks.map((t) => t.title.trim().toLowerCase()));
-    const slot = `${DAYS$2[(/* @__PURE__ */ new Date(`${shift2.date}T12:00:00`)).getDay()]}-${shift2.type}`;
+    const slot = `${DAYS$3[(/* @__PURE__ */ new Date(`${shift2.date}T12:00:00`)).getDay()]}-${shift2.type}`;
     const due = i.templates.filter((t) => t.is_active !== false && (t.routine_slot === "every" || t.routine_slot === slot && routineRuleFires(t.routine_rule ?? "weekly", shift2.date))).filter((t) => !onBoard.has(t.name.trim().toLowerCase())).sort((a, b) => Number(b.routine_slot === "every") - Number(a.routine_slot === "every") || (a.routine_position ?? 0) - (b.routine_position ?? 0));
     for (const t of due) {
       const n = listOf(t.checklist).length;
@@ -39589,10 +39589,10 @@ function shortName(name) {
   if (parts.length < 2) return parts[0] ?? "";
   return `${parts[0]} ${parts[parts.length - 1][0]}`;
 }
-const DAYS$1 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYS$2 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dayLabel$2(iso2) {
   const [y, m, d] = String(iso2).slice(0, 10).split("-").map(Number);
-  return `${DAYS$1[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}`;
+  return `${DAYS$2[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}`;
 }
 function comingShifts(shifts, fromIso, n = 4) {
   const day2 = (s) => String(s.date).slice(0, 10);
@@ -62574,7 +62574,7 @@ function TaskUpcomingCard({ watch, tasks, onOpenTask }) {
     open && /* @__PURE__ */ jsxRuntimeExports.jsx(TaskSidePanel, { watch, tasks, onOpenTask, compact: true })
   ] });
 }
-const DAYS = [
+const DAYS$1 = [
   { key: "MO", short: "Mon", long: "Monday" },
   { key: "TU", short: "Tue", long: "Tuesday" },
   { key: "WE", short: "Wed", long: "Wednesday" },
@@ -62591,7 +62591,7 @@ function currentSlot(now = /* @__PURE__ */ new Date()) {
   const h = now.getHours();
   const d = new Date(now);
   if (h < 8) d.setDate(d.getDate() - 1);
-  const day2 = DAYS[(d.getDay() + 6) % 7].key;
+  const day2 = DAYS$1[(d.getDay() + 6) % 7].key;
   return `${day2}-${h >= 8 && h < 18 ? "day" : "night"}`;
 }
 const newKey = () => `new-${Math.random().toString(36).slice(2, 10)}`;
@@ -62868,7 +62868,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
                 ] })
               }),
               isPhone ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "tablist", "aria-label": "Day", style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--cal-surface-3)" }, children: DAYS.map((d) => {
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "tablist", "aria-label": "Day", style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--cal-surface-3)" }, children: DAYS$1.map((d) => {
                   const on = phoneDay === d.key;
                   const n = cardsOf(`${d.key}-day`).length + cardsOf(`${d.key}-night`).length;
                   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -62909,7 +62909,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
                 ] })
               ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "grid", gridTemplateColumns: "84px repeat(7, minmax(0, 1fr))", gap: 8, alignItems: "start" }, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
-                DAYS.map((d) => {
+                DAYS$1.map((d) => {
                   const today = now.startsWith(d.key);
                   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "0 4px 2px" }, children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, fontWeight: 700, color: today ? "var(--cal-brand-text)" : "var(--cal-ink)" }, children: d.long }),
@@ -62918,7 +62918,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
                 }),
                 SHIFTS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { paddingTop: 12 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTitle, { shift: s, stacked: true }) }),
-                  DAYS.map((d) => cell2(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90 }))
+                  DAYS$1.map((d) => cell2(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90 }))
                 ] }, s.key))
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 13, color: "var(--cal-muted)", maxWidth: 860 }, children: canManage ? `Changes save as you go and reach today's cards straight away (ticks are kept). ${isPhone ? "" : "Drag an item to move it to another card. "}Use a card's ⋯ to set how often it comes round, change its header or copy it to another day. "Add link" puts a link on the card every time it comes round. A weekly card stays with its watch until it's done or their 2nd Night ends, and an every-shift card until the shift ends. Anything not done by then is marked missed and shows on the WC dashboard.` : "Only Watch and Crew Commanders can change the routine." })
@@ -63145,7 +63145,7 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "h-3.5 w-3.5" }),
                   " Copy card to…"
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Portal2$1, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SubContent2, { className: "cal-menu", sideOffset: 4, collisionPadding: 12, style: { zIndex: 71 }, children: DAYS.filter((d) => d.key !== dayKey2).map((d) => /* @__PURE__ */ jsxRuntimeExports.jsx(Item2, { className: "cal-menu-item", onSelect: () => onCopyCard(card.key, `${d.key}${slot.slice(2)}`), children: d.long }, d.key)) }) })
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Portal2$1, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SubContent2, { className: "cal-menu", sideOffset: 4, collisionPadding: 12, style: { zIndex: 71 }, children: DAYS$1.filter((d) => d.key !== dayKey2).map((d) => /* @__PURE__ */ jsxRuntimeExports.jsx(Item2, { className: "cal-menu-item", onSelect: () => onCopyCard(card.key, `${d.key}${slot.slice(2)}`), children: d.long }, d.key)) }) })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(Item2, { className: "cal-menu-item", onSelect: () => onRemoveCard(card.key), style: { color: "var(--cal-station-fg)" }, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
@@ -72852,17 +72852,25 @@ function AlertSettings() {
   ] });
 }
 const KEY = ["calendar-keys"];
+const SCOPES = [
+  { value: "calendar", label: "Calendar entries", hint: "Add, change and remove calendar entries, as you can." },
+  { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." }
+];
+const SCOPE_LABEL = { calendar: "Calendar", bookings: "Bookings" };
+const DAYS = [7, 30, 90];
 const when = (iso2) => iso2 ? new Date(iso2).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null;
 function CalendarKeySettings() {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
   const [name, setName] = reactExports.useState("Claude");
+  const [scopes, setScopes] = reactExports.useState(["calendar"]);
+  const [days, setDays] = reactExports.useState(30);
   const [shown, setShown] = reactExports.useState(null);
   const [copied, setCopied] = reactExports.useState(false);
   const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await backendClient.calendar.listKeys()).keys });
   const keys = data ?? [];
   const make = useMutation({
-    mutationFn: () => backendClient.calendar.createKey({ name: name.trim() || "Claude" }),
+    mutationFn: () => backendClient.calendar.createKey({ name: name.trim() || "Claude", scopes, days }),
     onSuccess: (res) => {
       setShown(res.secret);
       setCopied(false);
@@ -72887,13 +72895,14 @@ function CalendarKeySettings() {
       toast2({ title: "Couldn't copy", description: "Press and hold the key to select it, then copy." });
     }
   };
+  const toggle = (s) => setScopes((cur) => cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "h-4 w-4 text-brand" }),
-        " Calendar key"
+        " Helper key"
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Lets your helper (Claude) add work entries to your personal calendar when you send a screenshot or a date. It can only add, see and remove your own personal entries — nothing else in the hub. Remove it any time." })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Lets your helper (Claude) do things for you from a screenshot or a message — like putting your appraisal in the calendar or booking a batch of Head for Heads. It works like your own login, but only for what you tick, and stops when it runs out or you remove it. Everything it does is logged." })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
       shown && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: "space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100", children: [
@@ -72917,8 +72926,8 @@ function CalendarKeySettings() {
             k.hint
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
-            "Made ",
-            when(k.created_at),
+            (k.scopes ?? []).map((s) => SCOPE_LABEL[s] ?? s).join(" + "),
+            k.expires_at ? ` · runs out ${when(k.expires_at)}` : "",
             " · ",
             k.last_used_at ? `last used ${when(k.last_used_at)}` : "not used yet"
           ] })
@@ -72946,28 +72955,55 @@ function CalendarKeySettings() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "form",
         {
-          className: "flex flex-wrap items-center gap-2",
+          className: "space-y-3 rounded-xl border border-border/70 p-3",
           onSubmit: (e) => {
             e.preventDefault();
-            if (!make.isPending) make.mutate();
+            if (!make.isPending && scopes.length) make.mutate();
           },
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Input,
-              {
-                value: name,
-                onChange: (e) => setName(e.target.value),
-                maxLength: 60,
-                "aria-label": "What the key is for",
-                placeholder: "What it's for, e.g. Claude",
-                className: "h-10 min-w-0 flex-1 basis-48"
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "submit", disabled: make.isPending, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: "space-y-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("legend", { className: "mb-1 text-sm font-medium", children: "It may" }),
+              SCOPES.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-start gap-3 rounded-lg p-1.5 hover:bg-muted/50", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: scopes.includes(s.value), onCheckedChange: () => toggle(s.value), className: "mt-0.5", "aria-label": s.label }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 text-sm", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: s.label }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-muted-foreground", children: s.hint })
+                ] })
+              ] }, s.value))
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Input,
+                {
+                  value: name,
+                  onChange: (e) => setName(e.target.value),
+                  maxLength: 60,
+                  "aria-label": "What the key is for",
+                  placeholder: "What it's for, e.g. Claude",
+                  className: "h-10 min-w-0 flex-1 basis-40"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "select",
+                {
+                  value: days,
+                  onChange: (e) => setDays(Number(e.target.value)),
+                  "aria-label": "How long it lasts",
+                  className: "h-10 rounded-md border border-input bg-background px-3 text-sm",
+                  children: DAYS.map((d) => /* @__PURE__ */ jsxRuntimeExports.jsxs("option", { value: d, children: [
+                    "Lasts ",
+                    d,
+                    " days"
+                  ] }, d))
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "submit", disabled: make.isPending || scopes.length === 0, className: "w-full sm:w-auto", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "mr-1.5 h-4 w-4" }),
               " ",
               keys.length ? "Make another key" : "Make a key"
-            ] })
+            ] }),
+            scopes.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Tick at least one thing it may do." })
           ]
         }
       )

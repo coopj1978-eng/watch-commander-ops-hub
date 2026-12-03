@@ -1,3 +1,4 @@
 import { Service } from "encore.dev/service";
 import { sentryMiddleware } from "../observability/sentry";
-export default new Service("activity", { middlewares: [sentryMiddleware] });
+import { keyScopeMiddleware } from "../auth/keyScope";
+export default new Service("activity", { middlewares: [keyScopeMiddleware, sentryMiddleware] });
