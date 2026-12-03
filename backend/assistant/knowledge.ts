@@ -38,7 +38,7 @@ async function saveChunks(owner: { policyId?: number; noteId?: number }, title: 
 }
 
 /** Reads one policy PDF into the knowledge base. Never throws: a failure is kept on the document. */
-export async function indexPolicy(id: number): Promise<{ id: number; title: string; pages: number; error?: string }> {
+export async function indexPolicy(id: number): Promise<ReadResult> {
   const doc = await db.rawQueryRow<{ id: number; title: string; file_path: string }>(
     `SELECT id::int AS id, title, file_path FROM policy_docs WHERE id = $1`, id
   );
@@ -85,8 +85,16 @@ async function waitingCount(): Promise<number> {
   return r?.n ?? 0;
 }
 
+/** One document read (or not, with why). */
+export interface ReadResult {
+  id: number;
+  title: string;
+  pages: number;
+  error?: string;
+}
+
 interface ReadNewResponse {
-  read: { id: number; title: string; pages: number; error?: string }[];
+  read: ReadResult[];
   /** Still to read — call again until it's 0. */
   remaining: number;
 }
@@ -103,7 +111,7 @@ export const readNewDocuments = api<void, ReadNewResponse>(
 );
 
 /** Reads one document again (e.g. after fixing a scan). WC/CC. */
-export const rereadDocument = api<{ id: number }, ReadNewResponse["read"][number]>(
+export const rereadDocument = api<{ id: number }, ReadResult>(
   { auth: true, expose: true, method: "POST", path: "/assistant/knowledge/documents/:id/read" },
   async ({ id }) => {
     requireAssistant();
