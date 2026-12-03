@@ -55,7 +55,9 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
     setLoading(true);
     try {
       await backend.admin.deactivateUser(user.id, {
-        deactivationDate: deactivationDate,
+        // The server takes a date-time, not a bare date ("2026-11-24" was
+        // refused: "invalid datetime"). Midday UTC keeps it on the day picked.
+        deactivationDate: `${deactivationDate}T12:00:00.000Z`,
         reason: reason || undefined,
       });
 
