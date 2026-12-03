@@ -36,6 +36,7 @@ export default class Client {
     public readonly activity: activity.ServiceClient
     public readonly admin: admin.ServiceClient
     public readonly appliance: appliance.ServiceClient
+    public readonly assistant: assistant.ServiceClient
     public readonly bulletin: bulletin.ServiceClient
     public readonly calendar: calendar.ServiceClient
     public readonly crew: crew.ServiceClient
@@ -85,6 +86,7 @@ export default class Client {
         this.activity = new activity.ServiceClient(base)
         this.admin = new admin.ServiceClient(base)
         this.appliance = new appliance.ServiceClient(base)
+        this.assistant = new assistant.ServiceClient(base)
         this.bulletin = new bulletin.ServiceClient(base)
         this.calendar = new calendar.ServiceClient(base)
         this.crew = new crew.ServiceClient(base)
@@ -1189,6 +1191,144 @@ export namespace appliance {
 export namespace auth {
     export interface AuthParams {
         authorization?: string
+    }
+}
+
+// Station Assistant (backend/assistant): the chat for WCs and CCs.
+export namespace assistant {
+    export interface ChatSummary {
+        id: number
+        title: string
+        status: "idle" | "working" | "failed" | string
+        "updated_at": string
+    }
+
+    export interface ProposalView {
+        id: number
+        kind: "calendar" | "h4h" | "flexi" | "training" | "note" | string
+        summary: string
+        status: "pending" | "done" | "skipped" | "failed" | string
+        result?: string | null
+        payload: Record<string, any>
+        "tool_use_id"?: string | null
+    }
+
+    export interface SourceView {
+        n: number
+        title: string
+        /** hub:document/12#page=4 or hub:note/3 */
+        source: string
+        quote: string
+    }
+
+    export interface ChatItem {
+        role: "user" | "assistant"
+        text: string
+        images?: number
+        sources?: SourceView[]
+        activity?: string[]
+        proposals?: ProposalView[]
+        "backup_model"?: boolean
+    }
+
+    export interface ChatView {
+        chat: ChatSummary & { error?: string | null }
+        items: ChatItem[]
+    }
+
+    export interface ImageInput {
+        "media_type": string
+        /** base64, no data: prefix */
+        data: string
+    }
+
+    export interface KnowledgeDocument {
+        id: number
+        title: string
+        category?: string | null
+        pages?: number | null
+        "read_at"?: string | null
+        problem?: string | null
+    }
+
+    export interface KnowledgeNote {
+        id: number
+        title: string
+        body: string
+        source?: string | null
+        tags: string[]
+        "created_at": string
+        "created_by_name"?: string | null
+    }
+
+    export interface ReadResult {
+        id: number
+        title: string
+        pages: number
+        error?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+        }
+
+        public async status(): Promise<{ "switched_on": boolean }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/status`)
+            return await resp.json() as { "switched_on": boolean }
+        }
+
+        public async listChats(): Promise<{ chats: ChatSummary[] }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/chats`)
+            return await resp.json() as { chats: ChatSummary[] }
+        }
+
+        public async getChat(id: number): Promise<ChatView> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/chats/${encodeURIComponent(id)}`)
+            return await resp.json() as ChatView
+        }
+
+        public async send(params: { "chat_id"?: number, text: string, images?: ImageInput[] }): Promise<ChatView> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/send`, JSON.stringify(params))
+            return await resp.json() as ChatView
+        }
+
+        public async retry(id: number): Promise<ChatView> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/${encodeURIComponent(id)}/retry`)
+            return await resp.json() as ChatView
+        }
+
+        public async deleteChat(id: number): Promise<{ deleted: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/chats/${encodeURIComponent(id)}`)
+            return await resp.json() as { deleted: boolean }
+        }
+
+        public async decideProposal(id: number, params: { action: "confirm" | "done" | "failed" | "skip", result?: string }): Promise<ProposalView> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/proposals/${encodeURIComponent(id)}/decide`, JSON.stringify(params))
+            return await resp.json() as ProposalView
+        }
+
+        public async getKnowledge(): Promise<{ documents: KnowledgeDocument[], notes: KnowledgeNote[], waiting: number }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/knowledge`)
+            return await resp.json() as { documents: KnowledgeDocument[], notes: KnowledgeNote[], waiting: number }
+        }
+
+        public async readNewDocuments(): Promise<{ read: ReadResult[], remaining: number }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/knowledge/read-new`)
+            return await resp.json() as { read: ReadResult[], remaining: number }
+        }
+
+        public async rereadDocument(id: number): Promise<ReadResult> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/knowledge/documents/${encodeURIComponent(id)}/read`)
+            return await resp.json() as ReadResult
+        }
+
+        public async deleteNote(id: number): Promise<{ deleted: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/knowledge/notes/${encodeURIComponent(id)}`)
+            return await resp.json() as { deleted: boolean }
+        }
     }
 }
 
