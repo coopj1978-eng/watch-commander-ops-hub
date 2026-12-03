@@ -1339,7 +1339,7 @@ export namespace calendar {
         "reminded_at"?: string | null
     }
 
-    /** A calendar key (Settings): lets a helper add entries to your personal calendar, nothing else. */
+    /** A helper key (Settings): works like your login, but only in the areas ticked, until it runs out. */
     export interface CalendarKeyInfo {
         id: number
         name: string
@@ -1347,6 +1347,10 @@ export namespace calendar {
         hint: string
         "created_at": string
         "last_used_at"?: string | null
+        /** What it may do: "calendar", "bookings". */
+        scopes: string[]
+        /** When it stops working. */
+        "expires_at"?: string | null
     }
 
     export type CalendarVisibility = "station" | "watch" | "personal"
@@ -1470,7 +1474,7 @@ export namespace calendar {
         }
 
         /** Makes a calendar key; `secret` is the key itself, shown this once. */
-        public async createKey(params: { name?: string }): Promise<{ key: CalendarKeyInfo; secret: string }> {
+        public async createKey(params: { name?: string; scopes?: string[]; days?: number }): Promise<{ key: CalendarKeyInfo; secret: string }> {
             const resp = await this.baseClient.callTypedAPI("POST", `/calendar/keys`, JSON.stringify(params))
             return await resp.json() as { key: CalendarKeyInfo; secret: string }
         }
