@@ -76,15 +76,25 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
     }
   };
 
+  // Only what they actually have counts — the boxes for things they have none
+  // of are hidden, and mustn't ask for a replacement (John, Dec 2026: Brian
+  // McPhee retired with nothing to hand over and couldn't get past this step).
+  const toHandOver = {
+    tasks: reassignTasks && (preview?.taskCount ?? 0) > 0,
+    inspections: reassignInspections && (preview?.inspectionCount ?? 0) > 0,
+    absences: reassignAbsences && (preview?.absenceCount ?? 0) > 0,
+  };
+  const handingOver = toHandOver.tasks || toHandOver.inspections || toHandOver.absences;
+
   const handleNext = () => {
     if (step === 1) {
       setStep(2);
     } else if (step === 2) {
-      if (!replacementUserId && (reassignTasks || reassignInspections || reassignAbsences)) {
+      if (!replacementUserId && handingOver) {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "Please select a replacement user for reassignment",
+          description: "Pick who takes over their open items — or untick them to leave them as they are.",
         });
         return;
       }
@@ -99,15 +109,11 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      if (replacementUserId && (reassignTasks || reassignInspections || reassignAbsences)) {
+      if (replacementUserId && handingOver) {
         await backend.admin.reassignAssets({
           userId: user.id,
           replacementUserId,
-          assets: {
-            tasks: reassignTasks,
-            inspections: reassignInspections,
-            absences: reassignAbsences,
-          },
+          assets: toHandOver,
         });
       }
 
@@ -195,12 +201,14 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
 
         {step === 2 && (
           <div className="min-w-0 space-y-4">
+            {hasAssetsToReassign ? (
+            <>
             <p className="text-sm text-muted-foreground">
-              Select a replacement user and choose which assets to reassign:
+              Who takes over their open items? Untick anything you'd rather leave as it is.
             </p>
 
             <div>
-              <Label htmlFor="replacement">Replacement User</Label>
+              <Label htmlFor="replacement">Hand over to</Label>
               <Select value={replacementUserId} onValueChange={setReplacementUserId}>
                 <SelectTrigger id="replacement" className="mt-1">
                   <SelectValue placeholder="Select a user..." />
@@ -256,9 +264,10 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
               )}
             </div>
 
-            {!hasAssetsToReassign && (
-              <p className="text-sm text-muted-foreground italic">
-                No assets require reassignment for this user.
+            </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {user.name} has no open tasks, inspections or approvals to hand over, so no replacement is needed. Press Next.
               </p>
             )}
           </div>
@@ -287,21 +296,21 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
                   <span className="font-medium">{reason}</span>
                 </div>
               )}
-              {replacementUserId && (
+              {replacementUserId && handingOver && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Replacement:</span>
+                  <span className="text-muted-foreground">Handed over to:</span>
                   <span className="font-medium">
                     {activeUsers.find((u) => u.id === replacementUserId)?.name}
                   </span>
                 </div>
               )}
-              {hasAssetsToReassign && (
+              {replacementUserId && handingOver && (
                 <div className="pt-2 border-t border-border">
-                  <p className="text-muted-foreground mb-1">Assets to reassign:</p>
+                  <p className="text-muted-foreground mb-1">Handed over:</p>
                   <ul className="space-y-1 ml-4">
-                    {reassignTasks && <li>✓ Tasks</li>}
-                    {reassignInspections && <li>✓ Inspections</li>}
-                    {reassignAbsences && <li>✓ Absence Approvals</li>}
+                    {toHandOver.tasks && <li>✓ Tasks</li>}
+                    {toHandOver.inspections && <li>✓ Inspections</li>}
+                    {toHandOver.absences && <li>✓ Absence Approvals</li>}
                   </ul>
                 </div>
               )}
