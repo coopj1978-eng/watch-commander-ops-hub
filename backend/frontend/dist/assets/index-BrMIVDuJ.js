@@ -48182,15 +48182,21 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
       console.error("Failed to load preview:", error);
     }
   };
+  const toHandOver = {
+    tasks: reassignTasks && ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0,
+    inspections: reassignInspections && ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0,
+    absences: reassignAbsences && ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0
+  };
+  const handingOver = toHandOver.tasks || toHandOver.inspections || toHandOver.absences;
   const handleNext = () => {
     if (step === 1) {
       setStep(2);
     } else if (step === 2) {
-      if (!replacementUserId && (reassignTasks || reassignInspections || reassignAbsences)) {
+      if (!replacementUserId && handingOver) {
         toast2({
           variant: "destructive",
           title: "Error",
-          description: "Please select a replacement user for reassignment"
+          description: "Pick who takes over their open items — or untick them to leave them as they are."
         });
         return;
       }
@@ -48203,15 +48209,11 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      if (replacementUserId && (reassignTasks || reassignInspections || reassignAbsences)) {
+      if (replacementUserId && handingOver) {
         await backendClient.admin.reassignAssets({
           userId: user2.id,
           replacementUserId,
-          assets: {
-            tasks: reassignTasks,
-            inspections: reassignInspections,
-            absences: reassignAbsences
-          }
+          assets: toHandOver
         });
       }
       await backendClient.admin.deactivateUser(user2.id, {
@@ -48292,10 +48294,10 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
         ] })
       ] })
     ] }),
-    step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Select a replacement user and choose which assets to reassign:" }),
+    step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-w-0 space-y-4", children: hasAssetsToReassign ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Who takes over their open items? Untick anything you'd rather leave as it is." }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "replacement", children: "Replacement User" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "replacement", children: "Hand over to" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: replacementUserId, onValueChange: setReplacementUserId, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "replacement", className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select a user..." }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: activeUsers.map((u) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: u.id, children: [
@@ -48352,9 +48354,11 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
             " pending approval(s)"
           ] })
         ] })
-      ] }),
-      !hasAssetsToReassign && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground italic", children: "No assets require reassignment for this user." })
-    ] }),
+      ] })
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground", children: [
+      user2.name,
+      " has no open tasks, inspections or approvals to hand over, so no replacement is needed. Press Next."
+    ] }) }),
     step === 3 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Check the details before confirming:" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-muted rounded-lg p-4 space-y-2 text-sm", children: [
@@ -48370,16 +48374,16 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Reason:" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: reason })
         ] }),
-        replacementUserId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Replacement:" }),
+        replacementUserId && handingOver && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Handed over to:" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: (_a3 = activeUsers.find((u) => u.id === replacementUserId)) == null ? void 0 : _a3.name })
         ] }),
-        hasAssetsToReassign && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-2 border-t border-border", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground mb-1", children: "Assets to reassign:" }),
+        replacementUserId && handingOver && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-2 border-t border-border", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground mb-1", children: "Handed over:" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-1 ml-4", children: [
-            reassignTasks && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Tasks" }),
-            reassignInspections && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Inspections" }),
-            reassignAbsences && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Absence Approvals" })
+            toHandOver.tasks && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Tasks" }),
+            toHandOver.inspections && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Inspections" }),
+            toHandOver.absences && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Absence Approvals" })
           ] })
         ] })
       ] }),
