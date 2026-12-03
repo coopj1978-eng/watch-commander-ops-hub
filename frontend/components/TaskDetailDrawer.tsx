@@ -2,10 +2,11 @@ import { dueDayDiff } from "@/lib/taskDue";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { assigneeList } from "@/lib/taskAssign";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import { getNextShiftDate, getShiftForDate } from "@/lib/shiftRota";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import {
@@ -13,9 +14,9 @@ import {
 } from "lucide-react";
 import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
 import { autoStatusFor, canEditTaskDetails, priorityKey, rewordLine, tickTime } from "@/lib/taskUi";
-import LineEditInput from "@/components/tasks/LineEditInput";
+import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton, LineLinkText } from "@/components/tasks/LineEditInput";
+import { readTypedLink } from "@/lib/lineLinks";
 import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
-import { stationPeople } from "@/lib/taskAssign";
 import type { Task, TaskColumn, ChecklistItem, TaskPriority } from "~backend/task/types";
 
 interface TaskDetailDrawerProps {
@@ -152,9 +153,10 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const [priority, setPriority] = useState<TaskPriority>("Med");
   const [dueDate, setDueDate] = useState("");
   const [watchUnit, setWatchUnit] = useState("");
-  const [assignee, setAssignee] = useState("");
-  // The station's people, for "Assigned to" (same list as the Tasks page).
-  const { data: peopleData } = useQuery({
+  // Who the task is for ("" = nobody in particular). The same people list
+  // the Tasks page already loads for the initials on each card.
+  const [assignedTo, setAssignedTo] = useState("");
+  const { data: people } = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backend.profile.listWithUsers({ limit: 500 })).people ?? [],
     staleTime: 5 * 60 * 1000,
@@ -163,6 +165,9 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const [newChecklistItem, setNewChecklistItem] = useState("");
   const [addingItem, setAddingItem] = useState(false);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  // Which line's link box is open (kept up here with the other state: hooks
+  // must all come before the "no task" return below).
+  const [linkIdx, setLinkIdx] = useState<number | null>(null);
   const [attachments, setAttachments] = useState<string[]>([]);
   const [addingLink, setAddingLink] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -195,7 +200,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     setChecklist(task.checklist ? [...task.checklist] : []);
     setTags(task.tags ?? []);
     setWatchUnit((task as any).watch_unit ?? "");
-    setAssignee(task.assigned_to_user_id ?? "");
+    setAssignedTo(task.assigned_to_user_id ?? "");
     setCoverColour((task as any).cover_colour ?? "");
     setAddingItem(false);
     setNewChecklistItem("");
@@ -314,24 +319,6 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     save({ due_date: e.target.value ? new Date(e.target.value) : undefined });
   };
 
-  // ── Who it's given to: a WC/CC (or the admin) picks anyone at the station,
-  // on any watch; anyone else can take it themselves or hand it back. ──
-  const canAssignOthers = userRole === "WC" || userRole === "CC" || !!user?.is_admin;
-  const station = stationPeople(peopleData ?? [], user?.watch_unit);
-  const assigneePerson = station.flatMap((g) => g.people).find((p) => p.id === assignee)
-    ?? (assignee ? { id: assignee, name: (peopleData ?? []).find((p) => p.user.id === assignee)?.user.name ?? "Someone", watch: "" } : null);
-  const pickable = canAssignOthers
-    ? station
-    : station.map((g) => ({ ...g, people: g.people.filter((p) => p.id === user?.id || p.id === assignee) })).filter((g) => g.people.length);
-  const handleAssigneeChange = (v: string) => {
-    const val = v === "__none__" ? "" : v;
-    if (val === assignee) return;
-    setAssignee(val);
-    save({ assigned_to: val });
-    const name = station.flatMap((g) => g.people).find((p) => p.id === val)?.name;
-    if (val && val !== user?.id && name) toast({ title: `Given to ${name}`, description: "They'll get a notification." });
-  };
-
   const handleWatchChange = (v: string) => {
     const val = v === "__none__" ? "" : v;
     setWatchUnit(val);
@@ -402,6 +389,24 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     }
     // The tick, and who ticked it, stay with the line.
     const updated = checklist.map((item, i) => (i === idx ? { ...item, label: res.labels[idx] } : item));
+    setChecklist(updated);
+    save({ checklist: updated });
+  };
+
+  // A line's link (John, 25 Nov 2026): the wording opens the web page, the
+  // tick box still ticks.
+  const handleChecklistLink = (idx: number, typed: string) => {
+    setLinkIdx(null);
+    const res = readTypedLink(typed);
+    if ("bad" in res) {
+      toast({ title: "That isn't a web address", description: "Paste the full address, like https://…", variant: "destructive" });
+      return;
+    }
+    const updated = checklist.map((item, i) => {
+      if (i !== idx) return item;
+      const { url: _was, ...rest } = item;
+      return "url" in res ? { ...rest, url: res.url } : rest;
+    });
     setChecklist(updated);
     save({ checklist: updated });
   };
@@ -505,31 +510,40 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     </SelectItem>
   ));
 
-  const assigneeItems = (
-    <>
-      <SelectItem value="__none__" className={ITEM_CLS}>Nobody</SelectItem>
-      {pickable.map((g) => (
-        <SelectGroup key={g.watch || "none"}>
-          <SelectLabel className="tdd-lbl px-3 pt-2.5 pb-1">{g.watch ? `${g.watch} Watch` : "No watch"}</SelectLabel>
-          {g.people.map((p) => (
-            <SelectItem key={p.id} value={p.id} className={ITEM_CLS}>
-              {p.name}{p.id === user?.id ? " (me)" : ""}{p.rank ? <span style={{ color: "var(--cal-muted)" }}> · {p.rank}</span> : null}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      ))}
-    </>
-  );
-  const assigneeText = assigneePerson
-    ? `${assigneePerson.name}${assigneePerson.id === user?.id ? " (me)" : ""}`
-    : "Nobody";
-
   const watchSelect = (id: string) => (
     <Select value={watchUnit || "__none__"} onValueChange={handleWatchChange} disabled={!canEdit}>
       <SelectTrigger id={id} className="tdd-field cal-focus"><SelectValue placeholder="Assign watch…" /></SelectTrigger>
       <SelectContent className="cal-menu">
         <SelectItem value="__none__" className={ITEM_CLS}>— None —</SelectItem>
         {WATCHES.map((w) => <SelectItem key={w} value={w} className={ITEM_CLS}>{w} Watch</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+
+  // Give the task to a person (John, 25 Nov 2026). The task's own watch comes
+  // first, then everyone else at the station; they get a notification.
+  const handleAssignChange = (v: string) => {
+    const id = v === "__none__" ? "" : v;
+    setAssignedTo(id);
+    save({ assigned_to: id });
+    const who = assignees.find((p) => p.id === id);
+    toast({ title: id ? `Given to ${who?.name ?? "them"}` : "No longer given to anyone", description: id && id !== user?.id ? "They've been sent a notification." : undefined });
+  };
+  // A WC/CC (or the admin) can give it to anyone; anyone else can take it
+  // themselves or hand it back — the same rule as the server.
+  const canAssignOthers = userRole === "WC" || userRole === "CC" || !!user?.is_admin;
+  const assignees = assigneeList(people ?? [], watchUnit || user?.watch_unit || "")
+    .filter((p) => canAssignOthers || p.id === user?.id || p.id === assignedTo);
+  const assigneeSelect = (id: string) => (
+    <Select value={assignedTo || "__none__"} onValueChange={handleAssignChange} disabled={!canEdit}>
+      <SelectTrigger id={id} className="tdd-field cal-focus"><SelectValue placeholder="Nobody in particular" /></SelectTrigger>
+      <SelectContent className="cal-menu">
+        <SelectItem value="__none__" className={ITEM_CLS}>Nobody in particular</SelectItem>
+        {assignees.map((p) => (
+          <SelectItem key={p.id} value={p.id} className={ITEM_CLS}>
+            {p.name}{p.note && <span style={{ color: "var(--cal-muted)" }}> · {p.note}</span>}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );
@@ -709,15 +723,6 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                   </div>
                   {!isCheck && dueHint}
                   {checkNote}
-                  {!isCheck && (canEdit || assignee) && (
-                    <Select value={assignee || "__none__"} onValueChange={handleAssigneeChange} disabled={!canEdit}>
-                      <SelectTrigger className="tdd-tile cal-focus w-full" aria-label="Assigned to">
-                        <span className="tdd-k">Assigned to</span>
-                        <SelectValue><span className="tdd-v" style={{ color: assignee ? "var(--cal-ink)" : "var(--cal-muted)" }}>{assigneeText}</span></SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="cal-menu">{assigneeItems}</SelectContent>
-                    </Select>
-                  )}
                 </div>
 
                 {/* Checklist */}
@@ -765,47 +770,60 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   style={{ height: 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }}
                                 />
                               </div>
+                            ) : linkIdx === idx ? (
+                              <div key={idx} className="flex items-center gap-3 min-h-11 sm:min-h-10 px-1 sm:px-2">
+                                <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined} aria-hidden="true">
+                                  {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
+                                </span>
+                                <LineEditInput
+                                  value={item.url ?? ""}
+                                  ariaLabel={`Link for ${item.label}`}
+                                  placeholder={LINK_PLACEHOLDER}
+                                  maxLength={LINK_MAX}
+                                  inputMode="url"
+                                  onCommit={(typed) => handleChecklistLink(idx, typed)}
+                                  onCancel={() => setLinkIdx(null)}
+                                  className="cal-field flex-1 min-w-0"
+                                  style={{ height: 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }}
+                                />
+                              </div>
+                            ) : item.url ? (
+                              // A line with a link: the box ticks, the wording opens the page.
+                              <div key={idx} className="tdd-row flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  role="checkbox"
+                                  aria-checked={item.done}
+                                  aria-label={item.label}
+                                  disabled={!canWork}
+                                  className="cal-focus grid flex-none place-items-center min-h-11 min-w-11 sm:min-h-10 sm:min-w-10"
+                                  style={{ border: "none", background: "transparent", borderRadius: 10, cursor: canWork ? "pointer" : "default" }}
+                                  onClick={() => handleChecklistToggle(idx)}
+                                >
+                                  <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined}>
+                                    {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
+                                  </span>
+                                </button>
+                                <LineLinkText label={item.label} url={item.url} done={item.done} className="text-[15px] sm:text-sm py-2" />
+                                {item.done && item.done_by_name && (
+                                  <span className="cal-mono" style={{ flex: "none", fontSize: 11, color: "var(--cal-muted)", marginRight: 6 }}>
+                                    {item.done_by_name.split(" ")[0]} · {tickTime(item.done_at)}
+                                  </span>
+                                )}
+                                {canEdit && !isCheck && (
+                                  <>
+                                    <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
+                                    <button type="button" aria-label={`Reword "${item.label}"`} title="Reword" className="tdd-del tdd-edit cal-focus grid place-items-center" onClick={() => setEditingIdx(idx)}>
+                                      <Pencil className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button type="button" aria-label={`Delete "${item.label}"`} title="Delete" className="tdd-del cal-focus grid place-items-center mr-1" onClick={() => handleChecklistDelete(idx)}>
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             ) : (
                               <div key={idx} className="tdd-row flex items-center gap-1">
-                                {item.url ? (
-                                  // The wording opens its page; only the box ticks.
-                                  <div className="flex flex-1 min-w-0 items-center min-h-11 sm:min-h-10">
-                                    <button
-                                      type="button"
-                                      role="checkbox"
-                                      aria-checked={item.done}
-                                      aria-label={item.label}
-                                      disabled={!canWork}
-                                      className="cal-focus flex self-stretch items-center pl-1 pr-3 sm:pl-2"
-                                      style={{ border: "none", background: "transparent", borderRadius: 10, cursor: canWork ? "pointer" : "default", flex: "none" }}
-                                      onClick={() => handleChecklistToggle(idx)}
-                                    >
-                                      <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined}>
-                                        {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
-                                      </span>
-                                    </button>
-                                    <a
-                                      href={item.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      title={item.url}
-                                      className="cal-focus text-[15px] sm:text-sm"
-                                      style={{
-                                        flex: 1, minWidth: 0, lineHeight: 1.35, overflowWrap: "anywhere", padding: "4px 0", borderRadius: 6,
-                                        color: item.done ? "var(--cal-muted)" : "var(--cal-brand-text)",
-                                        textDecoration: item.done ? "line-through" : "underline", textUnderlineOffset: 2,
-                                      }}
-                                    >
-                                      {item.label}
-                                      <ExternalLink className="h-3.5 w-3.5" aria-hidden style={{ display: "inline", marginLeft: 5, verticalAlign: "-2px", opacity: 0.7 }} />
-                                    </a>
-                                    {item.done && item.done_by_name && (
-                                      <span className="cal-mono" style={{ flex: "none", fontSize: 11, color: "var(--cal-muted)", paddingLeft: 8 }}>
-                                        {item.done_by_name.split(" ")[0]} · {tickTime(item.done_at)}
-                                      </span>
-                                    )}
-                                  </div>
-                                ) : (
                                 <button
                                   type="button"
                                   role="checkbox"
@@ -830,7 +848,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                     </span>
                                   )}
                                 </button>
-                                )}
+                                {canEdit && !isCheck && <LineLinkButton label={item.label} onClick={() => setLinkIdx(idx)} size={28} />}
                                 {canEdit && (
                                   <>
                                     <button type="button" aria-label={`Reword "${item.label}"`} title="Reword" className="tdd-del tdd-edit cal-focus grid place-items-center" onClick={() => setEditingIdx(idx)}>
@@ -983,6 +1001,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
 
                 {/* Phones: the rest of the fields, further down the sheet */}
                 <div className="order-6 sm:hidden flex flex-col gap-3.5">
+                  {!isCheck && <Field label="Assigned to" htmlFor={`${uid}-who-m`}>{assigneeSelect(`${uid}-who-m`)}</Field>}
                   {userRole === "WC" && !isCheck && <Field label="Move to watch" htmlFor={`${uid}-watch-m`}>{watchSelect(`${uid}-watch-m`)}</Field>}
                   {canEdit && (
                     <Field label="Cover" htmlFor={`${uid}-cover-m`}>
@@ -1132,9 +1151,9 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                     <Clock className="h-[13px] w-[13px]" />
                     Created <span className="cal-mono">{new Date(task.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
                   </span>
-                  {assigneePerson && (
+                  {task.assigned_to_user_id && (
                     <span className="inline-flex items-center gap-1.5">
-                      <User className="h-[13px] w-[13px]" /> Assigned to {assigneeText}
+                      <User className="h-[13px] w-[13px]" /> Assigned
                     </span>
                   )}
                 </div>
@@ -1166,18 +1185,8 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                   />
                 </Field>
 
-                {(canEdit || assignee) && (
-                  <Field label="Assigned to" htmlFor={`${uid}-who`}>
-                    <Select value={assignee || "__none__"} onValueChange={handleAssigneeChange} disabled={!canEdit}>
-                      <SelectTrigger id={`${uid}-who`} className="tdd-field cal-focus">
-                        <SelectValue><span style={{ color: assignee ? undefined : "var(--cal-muted)" }}>{assigneeText}</span></SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="cal-menu">{assigneeItems}</SelectContent>
-                    </Select>
-                  </Field>
-                )}
-
                 {/* Move to Watch (WC only) */}
+                <Field label="Assigned to" htmlFor={`${uid}-who`}>{assigneeSelect(`${uid}-who`)}</Field>
                 {userRole === "WC" && <Field label="Move to watch" htmlFor={`${uid}-watch`}>{watchSelect(`${uid}-watch`)}</Field>}
                 </>}
 

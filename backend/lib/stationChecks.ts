@@ -52,7 +52,7 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
     routine_slot: string | null;
     routine_rule: string | null;
     cover: string | null;
-    links: string[] | null;
+    card_links: string[] | null;
     reference_no: number | null;
     created_by: string;
     created_at: Date | null;
@@ -121,7 +121,7 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
         t.routine_slot ? ["routine"] : null, t.cover ?? null,
         owner?.watch ?? null,
         // The routine card's links come with it, every time.
-        t.links?.length ? t.links : null
+        t.card_links?.length ? t.card_links : null
       );
       const instance = task && await tx.rawQueryRow<{ id: number }>(
         `INSERT INTO task_template_instances (template_id, task_id, generated_for_date, generated_for_shift)

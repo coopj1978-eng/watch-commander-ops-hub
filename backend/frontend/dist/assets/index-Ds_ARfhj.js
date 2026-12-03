@@ -19749,6 +19749,25 @@ const BedDouble = createLucideIcon("bed-double", __iconNode$2h);
  */
 const __iconNode$2g = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
+  ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
+  [
+    "path",
+    {
+      d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+      key: "11g9vi"
+    }
+  ],
+  ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
+];
+const BellRing = createLucideIcon("bell-ring", __iconNode$2g);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2f = [
+  ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
     {
@@ -19757,14 +19776,14 @@ const __iconNode$2g = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$2g);
+const Bell = createLucideIcon("bell", __iconNode$2f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2f = [
+const __iconNode$2e = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -19774,14 +19793,14 @@ const __iconNode$2f = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$2f);
+const BookMarked = createLucideIcon("book-marked", __iconNode$2e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2e = [
+const __iconNode$2d = [
   ["path", { d: "M12 7v14", key: "1akyts" }],
   [
     "path",
@@ -19791,14 +19810,14 @@ const __iconNode$2e = [
     }
   ]
 ];
-const BookOpen = createLucideIcon("book-open", __iconNode$2e);
+const BookOpen = createLucideIcon("book-open", __iconNode$2d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2d = [
+const __iconNode$2c = [
   ["path", { d: "M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z", key: "1b4qmf" }],
   ["path", { d: "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", key: "i71pzd" }],
   ["path", { d: "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", key: "10jefs" }],
@@ -19807,21 +19826,7 @@ const __iconNode$2d = [
   ["path", { d: "M10 14h4", key: "kelpxr" }],
   ["path", { d: "M10 18h4", key: "1ulq68" }]
 ];
-const Building2 = createLucideIcon("building-2", __iconNode$2d);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2c = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }],
-  ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
-];
-const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2c);
+const Building2 = createLucideIcon("building-2", __iconNode$2c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19829,14 +19834,13 @@ const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2c);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2b = [
-  ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M3 10h5", key: "r794hk" }],
-  ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
-  ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }],
+  ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
 ];
-const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2b);
+const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2b);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19844,6 +19848,21 @@ const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2b);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2a = [
+  ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M3 10h5", key: "r794hk" }],
+  ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
+  ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
+];
+const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2a);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$29 = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
@@ -19855,22 +19874,7 @@ const __iconNode$2a = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M16 18h.01", key: "kzsmim" }]
 ];
-const CalendarDays = createLucideIcon("calendar-days", __iconNode$2a);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$29 = [
-  ["path", { d: "M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18", key: "16swn3" }],
-  ["path", { d: "M21 15.5V6a2 2 0 0 0-2-2H9.5", key: "yhw86o" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["path", { d: "M3 10h7", key: "1wap6i" }],
-  ["path", { d: "M21 10h-5.5", key: "quycpq" }],
-  ["path", { d: "m2 2 20 20", key: "1ooewy" }]
-];
-const CalendarOff = createLucideIcon("calendar-off", __iconNode$29);
+const CalendarDays = createLucideIcon("calendar-days", __iconNode$29);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19878,14 +19882,14 @@ const CalendarOff = createLucideIcon("calendar-off", __iconNode$29);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$28 = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18", key: "16swn3" }],
+  ["path", { d: "M21 15.5V6a2 2 0 0 0-2-2H9.5", key: "yhw86o" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["path", { d: "M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8", key: "3spt84" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }],
-  ["path", { d: "M16 19h6", key: "xwg31i" }],
-  ["path", { d: "M19 16v6", key: "tddt3s" }]
+  ["path", { d: "M3 10h7", key: "1wap6i" }],
+  ["path", { d: "M21 10h-5.5", key: "quycpq" }],
+  ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$28);
+const CalendarOff = createLucideIcon("calendar-off", __iconNode$28);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19893,6 +19897,21 @@ const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$28);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$27 = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["path", { d: "M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8", key: "3spt84" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }],
+  ["path", { d: "M16 19h6", key: "xwg31i" }],
+  ["path", { d: "M19 16v6", key: "tddt3s" }]
+];
+const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$27);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$26 = [
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M3 10h18", key: "8toen8" }],
@@ -19902,20 +19921,7 @@ const __iconNode$27 = [
   ["path", { d: "M7 14h.01", key: "1qa3f1" }],
   ["path", { d: "M17 18h.01", key: "1bdyru" }]
 ];
-const CalendarRange = createLucideIcon("calendar-range", __iconNode$27);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$26 = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }]
-];
-const Calendar = createLucideIcon("calendar", __iconNode$26);
+const CalendarRange = createLucideIcon("calendar-range", __iconNode$26);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19923,6 +19929,19 @@ const Calendar = createLucideIcon("calendar", __iconNode$26);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$25 = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }]
+];
+const Calendar = createLucideIcon("calendar", __iconNode$25);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$24 = [
   [
     "path",
     {
@@ -19932,20 +19951,7 @@ const __iconNode$25 = [
   ],
   ["circle", { cx: "12", cy: "13", r: "3", key: "1vg3eu" }]
 ];
-const Camera = createLucideIcon("camera", __iconNode$25);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$24 = [
-  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
-  ["path", { d: "M18 17V9", key: "2bz60n" }],
-  ["path", { d: "M13 17V5", key: "1frdt8" }],
-  ["path", { d: "M8 17v-3", key: "17ska0" }]
-];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$24);
+const Camera = createLucideIcon("camera", __iconNode$24);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19953,11 +19959,12 @@ const ChartColumn = createLucideIcon("chart-column", __iconNode$24);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$23 = [
-  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
-  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
-  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
+  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
+  ["path", { d: "M18 17V9", key: "2bz60n" }],
+  ["path", { d: "M13 17V5", key: "1frdt8" }],
+  ["path", { d: "M8 17v-3", key: "17ska0" }]
 ];
-const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$23);
+const ChartColumn = createLucideIcon("chart-column", __iconNode$23);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19965,10 +19972,11 @@ const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$23
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$22 = [
-  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
-  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
+  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
+  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
+  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
 ];
-const CheckCheck = createLucideIcon("check-check", __iconNode$22);
+const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$22);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19976,6 +19984,17 @@ const CheckCheck = createLucideIcon("check-check", __iconNode$22);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$21 = [
+  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
+  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
+];
+const CheckCheck = createLucideIcon("check-check", __iconNode$21);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$20 = [
   [
     "path",
     {
@@ -19985,58 +20004,47 @@ const __iconNode$21 = [
   ],
   ["path", { d: "M6 17h12", key: "1jwigz" }]
 ];
-const ChefHat = createLucideIcon("chef-hat", __iconNode$21);
+const ChefHat = createLucideIcon("chef-hat", __iconNode$20);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$20 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$20);
+const __iconNode$1$ = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$1$);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1$ = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$1$);
+const __iconNode$1_ = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$1_);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1_ = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1_);
+const __iconNode$1Z = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1Z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Z = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$1Z);
+const __iconNode$1Y = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$1Y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Y = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon("chevron-up", __iconNode$1Y);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1X = [
-  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
-  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
-];
-const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1X);
+const __iconNode$1X = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon("chevron-up", __iconNode$1X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20044,10 +20052,10 @@ const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1X);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1W = [
-  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
-  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
+  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
+  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
 ];
-const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1W);
+const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20055,10 +20063,10 @@ const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1W);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1V = [
-  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
-  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
+  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
+  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
 ];
-const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1V);
+const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1V);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20066,11 +20074,10 @@ const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1V);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1U = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
+  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$1U);
+const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1U);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20079,9 +20086,10 @@ const CircleAlert = createLucideIcon("circle-alert", __iconNode$1U);
  */
 const __iconNode$1T = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
 ];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$1T);
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$1T);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20089,10 +20097,10 @@ const CircleCheck = createLucideIcon("circle-check", __iconNode$1T);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1S = [
-  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1S);
+const CircleCheck = createLucideIcon("circle-check", __iconNode$1S);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20100,6 +20108,17 @@ const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1S);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1R = [
+  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+];
+const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1R);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1Q = [
   ["path", { d: "M10.1 2.182a10 10 0 0 1 3.8 0", key: "5ilxe3" }],
   ["path", { d: "M13.9 21.818a10 10 0 0 1-3.8 0", key: "11zvb9" }],
   ["path", { d: "M17.609 3.721a10 10 0 0 1 2.69 2.7", key: "1iw5b2" }],
@@ -20109,19 +20128,7 @@ const __iconNode$1R = [
   ["path", { d: "M3.721 6.391a10 10 0 0 1 2.7-2.69", key: "1mcia2" }],
   ["path", { d: "M6.391 20.279a10 10 0 0 1-2.69-2.7", key: "1fvljs" }]
 ];
-const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1R);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1Q = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
-  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
-];
-const CircleUser = createLucideIcon("circle-user", __iconNode$1Q);
+const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1Q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20130,36 +20137,30 @@ const CircleUser = createLucideIcon("circle-user", __iconNode$1Q);
  */
 const __iconNode$1P = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
+  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
+];
+const CircleUser = createLucideIcon("circle-user", __iconNode$1P);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1O = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
   ["path", { d: "m9 9 6 6", key: "z0biqf" }]
 ];
-const CircleX = createLucideIcon("circle-x", __iconNode$1P);
+const CircleX = createLucideIcon("circle-x", __iconNode$1O);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1O = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon("circle", __iconNode$1O);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1N = [
-  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
-  [
-    "path",
-    {
-      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-      key: "116196"
-    }
-  ],
-  ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
-];
-const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1N);
+const __iconNode$1N = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon("circle", __iconNode$1N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20175,12 +20176,9 @@ const __iconNode$1M = [
       key: "116196"
     }
   ],
-  ["path", { d: "M12 11h4", key: "1jrz19" }],
-  ["path", { d: "M12 16h4", key: "n85exb" }],
-  ["path", { d: "M8 11h.01", key: "1dfujw" }],
-  ["path", { d: "M8 16h.01", key: "18s6g9" }]
+  ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
 ];
-const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1M);
+const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1M);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20196,10 +20194,12 @@ const __iconNode$1L = [
       key: "116196"
     }
   ],
-  ["path", { d: "M9 14h6", key: "159ibu" }],
-  ["path", { d: "M12 17v-6", key: "1y8rbf" }]
+  ["path", { d: "M12 11h4", key: "1jrz19" }],
+  ["path", { d: "M12 16h4", key: "n85exb" }],
+  ["path", { d: "M8 11h.01", key: "1dfujw" }],
+  ["path", { d: "M8 16h.01", key: "18s6g9" }]
 ];
-const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1L);
+const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1L);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20207,10 +20207,18 @@ const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1L);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1K = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
+  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
+  [
+    "path",
+    {
+      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+      key: "116196"
+    }
+  ],
+  ["path", { d: "M9 14h6", key: "159ibu" }],
+  ["path", { d: "M12 17v-6", key: "1y8rbf" }]
 ];
-const Clock3 = createLucideIcon("clock-3", __iconNode$1K);
+const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1K);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20219,9 +20227,9 @@ const Clock3 = createLucideIcon("clock-3", __iconNode$1K);
  */
 const __iconNode$1J = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
+  ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
 ];
-const Clock = createLucideIcon("clock", __iconNode$1J);
+const Clock3 = createLucideIcon("clock-3", __iconNode$1J);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20229,15 +20237,10 @@ const Clock = createLucideIcon("clock", __iconNode$1J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1I = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M8 19v1", key: "1dk2by" }],
-  ["path", { d: "M8 14v1", key: "84yxot" }],
-  ["path", { d: "M16 19v1", key: "v220m7" }],
-  ["path", { d: "M16 14v1", key: "g12gj6" }],
-  ["path", { d: "M12 21v1", key: "q8vafk" }],
-  ["path", { d: "M12 16v1", key: "1mx6rx" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
 ];
-const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1I);
+const Clock = createLucideIcon("clock", __iconNode$1I);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20246,10 +20249,14 @@ const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1I);
  */
 const __iconNode$1H = [
   ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 17H7", key: "pygtm1" }],
-  ["path", { d: "M17 21H9", key: "1u2q02" }]
+  ["path", { d: "M8 19v1", key: "1dk2by" }],
+  ["path", { d: "M8 14v1", key: "84yxot" }],
+  ["path", { d: "M16 19v1", key: "v220m7" }],
+  ["path", { d: "M16 14v1", key: "g12gj6" }],
+  ["path", { d: "M12 21v1", key: "q8vafk" }],
+  ["path", { d: "M12 16v1", key: "1mx6rx" }]
 ];
-const CloudFog = createLucideIcon("cloud-fog", __iconNode$1H);
+const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1H);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20257,10 +20264,11 @@ const CloudFog = createLucideIcon("cloud-fog", __iconNode$1H);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1G = [
-  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
-  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 17H7", key: "pygtm1" }],
+  ["path", { d: "M17 21H9", key: "1u2q02" }]
 ];
-const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1G);
+const CloudFog = createLucideIcon("cloud-fog", __iconNode$1G);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20268,10 +20276,10 @@ const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1G);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1F = [
-  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
-  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
+  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
+  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
 ];
-const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1F);
+const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1F);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20279,12 +20287,10 @@ const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1F);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1E = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 14v6", key: "1j4efv" }],
-  ["path", { d: "M8 14v6", key: "17c4r9" }],
-  ["path", { d: "M12 16v6", key: "c8a4gj" }]
+  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
+  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
 ];
-const CloudRain = createLucideIcon("cloud-rain", __iconNode$1E);
+const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1E);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20292,14 +20298,12 @@ const CloudRain = createLucideIcon("cloud-rain", __iconNode$1E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1D = [
-  ["path", { d: "M12 2v2", key: "tus03m" }],
-  ["path", { d: "m4.93 4.93 1.41 1.41", key: "149t6j" }],
-  ["path", { d: "M20 12h2", key: "1q8mjw" }],
-  ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }],
-  ["path", { d: "M15.947 12.65a4 4 0 0 0-5.925-4.128", key: "dpwdj0" }],
-  ["path", { d: "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z", key: "s09mg5" }]
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 14v6", key: "1j4efv" }],
+  ["path", { d: "M8 14v6", key: "17c4r9" }],
+  ["path", { d: "M12 16v6", key: "c8a4gj" }]
 ];
-const CloudSun = createLucideIcon("cloud-sun", __iconNode$1D);
+const CloudRain = createLucideIcon("cloud-rain", __iconNode$1D);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20307,9 +20311,14 @@ const CloudSun = createLucideIcon("cloud-sun", __iconNode$1D);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1C = [
-  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+  ["path", { d: "M12 2v2", key: "tus03m" }],
+  ["path", { d: "m4.93 4.93 1.41 1.41", key: "149t6j" }],
+  ["path", { d: "M20 12h2", key: "1q8mjw" }],
+  ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }],
+  ["path", { d: "M15.947 12.65a4 4 0 0 0-5.925-4.128", key: "dpwdj0" }],
+  ["path", { d: "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z", key: "s09mg5" }]
 ];
-const Cloud = createLucideIcon("cloud", __iconNode$1C);
+const CloudSun = createLucideIcon("cloud-sun", __iconNode$1C);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20317,10 +20326,9 @@ const Cloud = createLucideIcon("cloud", __iconNode$1C);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1B = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
 ];
-const Copy = createLucideIcon("copy", __iconNode$1B);
+const Cloud = createLucideIcon("cloud", __iconNode$1B);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20328,10 +20336,10 @@ const Copy = createLucideIcon("copy", __iconNode$1B);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1A = [
-  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
-  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1A);
+const Copy = createLucideIcon("copy", __iconNode$1A);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20339,11 +20347,10 @@ const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1z = [
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
-  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
+  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
+  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
 ];
-const Download = createLucideIcon("download", __iconNode$1z);
+const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20351,6 +20358,18 @@ const Download = createLucideIcon("download", __iconNode$1z);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1y = [
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
+  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
+];
+const Download = createLucideIcon("download", __iconNode$1y);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1x = [
   [
     "path",
     {
@@ -20366,19 +20385,7 @@ const __iconNode$1y = [
     }
   ]
 ];
-const Droplets = createLucideIcon("droplets", __iconNode$1y);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1x = [
-  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
-  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
-  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
-];
-const Ellipsis = createLucideIcon("ellipsis", __iconNode$1x);
+const Droplets = createLucideIcon("droplets", __iconNode$1x);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20386,11 +20393,11 @@ const Ellipsis = createLucideIcon("ellipsis", __iconNode$1x);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1w = [
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
-  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
+  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
+  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
+  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
 ];
-const ExternalLink = createLucideIcon("external-link", __iconNode$1w);
+const Ellipsis = createLucideIcon("ellipsis", __iconNode$1w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20398,6 +20405,18 @@ const ExternalLink = createLucideIcon("external-link", __iconNode$1w);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1v = [
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
+  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
+];
+const ExternalLink = createLucideIcon("external-link", __iconNode$1v);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1u = [
   [
     "path",
     {
@@ -20415,14 +20434,14 @@ const __iconNode$1v = [
   ],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const EyeOff = createLucideIcon("eye-off", __iconNode$1v);
+const EyeOff = createLucideIcon("eye-off", __iconNode$1u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1u = [
+const __iconNode$1t = [
   [
     "path",
     {
@@ -20432,19 +20451,7 @@ const __iconNode$1u = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon("eye", __iconNode$1u);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1t = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
-];
-const FileCheck = createLucideIcon("file-check", __iconNode$1t);
+const Eye = createLucideIcon("eye", __iconNode$1t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20452,6 +20459,18 @@ const FileCheck = createLucideIcon("file-check", __iconNode$1t);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1s = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
+];
+const FileCheck = createLucideIcon("file-check", __iconNode$1s);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1r = [
   ["path", { d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2", key: "17k7jt" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
@@ -20462,20 +20481,7 @@ const __iconNode$1s = [
     }
   ]
 ];
-const FileHeart = createLucideIcon("file-heart", __iconNode$1s);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1r = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
-  ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
-];
-const FileImage = createLucideIcon("file-image", __iconNode$1r);
+const FileHeart = createLucideIcon("file-heart", __iconNode$1r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20485,12 +20491,10 @@ const FileImage = createLucideIcon("file-image", __iconNode$1r);
 const __iconNode$1q = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M8 13h2", key: "yr2amv" }],
-  ["path", { d: "M14 13h2", key: "un5t4a" }],
-  ["path", { d: "M8 17h2", key: "2yhykz" }],
-  ["path", { d: "M14 17h2", key: "10kma7" }]
+  ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
+  ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
 ];
-const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1q);
+const FileImage = createLucideIcon("file-image", __iconNode$1q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20500,11 +20504,12 @@ const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1q);
 const __iconNode$1p = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+  ["path", { d: "M8 13h2", key: "yr2amv" }],
+  ["path", { d: "M14 13h2", key: "un5t4a" }],
+  ["path", { d: "M8 17h2", key: "2yhykz" }],
+  ["path", { d: "M14 17h2", key: "10kma7" }]
 ];
-const FileText = createLucideIcon("file-text", __iconNode$1p);
+const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20512,10 +20517,13 @@ const FileText = createLucideIcon("file-text", __iconNode$1p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1o = [
-  ["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z", key: "i9b6wo" }],
-  ["line", { x1: "4", x2: "4", y1: "22", y2: "15", key: "1cm3nv" }]
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-const Flag = createLucideIcon("flag", __iconNode$1o);
+const FileText = createLucideIcon("file-text", __iconNode$1o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -26173,6 +26181,16 @@ var notification;
       this.markAllRead = this.markAllRead.bind(this);
       this.markRead = this.markRead.bind(this);
       this.refresh = this.refresh.bind(this);
+      this.getAlertPrefs = this.getAlertPrefs.bind(this);
+      this.setAlertPrefs = this.setAlertPrefs.bind(this);
+    }
+    async getAlertPrefs() {
+      const resp = await this.baseClient.callTypedAPI("GET", `/notifications/prefs`);
+      return await resp.json();
+    }
+    async setAlertPrefs(params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/notifications/prefs`, JSON.stringify(params));
+      return await resp.json();
     }
     async list() {
       const resp = await this.baseClient.callTypedAPI("GET", `/notifications`);
@@ -26533,6 +26551,37 @@ var shift_adjustments;
       this.flexiBalances = this.flexiBalances.bind(this);
       this.setFlexiOpening = this.setFlexiOpening.bind(this);
       this.setFlexiLimits = this.setFlexiLimits.bind(this);
+      this.listRosterDays = this.listRosterDays.bind(this);
+      this.saveRosterDay = this.saveRosterDay.bind(this);
+      this.deleteRosterDay = this.deleteRosterDay.bind(this);
+      this.confirmRosterDay = this.confirmRosterDay.bind(this);
+      this.importRosterDays = this.importRosterDays.bind(this);
+    }
+    // A person's own days on top of the watch rota: orange days, purple shifts (hand-added, Nov 2026).
+    async listRosterDays(params) {
+      const query = makeRecord({
+        from: params.from,
+        to: params.to,
+        "user_id": params["user_id"],
+        watch: params.watch
+      });
+      const resp = await this.baseClient.callTypedAPI("GET", `/roster-days`, void 0, { query });
+      return await resp.json();
+    }
+    async saveRosterDay(params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/roster-days`, JSON.stringify(params));
+      return await resp.json();
+    }
+    async deleteRosterDay(id) {
+      await this.baseClient.callTypedAPI("DELETE", `/roster-days/${encodeURIComponent(id)}`);
+    }
+    async confirmRosterDay(id, params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/roster-days/${encodeURIComponent(id)}/confirm`, JSON.stringify(params));
+      return await resp.json();
+    }
+    async importRosterDays(params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/roster-days/import`, JSON.stringify(params));
+      return await resp.json();
     }
     async previewRequest(params) {
       const resp = await this.baseClient.callTypedAPI("POST", `/shift-requests/preview`, JSON.stringify(params));
@@ -31699,8 +31748,8 @@ var Root3 = Menu;
 var Anchor2 = MenuAnchor;
 var Portal$2 = MenuPortal;
 var Content2$3 = MenuContent;
-var Group$2 = MenuGroup;
-var Label$3 = MenuLabel;
+var Group$1 = MenuGroup;
+var Label$2 = MenuLabel;
 var Item2$1 = MenuItem;
 var CheckboxItem = MenuCheckboxItem;
 var RadioGroup = MenuRadioGroup;
@@ -31843,7 +31892,7 @@ var DropdownMenuGroup = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeDropdownMenu, ...groupProps } = props;
     const menuScope = useMenuScope(__scopeDropdownMenu);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(Group$2, { ...menuScope, ...groupProps, ref: forwardedRef });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { ...menuScope, ...groupProps, ref: forwardedRef });
   }
 );
 DropdownMenuGroup.displayName = GROUP_NAME$1;
@@ -31852,7 +31901,7 @@ var DropdownMenuLabel$1 = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeDropdownMenu, ...labelProps } = props;
     const menuScope = useMenuScope(__scopeDropdownMenu);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(Label$3, { ...menuScope, ...labelProps, ref: forwardedRef });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(Label$2, { ...menuScope, ...labelProps, ref: forwardedRef });
   }
 );
 DropdownMenuLabel$1.displayName = LABEL_NAME$1;
@@ -32254,7 +32303,7 @@ function useThemeMode() {
   };
   return { isDark, toggle };
 }
-const pill = {
+const pill$1 = {
   // On the near-black sidebar
   dark: {
     alert: "bg-red-500 text-white",
@@ -32280,7 +32329,7 @@ function NavCount({ badge, on = "light", className }) {
       className: cn(
         "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5",
         "font-mono text-[10.5px] font-semibold tabular-nums leading-none",
-        pill[on][badge.tone],
+        pill$1[on][badge.tone],
         className
       ),
       title: badge.hint,
@@ -32349,18 +32398,9 @@ function SidebarNav({
       "aria-label": "Main navigation",
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("flex h-16 shrink-0 items-center gap-3", open ? "px-4" : "justify-center"), children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "div",
-            {
-              className: cn(
-                "grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-bright text-neutral-900",
-                "font-mono text-sm font-semibold tracking-wide"
-              ),
-              children: "WC"
-            }
-          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "/logo.svg", alt: "", width: 40, height: 40, className: "h-10 w-10 shrink-0 rounded-lg ring-1 ring-white/10" }),
           open && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 animate-in fade-in-0 duration-200", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-[13px] font-semibold leading-tight text-white", children: "Watch Commander" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-[13px] font-semibold leading-tight text-white", children: "The Station Hub" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate font-mono text-[10px] uppercase leading-tight tracking-[0.08em] text-white/40", children: "B10 Springburn" })
           ] })
         ] }),
@@ -34072,14 +34112,14 @@ function MoreSheet({ open, onOpenChange, groups, onSearch, onChangePassword }) {
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 text-muted-foreground", "aria-hidden": "true" })
                 ] }),
-                settings2.map(({ name: label2, path, icon: Icon2 }) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row$1, { icon: Icon2, label: label2, onClick: () => go(path), chevron: true }, path)),
+                settings2.map(({ name: label2, path, icon: Icon2 }) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row$2, { icon: Icon2, label: label2, onClick: () => go(path), chevron: true }, path)),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex w-full items-center gap-3 px-3.5 py-3", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-8 w-8 place-items-center rounded-lg bg-muted text-foreground/80", children: isDark ? /* @__PURE__ */ jsxRuntimeExports.jsx(Moon, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-4 w-4" }) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 text-[15px]", children: "Dark mode" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Switch$1, { checked: isDark, onCheckedChange: toggle, "aria-label": "Dark mode" })
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Row$1, { icon: KeyRound, label: "Change password", onClick: onChangePassword }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Row$1, { icon: LogOut, label: "Sign out", onClick: signOut })
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Row$2, { icon: KeyRound, label: "Change password", onClick: onChangePassword }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Row$2, { icon: LogOut, label: "Sign out", onClick: signOut })
               ] })
             ] })
           ] })
@@ -34088,7 +34128,7 @@ function MoreSheet({ open, onOpenChange, groups, onSearch, onChangePassword }) {
     )
   ] }) });
 }
-function Row$1({ icon: Icon2, label: label2, onClick, chevron }) {
+function Row$2({ icon: Icon2, label: label2, onClick, chevron }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick, className: "flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-muted", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-8 w-8 place-items-center rounded-lg bg-muted text-foreground/80", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4", "aria-hidden": "true" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 text-[15px]", children: label2 }),
@@ -34666,7 +34706,7 @@ var Primitive = NODES.reduce((primitive, node) => {
   return { ...primitive, [node]: Node2 };
 }, {});
 var NAME$1 = "Label";
-var Label$2 = reactExports.forwardRef((props, forwardedRef) => {
+var Label$1 = reactExports.forwardRef((props, forwardedRef) => {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     Primitive.label,
     {
@@ -34682,9 +34722,9 @@ var Label$2 = reactExports.forwardRef((props, forwardedRef) => {
     }
   );
 });
-Label$2.displayName = NAME$1;
-var Root$2 = Label$2;
-function Label$1({
+Label$1.displayName = NAME$1;
+var Root$2 = Label$1;
+function Label({
   className,
   ...props
 }) {
@@ -34741,7 +34781,7 @@ function ChangePasswordDialog({ open, onOpenChange }) {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: submit, className: "space-y-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "cp-current", children: "Current password" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "cp-current", children: "Current password" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -34756,7 +34796,7 @@ function ChangePasswordDialog({ open, onOpenChange }) {
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "cp-new", children: "New password" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "cp-new", children: "New password" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -34773,7 +34813,7 @@ function ChangePasswordDialog({ open, onOpenChange }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "At least 8 characters" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "cp-confirm", children: "Confirm new password" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "cp-confirm", children: "Confirm new password" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -35148,6 +35188,234 @@ function ShiftWeather({
     forecast
   ] });
 }
+const DAY_NAMES = {
+  MO: "Monday",
+  TU: "Tuesday",
+  WE: "Wednesday",
+  TH: "Thursday",
+  FR: "Friday",
+  SA: "Saturday",
+  SU: "Sunday"
+};
+function ruleLabel(rule, dayKey2, short2 = false) {
+  const day2 = dayKey2 ? DAY_NAMES[dayKey2] ?? "" : "";
+  const d = short2 ? day2.slice(0, 3) : day2;
+  switch (rule) {
+    case "first":
+      return `Monthly · 1st ${d}`;
+    case "last":
+      return `Monthly · last ${d}`;
+    case "quarter-last":
+      return short2 ? `Quarterly · last ${d}` : `Quarterly · last ${d} of Jan, Apr, Jul, Oct`;
+    default:
+      return "Weekly";
+  }
+}
+const RULE_OPTIONS = [
+  { rule: "weekly", label: () => "Every week" },
+  { rule: "first", label: (d) => `1st ${d} of the month` },
+  { rule: "last", label: (d) => `Last ${d} of the month` },
+  { rule: "quarter-last", label: (d) => `Last ${d} of Jan, Apr, Jul and Oct` }
+];
+function routineRuleFires(rule, dateIso) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const isLast = d + 7 > new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (rule === "first") return d <= 7;
+  if (rule === "last") return isLast;
+  if (rule === "quarter-last") return isLast && [1, 4, 7, 10].includes(m);
+  return true;
+}
+const DAYS$2 = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+const SHORT_NAME = { hfsv: "HFSV", high_rise: "Multi-storey inspection", hydrant: "Hydrants" };
+const CANTEEN_LINK = "/handover?tab=detachments&rota=canteen";
+function listOf(v) {
+  const arr = typeof v === "string" ? (() => {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return [];
+    }
+  })() : v;
+  return Array.isArray(arr) ? arr : [];
+}
+const hhmm$7 = (iso2) => new Date(iso2).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const ukDay = (iso2) => new Date(iso2).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+function shortName$1(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts[0] ?? "";
+  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}`;
+}
+function shiftToday(i) {
+  const { shift: shift2, tasks } = i;
+  const start = new Date(shift2.start).getTime();
+  const end = new Date(shift2.end).getTime();
+  const items = [];
+  const checks = tasks.filter((t) => t.kind === "check");
+  for (const t of checks) {
+    const list2 = listOf(t.checklist);
+    const done = t.status === "Done";
+    items.push({
+      key: `check-${t.id}`,
+      kind: "check",
+      label: t.title,
+      to: "/tasks",
+      done,
+      note: done ? void 0 : list2.length ? `${list2.filter((l) => l.done).length}/${list2.length}` : void 0
+    });
+  }
+  if (!shift2.on_duty) {
+    const onBoard = new Set(checks.map((t) => t.title.trim().toLowerCase()));
+    const slot = `${DAYS$2[(/* @__PURE__ */ new Date(`${shift2.date}T12:00:00`)).getDay()]}-${shift2.type}`;
+    const due = i.templates.filter((t) => t.is_active !== false && (t.routine_slot === "every" || t.routine_slot === slot && routineRuleFires(t.routine_rule ?? "weekly", shift2.date))).filter((t) => !onBoard.has(t.name.trim().toLowerCase())).sort((a, b) => Number(b.routine_slot === "every") - Number(a.routine_slot === "every") || (a.routine_position ?? 0) - (b.routine_position ?? 0));
+    for (const t of due) {
+      const n = listOf(t.checklist).length;
+      items.push({ key: `routine-${t.id}`, kind: "check", label: t.name, to: "/tasks", note: n ? `${n} check${n === 1 ? "" : "s"}` : void 0 });
+    }
+  }
+  const shown = /* @__PURE__ */ new Set();
+  const timed = i.events.map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm$7(e.when) === "00:00" })).filter(({ e, at, allDay }) => allDay ? ukDay(e.when) === shift2.date : at >= start && at < end).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
+  for (const { e, allDay } of timed) {
+    const calId = e.id.startsWith("cal-") ? Number(e.id.slice(4)) : NaN;
+    const card = Number.isFinite(calId) ? tasks.find((t) => t.calendar_event_id === calId) : void 0;
+    if (card) shown.add(calId);
+    items.push({
+      key: `event-${e.id}`,
+      kind: "event",
+      time: allDay ? void 0 : hhmm$7(e.when),
+      label: SHORT_NAME[e.type ?? ""] ?? e.what,
+      to: card ? "/tasks" : e.link || "/calendar",
+      done: (card == null ? void 0 : card.status) === "Done"
+    });
+  }
+  const jobs = tasks.filter((t) => t.kind !== "check" && t.status !== "Done" && t.status !== "Missed" && !(t.calendar_event_id && shown.has(t.calendar_event_id)));
+  if (jobs.length) {
+    items.push({ key: "jobs", kind: "jobs", label: `${jobs.length} job${jobs.length === 1 ? "" : "s"} on the board`, to: "/tasks" });
+  }
+  if (i.handoverToRead && i.handoverToRead > 0) {
+    items.push({ key: "handover", kind: "handover", label: "Handover to read", note: String(i.handoverToRead), to: "/tasks" });
+  }
+  const names = i.canteen.map(shortName$1).filter(Boolean);
+  items.push(names.length ? { key: "canteen", kind: "canteen", label: `Canteen · ${names.join(" & ")}`, to: CANTEEN_LINK } : { key: "canteen", kind: "canteen", label: "Canteen", note: "not set yet", empty: true, to: CANTEEN_LINK });
+  return items;
+}
+function todayLeft(items) {
+  return items.filter((it) => it.kind !== "canteen" && !it.done).length;
+}
+const ICON = { check: ClipboardCheck, event: CalendarClock, jobs: SquareKanban, handover: NotebookPen, canteen: ChefHat };
+const MAX_ROWS = 7;
+function Row$1({ item, accent, canOpen }) {
+  const Icon2 = ICON[item.kind];
+  const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex w-11 shrink-0 items-center justify-start", children: item.done ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-5 w-5 place-items-center rounded-full bg-emerald-500/90 text-neutral-950", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.2, "aria-hidden": true }) }) : item.time ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[13px] font-medium tabular-nums", style: { color: accent }, children: item.time }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-[18px] w-[18px] text-white/50", "aria-hidden": true }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "span",
+      {
+        className: cn(
+          "min-w-0 flex-1 truncate text-[15px] leading-tight sm:text-sm",
+          item.done ? "text-white/45 line-through" : item.empty ? "text-white/60" : "font-medium text-white"
+        ),
+        children: [
+          item.label,
+          item.done && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: " (done)" })
+        ]
+      }
+    ),
+    item.note && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-xs tabular-nums text-white/50", children: item.note })
+  ] });
+  const base = "flex min-h-11 items-center gap-2.5 px-3.5 py-2 sm:min-h-10";
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: canOpen(item.to.split("?")[0]) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    Link,
+    {
+      to: item.to,
+      className: cn(base, "group transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40"),
+      children: [
+        inner,
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-white/60", "aria-hidden": true })
+      ]
+    }
+  ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: base, children: inner }) });
+}
+function HeroToday({ watch, accent }) {
+  var _a3, _b3, _c2, _d2, _e2;
+  const canOpen = useCanOpen();
+  const boardQ = useQuery({
+    queryKey: ["tasks", "shift", "mine", watch],
+    queryFn: () => backendClient.task.shiftBoard({ watch }),
+    enabled: !!watch,
+    refetchInterval: 6e4
+  });
+  const shift2 = (_a3 = boardQ.data) == null ? void 0 : _a3.shift;
+  const templatesQ = useQuery({
+    queryKey: ["task-templates"],
+    queryFn: async () => (await backendClient.task.listTemplates()).templates,
+    enabled: !!watch
+  });
+  const from = shift2 == null ? void 0 : shift2.date;
+  const to = shift2 ? new Date(shift2.end).toISOString().slice(0, 10) : void 0;
+  const eventsQ = useQuery({
+    queryKey: ["schedule", from, to],
+    queryFn: () => backendClient.schedule.list({ from, to }),
+    enabled: !!from && !!to,
+    refetchInterval: 5 * 6e4
+  });
+  const canteenQ = useQuery({
+    queryKey: ["canteen", watch, (shift2 == null ? void 0 : shift2.date) ?? "", (shift2 == null ? void 0 : shift2.label) ?? ""],
+    queryFn: () => backendClient.crewing.listCanteen({ watch, shift_date: shift2.date, shift_type: shift2.label }),
+    enabled: !!watch && !!shift2
+  });
+  const notesQ = useQuery({
+    queryKey: ["handover-notes", watch],
+    queryFn: () => backendClient.handover.boardNotes({ watch }),
+    enabled: !!watch,
+    refetchInterval: 6e4
+  });
+  if (!watch) return null;
+  const handoverToRead = (((_b3 = notesQ.data) == null ? void 0 : _b3.notes) ?? []).filter((n) => n.unread).reduce((sum, n) => sum + n.items.filter((i) => i.kind === "info").length, 0);
+  const heading = !shift2 ? "This shift" : shift2.on_duty ? "This shift" : `Next shift · ${new Date(shift2.start).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
+  const items = shift2 ? shiftToday({
+    shift: shift2,
+    tasks: ((_c2 = boardQ.data) == null ? void 0 : _c2.tasks) ?? [],
+    templates: templatesQ.data ?? [],
+    events: ((_d2 = eventsQ.data) == null ? void 0 : _d2.events) ?? [],
+    canteen: (((_e2 = canteenQ.data) == null ? void 0 : _e2.duties) ?? []).map((d) => d.user_name ?? "").filter(Boolean),
+    handoverToRead
+  }) : [];
+  const left = todayLeft(items);
+  const shown = items.length > MAX_ROWS ? items.slice(0, MAX_ROWS - 1) : items;
+  const more = items.length - shown.length;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-5 overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-white/10", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-3 px-3.5 pb-1.5 pt-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/50", children: heading }),
+      shift2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white/60", children: left > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono font-semibold text-white", children: left }),
+        " to do"
+      ] }) : items.length > 1 ? "All done" : null })
+    ] }),
+    boardQ.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-1.5 px-3.5 pb-3.5 pt-1", "aria-hidden": true, children: [0, 1, 2].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-8 animate-pulse rounded-md bg-white/[0.06]" }, i)) }) : !shift2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "px-3.5 pb-3.5 pt-1 text-sm text-white/60", children: [
+      "No shift coming up for ",
+      watch,
+      " Watch."
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "divide-y divide-white/[0.06] pb-1", children: [
+      shown.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row$1, { item, accent, canOpen }, item.key)),
+      more > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        Link,
+        {
+          to: "/tasks",
+          className: "flex min-h-11 items-center gap-2.5 px-3.5 py-2 text-sm text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white sm:min-h-10",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-11 shrink-0", "aria-hidden": true }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex-1", children: [
+              "+",
+              more,
+              " more on the shift board"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0 text-white/25", "aria-hidden": true })
+          ]
+        }
+      ) })
+    ] })
+  ] });
+}
 const CALENDAR_EVENTS_KEY = "cal-events";
 const CALENDAR_STRENGTH_KEY = "cal-strength";
 function refreshCalendar(queryClient2) {
@@ -35167,7 +35435,7 @@ const addDays$3 = (iso2, n) => {
 const short$1 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 const shortMonth = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const dayMonth$2 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const hhmm$7 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const hhmm$6 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 function timeLeft$1(ms) {
   const mins = Math.max(0, Math.round(ms / 6e4));
   const h = Math.floor(mins / 60);
@@ -35217,7 +35485,7 @@ function shiftLine(s, now) {
     when,
     date: date2,
     shift: s.state === "extra" && s.watch ? `${s.watch} · ${s.shift_type}` : s.shift_type,
-    times: `${hhmm$7(start)}–${hhmm$7(end)}`,
+    times: `${hhmm$6(start)}–${hhmm$6(end)}`,
     tag: s.state === "detached" ? "Detached" : shiftTag(s),
     detail,
     waiting,
@@ -35411,7 +35679,7 @@ function formatSpan(ms) {
   if (hours > 0) return `${hours}h ${String(m).padStart(2, "0")}m`;
   return `${m}m`;
 }
-const hhmm$6 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const hhmm$5 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 function initials$3(name) {
   var _a3;
   const parts = name.trim().split(/\s+/);
@@ -35424,7 +35692,7 @@ function ShiftTimeline({ shift: shift2, now }) {
   const hours = total / 36e5;
   const ticks = Array.from({ length: hours / 2 + 1 }, (_, i) => {
     const t = new Date(start.getTime() + i * 2 * 36e5);
-    return { left: i * 2 * 100 / hours, label: hhmm$6(t).slice(0, 2) };
+    return { left: i * 2 * 100 / hours, label: hhmm$5(t).slice(0, 2) };
   });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-2 rounded-full bg-white/10", children: [
@@ -35633,7 +35901,7 @@ function ShiftHero() {
                 /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftWeather, { start: bounds == null ? void 0 : bounds.start, end: bounds == null ? void 0 : bounds.end, shiftWord }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "mt-2 h-12 w-px bg-white/10" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-2 py-1 text-right", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90", children: hhmm$6(now) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90", children: hhmm$5(now) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40", children: "UK time" })
                 ] })
               ] })
@@ -35642,6 +35910,7 @@ function ShiftHero() {
               "Next shift ",
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-white", children: status.nextLabel })
             ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(HeroToday, { watch, accent }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "-mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]", children: actions.map(({ label: label2, to, Icon: Icon2 }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
               Link,
               {
@@ -38212,42 +38481,61 @@ function PolicyAcksTile() {
     ] })
   ] });
 }
-const DAY_NAMES = {
-  MO: "Monday",
-  TU: "Tuesday",
-  WE: "Wednesday",
-  TH: "Thursday",
-  FR: "Friday",
-  SA: "Saturday",
-  SU: "Sunday"
-};
-function ruleLabel(rule, dayKey2, short2 = false) {
-  const day2 = dayKey2 ? DAY_NAMES[dayKey2] ?? "" : "";
-  const d = short2 ? day2.slice(0, 3) : day2;
-  switch (rule) {
-    case "first":
-      return `Monthly · 1st ${d}`;
-    case "last":
-      return `Monthly · last ${d}`;
-    case "quarter-last":
-      return short2 ? `Quarterly · last ${d}` : `Quarterly · last ${d} of Jan, Apr, Jul, Oct`;
-    default:
-      return "Weekly";
-  }
-}
-const RULE_OPTIONS = [
-  { rule: "weekly", label: () => "Every week" },
-  { rule: "first", label: (d) => `1st ${d} of the month` },
-  { rule: "last", label: (d) => `Last ${d} of the month` },
-  { rule: "quarter-last", label: (d) => `Last ${d} of Jan, Apr, Jul and Oct` }
-];
-function routineRuleFires(rule, dateIso) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  const isLast = d + 7 > new Date(Date.UTC(y, m, 0)).getUTCDate();
-  if (rule === "first") return d <= 7;
-  if (rule === "last") return isLast;
-  if (rule === "quarter-last") return isLast && [1, 4, 7, 10].includes(m);
-  return true;
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function ComingUp() {
+  const { user: user2 } = useAuth();
+  const watch = (user2 == null ? void 0 : user2.watch_unit) ?? "";
+  const { from, to } = reactExports.useMemo(() => {
+    const d = /* @__PURE__ */ new Date();
+    d.setDate(d.getDate() + 1);
+    const e = new Date(d);
+    e.setDate(e.getDate() + 6);
+    return { from: iso(d), to: iso(e) };
+  }, []);
+  const q = useQuery({
+    queryKey: ["schedule", from, to],
+    queryFn: () => backendClient.schedule.list({ from, to }),
+    refetchInterval: 10 * 6e4
+  });
+  const days = reactExports.useMemo(() => {
+    var _a3;
+    const byDay = /* @__PURE__ */ new Map();
+    for (const e of ((_a3 = q.data) == null ? void 0 : _a3.events) ?? []) {
+      const k = iso(new Date(e.when));
+      if (k < from || k > to) continue;
+      if (!byDay.has(k)) byDay.set(k, []);
+      byDay.get(k).push(e);
+    }
+    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [q.data, from, to]);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Coming up", className: "rounded-2xl border border-border/70 bg-card p-4 sm:p-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "Coming up · next 7 days" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/calendar", className: "tap text-xs text-muted-foreground hover:text-foreground", children: "Calendar →" })
+    ] }),
+    q.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 space-y-2", children: [0, 1].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-9 animate-pulse rounded-lg bg-muted/60" }, i)) }) : days.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-sm text-muted-foreground", children: "Nothing on the calendar this week." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 divide-y divide-border/50", children: days.slice(0, 6).map(([day2, events2]) => {
+      const d = /* @__PURE__ */ new Date(`${day2}T12:00:00`);
+      const s = watch ? getShiftForDate(watch, d) : null;
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-4 py-2.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-16 shrink-0", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm font-semibold", children: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] text-muted-foreground", children: (s == null ? void 0 : s.isWorking) ? s.shiftType : (s == null ? void 0 : s.isLeave) ? "Leave" : "Off" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "min-w-0 flex-1 space-y-1", children: [
+          events2.slice(0, 4).map((e) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: e.link || "/calendar", className: "flex items-baseline gap-2 text-sm hover:text-primary", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-10 shrink-0 font-mono text-xs tabular-nums text-muted-foreground", children: new Date(e.when).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: e.what }),
+            e.is_critical && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[10px] font-semibold uppercase text-red-600 dark:text-red-400", children: "Critical" })
+          ] }) }, e.id)),
+          events2.length > 4 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "pl-12 text-xs text-muted-foreground", children: [
+            "+",
+            events2.length - 4,
+            " more"
+          ] })
+        ] })
+      ] }, day2);
+    }) })
+  ] });
 }
 const HFSV_TARGET_Q = 36;
 const COMMUNITY_TARGET_Q = 6;
@@ -38633,486 +38921,6 @@ function MonthLine({ month, count: count2, pace: pace2, noun }) {
     " · ",
     pace2,
     " a month keeps pace"
-  ] });
-}
-const STATION_WATCHES = ["Red", "White", "Green", "Blue", "Amber"];
-function MetricCell({ cell: cell2, label: label2 }) {
-  const pct = cell2.target > 0 ? Math.min(100, cell2.done / cell2.target * 100) : 0;
-  const behind = cell2.p.state === "behind" || cell2.p.state === "late" || cell2.p.state === "missed";
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-baseline justify-between gap-2 text-xs sm:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: label2 }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline gap-1.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-sm font-semibold tabular-nums", children: cell2.target === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "—" }) : cell2.done }),
-      cell2.target > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-xs tabular-nums text-muted-foreground", children: [
-        "/ ",
-        cell2.target
-      ] }),
-      cell2.extra && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-auto text-[10px] font-medium text-muted-foreground", children: cell2.extra })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("h-full rounded-full transition-[width] duration-700", BAR_COLOUR[cell2.p.state]), style: { width: `${pct}%` } }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("mt-1 h-4 text-[11px]", behind ? cell2.p.state === "behind" ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400" : "text-muted-foreground"), children: cell2.target === 0 ? "" : cell2.p.state === "done" ? "Done" : behind ? `${cell2.p.behindBy} behind` : cell2.p.state === "upcoming" ? "" : "On pace" })
-  ] });
-}
-function StationComparison({
-  fq,
-  ownWatch,
-  onPick
-}) {
-  const time2 = quarterTime(fq);
-  const year = fq.start.getFullYear();
-  const now = /* @__PURE__ */ new Date();
-  const yStart = new Date(year, 0, 1);
-  const yEnd = new Date(year, 11, 31);
-  const yPhase = now < yStart ? "future" : now > yEnd ? "past" : "now";
-  const yElapsed = yPhase === "now" ? (now.getTime() - yStart.getTime()) / (yEnd.getTime() - yStart.getTime()) : yPhase === "past" ? 1 : 0;
-  const results = useQueries({
-    queries: STATION_WATCHES.flatMap((w) => [
-      {
-        queryKey: ["activities", "hfsv", w, fq.fy, fq.q],
-        queryFn: () => backendClient.activity.list({ type: "hfsv", watch: w, financial_year: fq.fy, quarter: fq.q })
-      },
-      {
-        queryKey: ["activities", "community", w, fq.fy, fq.q],
-        queryFn: () => backendClient.activity.list({ type: "community", watch: w, financial_year: fq.fy, quarter: fq.q })
-      },
-      {
-        queryKey: ["assignments", "multistory", w, fq.fy, fq.q],
-        queryFn: () => backendClient.inspection_plans.listAssignments({ plan_type: "multistory", watch: w, ...multiStoryPeriod(fq) })
-      }
-    ])
-  });
-  const { data: hydrantYear } = useQuery({
-    queryKey: ["hydrants", "summary", year],
-    queryFn: () => backendClient.hydrants.getHydrantSummary({ year })
-  });
-  const rows = STATION_WATCHES.map((w, i) => {
-    var _a3, _b3;
-    const hf = results[i * 3].data;
-    const cm = results[i * 3 + 1].data;
-    const ms = results[i * 3 + 2].data;
-    const hy = hydrantYear == null ? void 0 : hydrantYear.watches.find((x) => x.watch === w);
-    const hfDone = (hf == null ? void 0 : hf.total_completed) ?? 0;
-    const cmDone = (cm == null ? void 0 : cm.total_completed) ?? 0;
-    const tap = (cm == null ? void 0 : cm.total_tap_completed) ?? 0;
-    const msDone = ((_a3 = ms == null ? void 0 : ms.totals) == null ? void 0 : _a3.complete) ?? 0;
-    const msTotal = msDone + (((_b3 = ms == null ? void 0 : ms.totals) == null ? void 0 : _b3.pending) ?? 0);
-    const hyDone = (hy == null ? void 0 : hy.done) ?? 0;
-    const hyTotal = (hy == null ? void 0 : hy.total) ?? 0;
-    return {
-      watch: w,
-      hfsv: { done: hfDone, target: HFSV_TARGET_Q, p: pace(hfDone, HFSV_TARGET_Q, time2.elapsed, time2.phase) },
-      community: {
-        done: cmDone,
-        target: COMMUNITY_TARGET_Q,
-        extra: `TAP ${tap}/${COMMUNITY_TAP_MIN}`,
-        p: pace(cmDone, COMMUNITY_TARGET_Q, time2.elapsed, time2.phase, tap >= COMMUNITY_TAP_MIN)
-      },
-      multistory: { done: msDone, target: msTotal, p: pace(msDone, msTotal, time2.elapsed, time2.phase) },
-      hydrant: { done: hyDone, target: hyTotal, p: pace(hyDone, hyTotal, yElapsed, yPhase) }
-    };
-  });
-  const sum = (k) => {
-    const done = rows.reduce((n, r2) => n + r2[k].done, 0);
-    const target = rows.reduce((n, r2) => n + r2[k].target, 0);
-    const el = k === "hydrant" ? yElapsed : time2.elapsed;
-    const ph = k === "hydrant" ? yPhase : time2.phase;
-    const p = pace(done, target, el, ph);
-    const behindBy = rows.reduce((n, r2) => n + r2[k].p.behindBy, 0);
-    const expected = rows.reduce((n, r2) => n + r2[k].p.expected, 0);
-    if (p.state === "behind" || p.state === "late" || p.state === "on" || p.state === "ahead") {
-      const state = behindBy === 0 ? done > expected ? "ahead" : "on" : el > 0.75 ? "late" : "behind";
-      return { done, target, p: { ...p, state, behindBy, expected } };
-    }
-    return { done, target, p };
-  };
-  const loading = results.some((r2) => r2.isLoading);
-  const COLS2 = "sm:grid sm:grid-cols-[minmax(120px,1fr)_repeat(4,minmax(0,1.3fr))_20px] sm:items-center sm:gap-5";
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-5 py-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "text-[15px] font-semibold", children: [
-          "Station · ",
-          fq.label,
-          " · ",
-          fq.months
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [
-          "Every watch against an even pace through the quarter. Hydrants are the ",
-          year,
-          " route."
-        ] })
-      ] }),
-      loading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "Loading…" })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("hidden px-5 pt-3 text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground", COLS2), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Watch" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "HFSV" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Community" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Multi-story" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Hydrants" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "divide-y divide-border/60", children: [
-      rows.map((r2) => {
-        const mine = r2.watch.toLowerCase() === ownWatch.toLowerCase();
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => onPick(r2.watch),
-            className: cn("block w-full px-5 py-4 text-left transition-colors hover:bg-muted/40", mine && "bg-muted/30", COLS2),
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex items-center gap-2 sm:mb-0", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: r2.watch }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: r2.watch }),
-                mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full bg-foreground px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-background", children: "You" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "ml-auto h-4 w-4 text-muted-foreground sm:hidden" })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-x-5 gap-y-3 sm:contents", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.hfsv, label: "HFSV" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.community, label: "Community" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.multistory, label: "Multi-story" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.hydrant, label: "Hydrants" })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "hidden h-4 w-4 text-muted-foreground sm:block" })
-            ]
-          }
-        ) }, r2.watch);
-      }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: cn("bg-muted/40 px-5 py-4", COLS2), children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-3 font-semibold sm:mb-0", children: "Station" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-x-5 gap-y-3 sm:contents", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("hfsv"), label: "HFSV" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("community"), label: "Community" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("multistory"), label: "Multi-story" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("hydrant"), label: "Hydrants" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
-      ] })
-    ] })
-  ] });
-}
-const DAYS$2 = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
-const hhmm$5 = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-function checklistOf(v) {
-  const arr = typeof v === "string" ? (() => {
-    try {
-      return JSON.parse(v);
-    } catch {
-      return [];
-    }
-  })() : v;
-  return Array.isArray(arr) ? arr : [];
-}
-function nextWatch(shift2) {
-  const end = new Date(shift2.end);
-  const wantNight = shift2.type === "day";
-  for (const w of STATION_WATCHES) {
-    const s = getShiftForDate(w, end);
-    if ((s == null ? void 0 : s.isWorking) && s.shiftType.includes(wantNight ? "Night" : "Day")) return w;
-  }
-  return null;
-}
-function Bar({ done, total }) {
-  const pct = total ? Math.round(done / total * 100) : 0;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:w-28", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("block h-full rounded-full", done === total ? "bg-emerald-500" : "bg-foreground/70"), style: { width: `${pct}%` } }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-[11px] tabular-nums text-muted-foreground", children: [
-      done,
-      "/",
-      total
-    ] })
-  ] });
-}
-function ShiftRunningOrder() {
-  var _a3, _b3, _c2, _d2;
-  const { user: user2 } = useAuth();
-  const watch = user2 == null ? void 0 : user2.watch_unit;
-  const canOpen = useCanOpen();
-  const isManager = (user2 == null ? void 0 : user2.role) === "WC" || (user2 == null ? void 0 : user2.role) === "CC";
-  const boardQ = useQuery({
-    queryKey: ["tasks", "shift", "mine", watch],
-    queryFn: () => backendClient.task.shiftBoard({ watch }),
-    enabled: !!watch,
-    refetchInterval: 6e4
-  });
-  const notesQ = useQuery({
-    queryKey: ["handover-notes", watch],
-    queryFn: () => backendClient.handover.boardNotes({ watch }),
-    enabled: !!watch,
-    refetchInterval: 6e4
-  });
-  const templatesQ = useQuery({
-    queryKey: ["task-templates"],
-    queryFn: async () => (await backendClient.task.listTemplates()).templates,
-    enabled: !!watch
-  });
-  const shift2 = (_a3 = boardQ.data) == null ? void 0 : _a3.shift;
-  const from = shift2 == null ? void 0 : shift2.date;
-  const to = shift2 ? new Date(shift2.end).toISOString().slice(0, 10) : void 0;
-  const eventsQ = useQuery({
-    queryKey: ["schedule", from, to],
-    queryFn: () => backendClient.schedule.list({ from, to }),
-    enabled: !!from && !!to,
-    refetchInterval: 5 * 6e4
-  });
-  if (!watch) return null;
-  const tasks = ((_b3 = boardQ.data) == null ? void 0 : _b3.tasks) ?? [];
-  const doneCount = tasks.filter((t) => t.status === "Done").length;
-  const start = shift2 ? new Date(shift2.start).getTime() : 0;
-  const end = shift2 ? new Date(shift2.end).getTime() : 0;
-  const now = Date.now();
-  const rows = [];
-  if (shift2) {
-    rows.push({
-      key: "parade",
-      at: start,
-      time: hhmm$5(shift2.start),
-      Icon: Flag,
-      title: "Parade",
-      body: canOpen("/handover") ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-        "Riding positions and duties — ",
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/handover", className: "font-medium text-foreground hover:underline", children: "crewing board" })
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Riding positions and duties" })
-    });
-    const checks = tasks.filter((t) => t.kind === "check");
-    for (const t of checks) {
-      const list2 = checklistOf(t.checklist);
-      const d = list2.filter((i) => i.done).length;
-      const carried = t.routine_slot && t.routine_slot !== "every" && t.status !== "Done" && new Date(t.created_at).getTime() < start;
-      rows.push({
-        key: `check-${t.id}`,
-        at: start + 1,
-        time: null,
-        Icon: ClipboardCheck,
-        to: "/tasks",
-        tone: t.status === "Done" ? "done" : carried ? "warn" : void 0,
-        title: t.title,
-        body: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-wrap items-center gap-2", children: [
-          list2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx(Bar, { done: d, total: list2.length }) : t.status === "Done" ? "Done" : t.check_freq,
-          carried && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold text-amber-700 dark:text-amber-400", children: [
-            "Carried from ",
-            new Date(t.created_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
-          ] })
-        ] })
-      });
-    }
-    if (!shift2.on_duty) {
-      const onBoard = new Set(checks.map((t) => t.title.trim().toLowerCase()));
-      const slot = `${DAYS$2[(/* @__PURE__ */ new Date(`${shift2.date}T12:00:00`)).getDay()]}-${shift2.type}`;
-      const due2 = (templatesQ.data ?? []).filter((t) => t.is_active && (t.routine_slot === "every" || t.routine_slot === slot && routineRuleFires(t.routine_rule, shift2.date))).filter((t) => !onBoard.has(t.name.trim().toLowerCase())).sort((a, b) => Number(b.routine_slot === "every") - Number(a.routine_slot === "every") || (a.routine_position ?? 0) - (b.routine_position ?? 0));
-      for (const t of due2) {
-        const items = checklistOf(t.checklist);
-        rows.push({
-          key: `preview-${t.id}`,
-          at: start + 1,
-          time: null,
-          Icon: ClipboardCheck,
-          to: "/tasks",
-          title: /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-            t.name,
-            " ",
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-normal text-muted-foreground", children: [
-              "· ",
-              items.length,
-              " check",
-              items.length === 1 ? "" : "s"
-            ] })
-          ] }),
-          body: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-wrap gap-1", children: [
-            items.slice(0, 4).map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded bg-muted px-1.5 py-0.5 text-[11px]", children: i.label }, i.label)),
-            items.length > 4 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "px-1 text-[11px] text-muted-foreground", children: [
-              "+",
-              items.length - 4,
-              " more"
-            ] })
-          ] })
-        });
-      }
-    }
-    const shownEvents = /* @__PURE__ */ new Set();
-    for (const e of ((_c2 = eventsQ.data) == null ? void 0 : _c2.events) ?? []) {
-      const at = new Date(e.when).getTime();
-      if (at < start || at >= end) continue;
-      const calId = e.id.startsWith("cal-") ? Number(e.id.slice(4)) : NaN;
-      const card = Number.isFinite(calId) ? tasks.find((t) => t.calendar_event_id === calId) : void 0;
-      if (card) shownEvents.add(calId);
-      rows.push({
-        key: `event-${e.id}`,
-        at,
-        time: hhmm$5(e.when),
-        Icon: CalendarClock,
-        to: card ? "/tasks" : e.link || "/calendar",
-        tone: (card == null ? void 0 : card.status) === "Done" ? "done" : e.is_critical ? "warn" : void 0,
-        title: e.what,
-        body: [e.location, e.crew.length ? e.crew.map((c) => c.initials).join(" ") : null].filter(Boolean).join(" · ") || void 0
-      });
-    }
-    const jobs = tasks.filter((t) => t.kind !== "check" && t.status !== "Done" && !(t.calendar_event_id && shownEvents.has(t.calendar_event_id)));
-    if (jobs.length) {
-      const carried = jobs.filter((t) => t.kind === "watch" && t.due_at && new Date(t.due_at).getTime() < start).length;
-      rows.push({
-        key: "jobs",
-        at: start + 2,
-        time: null,
-        Icon: SquareKanban,
-        to: "/tasks",
-        title: /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          jobs.length,
-          " job",
-          jobs.length === 1 ? "" : "s",
-          " on the board",
-          carried > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "ml-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Repeat, { className: "h-3 w-3" }),
-            carried,
-            " carried over"
-          ] })
-        ] }),
-        body: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "line-clamp-2", children: [
-          jobs.slice(0, 4).map((t) => t.title).join(" · "),
-          jobs.length > 4 ? ` · +${jobs.length - 4} more` : ""
-        ] })
-      });
-    }
-    const notes = (((_d2 = notesQ.data) == null ? void 0 : _d2.notes) ?? []).filter((n) => n.unread && n.items.some((i) => i.kind === "info"));
-    if (notes.length) {
-      const items = notes.flatMap((n) => n.items.filter((i) => i.kind === "info").map((i) => ({ ...i, from: n.from_watch })));
-      rows.push({
-        key: "handover-in",
-        at: start + 3,
-        time: null,
-        Icon: NotebookPen,
-        to: "/tasks",
-        title: `Handover to read · ${items.length} from ${[...new Set(items.map((i) => i.from))].join(", ")} Watch`,
-        body: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "line-clamp-2", children: items.slice(0, 3).map((i) => i.text).join(" · ") })
-      });
-    }
-    const next = nextWatch(shift2);
-    const minsLeft = Math.round((end - now) / 6e4);
-    const due = shift2.on_duty && minsLeft <= 60 && minsLeft > 0;
-    rows.push({
-      key: "handover-out",
-      at: end,
-      time: hhmm$5(shift2.end),
-      Icon: ArrowRightLeft,
-      tone: due ? "warn" : void 0,
-      title: next ? `Handover to ${next} Watch` : "Shift ends",
-      body: isManager ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-        due && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold text-amber-700 dark:text-amber-400", children: [
-          "In ",
-          minsLeft,
-          "m — "
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/handover?tab=handover&new=1", className: "font-medium text-foreground hover:underline", children: "Write the handover" })
-      ] }) : due ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold text-amber-700 dark:text-amber-400", children: [
-        "In ",
-        minsLeft,
-        "m"
-      ] }) : void 0
-    });
-  }
-  for (const r2 of rows) if (r2.to && !canOpen(r2.to)) r2.to = void 0;
-  rows.sort((a, b) => a.at - b.at);
-  const nowIndex = (shift2 == null ? void 0 : shift2.on_duty) ? rows.findIndex((r2) => r2.time && r2.at > now) : -1;
-  const left = shift2 ? Math.max(0, end - now) : 0;
-  const leftLabel = left >= 36e5 ? `${Math.floor(left / 36e5)}h ${String(Math.round(left % 36e5 / 6e4)).padStart(2, "0")}m left` : `${Math.round(left / 6e4)}m left`;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Running order", className: "rounded-2xl border border-border/70 bg-card", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-4 py-3.5 sm:px-5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "eyebrow", children: (shift2 == null ? void 0 : shift2.on_duty) ? "Running order · on now" : "Running order · next shift" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "mt-0.5 text-lg font-semibold tracking-tight", children: [
-          shift2 ? `${shift2.label}` : "Loading…",
-          shift2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 text-sm font-normal text-muted-foreground", children: shift2.on_duty ? leftLabel : new Date(shift2.start).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
-        tasks.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Bar, { done: doneCount, total: tasks.length }),
-        canOpen("/tasks") && /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/tasks", className: "tap text-xs font-medium text-brand hover:underline", children: "Shift board →" })
-      ] })
-    ] }),
-    boardQ.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2 p-4 sm:p-5", children: [0, 1, 2, 3].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-11 animate-pulse rounded-lg bg-muted/60" }, i)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: "relative px-2 py-2 sm:px-3", children: rows.map((r2, i) => {
-      const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-12 shrink-0 pt-0.5 text-right font-mono text-xs tabular-nums text-muted-foreground", children: r2.time ?? "" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "relative flex w-7 shrink-0 justify-center", children: [
-          i < rows.length - 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "absolute bottom-[-14px] top-7 w-px bg-border" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(
-            "relative grid h-7 w-7 place-items-center rounded-full border",
-            r2.tone === "done" ? "border-emerald-500 bg-emerald-500 text-white" : r2.tone === "warn" ? "border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "border-border bg-background text-muted-foreground"
-          ), children: r2.tone === "done" ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(r2.Icon, { className: "h-3.5 w-3.5" }) })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1 pb-1 pt-0.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("block text-sm font-medium", r2.tone === "done" && "text-muted-foreground line-through"), children: r2.title }),
-          r2.body && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1 block text-xs text-muted-foreground", children: r2.body })
-        ] })
-      ] });
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-        i === nowIndex && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "my-1 flex items-center gap-2 pl-[3.25rem]", "aria-label": "Now", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "h-2 w-2 rounded-full bg-red-500" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "h-px flex-1 bg-red-500/60" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-[10px] font-semibold text-red-600 dark:text-red-400", children: [
-            "NOW ",
-            hhmm$5(/* @__PURE__ */ new Date())
-          ] })
-        ] }),
-        r2.to ? /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: r2.to, className: "flex gap-2 rounded-xl px-1 py-2 transition-colors hover:bg-muted/50", children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2 px-1 py-2", children: inner })
-      ] }, r2.key);
-    }) })
-  ] });
-}
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-function ComingUp() {
-  const { user: user2 } = useAuth();
-  const watch = (user2 == null ? void 0 : user2.watch_unit) ?? "";
-  const { from, to } = reactExports.useMemo(() => {
-    const d = /* @__PURE__ */ new Date();
-    d.setDate(d.getDate() + 1);
-    const e = new Date(d);
-    e.setDate(e.getDate() + 6);
-    return { from: iso(d), to: iso(e) };
-  }, []);
-  const q = useQuery({
-    queryKey: ["schedule", from, to],
-    queryFn: () => backendClient.schedule.list({ from, to }),
-    refetchInterval: 10 * 6e4
-  });
-  const days = reactExports.useMemo(() => {
-    var _a3;
-    const byDay = /* @__PURE__ */ new Map();
-    for (const e of ((_a3 = q.data) == null ? void 0 : _a3.events) ?? []) {
-      const k = iso(new Date(e.when));
-      if (k < from || k > to) continue;
-      if (!byDay.has(k)) byDay.set(k, []);
-      byDay.get(k).push(e);
-    }
-    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [q.data, from, to]);
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Coming up", className: "rounded-2xl border border-border/70 bg-card p-4 sm:p-5", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "Coming up · next 7 days" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/calendar", className: "tap text-xs text-muted-foreground hover:text-foreground", children: "Calendar →" })
-    ] }),
-    q.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 space-y-2", children: [0, 1].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-9 animate-pulse rounded-lg bg-muted/60" }, i)) }) : days.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-sm text-muted-foreground", children: "Nothing on the calendar this week." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 divide-y divide-border/50", children: days.slice(0, 6).map(([day2, events2]) => {
-      const d = /* @__PURE__ */ new Date(`${day2}T12:00:00`);
-      const s = watch ? getShiftForDate(watch, d) : null;
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-4 py-2.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-16 shrink-0", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm font-semibold", children: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] text-muted-foreground", children: (s == null ? void 0 : s.isWorking) ? s.shiftType : (s == null ? void 0 : s.isLeave) ? "Leave" : "Off" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "min-w-0 flex-1 space-y-1", children: [
-          events2.slice(0, 4).map((e) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: e.link || "/calendar", className: "flex items-baseline gap-2 text-sm hover:text-primary", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-10 shrink-0 font-mono text-xs tabular-nums text-muted-foreground", children: new Date(e.when).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: e.what }),
-            e.is_critical && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[10px] font-semibold uppercase text-red-600 dark:text-red-400", children: "Critical" })
-          ] }) }, e.id)),
-          events2.length > 4 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "pl-12 text-xs text-muted-foreground", children: [
-            "+",
-            events2.length - 4,
-            " more"
-          ] })
-        ] })
-      ] }, day2);
-    }) })
   ] });
 }
 function yearTime(year) {
@@ -40615,12 +40423,12 @@ function LogSickDialog({ open, onOpenChange, person }) {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-4 w-4 text-muted-foreground" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium", children: "Sick from / to" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium", children: "Sick from / to" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Label$1,
+              Label,
               {
                 htmlFor: "log-sick-start",
                 className: "text-[11px] text-muted-foreground mb-1 block",
@@ -40641,7 +40449,7 @@ function LogSickDialog({ open, onOpenChange, person }) {
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Label$1,
+              Label,
               {
                 htmlFor: "log-sick-end",
                 className: "text-[11px] text-muted-foreground mb-1 block",
@@ -40674,7 +40482,7 @@ function LogSickDialog({ open, onOpenChange, person }) {
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-600 dark:text-red-400", children: "Pick a valid date range" }) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "log-sick-reason", className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "log-sick-reason", className: "text-sm font-medium", children: [
           "Notes",
           " ",
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground font-normal", children: "(optional)" })
@@ -42319,23 +42127,23 @@ var SelectViewport = reactExports.forwardRef(
 SelectViewport.displayName = VIEWPORT_NAME;
 var GROUP_NAME = "SelectGroup";
 var [SelectGroupContextProvider, useSelectGroupContext] = createSelectContext(GROUP_NAME);
-var SelectGroup$1 = reactExports.forwardRef(
+var SelectGroup = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeSelect, ...groupProps } = props;
     const groupId = useId();
     return /* @__PURE__ */ jsxRuntimeExports.jsx(SelectGroupContextProvider, { scope: __scopeSelect, id: groupId, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Primitive$1.div, { role: "group", "aria-labelledby": groupId, ...groupProps, ref: forwardedRef }) });
   }
 );
-SelectGroup$1.displayName = GROUP_NAME;
+SelectGroup.displayName = GROUP_NAME;
 var LABEL_NAME = "SelectLabel";
-var SelectLabel$1 = reactExports.forwardRef(
+var SelectLabel = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeSelect, ...labelProps } = props;
     const groupContext = useSelectGroupContext(LABEL_NAME, __scopeSelect);
     return /* @__PURE__ */ jsxRuntimeExports.jsx(Primitive$1.div, { id: groupContext.id, ...labelProps, ref: forwardedRef });
   }
 );
-SelectLabel$1.displayName = LABEL_NAME;
+SelectLabel.displayName = LABEL_NAME;
 var ITEM_NAME = "SelectItem";
 var [SelectItemContextProvider, useSelectItemContext] = createSelectContext(ITEM_NAME);
 var SelectItem$1 = reactExports.forwardRef(
@@ -42702,8 +42510,6 @@ var Icon = SelectIcon;
 var Portal = SelectPortal;
 var Content2$1 = SelectContent$1;
 var Viewport = SelectViewport;
-var Group$1 = SelectGroup$1;
-var Label = SelectLabel$1;
 var Item = SelectItem$1;
 var ItemText = SelectItemText;
 var ItemIndicator = SelectItemIndicator;
@@ -42713,11 +42519,6 @@ function Select({
   ...props
 }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Root2$2, { "data-slot": "select", ...props });
-}
-function SelectGroup({
-  ...props
-}) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { "data-slot": "select-group", ...props });
 }
 function SelectValue({
   ...props
@@ -42782,19 +42583,6 @@ function SelectContent({
       ]
     }
   ) });
-}
-function SelectLabel({
-  className,
-  ...props
-}) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    Label,
-    {
-      "data-slot": "select-label",
-      className: cn("text-muted-foreground px-2 py-1.5 text-xs", className),
-      ...props
-    }
-  );
 }
 function SelectItem({
   className,
@@ -43082,7 +42870,7 @@ function ToilWidget() {
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Hours worked" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Hours worked" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43097,7 +42885,7 @@ function ToilWidget() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Date" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Date" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43109,7 +42897,7 @@ function ToilWidget() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Job Number" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Job Number" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43121,7 +42909,7 @@ function ToilWidget() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Reason" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Reason" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43300,7 +43088,7 @@ function CustomiseDialog({
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md max-h-[85vh] overflow-y-auto", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Customise dashboard" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "The shift panel, Needs you and the running order always show. Choose the rest — saved on this device." })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "The shift panel and Needs you always show. Choose the rest — saved on this device." })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 rounded-lg border border-border/70", children: RAIL_CARDS.map((card) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-muted/40", children: [
       card.label,
@@ -43340,7 +43128,6 @@ function WatchCommanderDashboard() {
         show("reference") && /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 9, order: "max-lg:order-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(OurReference, {}) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-col gap-4 max-lg:contents lg:gap-5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 5, order: "max-lg:order-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftRunningOrder, {}) }),
         show("comingup") && /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 8, order: "max-lg:order-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ComingUp, {}) }),
         (show("h4h") || show("toil")) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid items-start gap-4 max-lg:contents sm:grid-cols-2 lg:gap-5", children: [
           show("h4h") && /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 11, order: "max-lg:order-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WCH4HWidget, {}) }),
@@ -43619,7 +43406,7 @@ function AddPersonModal({ isOpen, onClose }) {
     /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSubmit, className: "min-w-0 space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "name", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "name", children: [
             "Name ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
           ] }),
@@ -43635,7 +43422,7 @@ function AddPersonModal({ isOpen, onClose }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "email", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "email", children: [
             "Email ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
           ] }),
@@ -43652,7 +43439,7 @@ function AddPersonModal({ isOpen, onClose }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "watch", children: "Watch" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "watch", children: "Watch" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watch, onValueChange: setWatch, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -43665,7 +43452,7 @@ function AddPersonModal({ isOpen, onClose }) {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "rank", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "rank", children: [
             "Rank ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
           ] }),
@@ -43678,7 +43465,7 @@ function AddPersonModal({ isOpen, onClose }) {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "serviceNumber", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "serviceNumber", children: [
             "Staff Number ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
           ] }),
@@ -43694,7 +43481,7 @@ function AddPersonModal({ isOpen, onClose }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "phone", children: "Phone Number" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "phone", children: "Phone Number" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43707,14 +43494,14 @@ function AddPersonModal({ isOpen, onClose }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "station", children: "Station or Area" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "station", children: "Station or Area" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: station, onValueChange: setStation, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select station or area" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: STATION_OPTIONS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: s.value, children: s.label }, s.value)) })
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "niNumber", children: "NI Number" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "niNumber", children: "NI Number" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43726,7 +43513,7 @@ function AddPersonModal({ isOpen, onClose }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "driverPathway", children: "Driver Pathway Status" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "driverPathway", children: "Driver Pathway Status" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: driverPathwayStatus, onValueChange: setDriverPathwayStatus, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select status" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -43736,7 +43523,7 @@ function AddPersonModal({ isOpen, onClose }) {
           ] })
         ] }),
         (driverPathwayStatus === "passed_LGV" || driverPathwayStatus === "awaiting_ERD" || driverPathwayStatus === "passed") && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "lgvPassedDate", children: "LGV Passed Date" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "lgvPassedDate", children: "LGV Passed Date" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -43947,7 +43734,7 @@ function ColumnsDrawer({
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-semibold", children: "Add Custom Column" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "columnName", children: "Column Name" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "columnName", children: "Column Name" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Input,
                 {
@@ -43959,7 +43746,7 @@ function ColumnsDrawer({
               )
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "columnType", children: "Data Type" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "columnType", children: "Data Type" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: newColumnType, onValueChange: (v) => setNewColumnType(v), children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "columnType", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -45066,7 +44853,7 @@ function SkillsTab({ profileId, userId }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Skill / Certification" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Skill / Certification" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: selectedSkill, onValueChange: setSelectedSkill, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select skill or certification" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -45085,7 +44872,7 @@ function SkillsTab({ profileId, userId }) {
           ] })
         ] }),
         selectedSkill === "custom" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Custom Name" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Custom Name" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -45098,7 +44885,7 @@ function SkillsTab({ profileId, userId }) {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Acquired Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Acquired Date" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -45110,7 +44897,7 @@ function SkillsTab({ profileId, userId }) {
             )
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Expiry Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Expiry Date" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -45133,7 +44920,7 @@ function SkillsTab({ profileId, userId }) {
             )
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Reminder Date (auto: 30 days before expiry)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Reminder Date (auto: 30 days before expiry)" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -45146,7 +44933,7 @@ function SkillsTab({ profileId, userId }) {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Notes" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Notes" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Textarea,
             {
@@ -45170,7 +44957,7 @@ function SkillsTab({ profileId, userId }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Skill / Certification" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Skill / Certification" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: selectedSkill, onValueChange: setSelectedSkill, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select skill or certification" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -45188,7 +44975,7 @@ function SkillsTab({ profileId, userId }) {
           ] })
         ] }),
         selectedSkill === "custom" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Custom Name" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Custom Name" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -45201,7 +44988,7 @@ function SkillsTab({ profileId, userId }) {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Acquired Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Acquired Date" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -45213,7 +45000,7 @@ function SkillsTab({ profileId, userId }) {
             )
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Expiry Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Expiry Date" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -45236,7 +45023,7 @@ function SkillsTab({ profileId, userId }) {
             )
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Reminder Date (auto: 30 days before expiry)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Reminder Date (auto: 30 days before expiry)" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -45249,7 +45036,7 @@ function SkillsTab({ profileId, userId }) {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Notes" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Notes" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Textarea,
             {
@@ -45909,7 +45696,7 @@ function AddHoursDialog({
         "."
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "toil-hours", className: "text-xs", children: "Hours worked" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "toil-hours", className: "text-xs", children: "Hours worked" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -45925,7 +45712,7 @@ function AddHoursDialog({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "toil-date", className: "text-xs", children: "Incident date" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "toil-date", className: "text-xs", children: "Incident date" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -45938,7 +45725,7 @@ function AddHoursDialog({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "toil-job", className: "text-xs", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "toil-job", className: "text-xs", children: [
           "Job number",
           " ",
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground font-normal", children: "(optional)" })
@@ -45955,7 +45742,7 @@ function AddHoursDialog({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "toil-reason", className: "text-xs", children: "Reason" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "toil-reason", className: "text-xs", children: "Reason" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -45987,7 +45774,7 @@ function AddHoursDialog({
   ] }) });
 }
 const isoDay$1 = (v) => typeof v === "string" ? v.slice(0, 10) : v.toISOString().slice(0, 10);
-const shiftHours = (dayNight) => dayNight === "Night" ? 14 : 10;
+const shiftHours$1 = (dayNight) => dayNight === "Night" ? 14 : 10;
 const hoursText = (h) => String(Math.round(h * 2) / 2);
 function monthName(month) {
   const [y, m] = month.split("-").map(Number);
@@ -46322,7 +46109,7 @@ function NewRequestDialog({ open, onClose, initialType = "flexi", defaultDate, o
         forOther && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchPerson, { label: "Who it's for", watch: forWatch, onWatch: setForWatch, person: forId, onPerson: setForId })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "req-date", className: "text-sm", children: type === "flexi" ? "Shift you want off" : "Shift to swap" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "req-date", className: "text-sm", children: type === "flexi" ? "Shift you want off" : "Shift to swap" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "req-date", type: "date", value: date2, onChange: (e) => setDate(e.target.value) }),
         (preview == null ? void 0 : preview.shift_type) && !preview.needs_day_night && /Day|Night/.test(preview.shift_type) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 text-xs text-muted-foreground", children: [
           preview.shift_type,
@@ -46331,12 +46118,12 @@ function NewRequestDialog({ open, onClose, initialType = "flexi", defaultDate, o
         ] })
       ] }),
       (preview == null ? void 0 : preview.needs_day_night) && type === "h4h" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm", children: "That's annual leave. Which shift are you swapping?" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm", children: "That's annual leave. Which shift are you swapping?" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Toggle, { label: "Which shift", value: dayNight, onChange: setDayNight, options: DAY_NIGHT$1 })
       ] }),
       type === "h4h" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm", children: "Who's working it?" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm", children: "Who's working it?" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Toggle, { label: "Where they are", value: coverMode, onChange: setCoverMode, options: [
             { value: "app", label: "Someone in the app" },
             { value: "other", label: "Not in the app" }
@@ -46363,7 +46150,7 @@ function NewRequestDialog({ open, onClose, initialType = "flexi", defaultDate, o
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "req-notes", className: "text-sm", children: "Note (optional)" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "req-notes", className: "text-sm", children: "Note (optional)" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { id: "req-notes", rows: 2, value: notes, onChange: (e) => setNotes(e.target.value) })
       ] }),
       previewError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm text-red-700 dark:text-red-300", children: previewError.message }),
@@ -46461,7 +46248,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   const [orangeShift, setOrangeShift] = reactExports.useState("Day");
   const [overtimeWatch, setOvertimeWatch] = reactExports.useState("");
   const [overtimeShift, setOvertimeShift] = reactExports.useState("Day");
-  const [overtimeHours, setOvertimeHours] = reactExports.useState(shiftHours("Day"));
+  const [overtimeHours, setOvertimeHours] = reactExports.useState(shiftHours$1("Day"));
   const [outboundShift, setOutboundShift] = reactExports.useState("Day");
   const [toilHours, setToilHours] = reactExports.useState(4);
   const [forAnother, setForAnother] = reactExports.useState(false);
@@ -46486,7 +46273,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       setOrangeShift("Day");
       setOvertimeWatch("");
       setOvertimeShift("Day");
-      setOvertimeHours(shiftHours("Day"));
+      setOvertimeHours(shiftHours$1("Day"));
       setOutboundShift("Day");
       setToilHours(4);
       setForAnother(false);
@@ -46647,7 +46434,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     if (a.type === "overtime") {
       setOvertimeWatch(a.covering_watch ?? "");
       setOvertimeShift(a.shift_day_night ?? "Day");
-      setOvertimeHours(Number(a.overtime_hours ?? shiftHours(a.shift_day_night ?? "Day")));
+      setOvertimeHours(Number(a.overtime_hours ?? shiftHours$1(a.shift_day_night ?? "Day")));
     }
     if (a.type === "toil") {
       setToilHours(Number(a.toil_hours ?? 4));
@@ -46695,7 +46482,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     if (dn) setInboundShift(dn);
   }, [open, startDate, inboundWatch, editingId, editAdjustment]);
   const pickOvertimeShift = (s) => {
-    setOvertimeHours((h) => h === shiftHours(overtimeShift) ? shiftHours(s) : h);
+    setOvertimeHours((h) => h === shiftHours$1(overtimeShift) ? shiftHours$1(s) : h);
     setOvertimeShift(s);
   };
   reactExports.useEffect(() => {
@@ -46762,7 +46549,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             TYPE_CONFIG[type].label
           ] })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-2 block", children: "Off your watch" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-2 block", children: "Off your watch" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-2", children: ["flexi", "training", "h4h", "toil"].map((key2) => {
             const cfg = TYPE_CONFIG[key2];
             const Icon2 = cfg.icon;
@@ -46784,7 +46571,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               key2
             );
           }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-2 mt-3 block", children: "Additional shifts" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-2 mt-3 block", children: "Additional shifts" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2", children: ["flexi_payback", "orange_day", "overtime"].map((key2) => {
             const cfg = TYPE_CONFIG[key2];
             const Icon2 = cfg.icon;
@@ -46811,7 +46598,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
         type && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: type === "overtime" ? "grid grid-cols-1 gap-3" : "grid grid-cols-2 gap-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: type === "overtime" ? "Date worked" : "First day" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: type === "overtime" ? "Date worked" : "First day" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "input",
                 {
@@ -46826,7 +46613,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               )
             ] }),
             type !== "overtime" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Last day" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Last day" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "input",
                 {
@@ -46847,7 +46634,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           (type === "h4h" || type === "toil") && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-4 w-4 text-blue-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium text-blue-700 dark:text-blue-300", children: "Which shift are you off?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-blue-700 dark:text-blue-300", children: "Which shift are you off?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", children: ["Day", "Night"].map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "button",
@@ -46866,7 +46653,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           (type === "h4h" || type === "toil") && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-purple-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium text-purple-700 dark:text-purple-300", children: "Who is covering for you?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-purple-700 dark:text-purple-300", children: "Who is covering for you?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -46923,7 +46710,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           type === "flexi_payback" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-teal-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: "Which watch are you covering?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: "Which watch are you covering?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: inboundWatch, onValueChange: setInboundWatch, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch…" }) }),
@@ -46933,7 +46720,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               ] }, w)) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Shift" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Shift" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", children: ["Day", "Night"].map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 "button",
                 {
@@ -46952,7 +46739,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           type === "orange_day" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/40 dark:bg-orange-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-4 w-4 text-orange-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium text-orange-700 dark:text-orange-300", children: "Which shift?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-orange-700 dark:text-orange-300", children: "Which shift?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", children: ["Day", "Night"].map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "button",
@@ -46971,7 +46758,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           type === "overtime" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/40 dark:bg-sky-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Timer, { className: "h-4 w-4 text-sky-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium text-sky-700 dark:text-sky-300", children: "Which watch was it with?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-sky-700 dark:text-sky-300", children: "Which watch was it with?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: overtimeWatch, onValueChange: setOvertimeWatch, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch…" }) }),
@@ -46982,7 +46769,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               ] }, w)) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Shift" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Shift" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", children: ["Day", "Night"].map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 "button",
                 {
@@ -46998,7 +46785,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               )) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "overtime-hours", className: "text-xs text-muted-foreground mb-1 block", children: "Hours worked" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "overtime-hours", className: "text-xs text-muted-foreground mb-1 block", children: "Hours worked" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
@@ -47041,7 +46828,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 "A whole ",
                 overtimeShift.toLowerCase(),
                 " shift is ",
-                shiftHours(overtimeShift),
+                shiftHours$1(overtimeShift),
                 " hours. Half-hours are fine."
               ] })
             ] }),
@@ -47061,7 +46848,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           type === "toil" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-emerald-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm font-medium text-emerald-700 dark:text-emerald-300", children: "How many TOIL hours?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-emerald-700 dark:text-emerald-300", children: "How many TOIL hours?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -47125,7 +46912,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground mb-1 block", children: "Notes (optional)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Notes (optional)" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -47854,7 +47641,7 @@ function AbsenceHistorySection({
       editing && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 py-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "edit-absence-start", children: "First day off" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "edit-absence-start", children: "First day off" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -47867,7 +47654,7 @@ function AbsenceHistorySection({
             )
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "edit-absence-end", children: "Last day off" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "edit-absence-end", children: "Last day off" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -48437,7 +48224,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
     ] }) }),
     step === 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "deactivationDate", children: "Last day at the station" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "deactivationDate", children: "Last day at the station" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -48450,7 +48237,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "reason", children: "Reason (Optional)" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "reason", children: "Reason (Optional)" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
@@ -48490,7 +48277,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
     step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Select a replacement user and choose which assets to reassign:" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "replacement", children: "Replacement User" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "replacement", children: "Replacement User" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: replacementUserId, onValueChange: setReplacementUserId, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "replacement", className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select a user..." }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: activeUsers.map((u) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: u.id, children: [
@@ -48511,7 +48298,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
               onCheckedChange: (checked) => setReassignTasks(checked === true)
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "reassign-tasks", className: "cursor-pointer", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-tasks", className: "cursor-pointer", children: [
             "Reassign ",
             preview == null ? void 0 : preview.taskCount,
             " open task(s)"
@@ -48526,7 +48313,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
               onCheckedChange: (checked) => setReassignInspections(checked === true)
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "reassign-inspections", className: "cursor-pointer", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-inspections", className: "cursor-pointer", children: [
             "Reassign ",
             preview == null ? void 0 : preview.inspectionCount,
             " assigned inspection(s)"
@@ -48541,7 +48328,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
               onCheckedChange: (checked) => setReassignAbsences(checked === true)
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "reassign-absences", className: "cursor-pointer", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-absences", className: "cursor-pointer", children: [
             "Reassign ",
             preview == null ? void 0 : preview.absenceCount,
             " pending approval(s)"
@@ -50155,13 +49942,16 @@ function myDayText(m) {
   if (m.state === "off") return `You're off · ${m.label}`;
   if (m.state === "asked") return `${m.label} asked for · waiting`;
   const when = m.shift === "Day" ? " · Day 08–18" : m.shift === "Night" ? " · Night 18–08" : "";
+  if (m.state === "maybe") return `${m.label} · might be called in${when}`;
+  if (m.state === "note") return m.tone === "purple" ? `${m.label} · may be sent elsewhere` : m.label;
   return `You're in · ${m.label}${when}`;
 }
+const orangeTone = (m) => (m == null ? void 0 : m.tone) === "orange" || (m == null ? void 0 : m.tone) === "maybe" ? m.tone : null;
 function MyDayPill({ note: note2, small }) {
   const open = reactExports.useContext(MyDayOpenContext);
   if (!note2) return null;
   const k = myKind(note2) ?? "personal";
-  const colours = note2.state === "asked" ? { background: "var(--cal-surface)", color: "var(--cal-ink-2)", border: "1px dashed var(--cal-muted)" } : { background: tok(k, "bg"), color: tok(k, "fg") };
+  const colours = note2.state === "asked" ? { background: "var(--cal-surface)", color: "var(--cal-ink-2)", border: "1px dashed var(--cal-muted)" } : note2.tone === "maybe" ? { background: tok("maybe", "bg"), color: tok("maybe", "fg"), border: "1px dashed var(--cal-orange-dot)" } : note2.tone ? { background: tok(note2.tone, "bg"), color: tok(note2.tone, "fg") } : note2.state === "note" ? { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" } : { background: tok(k, "bg"), color: tok(k, "fg") };
   const style = {
     alignSelf: "flex-start",
     maxWidth: "100%",
@@ -50174,18 +49964,18 @@ function MyDayPill({ note: note2, small }) {
     borderRadius: 999,
     ...colours
   };
-  if (open && note2.bookingId != null) {
+  if (open && (note2.bookingId != null || note2.rosterId != null)) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "button",
       {
         type: "button",
         "data-event": true,
-        title: `${myDayText(note2)} — open to change or delete`,
+        title: `${myDayText(note2)} — open to ${note2.state === "maybe" ? "confirm or change" : "change or delete"}`,
         onClick: (e) => {
           e.stopPropagation();
           open(note2);
         },
-        style: { ...style, border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" },
+        style: { ...style, border: colours.border ?? "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" },
         children: myDayText(note2)
       }
     );
@@ -50799,6 +50589,7 @@ function MonthView({
       const shift2 = getShiftsForDay(shiftSchedule, day2, userWatch)[0];
       const note2 = mine == null ? void 0 : mine.get(isoDate(day2));
       const k = shiftKind(shift2) ?? myKind(note2);
+      const wash = orangeTone(note2) ?? k;
       const dayItems = items.filter((it) => spansDay(it, day2)).sort(cellOrder);
       const room = note2 ? 3 : 4;
       const visible = dayItems.slice(0, dayItems.length > room ? room - 1 : room);
@@ -50825,9 +50616,9 @@ function MonthView({
             // Shift days get a faint wash and a coloured top edge (day
             // amber, night indigo, leave green) so the rota reads at a
             // glance without drowning the events; rest days stay plain.
-            background: k ? `linear-gradient(var(--cal-${k}-shade), var(--cal-${k}-shade)), var(--cal-surface)` : "var(--cal-surface)",
+            background: wash ? `linear-gradient(var(--cal-${wash}-shade), var(--cal-${wash}-shade)), var(--cal-surface)` : "var(--cal-surface)",
             boxShadow: [
-              k ? `inset 0 3px 0 var(--cal-${k}-dot)` : "",
+              wash ? `inset 0 3px 0 var(--cal-${wash}-dot)` : "",
               isToday ? "inset 0 0 0 2px var(--cal-brand)" : "inset 0 0 0 1px var(--cal-line)"
             ].filter(Boolean).join(", "),
             minWidth: 0,
@@ -50913,6 +50704,26 @@ function YearView({
   const today = /* @__PURE__ */ new Date();
   const busy = new Set(items.map((it) => isoDate(it.startTime)));
   const riding = reactExports.useContext(RidingContext);
+  const mine = useMyDays();
+  const tones = /* @__PURE__ */ new Set();
+  mine == null ? void 0 : mine.forEach((m, d) => {
+    if (m.tone && d.startsWith(`${year}-`)) tones.add(m.tone);
+  });
+  const toneKey = (tone, label2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 500, color: "var(--cal-ink-2)" }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "span",
+      {
+        style: {
+          width: 14,
+          height: 14,
+          borderRadius: 4,
+          boxSizing: "border-box",
+          ...tone === "purple" ? { boxShadow: "inset 0 0 0 2px var(--cal-purple-dot)" } : { background: tok(tone, "bg"), border: tone === "maybe" ? "1px dashed var(--cal-orange-dot)" : "none" }
+        }
+      }
+    ),
+    label2
+  ] });
   const chip2 = (k, label2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "span",
     {
@@ -50950,6 +50761,9 @@ function YearView({
       chip2("night", "Night"),
       chip2("leave", "Leave"),
       chip2("rest", "Rest"),
+      tones.has("maybe") && toneKey("maybe", "Orange · might be called in"),
+      tones.has("orange") && toneKey("orange", "Orange · confirmed"),
+      tones.has("purple") && toneKey("purple", "Purple shift"),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--cal-ink-2)" }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 5, height: 5, borderRadius: "50%", background: "var(--cal-ink)" } }),
         " Something on"
@@ -51007,24 +50821,28 @@ function YearView({
                 const k = userWatch ? shiftKind(getShiftForDate(userWatch, day2) ?? void 0) : null;
                 const isToday = sameDay$2(day2, today);
                 const hasItems = busy.has(isoDate(day2));
+                const note2 = mine == null ? void 0 : mine.get(isoDate(day2));
+                const orange = orangeTone(note2);
                 return /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "button",
                   {
                     type: "button",
                     onClick: () => onDayClick(day2),
                     className: "cal-focus cal-mono",
-                    "aria-label": `${day2.getDate()} ${MONTH_NAMES[mi]}${k ? `, ${k === "leave" ? "leave" : `${k} shift`}` : ""}${shortWord(ridingFor(riding, day2))}${hasItems ? ", something on" : ""}`,
+                    "aria-label": `${day2.getDate()} ${MONTH_NAMES[mi]}${k ? `, ${k === "leave" ? "leave" : `${k} shift`}` : ""}${(note2 == null ? void 0 : note2.tone) ? `, ${myDayText(note2)}` : ""}${shortWord(ridingFor(riding, day2))}${hasItems ? ", something on" : ""}`,
+                    title: (note2 == null ? void 0 : note2.tone) ? myDayText(note2) : void 0,
                     style: {
                       position: "relative",
                       height: 26,
-                      border: "none",
                       padding: 0,
                       borderRadius: 6,
                       cursor: "pointer",
+                      border: orange === "maybe" && !isToday ? "1px dashed var(--cal-orange-dot)" : "none",
+                      boxShadow: (note2 == null ? void 0 : note2.tone) === "purple" && !isToday ? "inset 0 0 0 2px var(--cal-purple-dot)" : void 0,
                       font: "inherit",
                       fontSize: 11,
                       fontWeight: isToday ? 700 : 500,
-                      ...isToday ? { background: "var(--cal-brand)", color: "#fff" } : k ? { background: tok(k, "bg"), color: tok(k, "fg") } : { background: "transparent", color: "var(--cal-ink-2)" }
+                      ...isToday ? { background: "var(--cal-brand)", color: "#fff" } : orange ? { background: tok(orange, "bg"), color: tok(orange, "fg") } : k ? { background: tok(k, "bg"), color: tok(k, "fg") } : { background: "transparent", color: "var(--cal-ink-2)" }
                     },
                     children: [
                       day2.getDate(),
@@ -51239,7 +51057,7 @@ function MobileMonth({
   const today = /* @__PURE__ */ new Date();
   const riding = reactExports.useContext(RidingContext);
   const mine = useMyDays();
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "cal-card", style: { padding: "10px 10px 12px" }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", textAlign: "center", rowGap: 4 }, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "cal-card", style: { padding: "10px 10px 12px" }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", textAlign: "center", rowGap: 4, columnGap: 3 }, children: [
     ["M", "T", "W", "T", "F", "S", "S"].map((d, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 11, fontWeight: 600, color: "var(--cal-muted)", padding: "2px 0" }, children: d }, i)),
     getMonthGridDays(date2).map((day2, i) => {
       const isToday = sameDay$2(day2, today);
@@ -51249,6 +51067,9 @@ function MobileMonth({
       const watchK = shiftKind(getShiftsForDay(shiftSchedule, day2, userWatch)[0]);
       const k = watchK ?? myKind(note2);
       const barOff = (note2 == null ? void 0 : note2.state) === "off";
+      const tinted = !!k && !selected;
+      const orange = selected ? null : orangeTone(note2);
+      const purple = !selected && (note2 == null ? void 0 : note2.tone) === "purple";
       const dots = Array.from(new Set(items.filter((it) => spansDay(it, day2)).sort(cellOrder).map((it) => calKey(it)))).slice(0, 3);
       return /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
@@ -51260,25 +51081,25 @@ function MobileMonth({
           style: {
             position: "relative",
             height: 50,
-            border: "none",
             borderRadius: 12,
             padding: 0,
             cursor: "pointer",
             font: "inherit",
+            border: orange === "maybe" ? "1.5px dashed var(--cal-orange-dot)" : "none",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
             gap: 3,
-            background: selected ? "var(--cal-brand)" : "transparent",
-            color: selected ? "#fff" : isToday ? "var(--cal-brand)" : "var(--cal-ink)",
-            boxShadow: isToday && !selected ? "inset 0 0 0 2px var(--cal-brand)" : void 0,
+            background: selected ? "var(--cal-brand)" : orange ? `var(--cal-${orange}-cell)` : tinted && !barOff ? `var(--cal-${k}-cell)` : "transparent",
+            color: selected ? "#fff" : orange ? tok(orange, "fg") : tinted && !barOff ? tok(k, "fg") : isToday ? "var(--cal-brand)" : "var(--cal-ink)",
+            boxShadow: isToday && !selected ? "inset 0 0 0 2px var(--cal-brand)" : purple ? "inset 0 0 0 2px var(--cal-purple-dot)" : tinted && barOff ? `inset 0 0 0 1.5px var(--cal-${k}-cell)` : void 0,
             opacity: outside && !selected ? 0.4 : 1
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(ShortMark, { day: day2 }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 14, fontWeight: isToday || selected ? 700 : 500 }, children: day2.getDate() }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 14, height: 3, borderRadius: 2, background: k ? selected ? "#fff" : tok(k, "dot") : "transparent", opacity: barOff ? 0.3 : 1 } }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 14, height: 3, borderRadius: 2, background: (k || (note2 == null ? void 0 : note2.tone)) && selected ? "#fff" : "transparent" } }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { display: "flex", gap: 3, height: 5 }, children: dots.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 5, height: 5, borderRadius: "50%", background: selected ? "#fff" : tok(c, "dot") } }, c)) })
           ]
         },
@@ -51800,10 +51621,11 @@ function CalendarFilters({
 const ITEMS = [
   { kind: "event", label: "Event", hint: "Station, watch or personal", Icon: CalendarPlus, tint: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" },
   { kind: "shift", label: "Log shift", hint: "TOIL, H4H, flexi, orange day, overtime", Icon: CalendarDays, tint: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" },
+  { kind: "roster", label: "Orange or purple day", hint: "A day you might be called in, or a purple shift", Icon: CalendarClock, tint: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300" },
   { kind: "inspection", label: "Inspection", hint: "HFSV, hydrant, multi-storey, OI, care home", Icon: ClipboardPlus, tint: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300" },
   { kind: "training", label: "Training", hint: "Plan a session for the watch", Icon: GraduationCap, tint: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" }
 ];
-const CREW_HINTS = { event: "On your calendar, or the watch's", shift: "Flexi, H4H, TOIL, orange day, overtime" };
+const CREW_HINTS = { event: "On your calendar, or the watch's", shift: "Flexi, H4H, TOIL, orange day, overtime", roster: "A day you might be called in, or a purple shift" };
 const newItemsFor = (isManager) => isManager ? ITEMS : ITEMS.filter((i) => CREW_HINTS[i.kind]).map((i) => ({ ...i, hint: CREW_HINTS[i.kind] }));
 function CalendarNewButton({ onPick, isManager = true }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
@@ -52239,8 +52061,8 @@ function CalendarDayPeek({
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { ...label2, marginBottom: 4 }, children: "On this day" }),
       !note2 && items.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }, children: "Nothing on this day yet." }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { style: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }, children: [
-        note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: onOpenBooking && note2.bookingId != null ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOpenBooking, className: "cal-focus tc-check", style: rowBtn, title: "Open the booking to change or delete it", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", background: "var(--cal-personal-dot)" } }),
+        note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: onOpenBooking && (note2.bookingId != null || note2.rosterId != null) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOpenBooking, className: "cal-focus tc-check", style: rowBtn, title: note2.state === "maybe" ? "Open to confirm or change it" : "Open the booking to change or delete it", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", boxSizing: "border-box", ...note2.tone === "maybe" ? { background: "var(--cal-maybe-bg)", border: "1px dashed var(--cal-orange-dot)" } : { background: note2.tone ? `var(--cal-${note2.tone}-dot)` : "var(--cal-personal-dot)" } } }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600 }, children: myDayText(note2) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0", style: { color: "var(--cal-muted)" } })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { ...rowBtn, margin: 0, cursor: "default" }, children: [
@@ -52938,7 +52760,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] opacity-60 mt-0.5", children: "Inspection record is locked — only address and schedule can be changed" })
       ] }),
       !isEditing && template.type !== "hfsv" && template.type !== "activity" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { className: "text-xs", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs", children: [
           "Select from your ",
           template.label,
           " list"
@@ -52970,7 +52792,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         )
       ] }),
       !isEditing && template.type === "activity" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Event Title" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Event Title" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -52981,7 +52803,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         )
       ] }),
       template.type !== "activity" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { className: "text-xs", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs", children: [
           "Address / Location",
           " ",
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground font-normal", children: template.type === "hfsv" ? "(saved to HFSV record)" : "(optional)" })
@@ -52998,20 +52820,20 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "col-span-1 space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Date" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Date" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: date2, onChange: (e) => setDate(e.target.value), className: "text-sm" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Start" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Start" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "time", value: startTime, onChange: (e) => setStartTime(e.target.value), className: "text-sm" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "End" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "End" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "time", value: endTime, onChange: (e) => setEndTime(e.target.value), className: "text-sm" })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Visibility" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Visibility" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", children: ["watch", "station"].map((v) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
           {
@@ -53066,6 +52888,288 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
     ] })
   ] }) });
 }
+const KIND_LABEL = {
+  orange: "Orange day",
+  purple: "Purple shift",
+  training: "Training course",
+  leave: "Leave (moved)",
+  work: "Rostered shift",
+  payback: "Flexi payback"
+};
+function kindMeaning(kind, confirmed) {
+  switch (kind) {
+    case "orange":
+      return confirmed ? "You're confirmed in for this shift." : "A rest day you might be called in on. It stays faint until it's confirmed.";
+    case "purple":
+      return "You're on shift, but may be sent to another station or not needed — and called in on another day instead.";
+    case "training":
+      return "Training Centre or a course.";
+    case "leave":
+      return "Leave moved here from another date.";
+    case "work":
+      return "A shift you're rostered for when your watch isn't on.";
+    case "payback":
+      return "A flexi payback shift.";
+  }
+}
+const shiftHours = (dn) => dn === "Day" ? "Day 08–18" : dn === "Night" ? "Night 18–08" : "";
+function withRosterDays(base, days, me) {
+  const out = new Map(base);
+  for (const d of days) {
+    if (d.user_id !== me) continue;
+    const there = out.get(d.day);
+    const shift2 = d.day_night ?? void 0;
+    if (d.kind === "orange" && d.confirmed) {
+      out.set(d.day, (there == null ? void 0 : there.state) === "in" ? { ...there, tone: "orange", rosterId: d.id } : { state: "in", label: KIND_LABEL.orange, shift: shift2, tone: "orange", rosterId: d.id });
+      continue;
+    }
+    if (there) continue;
+    switch (d.kind) {
+      case "orange":
+        out.set(d.day, { state: "maybe", label: KIND_LABEL.orange, shift: shift2, tone: "maybe", rosterId: d.id });
+        break;
+      case "purple":
+        out.set(d.day, { state: "note", label: KIND_LABEL.purple, shift: shift2, tone: "purple", rosterId: d.id });
+        break;
+      case "training":
+        out.set(d.day, { state: "note", label: KIND_LABEL.training, rosterId: d.id });
+        break;
+      case "leave":
+        out.set(d.day, { state: "off", label: KIND_LABEL.leave, rosterId: d.id });
+        break;
+      case "work":
+      case "payback":
+        out.set(d.day, { state: "in", label: KIND_LABEL[d.kind], shift: shift2, rosterId: d.id });
+        break;
+    }
+  }
+  return out;
+}
+function isoFrom(v) {
+  const s = v.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const uk = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  return uk ? `${uk[3]}-${uk[2].padStart(2, "0")}-${uk[1].padStart(2, "0")}` : "";
+}
+function parseScheduleCsv(text2) {
+  const rows = [];
+  let bad = 0;
+  for (const line of text2.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const [num = "", date2 = "", code = ""] = line.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+    if (!/^\d+$/.test(num)) {
+      if (rows.length || bad) bad++;
+      continue;
+    }
+    const day2 = isoFrom(date2);
+    if (!day2 || !code) {
+      bad++;
+      continue;
+    }
+    rows.push({ service_number: num, day: day2, code: code.toUpperCase() });
+  }
+  return { rows, bad };
+}
+const ROSTER_DAYS_KEY = "roster-days";
+const ADDABLE = ["orange", "purple", "training"];
+const niceDay = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+function RosterDayDialog({ open, onOpenChange, day: day2, defaultDate, forUser, meId }) {
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const [date2, setDate] = reactExports.useState(defaultDate ?? "");
+  const [kind, setKind] = reactExports.useState("orange");
+  const [dn, setDn] = reactExports.useState("Day");
+  reactExports.useEffect(() => {
+    if (open && !day2) {
+      setDate(defaultDate ?? "");
+      setKind("orange");
+      setDn("Day");
+    }
+  }, [open, day2, defaultDate]);
+  const done = (title, description) => {
+    qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
+    refreshCalendar(qc);
+    toast2({ title, description });
+    onOpenChange(false);
+  };
+  const failed = (e) => toast2({ title: "That didn't save", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" });
+  const own = day2 ? day2.user_id === meId : !forUser || forUser.id === meId;
+  const told = own ? "Your WC and CC are told." : `${(day2 == null ? void 0 : day2.user_name) ?? (forUser == null ? void 0 : forUser.name) ?? "They"} will be told.`;
+  const confirm2 = useMutation({
+    mutationFn: (confirmed) => backendClient.shift_adjustments.confirmRosterDay(day2.id, { confirmed }),
+    onSuccess: (_r, confirmed) => done(confirmed ? "Orange day confirmed" : "Back to “might be called in”", told),
+    onError: failed
+  });
+  const remove = useMutation({
+    mutationFn: () => backendClient.shift_adjustments.deleteRosterDay(day2.id),
+    onSuccess: () => done("Taken off the calendar", told),
+    onError: failed
+  });
+  const add2 = useMutation({
+    mutationFn: () => backendClient.shift_adjustments.saveRosterDay({
+      ...forUser && forUser.id !== meId ? { user_id: forUser.id } : {},
+      day: date2,
+      kind,
+      ...kind === "training" ? {} : { day_night: dn }
+    }),
+    onSuccess: () => done(`${KIND_LABEL[kind]} added`, told),
+    onError: failed
+  });
+  const busy = confirm2.isPending || remove.isPending || add2.isPending;
+  const seg = (on) => cn(
+    "tap flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+    on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"
+  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (o) => !busy && onOpenChange(o), children: /* @__PURE__ */ jsxRuntimeExports.jsx(DialogContent, { className: "sm:max-w-md", children: day2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { children: [
+        KIND_LABEL[day2.kind],
+        day2.kind === "orange" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "span",
+          {
+            className: "ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-semibold",
+            style: day2.confirmed ? { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } : { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" },
+            children: day2.confirmed ? "Confirmed" : "Might be called in"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
+        !own && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          day2.user_name,
+          " · "
+        ] }),
+        niceDay(day2.day),
+        day2.day_night ? ` · ${shiftHours(day2.day_night)}` : ""
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: own ? kindMeaning(day2.kind, day2.confirmed) : kindMeaning(day2.kind, day2.confirmed).replace(/^You're/, "They're").replace(/\byou\b/g, "they") }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: told }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "gap-2 sm:justify-between", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", className: "text-destructive hover:text-destructive", disabled: busy, onClick: () => remove.mutate(), children: "Take off the calendar" }),
+      day2.kind === "orange" && (day2.confirmed ? /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => confirm2.mutate(false), children: "Not confirmed after all" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { disabled: busy, onClick: () => confirm2.mutate(true), children: own ? "I'm in — confirm" : "Confirm they're in" }))
+    ] })
+  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Orange or purple day" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
+        forUser && forUser.id !== meId ? `On ${forUser.name}'s calendar.` : "On your own calendar.",
+        " ",
+        told
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "roster-day-date", children: "Date" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "roster-day-date", type: "date", value: date2, onChange: (e) => setDate(e.target.value) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "What is it?" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", role: "group", "aria-label": "What is it?", children: ADDABLE.map((k) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": kind === k, className: seg(kind === k), onClick: () => setKind(k), children: KIND_LABEL[k] }, k)) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: kindMeaning(kind, false) })
+      ] }),
+      kind !== "training" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Shift" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", role: "group", "aria-label": "Shift", children: ["Day", "Night"].map((v) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": dn === v, className: seg(dn === v), onClick: () => setDn(v), children: shiftHours(v) }, v)) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => onOpenChange(false), children: "Cancel" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { disabled: busy || !date2, onClick: () => add2.mutate(), children: "Add to calendar" })
+    ] })
+  ] }) }) });
+}
+const shortDay = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+function pill(d) {
+  const when = d.day_night ? ` · ${d.day_night}` : "";
+  if (d.kind === "orange") {
+    return d.confirmed ? { text: `Orange${when} · confirmed`, style: { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } } : { text: `Orange${when} · might be called in`, style: { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" } };
+  }
+  if (d.kind === "purple") return { text: `Purple${when}`, style: { background: "var(--cal-purple-bg)", color: "var(--cal-purple-fg)" } };
+  return { text: `${KIND_LABEL[d.kind]}${when}`, style: { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" } };
+}
+function WatchRosterDays({ watch, from, to, meId, onOpen }) {
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const { data } = useQuery({
+    queryKey: [ROSTER_DAYS_KEY, "watch", watch, from, to],
+    queryFn: () => backendClient.shift_adjustments.listRosterDays({ from, to, watch }),
+    enabled: !!watch,
+    staleTime: 6e4
+  });
+  const confirm2 = useMutation({
+    mutationFn: (d) => backendClient.shift_adjustments.confirmRosterDay(d.id, { confirmed: true }),
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
+      refreshCalendar(qc);
+      toast2({ title: "Orange day confirmed", description: d.user_id === meId ? "Your WC and CC are told." : `${d.user_name} will be told.` });
+    },
+    onError: (e) => toast2({ title: "That didn't save", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" })
+  });
+  const days = (data == null ? void 0 : data.days) ?? [];
+  if (days.length === 0) return null;
+  const waiting = days.filter((d) => d.kind === "orange" && !d.confirmed).length;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "cal-card", "aria-label": `${watch} Watch orange and purple days`, style: { marginTop: 16, padding: "14px 16px" }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { style: { margin: 0, fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }, children: [
+        "Orange and purple days · ",
+        watch,
+        " Watch"
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, color: "var(--cal-muted)" }, children: waiting > 0 ? `${waiting} orange ${waiting === 1 ? "day" : "days"} not confirmed yet` : "All orange days confirmed" })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { style: { listStyle: "none", margin: "10px 0 0", padding: 0 }, children: days.map((d) => {
+      const p = pill(d);
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "li",
+        {
+          style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--cal-line)" },
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => onOpen(d),
+                className: "cal-focus",
+                style: {
+                  flex: "1 1 220px",
+                  minWidth: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  flexWrap: "wrap",
+                  border: "none",
+                  background: "transparent",
+                  padding: 0,
+                  font: "inherit",
+                  textAlign: "left",
+                  cursor: "pointer",
+                  color: "var(--cal-ink)"
+                },
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { width: 92, flex: "none", fontSize: 13, color: "var(--cal-ink-2)" }, children: shortDay(d.day) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, fontWeight: 500, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: d.user_name }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 600, padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap", ...p.style }, children: p.text })
+                ]
+              }
+            ),
+            d.kind === "orange" && !d.confirmed && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                className: "cal-btn tap-chip",
+                disabled: confirm2.isPending,
+                onClick: () => confirm2.mutate(d),
+                style: { height: 34, padding: "0 12px", fontSize: 13 },
+                children: "Confirm in"
+              }
+            )
+          ]
+        },
+        d.id
+      );
+    }) })
+  ] });
+}
 const WAITING = /* @__PURE__ */ new Set(["with_cover", "with_wc", "authorised", "referred"]);
 const ASKED_LABEL = { flexi: "Flexi day", h4h: "H4H" };
 const OFF_LABEL = { flexi: "Flexi day", training: "Training", h4h: "H4H", toil: "TOIL" };
@@ -53088,7 +53192,7 @@ function myDays(bookings, me, days, watchShift, requests = []) {
         const what = b.type === "h4h" ? "H4H" : "TOIL cover";
         extra ?? (extra = { state: "in", label: withWatch(b.user_name ? `${what} for ${b.user_name}` : what, b.watch_unit), shift: dn, bookingId: idOf(b) });
       } else if (EXTRA_LABEL[b.type] && b.user_id === me) {
-        extra ?? (extra = { state: "in", label: withWatch(EXTRA_LABEL[b.type], b.covering_watch), shift: dn, bookingId: idOf(b) });
+        extra ?? (extra = { state: "in", label: withWatch(EXTRA_LABEL[b.type], b.covering_watch), shift: dn, bookingId: idOf(b), ...b.type === "orange_day" ? { tone: "orange" } : {} });
       } else if (OFF_LABEL[b.type] && b.user_id === me) {
         const mine = watchShift(day2);
         if (!mine || dn && dn !== mine) continue;
@@ -53176,7 +53280,7 @@ function ScheduleTrainingDialog({
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 sm:grid-cols-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Training Date *" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Training Date *" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -53187,7 +53291,7 @@ function ScheduleTrainingDialog({
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Shift (optional)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Shift (optional)" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Select,
             {
@@ -53202,7 +53306,7 @@ function ScheduleTrainingDialog({
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Training Type *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Training Type *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Select,
           {
@@ -53216,7 +53320,7 @@ function ScheduleTrainingDialog({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Topic *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Topic *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -53345,6 +53449,14 @@ function UnifiedCalendar() {
     enabled: showMine,
     staleTime: 6e4
   });
+  const { data: myRoster } = useQuery({
+    queryKey: [ROSTER_DAYS_KEY, "mine", userId, ymd2(start), ymd2(end)],
+    queryFn: () => backendClient.shift_adjustments.listRosterDays({ from: ymd2(start), to: ymd2(end) }),
+    enabled: showMine,
+    staleTime: 6e4
+  });
+  const [rosterDay, setRosterDay] = reactExports.useState(null);
+  const [rosterAdd, setRosterAdd] = reactExports.useState(null);
   const myDays$1 = reactExports.useMemo(() => {
     if (!showMine) return void 0;
     const days = [];
@@ -53353,8 +53465,9 @@ function UnifiedCalendar() {
       const s = getShiftForDate(userWatch, /* @__PURE__ */ new Date(`${day2}T12:00:00`));
       return !s || s.isLeave ? null : s.shiftType.includes("Night") ? "Night" : s.shiftType.includes("Day") ? "Day" : null;
     };
-    return myDays((myBookings == null ? void 0 : myBookings.adjustments) ?? [], userId, days, watchShift, (myRequests == null ? void 0 : myRequests.requests) ?? []);
-  }, [showMine, myBookings, myRequests, userId, userWatch, startISO, endISO]);
+    const booked = myDays((myBookings == null ? void 0 : myBookings.adjustments) ?? [], userId, days, watchShift, (myRequests == null ? void 0 : myRequests.requests) ?? []);
+    return withRosterDays(booked, (myRoster == null ? void 0 : myRoster.days) ?? [], userId);
+  }, [showMine, myBookings, myRequests, myRoster, userId, userWatch, startISO, endISO]);
   const { data: tasks = [] } = useQuery({
     queryKey: ["cal-tasks", userId, startISO, endISO],
     queryFn: async () => {
@@ -53605,7 +53718,8 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
     else if (kind === "shift") {
       setShiftAdjDate(day2);
       setShiftAdjModalOpen(true);
-    } else if (kind === "inspection") {
+    } else if (kind === "roster") setRosterAdd(ymd2(day2));
+    else if (kind === "inspection") {
       setFormDate(day2);
       setInspectionModalOpen(true);
     } else {
@@ -53674,11 +53788,17 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
         riding,
         myDays: myDays$1,
         onMyDayClick: (note2) => {
+          const mine = note2.rosterId != null ? myRoster == null ? void 0 : myRoster.days.find((d) => d.id === note2.rosterId) : void 0;
+          if (mine) {
+            setRosterDay(mine);
+            return;
+          }
           const booking = myBookings == null ? void 0 : myBookings.adjustments.find((a) => Number(a.id) === note2.bookingId);
           if (booking) setBookingToEdit(booking);
         }
       }
     ),
+    isManager && rangeView !== "year" && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchRosterDays, { watch: watchShown, from: ymd2(start), to: ymd2(end), meId: userId, onOpen: setRosterDay }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       CalendarNewFab,
       {
@@ -53759,9 +53879,17 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
               handleEventClick(item, dayPeek.anchor);
             },
             onOpenBooking: () => {
+              var _a3;
+              const rosterId = (_a3 = dayPeek.note) == null ? void 0 : _a3.rosterId;
+              const mine = rosterId != null ? myRoster == null ? void 0 : myRoster.days.find((d) => d.id === rosterId) : void 0;
+              if (mine) {
+                setDayPeek(null);
+                setRosterDay(mine);
+                return;
+              }
               const booking = myBookings == null ? void 0 : myBookings.adjustments.find((a) => {
-                var _a3;
-                return Number(a.id) === ((_a3 = dayPeek.note) == null ? void 0 : _a3.bookingId);
+                var _a4;
+                return Number(a.id) === ((_a4 = dayPeek.note) == null ? void 0 : _a4.bookingId);
               });
               if (booking) {
                 setDayPeek(null);
@@ -53828,6 +53956,21 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
         open: !!bookingToEdit,
         onClose: () => setBookingToEdit(null),
         editAdjustment: bookingToEdit
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      RosterDayDialog,
+      {
+        open: !!rosterDay || rosterAdd != null,
+        onOpenChange: (o) => {
+          if (!o) {
+            setRosterDay(null);
+            setRosterAdd(null);
+          }
+        },
+        day: rosterDay,
+        defaultDate: rosterAdd ?? void 0,
+        meId: userId
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -57729,6 +57872,109 @@ function taskLinks(attachments) {
     return l ? [{ ...l, index: index2 }] : [];
   });
 }
+function LineEditInput({ value, onCommit, onCancel, ariaLabel = "Reword this line", className, style, placeholder, maxLength = 200, inputMode }) {
+  const [text2, setText] = reactExports.useState(value);
+  const ref = reactExports.useRef(null);
+  const done = reactExports.useRef(false);
+  reactExports.useEffect(() => {
+    var _a3, _b3;
+    (_a3 = ref.current) == null ? void 0 : _a3.focus();
+    (_b3 = ref.current) == null ? void 0 : _b3.select();
+  }, []);
+  const finish = (save) => {
+    if (done.current) return;
+    done.current = true;
+    if (save) onCommit(text2.replace(/\s+/g, " ").trim());
+    else onCancel();
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "input",
+    {
+      ref,
+      "aria-label": ariaLabel,
+      value: text2,
+      maxLength,
+      placeholder,
+      inputMode,
+      autoCapitalize: inputMode === "url" ? "none" : void 0,
+      autoCorrect: inputMode === "url" ? "off" : void 0,
+      spellCheck: inputMode === "url" ? false : void 0,
+      enterKeyHint: "done",
+      onChange: (e) => setText(e.target.value),
+      onBlur: () => finish(true),
+      onKeyDown: (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          finish(true);
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(false);
+        }
+      },
+      className,
+      style
+    }
+  );
+}
+function LineLinkText({ label: label2, url, done, className, style }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "a",
+    {
+      href: url,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      title: `Opens ${linkHost(url)}`,
+      onClick: (e) => e.stopPropagation(),
+      className: `cal-focus ${className ?? ""}`,
+      style: {
+        flex: 1,
+        minWidth: 0,
+        lineHeight: 1.35,
+        overflowWrap: "anywhere",
+        borderRadius: 6,
+        color: done ? "var(--cal-muted)" : "var(--cal-brand-text)",
+        textDecoration: done ? "underline line-through" : "underline",
+        textUnderlineOffset: 3,
+        ...style
+      },
+      children: [
+        label2,
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { "aria-hidden": "true", size: 12, style: { display: "inline", marginLeft: 5, verticalAlign: "-1px", opacity: 0.75 } }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: " (opens in a new tab)" })
+      ]
+    }
+  );
+}
+const LINK_PLACEHOLDER = "Paste a web address — leave empty for no link";
+const LINK_MAX = 2e3;
+function LineLinkButton({ label: label2, url, onClick, size: size2 = 22 }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "button",
+    {
+      type: "button",
+      onClick,
+      "aria-label": url ? `Change the link on "${label2}" (${linkHost(url)})` : `Add a link to "${label2}"`,
+      title: url ? `Opens ${linkHost(url)} — change or remove` : "Add a link",
+      className: "cal-focus",
+      style: {
+        width: size2,
+        height: size2,
+        flex: "none",
+        borderRadius: 6,
+        border: "none",
+        padding: 0,
+        cursor: "pointer",
+        display: "grid",
+        placeItems: "center",
+        background: url ? "var(--cal-brand-soft)" : "transparent",
+        color: url ? "var(--cal-brand-text)" : "var(--cal-muted)"
+      },
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { size: Math.round(size2 * 0.6), strokeWidth: 2, "aria-hidden": "true" })
+    }
+  );
+}
 function Chip({
   k,
   icon,
@@ -58238,39 +58484,6 @@ function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
   return null;
 }
 const CHECKLIST_SHOWN = 5;
-function TickedBy({ item }) {
-  if (!item.done_by_name) return null;
-  const tint = personTint(item.done_by ?? item.done_by_name);
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-    "span",
-    {
-      title: `${item.done_by_name}${item.done_at ? ` · ${tickTime(item.done_at)}` : ""}`,
-      style: { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" },
-      children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 11, color: "var(--cal-muted)" }, children: tickTime(item.done_at) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "span",
-          {
-            className: "cal-mono",
-            style: {
-              height: 18,
-              minWidth: 22,
-              padding: "0 4px",
-              borderRadius: 6,
-              fontSize: 11,
-              fontWeight: 600,
-              display: "grid",
-              placeItems: "center",
-              background: `var(--pp-${tint}-bg)`,
-              color: `var(--pp-${tint}-fg)`
-            },
-            children: initialsOf(item.done_by_name)
-          }
-        )
-      ]
-    }
-  );
-}
 function CardChecklist({ task: task2, onToggle }) {
   const [all, setAll] = reactExports.useState(false);
   const isPhone = useIsPhone();
@@ -58279,113 +58492,124 @@ function CardChecklist({ task: task2, onToggle }) {
   return (
     // Ticking mustn't open the card (click) or trigger its Enter-to-open (keydown).
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { onClick: (e) => e.stopPropagation(), onKeyDown: (e) => e.stopPropagation(), style: { display: "flex", flexDirection: "column", margin: "-2px -6px 0" }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { "aria-label": "Checklist", style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }, children: shown.map((item, i) => {
-        const box = /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "span",
-          {
-            "aria-hidden": true,
-            style: {
-              width: 18,
-              height: 18,
-              borderRadius: 6,
-              flex: "none",
-              display: "grid",
-              placeItems: "center",
-              transition: "background-color .12s",
-              ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
-            },
-            children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "#fff" })
-          }
-        );
-        const wording = {
-          flex: 1,
-          minWidth: 0,
-          fontSize: 13,
-          lineHeight: 1.3,
-          overflowWrap: "anywhere",
-          ...item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {}
-        };
-        const rowHeight = isPhone ? 40 : 32;
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: item.url ? (
-          // The wording opens its page; only the box ticks.
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tc-check", style: { width: "100%", minHeight: rowHeight, display: "flex", alignItems: "center", borderRadius: 9 }, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { "aria-label": "Checklist", style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }, children: shown.map((item, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: item.url ? (
+        // A line with a link: the box ticks, the wording opens the page.
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 3 }, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              role: "checkbox",
+              "aria-checked": item.done,
+              "aria-label": item.label,
+              onClick: () => onToggle(item.label, !item.done),
+              className: "cal-focus tc-check",
+              style: {
+                width: isPhone ? 40 : 30,
+                minHeight: isPhone ? 40 : 32,
+                flex: "none",
+                display: "grid",
+                placeItems: "center",
+                padding: 0,
+                border: "none",
+                borderRadius: 9,
+                background: "transparent",
+                cursor: "pointer"
+              },
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "span",
+                {
+                  "aria-hidden": true,
+                  style: {
+                    width: 18,
+                    height: 18,
+                    borderRadius: 6,
+                    display: "grid",
+                    placeItems: "center",
+                    transition: "background-color .12s",
+                    ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
+                  },
+                  children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "#fff" })
+                }
+              )
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: item.label, url: item.url, done: item.done, style: { fontSize: 13, lineHeight: 1.3, padding: "6px 6px 6px 0" } })
+        ] })
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          role: "checkbox",
+          "aria-checked": item.done,
+          onClick: () => onToggle(item.label, !item.done),
+          className: "cal-focus tc-check",
+          style: {
+            width: "100%",
+            minHeight: isPhone ? 40 : 32,
+            display: "flex",
+            alignItems: "center",
+            gap: 9,
+            padding: "4px 6px",
+            border: "none",
+            borderRadius: 9,
+            background: "transparent",
+            font: "inherit",
+            textAlign: "left",
+            cursor: "pointer",
+            color: "var(--cal-ink)"
+          },
+          children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
+              "span",
               {
-                type: "button",
-                role: "checkbox",
-                "aria-checked": item.done,
-                "aria-label": item.label,
-                onClick: () => onToggle(item.label, !item.done),
-                className: "cal-focus",
+                "aria-hidden": true,
                 style: {
-                  alignSelf: "stretch",
-                  minHeight: rowHeight,
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "0 9px 0 6px",
-                  border: "none",
-                  borderRadius: 9,
-                  background: "transparent",
-                  cursor: "pointer",
-                  flex: "none"
+                  width: 18,
+                  height: 18,
+                  borderRadius: 6,
+                  flex: "none",
+                  display: "grid",
+                  placeItems: "center",
+                  transition: "background-color .12s",
+                  ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
                 },
-                children: box
+                children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "#fff" })
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "a",
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, overflowWrap: "anywhere", ...item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {} }, children: item.label }),
+            item.done && item.done_by_name && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "span",
               {
-                href: item.url,
-                target: "_blank",
-                rel: "noopener noreferrer",
-                title: item.url,
-                className: "cal-focus",
-                style: {
-                  ...wording,
-                  padding: "4px 6px 4px 0",
-                  borderRadius: 6,
-                  ...item.done ? {} : { color: "var(--cal-brand-text)", textDecoration: "underline", textUnderlineOffset: 2 }
-                },
+                title: `${item.done_by_name}${item.done_at ? ` · ${tickTime(item.done_at)}` : ""}`,
+                style: { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" },
                 children: [
-                  item.label,
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3 w-3", "aria-hidden": true, style: { display: "inline", marginLeft: 4, verticalAlign: "-1px", opacity: 0.7 } })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 11, color: "var(--cal-muted)" }, children: tickTime(item.done_at) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "span",
+                    {
+                      className: "cal-mono",
+                      style: {
+                        height: 18,
+                        minWidth: 22,
+                        padding: "0 4px",
+                        borderRadius: 6,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        display: "grid",
+                        placeItems: "center",
+                        background: `var(--pp-${personTint(item.done_by ?? item.done_by_name)}-bg)`,
+                        color: `var(--pp-${personTint(item.done_by ?? item.done_by_name)}-fg)`
+                      },
+                      children: initialsOf(item.done_by_name)
+                    }
+                  )
                 ]
               }
-            ),
-            item.done && item.done_by_name && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { paddingRight: 6, display: "inline-flex" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(TickedBy, { item }) })
-          ] })
-        ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            role: "checkbox",
-            "aria-checked": item.done,
-            onClick: () => onToggle(item.label, !item.done),
-            className: "cal-focus tc-check",
-            style: {
-              width: "100%",
-              minHeight: rowHeight,
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              padding: "4px 6px",
-              border: "none",
-              borderRadius: 9,
-              background: "transparent",
-              font: "inherit",
-              textAlign: "left",
-              cursor: "pointer",
-              color: "var(--cal-ink)"
-            },
-            children: [
-              box,
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: wording, children: item.label }),
-              item.done && item.done_by_name && /* @__PURE__ */ jsxRuntimeExports.jsx(TickedBy, { item })
-            ]
-          }
-        ) }, `${i}-${item.label}`);
-      }) }),
+            )
+          ]
+        }
+      ) }, `${i}-${item.label}`)) }),
       items.length > CHECKLIST_SHOWN && /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
@@ -60032,64 +60256,65 @@ function TaskList({ tasks, isLoading, onTaskClick }) {
     )
   ] });
 }
-function LineEditInput({ value, onCommit, onCancel, ariaLabel = "Reword this line", className, style }) {
-  const [text2, setText] = reactExports.useState(value);
-  const ref = reactExports.useRef(null);
-  const done = reactExports.useRef(false);
-  reactExports.useEffect(() => {
+function assigneeList(people, watch) {
+  const mine = watch.trim().toLowerCase();
+  const rows = people.filter((p) => {
     var _a3, _b3;
-    (_a3 = ref.current) == null ? void 0 : _a3.focus();
-    (_b3 = ref.current) == null ? void 0 : _b3.select();
-  }, []);
-  const finish = (save) => {
-    if (done.current) return;
-    done.current = true;
-    if (save) onCommit(text2.replace(/\s+/g, " ").trim());
-    else onCancel();
-  };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    "input",
-    {
-      ref,
-      "aria-label": ariaLabel,
-      value: text2,
-      maxLength: 200,
-      enterKeyHint: "done",
-      onChange: (e) => setText(e.target.value),
-      onBlur: () => finish(true),
-      onKeyDown: (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          finish(true);
-        }
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          finish(false);
-        }
-      },
-      className,
-      style
-    }
-  );
+    const station = (((_a3 = p.profile) == null ? void 0 : _a3.station) ?? "").trim();
+    return !p.user.left_at && ((_b3 = p.profile) == null ? void 0 : _b3.rank) !== "Admin" && (!station || station === HOME_STATION);
+  }).map((p) => {
+    var _a3, _b3;
+    const w = (p.user.watch_unit || ((_a3 = p.profile) == null ? void 0 : _a3.watch) || "").trim();
+    return {
+      id: p.user.id,
+      name: p.user.name || ((_b3 = p.user.email) == null ? void 0 : _b3.split("@")[0]) || "Unknown",
+      watch: w,
+      own: !!mine && w.toLowerCase() === mine
+    };
+  });
+  rows.sort((a, b) => Number(b.own) - Number(a.own) || a.watch.localeCompare(b.watch) || a.name.localeCompare(b.name));
+  return rows.map((r2) => ({ id: r2.id, name: r2.name, note: r2.own ? "" : r2.watch ? `${r2.watch} Watch` : "no watch" }));
 }
-const WATCH_ORDER = ["Green", "Red", "White", "Blue", "Amber"];
-function stationPeople(rows, myWatch) {
-  var _a3;
-  const groups = /* @__PURE__ */ new Map();
-  for (const { user: user2, profile: profile2 } of rows) {
-    if (user2.left_at) continue;
-    const station = ((profile2 == null ? void 0 : profile2.station) ?? "").trim();
-    if (station && station !== HOME_STATION) continue;
-    if (((profile2 == null ? void 0 : profile2.rank) ?? "").trim() === "Admin") continue;
-    const raw = (user2.watch_unit || (profile2 == null ? void 0 : profile2.watch) || "").trim();
-    const watch = raw ? raw[0].toUpperCase() + raw.slice(1).toLowerCase() : "";
-    const person = { id: user2.id, name: user2.name || ((_a3 = user2.email) == null ? void 0 : _a3.split("@")[0]) || "Unknown", rank: (profile2 == null ? void 0 : profile2.rank) ?? void 0, watch };
-    groups.set(watch, [...groups.get(watch) ?? [], person]);
-  }
-  const mine = (myWatch ?? "").toLowerCase();
-  const rank2 = (w) => w && w.toLowerCase() === mine ? -1 : w ? WATCH_ORDER.indexOf(w) + 1 || 50 : 99;
-  return [...groups.entries()].sort(([a], [b]) => rank2(a) - rank2(b) || a.localeCompare(b)).map(([watch, people]) => ({ watch, people: people.sort((a, b) => a.name.localeCompare(b.name)) }));
+const linkKey = (label2) => label2.trim().toLowerCase();
+function linkOf(links, label2) {
+  return links == null ? void 0 : links[linkKey(label2)];
+}
+function setLineLink(links, label2, url) {
+  const next = { ...links ?? {} };
+  if (url) next[linkKey(label2)] = url;
+  else delete next[linkKey(label2)];
+  return next;
+}
+function moveLineLink(links, from, to) {
+  const url = linkOf(links, from);
+  const next = setLineLink(links, from, null);
+  return url ? setLineLink(next, to, url) : next;
+}
+function linksForSave(links, items) {
+  return items.flatMap((label2) => {
+    const url = linkOf(links, label2);
+    return url ? [{ label: label2, url }] : [];
+  });
+}
+function linksFromChecklist(checklist) {
+  const out = {};
+  for (const i of checklist ?? []) if (i.url) out[linkKey(i.label)] = i.url;
+  return out;
+}
+function splitTypedLine(line) {
+  const text2 = line.replace(/^[-•*]\s*/, "").trim();
+  const m = /^(.*\S)\s+(https?:\/\/\S+)$/i.exec(text2);
+  const url = m ? tidyUrl(m[2]) : null;
+  return m && url ? { label: m[1].trim(), url } : { label: text2 };
+}
+function joinTypedLine(label2, url) {
+  return url ? `${label2} ${url}` : label2;
+}
+function readTypedLink(input) {
+  const raw = input.trim();
+  if (!raw) return { clear: true };
+  const url = tidyUrl(raw);
+  return url ? { url } : { bad: true };
 }
 const PRIORITY_OPTIONS$1 = [
   { value: "High", label: "High" },
@@ -60179,7 +60404,7 @@ function ProgressBar({ pct, className }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className, "aria-hidden": "true", style: { height: 6, borderRadius: 3, background: "var(--cal-surface-3)", overflow: "hidden" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { width: `${pct}%`, height: "100%", borderRadius: 3, background: pct === 100 ? "var(--cal-leave-dot)" : "var(--cal-brand)", transition: "width .3s" } }) });
 }
 function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: canWork = false, isNewTask = false, onCompleted, onOpenRoutine }) {
-  var _a3, _b3, _c2;
+  var _a3, _b3;
   const { user: user2 } = useAuth();
   const userRole = useUserRole();
   const canEdit = canWork && (isNewTask || canEditTaskDetails(task2, user2, userRole));
@@ -60191,8 +60416,8 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
   const [priority, setPriority] = reactExports.useState("Med");
   const [dueDate, setDueDate] = reactExports.useState("");
   const [watchUnit, setWatchUnit] = reactExports.useState("");
-  const [assignee, setAssignee] = reactExports.useState("");
-  const { data: peopleData } = useQuery({
+  const [assignedTo, setAssignedTo] = reactExports.useState("");
+  const { data: people } = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backendClient.profile.listWithUsers({ limit: 500 })).people ?? [],
     staleTime: 5 * 60 * 1e3
@@ -60201,6 +60426,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
   const [newChecklistItem, setNewChecklistItem] = reactExports.useState("");
   const [addingItem, setAddingItem] = reactExports.useState(false);
   const [editingIdx, setEditingIdx] = reactExports.useState(null);
+  const [linkIdx, setLinkIdx] = reactExports.useState(null);
   const [attachments, setAttachments] = reactExports.useState([]);
   const [addingLink, setAddingLink] = reactExports.useState(false);
   const [linkUrl, setLinkUrl] = reactExports.useState("");
@@ -60232,7 +60458,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     setChecklist(task2.checklist ? [...task2.checklist] : []);
     setTags(task2.tags ?? []);
     setWatchUnit(task2.watch_unit ?? "");
-    setAssignee(task2.assigned_to_user_id ?? "");
+    setAssignedTo(task2.assigned_to_user_id ?? "");
     setCoverColour(task2.cover_colour ?? "");
     setAddingItem(false);
     setNewChecklistItem("");
@@ -60343,19 +60569,6 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     setDueDate(e.target.value);
     save({ due_date: e.target.value ? new Date(e.target.value) : void 0 });
   };
-  const canAssignOthers = userRole === "WC" || userRole === "CC" || !!(user2 == null ? void 0 : user2.is_admin);
-  const station = stationPeople(peopleData ?? [], user2 == null ? void 0 : user2.watch_unit);
-  const assigneePerson = station.flatMap((g) => g.people).find((p) => p.id === assignee) ?? (assignee ? { id: assignee, name: ((_a3 = (peopleData ?? []).find((p) => p.user.id === assignee)) == null ? void 0 : _a3.user.name) ?? "Someone", watch: "" } : null);
-  const pickable = canAssignOthers ? station : station.map((g) => ({ ...g, people: g.people.filter((p) => p.id === (user2 == null ? void 0 : user2.id) || p.id === assignee) })).filter((g) => g.people.length);
-  const handleAssigneeChange = (v) => {
-    var _a4;
-    const val = v === "__none__" ? "" : v;
-    if (val === assignee) return;
-    setAssignee(val);
-    save({ assigned_to: val });
-    const name = (_a4 = station.flatMap((g) => g.people).find((p) => p.id === val)) == null ? void 0 : _a4.name;
-    if (val && val !== (user2 == null ? void 0 : user2.id) && name) toast2({ title: `Given to ${name}`, description: "They'll get a notification." });
-  };
   const handleWatchChange = (v) => {
     const val = v === "__none__" ? "" : v;
     setWatchUnit(val);
@@ -60420,6 +60633,21 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     setChecklist(updated2);
     save({ checklist: updated2 });
   };
+  const handleChecklistLink = (idx, typed) => {
+    setLinkIdx(null);
+    const res = readTypedLink(typed);
+    if ("bad" in res) {
+      toast2({ title: "That isn't a web address", description: "Paste the full address, like https://…", variant: "destructive" });
+      return;
+    }
+    const updated2 = checklist.map((item, i) => {
+      if (i !== idx) return item;
+      const { url: _was, ...rest } = item;
+      return "url" in res ? { ...rest, url: res.url } : rest;
+    });
+    setChecklist(updated2);
+    save({ checklist: updated2 });
+  };
   const handleAddChecklistItem = () => {
     var _a4;
     if (!newChecklistItem.trim()) return;
@@ -60479,9 +60707,9 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
   ] });
   const coverStyle = getCoverStyle(coverColour);
   const statusCol = columns.find((c) => c.status_key === status);
-  const firstColKey = (_b3 = [...columns].sort((a, b) => a.position - b.position)[0]) == null ? void 0 : _b3.status_key;
+  const firstColKey = (_a3 = [...columns].sort((a, b) => a.position - b.position)[0]) == null ? void 0 : _a3.status_key;
   const statusTone2 = isDoneStatus(status) ? { bg: "var(--cal-leave-bg)", fg: "var(--cal-leave-fg)" } : status === "NotStarted" || status === firstColKey ? { bg: "var(--cal-surface-2)", fg: "var(--cal-ink-2)" } : { bg: "var(--cal-brand-soft)", fg: "var(--cal-brand-text)" };
-  const priorityText = ((_c2 = PRIORITY_OPTIONS$1.find((p) => p.value === priority)) == null ? void 0 : _c2.label) ?? "Medium";
+  const priorityText = ((_b3 = PRIORITY_OPTIONS$1.find((p) => p.value === priority)) == null ? void 0 : _b3.label) ?? "Medium";
   const columnItems = columns.map((col) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: col.status_key, className: ITEM_CLS, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dot, { color: col.color }),
     col.name
@@ -60490,21 +60718,6 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dot, { color: `var(--cal-${priorityKey(p.value)}-dot)` }),
     p.label
   ] }) }, p.value));
-  const assigneeItems = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "__none__", className: ITEM_CLS, children: "Nobody" }),
-    pickable.map((g) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectGroup, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectLabel, { className: "tdd-lbl px-3 pt-2.5 pb-1", children: g.watch ? `${g.watch} Watch` : "No watch" }),
-      g.people.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: p.id, className: ITEM_CLS, children: [
-        p.name,
-        p.id === (user2 == null ? void 0 : user2.id) ? " (me)" : "",
-        p.rank ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { color: "var(--cal-muted)" }, children: [
-          " · ",
-          p.rank
-        ] }) : null
-      ] }, p.id))
-    ] }, g.watch || "none"))
-  ] });
-  const assigneeText = assigneePerson ? `${assigneePerson.name}${assigneePerson.id === (user2 == null ? void 0 : user2.id) ? " (me)" : ""}` : "Nobody";
   const watchSelect = (id) => /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watchUnit || "__none__", onValueChange: handleWatchChange, disabled: !canEdit, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id, className: "tdd-field cal-focus", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Assign watch…" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { className: "cal-menu", children: [
@@ -60513,6 +60726,28 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
         w,
         " Watch"
       ] }, w))
+    ] })
+  ] });
+  const handleAssignChange = (v) => {
+    const id = v === "__none__" ? "" : v;
+    setAssignedTo(id);
+    save({ assigned_to: id });
+    const who = assignees.find((p) => p.id === id);
+    toast2({ title: id ? `Given to ${(who == null ? void 0 : who.name) ?? "them"}` : "No longer given to anyone", description: id && id !== (user2 == null ? void 0 : user2.id) ? "They've been sent a notification." : void 0 });
+  };
+  const canAssignOthers = userRole === "WC" || userRole === "CC" || !!(user2 == null ? void 0 : user2.is_admin);
+  const assignees = assigneeList(people ?? [], watchUnit || (user2 == null ? void 0 : user2.watch_unit) || "").filter((p) => canAssignOthers || p.id === (user2 == null ? void 0 : user2.id) || p.id === assignedTo);
+  const assigneeSelect = (id) => /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: assignedTo || "__none__", onValueChange: handleAssignChange, disabled: !canEdit, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id, className: "tdd-field cal-focus", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Nobody in particular" }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { className: "cal-menu", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "__none__", className: ITEM_CLS, children: "Nobody in particular" }),
+      assignees.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: p.id, className: ITEM_CLS, children: [
+        p.name,
+        p.note && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { color: "var(--cal-muted)" }, children: [
+          " · ",
+          p.note
+        ] })
+      ] }, p.id))
     ] })
   ] });
   const closeButtonCls = `tdd-soft cal-focus grid place-items-center flex-none ml-auto sm:ml-0 h-10 w-10 rounded-[12px] sm:h-9 sm:w-9 sm:rounded-[10px]${coverStyle ? " sm:hidden" : ""}`;
@@ -60660,14 +60895,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                       ] })
                     ] }),
                     !isCheck && dueHint,
-                    checkNote,
-                    !isCheck && (canEdit || assignee) && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: assignee || "__none__", onValueChange: handleAssigneeChange, disabled: !canEdit, children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectTrigger, { className: "tdd-tile cal-focus w-full", "aria-label": "Assigned to", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-k", children: "Assigned to" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-v", style: { color: assignee ? "var(--cal-ink)" : "var(--cal-muted)" }, children: assigneeText }) })
-                      ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { className: "cal-menu", children: assigneeItems })
-                    ] })
+                    checkNote
                   ] }),
                   (canEdit || checklist.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "order-3 flex flex-col gap-2", children: checklist.length === 0 && !addingItem ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1", style: { padding: 14, borderRadius: 14, border: "1.5px dashed var(--cal-line-2)" }, children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, fontWeight: 600, color: "var(--cal-ink-2)" }, children: "No checklist yet" }),
@@ -60709,56 +60937,53 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                           style: { height: 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }
                         }
                       )
-                    ] }, idx) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tdd-row flex items-center gap-1", children: [
-                      item.url ? (
-                        // The wording opens its page; only the box ticks.
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-1 min-w-0 items-center min-h-11 sm:min-h-10", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(
-                            "button",
-                            {
-                              type: "button",
-                              role: "checkbox",
-                              "aria-checked": item.done,
-                              "aria-label": item.label,
-                              disabled: !canWork,
-                              className: "cal-focus flex self-stretch items-center pl-1 pr-3 sm:pl-2",
-                              style: { border: "none", background: "transparent", borderRadius: 10, cursor: canWork ? "pointer" : "default", flex: "none" },
-                              onClick: () => handleChecklistToggle(idx),
-                              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) })
-                            }
-                          ),
-                          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                            "a",
-                            {
-                              href: item.url,
-                              target: "_blank",
-                              rel: "noopener noreferrer",
-                              title: item.url,
-                              className: "cal-focus text-[15px] sm:text-sm",
-                              style: {
-                                flex: 1,
-                                minWidth: 0,
-                                lineHeight: 1.35,
-                                overflowWrap: "anywhere",
-                                padding: "4px 0",
-                                borderRadius: 6,
-                                color: item.done ? "var(--cal-muted)" : "var(--cal-brand-text)",
-                                textDecoration: item.done ? "line-through" : "underline",
-                                textUnderlineOffset: 2
-                              },
-                              children: [
-                                item.label,
-                                /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3.5 w-3.5", "aria-hidden": true, style: { display: "inline", marginLeft: 5, verticalAlign: "-2px", opacity: 0.7 } })
-                              ]
-                            }
-                          ),
-                          item.done && item.done_by_name && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { flex: "none", fontSize: 11, color: "var(--cal-muted)", paddingLeft: 8 }, children: [
-                            item.done_by_name.split(" ")[0],
-                            " · ",
-                            tickTime(item.done_at)
-                          ] })
+                    ] }, idx) : linkIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 min-h-11 sm:min-h-10 px-1 sm:px-2", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, "aria-hidden": "true", children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        LineEditInput,
+                        {
+                          value: item.url ?? "",
+                          ariaLabel: `Link for ${item.label}`,
+                          placeholder: LINK_PLACEHOLDER,
+                          maxLength: LINK_MAX,
+                          inputMode: "url",
+                          onCommit: (typed) => handleChecklistLink(idx, typed),
+                          onCancel: () => setLinkIdx(null),
+                          className: "cal-field flex-1 min-w-0",
+                          style: { height: 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }
+                        }
+                      )
+                    ] }, idx) : item.url ? (
+                      // A line with a link: the box ticks, the wording opens the page.
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tdd-row flex items-center gap-1", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "button",
+                          {
+                            type: "button",
+                            role: "checkbox",
+                            "aria-checked": item.done,
+                            "aria-label": item.label,
+                            disabled: !canWork,
+                            className: "cal-focus grid flex-none place-items-center min-h-11 min-w-11 sm:min-h-10 sm:min-w-10",
+                            style: { border: "none", background: "transparent", borderRadius: 10, cursor: canWork ? "pointer" : "default" },
+                            onClick: () => handleChecklistToggle(idx),
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) })
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: item.label, url: item.url, done: item.done, className: "text-[15px] sm:text-sm py-2" }),
+                        item.done && item.done_by_name && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { flex: "none", fontSize: 11, color: "var(--cal-muted)", marginRight: 6 }, children: [
+                          item.done_by_name.split(" ")[0],
+                          " · ",
+                          tickTime(item.done_at)
+                        ] }),
+                        canEdit && !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkButton, { label: item.label, url: item.url, onClick: () => setLinkIdx(idx), size: 28 }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": `Reword "${item.label}"`, title: "Reword", className: "tdd-del tdd-edit cal-focus grid place-items-center", onClick: () => setEditingIdx(idx), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }) }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": `Delete "${item.label}"`, title: "Delete", className: "tdd-del cal-focus grid place-items-center mr-1", onClick: () => handleChecklistDelete(idx), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
                         ] })
-                      ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      ] }, idx)
+                    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tdd-row flex items-center gap-1", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs(
                         "button",
                         {
                           type: "button",
@@ -60786,6 +61011,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                           ]
                         }
                       ),
+                      canEdit && !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkButton, { label: item.label, onClick: () => setLinkIdx(idx), size: 28 }),
                       canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": `Reword "${item.label}"`, title: "Reword", className: "tdd-del tdd-edit cal-focus grid place-items-center", onClick: () => setEditingIdx(idx), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }) }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": `Delete "${item.label}"`, title: "Delete", className: "tdd-del cal-focus grid place-items-center mr-1", onClick: () => handleChecklistDelete(idx), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
@@ -60954,6 +61180,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                     )
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "order-6 sm:hidden flex flex-col gap-3.5", children: [
+                    !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who-m`, children: assigneeSelect(`${uid}-who-m`) }),
                     userRole === "WC" && !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Move to watch", htmlFor: `${uid}-watch-m`, children: watchSelect(`${uid}-watch-m`) }),
                     canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Cover", htmlFor: `${uid}-cover-m`, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
                       "button",
@@ -61108,10 +61335,9 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                       "Created ",
                       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", children: new Date(task2.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) })
                     ] }),
-                    assigneePerson && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5", children: [
+                    task2.assigned_to_user_id && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5", children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(User, { className: "h-[13px] w-[13px]" }),
-                      " Assigned to ",
-                      assigneeText
+                      " Assigned"
                     ] })
                   ] })
                 ] }),
@@ -61136,10 +61362,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                         disabled: !canEdit
                       }
                     ) }),
-                    (canEdit || assignee) && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who`, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: assignee || "__none__", onValueChange: handleAssigneeChange, disabled: !canEdit, children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: `${uid}-who`, className: "tdd-field cal-focus", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { color: assignee ? void 0 : "var(--cal-muted)" }, children: assigneeText }) }) }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { className: "cal-menu", children: assigneeItems })
-                    ] }) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who`, children: assigneeSelect(`${uid}-who`) }),
                     userRole === "WC" && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Move to watch", htmlFor: `${uid}-watch`, children: watchSelect(`${uid}-watch`) })
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1.5", children: [
@@ -61360,6 +61583,7 @@ function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }) {
   const [addingItem, setAddingItem] = reactExports.useState(false);
   const [dragIdx, setDragIdx] = reactExports.useState(null);
   const [editingIdx, setEditingIdx] = reactExports.useState(null);
+  const [linkIdx, setLinkIdx] = reactExports.useState(null);
   const [overIdx, setOverIdx] = reactExports.useState(null);
   const dialogRef = reactExports.useRef(null);
   const formRef = reactExports.useRef(null);
@@ -61489,6 +61713,21 @@ function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }) {
       return;
     }
     setF({ checklist: form.checklist.map((item, i) => i === idx ? { ...item, label: res.labels[idx] } : item) });
+  };
+  const linkChecklistItem = (idx, typed) => {
+    setLinkIdx(null);
+    const res = readTypedLink(typed);
+    if ("bad" in res) {
+      toast2({ title: "That isn't a web address", description: "Paste the full address, like https://…", variant: "destructive" });
+      return;
+    }
+    setF({
+      checklist: form.checklist.map((item, i) => {
+        if (i !== idx) return item;
+        const { url: _was, ...rest } = item;
+        return "url" in res ? { ...rest, url: res.url } : rest;
+      })
+    });
   };
   const moveChecklistItem = (from, to) => {
     if (from === to) return;
@@ -61719,7 +61958,7 @@ function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }) {
                       "div",
                       {
                         className: "ttm-cl-item",
-                        draggable: editingIdx !== idx,
+                        draggable: editingIdx !== idx && linkIdx !== idx,
                         "data-dragging": dragIdx === idx ? "" : void 0,
                         "data-over": overIdx === idx && dragIdx !== null && dragIdx !== idx ? "" : void 0,
                         onDragStart: (e) => {
@@ -61753,8 +61992,21 @@ function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }) {
                               onCancel: () => setEditingIdx(null),
                               className: "ttm-cl-edit"
                             }
+                          ) : linkIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            LineEditInput,
+                            {
+                              value: item.url ?? "",
+                              ariaLabel: `Link for ${item.label}`,
+                              placeholder: LINK_PLACEHOLDER,
+                              maxLength: LINK_MAX,
+                              inputMode: "url",
+                              onCommit: (typed) => linkChecklistItem(idx, typed),
+                              onCancel: () => setLinkIdx(null),
+                              className: "ttm-cl-edit"
+                            }
                           ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                             /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "ttm-cl-label ttm-cl-btn cal-focus", title: "Reword", onClick: () => setEditingIdx(idx), children: item.label }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkButton, { label: item.label, url: item.url, onClick: () => setLinkIdx(idx), size: 28 }),
                             /* @__PURE__ */ jsxRuntimeExports.jsx(
                               "button",
                               {
@@ -62319,7 +62571,7 @@ function shrinkPicture(file) {
     reader.readAsDataURL(file);
   });
 }
-function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpenOtherChecks }) {
+function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
   const { toast: toast2 } = useToast();
   const qc = useQueryClient();
   const isPhone = useIsPhone();
@@ -62345,8 +62597,9 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
         name: t.name,
         rule: t.routine_rule ?? "weekly",
         cover: t.cover ?? null,
-        items: (t.checklist ?? []).map((i) => i.url ? { label: i.label, url: i.url } : { label: i.label }),
-        links: t.links ?? []
+        items: (t.checklist ?? []).map((i) => i.label),
+        links: linksFromChecklist(t.checklist),
+        cardLinks: t.card_links ?? []
       });
       m.set(t.routine_slot, list2);
     }
@@ -62369,16 +62622,7 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
       const latest = draftRef.current[slot] ?? [];
       try {
         const res = await backendClient.task.saveRoutine(slot, {
-          cards: latest.map((c) => ({
-            key: c.key,
-            id: c.id,
-            name: c.name,
-            rule: c.rule,
-            cover: c.cover,
-            items: c.items.map((i) => i.label),
-            item_links: c.items.map((i) => i.url ?? ""),
-            links: c.links
-          }))
+          cards: latest.map((c) => ({ key: c.key, id: c.id, name: c.name, rule: c.rule, cover: c.cover, items: c.items, links: linksForSave(c.links, c.items), card_links: c.cardLinks ?? [] }))
         });
         const ids2 = new Map(res.keys.map((k) => [k.key, k.id]));
         const withIds = (draftRef.current[slot] ?? []).map((c) => c.id || !ids2.has(c.key) ? c : { ...c, id: ids2.get(c.key) });
@@ -62398,7 +62642,7 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
   const patchCard = (slot, key2, patch) => save(slot, cardsOf(slot).map((c) => c.key === key2 ? { ...c, ...patch } : c));
   const addCard = (slot) => {
     const cards = cardsOf(slot);
-    save(slot, [...cards, { key: newKey(), name: defaultName(slot, cards), rule: cards.length && slot !== "every" ? "first" : "weekly", cover: null, items: [], links: [] }]);
+    save(slot, [...cards, { key: newKey(), name: defaultName(slot, cards), rule: cards.length && slot !== "every" ? "first" : "weekly", cover: null, items: [], cardLinks: [] }]);
   };
   const removeCard = (slot, key2) => {
     const before = cardsOf(slot);
@@ -62424,26 +62668,21 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
   const addItem = (slot, key2, label2) => {
     const card = cardsOf(slot).find((c) => c.key === key2);
     if (!card) return;
-    if (card.items.some((i) => i.label.toLowerCase() === label2.toLowerCase())) {
+    if (card.items.some((i) => i.toLowerCase() === label2.toLowerCase())) {
       toast2({ title: "Already there", description: `"${label2}" is already on this card.` });
       return;
     }
-    patchCard(slot, key2, { items: [...card.items, { label: label2 }] });
+    patchCard(slot, key2, { items: [...card.items, label2] });
   };
   const renameItem = (slot, key2, idx, label2) => {
     const card = cardsOf(slot).find((c) => c.key === key2);
     if (!card) return;
-    const res = rewordLine(card.items.map((i) => i.label), idx, label2);
+    const res = rewordLine(card.items, idx, label2);
     if ("skip" in res) {
       if (res.skip === "duplicate") toast2({ title: "Already there", description: "Another check on this card says the same." });
       return;
     }
-    patchCard(slot, key2, { items: card.items.map((it, i) => ({ ...it, label: res.labels[i] })) });
-  };
-  const setItemLink = (slot, key2, idx, url) => {
-    const card = cardsOf(slot).find((c) => c.key === key2);
-    if (!card || !card.items[idx]) return;
-    patchCard(slot, key2, { items: card.items.map((it, i) => i !== idx ? it : url ? { label: it.label, url } : { label: it.label }) });
+    patchCard(slot, key2, { items: res.labels, links: moveLineLink(card.links, card.items[idx], res.labels[idx]) });
   };
   const removeItem = (slot, key2, idx) => {
     const card = cardsOf(slot).find((c) => c.key === key2);
@@ -62457,28 +62696,29 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
     setOver(null);
     if (!from) return;
     const src = cardsOf(from.slot).find((c) => c.key === from.card);
-    const item = src == null ? void 0 : src.items[from.idx];
-    if (!src || item === void 0) return;
+    const label2 = src == null ? void 0 : src.items[from.idx];
+    if (!src || label2 === void 0) return;
     if (from.slot === slot && from.card === cardKey) {
       const items2 = src.items.filter((_, i) => i !== from.idx);
       const at = Math.max(0, Math.min(items2.length, beforeIdx === null ? items2.length : beforeIdx > from.idx ? beforeIdx - 1 : beforeIdx));
-      items2.splice(at, 0, item);
-      if (items2.some((it, i) => it !== src.items[i])) patchCard(slot, cardKey, { items: items2 });
+      items2.splice(at, 0, label2);
+      if (items2.join("\n") !== src.items.join("\n")) patchCard(slot, cardKey, { items: items2 });
       return;
     }
     const dest = cardsOf(slot).find((c) => c.key === cardKey);
     if (!dest) return;
-    if (dest.items.some((i) => i.label.toLowerCase() === item.label.toLowerCase())) {
-      toast2({ title: "Already there", description: `"${item.label}" is already on that card.` });
+    if (dest.items.some((i) => i.toLowerCase() === label2.toLowerCase())) {
+      toast2({ title: "Already there", description: `"${label2}" is already on that card.` });
       return;
     }
     const items = [...dest.items];
-    items.splice(beforeIdx ?? items.length, 0, item);
+    items.splice(beforeIdx ?? items.length, 0, label2);
+    const links = setLineLink(dest.links, label2, linkOf(src.links, label2) ?? null);
     if (from.slot === slot) {
-      save(slot, cardsOf(slot).map((c) => c.key === cardKey ? { ...c, items } : c.key === from.card ? { ...c, items: c.items.filter((_, i) => i !== from.idx) } : c));
+      save(slot, cardsOf(slot).map((c) => c.key === cardKey ? { ...c, items, links } : c.key === from.card ? { ...c, items: c.items.filter((_, i) => i !== from.idx) } : c));
     } else {
       patchCard(from.slot, from.card, { items: src.items.filter((_, i) => i !== from.idx) });
-      patchCard(slot, cardKey, { items });
+      patchCard(slot, cardKey, { items, links });
     }
   };
   const now = currentSlot();
@@ -62505,7 +62745,6 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
       slot,
       cards: cardsOf(slot),
       canManage,
-      canEditLinks,
       isNow: slot === now,
       title: opts.title,
       row: opts.row,
@@ -62517,7 +62756,6 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
       onAddItem: (key2, label2) => addItem(slot, key2, label2),
       onRenameItem: (key2, idx, label2) => renameItem(slot, key2, idx, label2),
       onRemoveItem: (key2, idx) => removeItem(slot, key2, idx),
-      onSetItemLink: (key2, idx, url) => setItemLink(slot, key2, idx, url),
       onUploadError: (msg) => toast2({ title: msg, variant: "destructive" }),
       drag,
       over,
@@ -62634,7 +62872,7 @@ function RoutinePlanner({ open, onClose, canManage, canEditLinks = false, onOpen
                   DAYS.map((d) => cell2(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90 }))
                 ] }, s.key))
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 13, color: "var(--cal-muted)", maxWidth: 860 }, children: canManage ? `Changes save as you go and reach today's cards straight away (ticks are kept). ${isPhone ? "" : "Drag an item to move it to another card. "}Use a card's ⋯ to set how often it comes round, change its header or copy it to another day.${canEditLinks ? " Add a link to a card, or tap the link button on a check to make its wording open a page — the tick box still just ticks." : ""} A weekly card stays with its watch until it's done or their 2nd Night ends, and an every-shift card until the shift ends. Anything not done by then is marked missed and shows on the WC dashboard.` : "Only Watch and Crew Commanders can change the routine." })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 13, color: "var(--cal-muted)", maxWidth: 860 }, children: canManage ? `Changes save as you go and reach today's cards straight away (ticks are kept). ${isPhone ? "" : "Drag an item to move it to another card. "}Use a card's ⋯ to set how often it comes round, change its header or copy it to another day. "Add link" puts a link on the card every time it comes round. A weekly card stays with its watch until it's done or their 2nd Night ends, and an every-shift card until the shift ends. Anything not done by then is marked missed and shows on the WC dashboard.` : "Only Watch and Crew Commanders can change the routine." })
             ] }) })
           ]
         }
@@ -62716,40 +62954,37 @@ function SlotCell(p) {
     }
   );
 }
-function CardEditor({ slot, card, canManage, canEditLinks, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onSetItemLink, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }) {
+function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }) {
   const isPhone = useIsPhone();
   const [adding, setAdding] = reactExports.useState(false);
   const [text2, setText] = reactExports.useState("");
   const [renaming, setRenaming] = reactExports.useState(false);
   const [editingIdx, setEditingIdx] = reactExports.useState(null);
-  const [linkingIdx, setLinkingIdx] = reactExports.useState(null);
+  const [linkIdx, setLinkIdx] = reactExports.useState(null);
+  const commitLink = (label2, typed) => {
+    setLinkIdx(null);
+    const res = readTypedLink(typed);
+    if ("bad" in res) {
+      onUploadError("That isn't a web address — paste the full address, like https://…");
+      return;
+    }
+    onPatch(card.key, { links: setLineLink(card.links, label2, "url" in res ? res.url : null) });
+  };
   const [cardLinkForm, setCardLinkForm] = reactExports.useState(null);
-  const links = taskLinks(card.links);
-  const saveCardLink = (url, name2) => {
-    const stored = formatTaskLink(url, name2);
+  const cardLinks = card.cardLinks ?? [];
+  const shownLinks = taskLinks(cardLinks);
+  const saveCardLink = (url, linkName) => {
+    const stored = formatTaskLink(url, linkName);
     const at = cardLinkForm === "new" ? -1 : cardLinkForm ?? -1;
-    if (card.links.some((l, i) => {
+    if (cardLinks.some((l, i) => {
       var _a3;
       return i !== at && ((_a3 = taskLinks([l])[0]) == null ? void 0 : _a3.url) === url;
     })) {
       onUploadError("That link is already on this card.");
       return;
     }
-    onPatch(card.key, { links: at < 0 ? [...card.links, stored] : card.links.map((l, i) => i === at ? stored : l) });
+    onPatch(card.key, { cardLinks: at < 0 ? [...cardLinks, stored] : cardLinks.map((l, i) => i === at ? stored : l) });
     setCardLinkForm(null);
-  };
-  const smallBtn = {
-    width: isPhone ? 34 : 22,
-    height: isPhone ? 34 : 22,
-    borderRadius: 6,
-    border: "none",
-    background: "transparent",
-    color: "var(--cal-muted)",
-    display: "grid",
-    placeItems: "center",
-    cursor: "pointer",
-    padding: 0,
-    flex: "none"
   };
   const [name, setName] = reactExports.useState(card.name);
   const fileRef = reactExports.useRef(null);
@@ -62890,17 +63125,15 @@ function CardEditor({ slot, card, canManage, canEditLinks, onPatch, onRemoveCard
             }
           )
         ] }),
-        (links.length > 0 || cardLinkForm !== null) && /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { "aria-label": "Links", style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-          links.map((l) => cardLinkForm === l.index ? /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-            LinkForm,
+        (shownLinks.length > 0 || cardLinkForm !== null) && /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { "aria-label": "Links", style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+          shownLinks.map((l) => cardLinkForm === l.index ? /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            CardLinkForm,
             {
-              withName: true,
               initialUrl: l.url,
               initialName: l.named ? l.label : "",
-              openUrl: l.url,
               onSave: saveCardLink,
               onRemove: () => {
-                onPatch(card.key, { links: card.links.filter((_, i) => i !== l.index) });
+                onPatch(card.key, { cardLinks: cardLinks.filter((_, i) => i !== l.index) });
                 setCardLinkForm(null);
               },
               onCancel: () => setCardLinkForm(null)
@@ -62935,121 +63168,111 @@ function CardEditor({ slot, card, canManage, canEditLinks, onPatch, onRemoveCard
                 ]
               }
             ),
-            canEditLinks && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": `Change or remove the link ${l.label}`, title: "Change link", onClick: () => setCardLinkForm(l.index), className: "rp-del cal-focus", style: smallBtn, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3 w-3" }) })
+            canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                "aria-label": `Change or remove the link ${l.label}`,
+                title: "Change link",
+                onClick: () => setCardLinkForm(l.index),
+                className: "rp-del cal-focus",
+                style: { width: isPhone ? 34 : 22, height: isPhone ? 34 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" },
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3 w-3" })
+              }
+            )
           ] }, `${l.index}-${l.url}`)),
-          cardLinkForm === "new" && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(LinkForm, { withName: true, onSave: saveCardLink, onCancel: () => setCardLinkForm(null) }) })
+          cardLinkForm === "new" && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardLinkForm, { onSave: saveCardLink, onCancel: () => setCardLinkForm(null) }) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 1 }, children: [
-          card.items.map((item, idx) => {
-            const { label: label2, url } = item;
+          card.items.map((label2, idx) => {
             const dragging = (drag == null ? void 0 : drag.slot) === slot && drag.card === card.key && drag.idx === idx;
             const before = !!drag && (over == null ? void 0 : over.slot) === slot && over.card === card.key && over.idx === idx && !dragging;
-            const linkStyle = url ? { color: "var(--cal-brand-text)", textDecoration: "underline", textDecorationColor: "color-mix(in srgb, currentColor 40%, transparent)", textUnderlineOffset: 2 } : {};
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "li",
-                {
-                  className: "rp-item",
-                  draggable: canManage && !isPhone && editingIdx !== idx && linkingIdx !== idx,
-                  onDragStart: (e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    onDragStart(card.key, idx);
-                  },
-                  onDragEnd,
-                  onDragOver: (e) => {
-                    if (!drag) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onDragOver(card.key, idx);
-                  },
-                  style: {
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 4,
-                    borderRadius: 8,
-                    padding: "0 2px 0 2px",
-                    minHeight: isPhone ? 38 : 28,
-                    opacity: dragging ? 0.4 : 1,
-                    boxShadow: before ? "0 -2px 0 var(--cal-brand)" : void 0,
-                    cursor: canManage && !isPhone ? "grab" : void 0
-                  },
-                  children: [
-                    canManage && !isPhone ? /* @__PURE__ */ jsxRuntimeExports.jsx(GripVertical, { "aria-hidden": true, className: "h-3.5 w-3.5", style: { color: "var(--cal-line-2)", flex: "none" } }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, style: { width: 5, height: 5, borderRadius: "50%", background: "var(--cal-ink-2)", margin: "0 5px", flex: "none" } }),
-                    editingIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      LineEditInput,
-                      {
-                        value: label2,
-                        ariaLabel: "Reword this check",
-                        onCommit: (next) => {
-                          setEditingIdx(null);
-                          onRenameItem(card.key, idx, next);
-                        },
-                        onCancel: () => setEditingIdx(null),
-                        className: "cal-field",
-                        style: { flex: 1, minWidth: 0, height: isPhone ? 34 : 26, fontSize: 12.5 }
-                      }
-                    ) : canManage ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onClick: () => setEditingIdx(idx),
-                        title: url ? `Reword · links to ${url}` : "Reword",
-                        className: "cal-focus",
-                        style: { flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", borderRadius: 6, font: "inherit", color: "inherit", fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0", cursor: "text", ...linkStyle },
-                        children: label2
-                      }
-                    ) : url ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: url, target: "_blank", rel: "noopener noreferrer", title: url, className: "cal-focus", style: { flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0", borderRadius: 6, ...linkStyle }, children: label2 }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0" }, children: label2 }),
-                    canManage && !canEditLinks && url && editingIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open the link for "${label2}"`, title: url, className: "rp-del cal-focus", style: { ...smallBtn, color: "var(--cal-brand-text)" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3 w-3" }) }),
-                    canEditLinks && editingIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "button",
-                      {
-                        type: "button",
-                        "aria-label": url ? `Change the link on "${label2}"` : `Link "${label2}" to a page`,
-                        "aria-expanded": linkingIdx === idx,
-                        title: url ? "Change link" : "Add a link",
-                        onClick: () => setLinkingIdx(linkingIdx === idx ? null : idx),
-                        className: linkingIdx === idx ? "cal-focus" : "rp-del cal-focus",
-                        style: { ...smallBtn, color: url ? "var(--cal-brand-text)" : "var(--cal-muted)" },
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "h-3 w-3" })
-                      }
-                    ),
-                    canManage && editingIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "button",
-                      {
-                        type: "button",
-                        "aria-label": `Remove "${label2}"`,
-                        onClick: () => onRemoveItem(card.key, idx),
-                        className: "rp-del cal-focus",
-                        style: smallBtn,
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3 w-3" })
-                      }
-                    )
-                  ]
-                }
-              ),
-              linkingIdx === idx && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { style: { padding: "2px 0 4px" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                LinkForm,
-                {
-                  initialUrl: url,
-                  openUrl: url,
-                  saveLabel: url ? "Save" : "Link it",
-                  hint: `The wording "${label2}" will open this page. The tick box still just ticks.`,
-                  onSave: (next) => {
-                    onSetItemLink(card.key, idx, next);
-                    setLinkingIdx(null);
-                  },
-                  onRemove: url ? () => {
-                    onSetItemLink(card.key, idx, null);
-                    setLinkingIdx(null);
-                  } : void 0,
-                  onCancel: () => setLinkingIdx(null)
-                }
-              ) })
-            ] }, `${idx}-${label2}`);
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "li",
+              {
+                className: "rp-item",
+                draggable: canManage && !isPhone && editingIdx !== idx && linkIdx !== idx,
+                onDragStart: (e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  onDragStart(card.key, idx);
+                },
+                onDragEnd,
+                onDragOver: (e) => {
+                  if (!drag) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onDragOver(card.key, idx);
+                },
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  borderRadius: 8,
+                  padding: "0 2px 0 2px",
+                  minHeight: isPhone ? 38 : 28,
+                  opacity: dragging ? 0.4 : 1,
+                  boxShadow: before ? "0 -2px 0 var(--cal-brand)" : void 0,
+                  cursor: canManage && !isPhone ? "grab" : void 0
+                },
+                children: [
+                  canManage && !isPhone ? /* @__PURE__ */ jsxRuntimeExports.jsx(GripVertical, { "aria-hidden": true, className: "h-3.5 w-3.5", style: { color: "var(--cal-line-2)", flex: "none" } }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, style: { width: 5, height: 5, borderRadius: "50%", background: "var(--cal-ink-2)", margin: "0 5px", flex: "none" } }),
+                  editingIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    LineEditInput,
+                    {
+                      value: label2,
+                      ariaLabel: "Reword this check",
+                      onCommit: (next) => {
+                        setEditingIdx(null);
+                        onRenameItem(card.key, idx, next);
+                      },
+                      onCancel: () => setEditingIdx(null),
+                      className: "cal-field",
+                      style: { flex: 1, minWidth: 0, height: isPhone ? 34 : 26, fontSize: 12.5 }
+                    }
+                  ) : linkIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    LineEditInput,
+                    {
+                      value: linkOf(card.links, label2) ?? "",
+                      ariaLabel: `Link for ${label2}`,
+                      placeholder: LINK_PLACEHOLDER,
+                      maxLength: LINK_MAX,
+                      inputMode: "url",
+                      onCommit: (typed) => commitLink(label2, typed),
+                      onCancel: () => setLinkIdx(null),
+                      className: "cal-field",
+                      style: { flex: 1, minWidth: 0, height: isPhone ? 34 : 26, fontSize: 12.5 }
+                    }
+                  ) : canManage ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => setEditingIdx(idx),
+                      title: "Reword",
+                      className: "cal-focus",
+                      style: { flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", borderRadius: 6, font: "inherit", color: "inherit", fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0", cursor: "text" },
+                      children: label2
+                    }
+                  ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0" }, children: label2 }),
+                  canManage && editingIdx !== idx && linkIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkButton, { label: label2, url: linkOf(card.links, label2), onClick: () => setLinkIdx(idx), size: isPhone ? 30 : 22 }),
+                  canManage && editingIdx !== idx && linkIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": `Remove "${label2}"`,
+                      onClick: () => onRemoveItem(card.key, idx),
+                      className: "rp-del cal-focus",
+                      style: { width: 22, height: 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" },
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3 w-3" })
+                    }
+                  )
+                ]
+              },
+              `${idx}-${label2}`
+            );
           }),
           card.items.length === 0 && !adding && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { style: { fontSize: 12, color: "var(--cal-muted)", padding: "2px 6px" }, children: "No checks yet — the card won't go on the board until it has some." })
         ] }),
-        canManage && adding ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        canManage && (adding ? /* @__PURE__ */ jsxRuntimeExports.jsx(
           "input",
           {
             autoFocus: true,
@@ -63072,16 +63295,16 @@ function CardEditor({ slot, card, canManage, canEditLinks, onPatch, onRemoveCard
             className: "cal-field",
             style: { height: 32, width: "100%", fontSize: 12.5 }
           }
-        ) : (canManage || canEditLinks) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 2 }, children: [
-          canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setAdding(true), className: "cal-focus", style: footBtn(isPhone), children: [
+        ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 2 }, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setAdding(true), className: "cal-focus", style: footBtn(isPhone), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3 w-3" }),
             " Add check"
           ] }),
-          canEditLinks && cardLinkForm === null && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setCardLinkForm("new"), className: "cal-focus", style: footBtn(isPhone), children: [
+          cardLinkForm === null && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setCardLinkForm("new"), className: "cal-focus", style: footBtn(isPhone), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "h-3 w-3" }),
             " Add link"
           ] })
-        ] })
+        ] }))
       ]
     }
   );
@@ -63101,7 +63324,7 @@ const footBtn = (isPhone) => ({
   fontWeight: 500,
   cursor: "pointer"
 });
-function LinkForm({ initialUrl = "", initialName = "", withName, openUrl, saveLabel, hint, onSave, onRemove, onCancel }) {
+function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onCancel }) {
   const isPhone = useIsPhone();
   const [url, setUrl] = reactExports.useState(initialUrl);
   const [name, setName] = reactExports.useState(initialName);
@@ -63126,6 +63349,7 @@ function LinkForm({ initialUrl = "", initialName = "", withName, openUrl, saveLa
     }
   };
   const btn = { height: isPhone ? 38 : 28, padding: "0 10px", borderRadius: 9, fontSize: 12.5 };
+  const field = { height: isPhone ? 40 : 30, width: "100%", fontSize: 12.5, background: "var(--cal-surface)" };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: 6, borderRadius: 10, background: "var(--cal-surface-2)", border: "1px solid var(--cal-line)" }, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       "input",
@@ -63145,10 +63369,10 @@ function LinkForm({ initialUrl = "", initialName = "", withName, openUrl, saveLa
         },
         onKeyDown: keys,
         className: "cal-field",
-        style: { height: isPhone ? 40 : 30, width: "100%", fontSize: 12.5, background: "var(--cal-surface)" }
+        style: field
       }
     ),
-    withName && /* @__PURE__ */ jsxRuntimeExports.jsx(
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
       "input",
       {
         "aria-label": "Name for the link (optional)",
@@ -63158,18 +63382,18 @@ function LinkForm({ initialUrl = "", initialName = "", withName, openUrl, saveLa
         onChange: (e) => setName(e.target.value),
         onKeyDown: keys,
         className: "cal-field",
-        style: { height: isPhone ? 40 : 30, width: "100%", fontSize: 12.5, background: "var(--cal-surface)" }
+        style: field
       }
     ),
-    problem ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { role: "alert", style: { fontSize: 12, color: "var(--cal-danger-fg)" }, children: problem }) : hint && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 11.5, color: "var(--cal-muted)", lineHeight: 1.35 }, children: hint }),
+    problem && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { role: "alert", style: { fontSize: 12, color: "var(--cal-danger-fg)" }, children: problem }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: submit, className: "cal-focus", style: { ...btn, border: "none", background: "var(--cal-brand)", color: "#fff", fontWeight: 600, cursor: "pointer" }, children: saveLabel ?? "Save" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: submit, className: "cal-focus", style: { ...btn, border: "none", background: "var(--cal-brand)", color: "#fff", fontWeight: 600, cursor: "pointer" }, children: "Save" }),
       onRemove && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onRemove, className: "cal-btn", style: { ...btn, color: "var(--cal-danger-fg)" }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
         " Remove link"
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: onCancel, className: "cal-btn", style: btn, children: "Cancel" }),
-      openUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("a", { href: openUrl, target: "_blank", rel: "noopener noreferrer", className: "cal-btn", style: { ...btn, textDecoration: "none", color: "var(--cal-brand-text)" }, children: [
+      initialUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("a", { href: initialUrl, target: "_blank", rel: "noopener noreferrer", className: "cal-btn", style: { ...btn, textDecoration: "none", color: "var(--cal-brand-text)" }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3.5 w-3.5" }),
         " Open"
       ] })
@@ -63353,7 +63577,7 @@ function Tasks() {
     queryFn: async () => (await backendClient.task.list({ watch_unit: user2 == null ? void 0 : user2.watch_unit, limit: 1e3 })).tasks,
     enabled: !!user2
   });
-  const [boardView, setBoardView] = reactExports.useState("duty");
+  const [boardView, setBoardView] = reactExports.useState("mine");
   const { data: shiftData, isLoading: shiftLoading } = useQuery({
     queryKey: ["tasks", "shift", boardView, user2 == null ? void 0 : user2.watch_unit],
     queryFn: () => backendClient.task.shiftBoard({ watch: boardView === "mine" ? user2 == null ? void 0 : user2.watch_unit : void 0 }),
@@ -63585,7 +63809,7 @@ function Tasks() {
       p.id
     );
   };
-  const viewSwitch = !myWatchOnDuty && (shiftData == null ? void 0 : shiftData.on_duty_watch) && (user2 == null ? void 0 : user2.watch_unit) ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "group", "aria-label": "Which board", style: { display: "inline-flex", alignSelf: "flex-start", padding: 4, borderRadius: 12, background: "var(--cal-surface-3)", gap: 2 }, children: [["duty", `On duty · ${shiftData.on_duty_watch}`], ["mine", `My watch · ${user2.watch_unit}`]].map(([v, label2]) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+  const viewSwitch = !myWatchOnDuty && (shiftData == null ? void 0 : shiftData.on_duty_watch) && (user2 == null ? void 0 : user2.watch_unit) ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "group", "aria-label": "Which board", style: { display: "inline-flex", alignSelf: "flex-start", padding: 4, borderRadius: 12, background: "var(--cal-surface-3)", gap: 2 }, children: [["mine", `My watch · ${user2.watch_unit}`], ["duty", `On duty now · ${shiftData.on_duty_watch}`]].map(([v, label2]) => /* @__PURE__ */ jsxRuntimeExports.jsx(
     "button",
     {
       type: "button",
@@ -63974,7 +64198,6 @@ function Tasks() {
             open: showRoutines,
             onClose: () => setShowRoutines(false),
             canManage: canAssignTasks || !!(user2 == null ? void 0 : user2.is_admin),
-            canEditLinks: !!(user2 == null ? void 0 : user2.is_admin),
             onOpenOtherChecks: () => {
               setShowRoutines(false);
               setShowTemplateManager(true);
@@ -65008,6 +65231,163 @@ function HydrantCard({ watch, fq }) {
       ]
     }
   );
+}
+const STATION_WATCHES = ["Red", "White", "Green", "Blue", "Amber"];
+function MetricCell({ cell: cell2, label: label2 }) {
+  const pct = cell2.target > 0 ? Math.min(100, cell2.done / cell2.target * 100) : 0;
+  const behind = cell2.p.state === "behind" || cell2.p.state === "late" || cell2.p.state === "missed";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-baseline justify-between gap-2 text-xs sm:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: label2 }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline gap-1.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-sm font-semibold tabular-nums", children: cell2.target === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "—" }) : cell2.done }),
+      cell2.target > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-xs tabular-nums text-muted-foreground", children: [
+        "/ ",
+        cell2.target
+      ] }),
+      cell2.extra && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-auto text-[10px] font-medium text-muted-foreground", children: cell2.extra })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("h-full rounded-full transition-[width] duration-700", BAR_COLOUR[cell2.p.state]), style: { width: `${pct}%` } }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("mt-1 h-4 text-[11px]", behind ? cell2.p.state === "behind" ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400" : "text-muted-foreground"), children: cell2.target === 0 ? "" : cell2.p.state === "done" ? "Done" : behind ? `${cell2.p.behindBy} behind` : cell2.p.state === "upcoming" ? "" : "On pace" })
+  ] });
+}
+function StationComparison({
+  fq,
+  ownWatch,
+  onPick
+}) {
+  const time2 = quarterTime(fq);
+  const year = fq.start.getFullYear();
+  const now = /* @__PURE__ */ new Date();
+  const yStart = new Date(year, 0, 1);
+  const yEnd = new Date(year, 11, 31);
+  const yPhase = now < yStart ? "future" : now > yEnd ? "past" : "now";
+  const yElapsed = yPhase === "now" ? (now.getTime() - yStart.getTime()) / (yEnd.getTime() - yStart.getTime()) : yPhase === "past" ? 1 : 0;
+  const results = useQueries({
+    queries: STATION_WATCHES.flatMap((w) => [
+      {
+        queryKey: ["activities", "hfsv", w, fq.fy, fq.q],
+        queryFn: () => backendClient.activity.list({ type: "hfsv", watch: w, financial_year: fq.fy, quarter: fq.q })
+      },
+      {
+        queryKey: ["activities", "community", w, fq.fy, fq.q],
+        queryFn: () => backendClient.activity.list({ type: "community", watch: w, financial_year: fq.fy, quarter: fq.q })
+      },
+      {
+        queryKey: ["assignments", "multistory", w, fq.fy, fq.q],
+        queryFn: () => backendClient.inspection_plans.listAssignments({ plan_type: "multistory", watch: w, ...multiStoryPeriod(fq) })
+      }
+    ])
+  });
+  const { data: hydrantYear } = useQuery({
+    queryKey: ["hydrants", "summary", year],
+    queryFn: () => backendClient.hydrants.getHydrantSummary({ year })
+  });
+  const rows = STATION_WATCHES.map((w, i) => {
+    var _a3, _b3;
+    const hf = results[i * 3].data;
+    const cm = results[i * 3 + 1].data;
+    const ms = results[i * 3 + 2].data;
+    const hy = hydrantYear == null ? void 0 : hydrantYear.watches.find((x) => x.watch === w);
+    const hfDone = (hf == null ? void 0 : hf.total_completed) ?? 0;
+    const cmDone = (cm == null ? void 0 : cm.total_completed) ?? 0;
+    const tap = (cm == null ? void 0 : cm.total_tap_completed) ?? 0;
+    const msDone = ((_a3 = ms == null ? void 0 : ms.totals) == null ? void 0 : _a3.complete) ?? 0;
+    const msTotal = msDone + (((_b3 = ms == null ? void 0 : ms.totals) == null ? void 0 : _b3.pending) ?? 0);
+    const hyDone = (hy == null ? void 0 : hy.done) ?? 0;
+    const hyTotal = (hy == null ? void 0 : hy.total) ?? 0;
+    return {
+      watch: w,
+      hfsv: { done: hfDone, target: HFSV_TARGET_Q, p: pace(hfDone, HFSV_TARGET_Q, time2.elapsed, time2.phase) },
+      community: {
+        done: cmDone,
+        target: COMMUNITY_TARGET_Q,
+        extra: `TAP ${tap}/${COMMUNITY_TAP_MIN}`,
+        p: pace(cmDone, COMMUNITY_TARGET_Q, time2.elapsed, time2.phase, tap >= COMMUNITY_TAP_MIN)
+      },
+      multistory: { done: msDone, target: msTotal, p: pace(msDone, msTotal, time2.elapsed, time2.phase) },
+      hydrant: { done: hyDone, target: hyTotal, p: pace(hyDone, hyTotal, yElapsed, yPhase) }
+    };
+  });
+  const sum = (k) => {
+    const done = rows.reduce((n, r2) => n + r2[k].done, 0);
+    const target = rows.reduce((n, r2) => n + r2[k].target, 0);
+    const el = k === "hydrant" ? yElapsed : time2.elapsed;
+    const ph = k === "hydrant" ? yPhase : time2.phase;
+    const p = pace(done, target, el, ph);
+    const behindBy = rows.reduce((n, r2) => n + r2[k].p.behindBy, 0);
+    const expected = rows.reduce((n, r2) => n + r2[k].p.expected, 0);
+    if (p.state === "behind" || p.state === "late" || p.state === "on" || p.state === "ahead") {
+      const state = behindBy === 0 ? done > expected ? "ahead" : "on" : el > 0.75 ? "late" : "behind";
+      return { done, target, p: { ...p, state, behindBy, expected } };
+    }
+    return { done, target, p };
+  };
+  const loading = results.some((r2) => r2.isLoading);
+  const COLS2 = "sm:grid sm:grid-cols-[minmax(120px,1fr)_repeat(4,minmax(0,1.3fr))_20px] sm:items-center sm:gap-5";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-5 py-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "text-[15px] font-semibold", children: [
+          "Station · ",
+          fq.label,
+          " · ",
+          fq.months
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [
+          "Every watch against an even pace through the quarter. Hydrants are the ",
+          year,
+          " route."
+        ] })
+      ] }),
+      loading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "Loading…" })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("hidden px-5 pt-3 text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground", COLS2), children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Watch" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "HFSV" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Community" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Multi-story" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Hydrants" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "divide-y divide-border/60", children: [
+      rows.map((r2) => {
+        const mine = r2.watch.toLowerCase() === ownWatch.toLowerCase();
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => onPick(r2.watch),
+            className: cn("block w-full px-5 py-4 text-left transition-colors hover:bg-muted/40", mine && "bg-muted/30", COLS2),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex items-center gap-2 sm:mb-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: r2.watch }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: r2.watch }),
+                mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full bg-foreground px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-background", children: "You" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "ml-auto h-4 w-4 text-muted-foreground sm:hidden" })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-x-5 gap-y-3 sm:contents", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.hfsv, label: "HFSV" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.community, label: "Community" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.multistory, label: "Multi-story" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: r2.hydrant, label: "Hydrants" })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "hidden h-4 w-4 text-muted-foreground sm:block" })
+            ]
+          }
+        ) }, r2.watch);
+      }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: cn("bg-muted/40 px-5 py-4", COLS2), children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-3 font-semibold sm:mb-0", children: "Station" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-x-5 gap-y-3 sm:contents", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("hfsv"), label: "HFSV" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("community"), label: "Community" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("multistory"), label: "Multi-story" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(MetricCell, { cell: sum("hydrant"), label: "Hydrants" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
+      ] })
+    ] })
+  ] });
 }
 function Targets() {
   const { user: user2 } = useAuth();
@@ -66622,7 +67002,7 @@ function Contacts() {
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "contact-section", children: draft.newSection ? "Section name" : "Section" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "contact-section", children: draft.newSection ? "Section name" : "Section" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Input,
                 {
@@ -66639,23 +67019,23 @@ function Contacts() {
               /* @__PURE__ */ jsxRuntimeExports.jsx("datalist", { id: "contact-headings", children: headings.map((h) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: h }, h)) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "contact-name", children: "Who or what" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "contact-name", children: "Who or what" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "contact-name", value: draft.name, onChange: (e) => setDraft({ ...draft, name: e.target.value }), placeholder: "e.g. Control", maxLength: 100 })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "contact-detail", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "contact-detail", children: [
                 "What it's for ",
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(optional)" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "contact-detail", value: draft.detail, onChange: (e) => setDraft({ ...draft, detail: e.target.value }), placeholder: "e.g. Property manager", maxLength: 120 })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "contact-numbers", children: "Number" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "contact-numbers", children: "Number" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "contact-numbers", inputMode: "tel", value: draft.numbers, onChange: (e) => setDraft({ ...draft, numbers: e.target.value }), placeholder: "e.g. 3999 / 0141 000 0000", maxLength: 200 }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "More than one? Put a / between them." })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "contact-note", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "contact-note", children: [
                 "Note ",
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(optional)" })
               ] }),
@@ -66697,7 +67077,7 @@ function Contacts() {
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "section-name", children: "Section name" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "section-name", children: "Section name" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "section-name", autoFocus: true, value: renaming.to, onChange: (e) => setRenaming({ ...renaming, to: e.target.value }), maxLength: 60 })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "flex-row justify-end gap-2 pt-2", children: [
@@ -67010,21 +67390,21 @@ function Links() {
         if (valid && !save.isPending) save.mutate(draft);
       }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "link-section", children: draft.newSection ? "Section name" : "Section" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "link-section", children: draft.newSection ? "Section name" : "Section" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "link-section", list: draft.newSection ? void 0 : "link-headings", autoFocus: !!draft.newSection, value: draft.section, onChange: (e) => setDraft({ ...draft, section: e.target.value }), placeholder: "e.g. Systems", maxLength: 60 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("datalist", { id: "link-headings", children: headings.map((h) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: h }, h)) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "link-title", children: "Name" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "link-title", children: "Name" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "link-title", value: draft.title, onChange: (e) => setDraft({ ...draft, title: e.target.value }), placeholder: "e.g. Kronos", maxLength: 100 })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "link-url", children: "Address" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "link-url", children: "Address" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "link-url", inputMode: "url", value: draft.url, onChange: (e) => setDraft({ ...draft, url: e.target.value }), placeholder: "https://", maxLength: 2e3 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Paste the page's address. Leave out anything after a ? if it has your name or a session in it." })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "link-note", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "link-note", children: [
             "Note ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(optional)" })
           ] }),
@@ -67050,7 +67430,7 @@ function Links() {
         if (renaming.to.trim() && !renameSection.isPending) renameSection.mutate(renaming);
       }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "link-section-name", children: "Section name" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "link-section-name", children: "Section name" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "link-section-name", autoFocus: true, value: renaming.to, onChange: (e) => setRenaming({ ...renaming, to: e.target.value }), maxLength: 60 })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "flex-row justify-end gap-2 pt-2", children: [
@@ -67234,17 +67614,17 @@ function Guides() {
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-0 flex-1 space-y-3 overflow-y-auto pr-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "guide-section", children: "Section" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "guide-section", children: "Section" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "guide-section", list: "guide-headings", value: draft.section, onChange: (e) => setDraft({ ...draft, section: e.target.value }), placeholder: "e.g. Defects and equipment", maxLength: 60 }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("datalist", { id: "guide-headings", children: headings.map((h) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: h }, h)) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "guide-title", children: "Title" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "guide-title", children: "Title" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "guide-title", value: draft.title, onChange: (e) => setDraft({ ...draft, title: e.target.value }), placeholder: "e.g. Raising a station defect", maxLength: 120 })
             ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "guide-summary", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "guide-summary", children: [
               "One line on what it's for ",
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(optional)" })
             ] }),
@@ -67252,7 +67632,7 @@ function Guides() {
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "guide-body", children: "The guide" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "guide-body", children: "The guide" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setPreview((p) => !p), className: "tap inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "h-3.5 w-3.5" }),
                 preview ? "Back to writing" : "See how it looks"
@@ -67601,11 +67981,15 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
   const today = /* @__PURE__ */ new Date();
   const save = useMutation({
     mutationFn: () => backendClient.references.saveReferenceCards(n, {
-      cards: CADENCES.map((c) => ({
-        cadence: c.key,
-        items: draft[c.key].split("\n").map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean),
-        link: links[c.key].trim() || null
-      }))
+      cards: CADENCES.map((c) => {
+        const lines = draft[c.key].split("\n").map(splitTypedLine).filter((l) => l.label);
+        return {
+          cadence: c.key,
+          items: lines.map((l) => l.label),
+          links: lines.flatMap((l) => l.url ? [{ label: l.label, url: l.url }] : []),
+          link: links[c.key].trim() || null
+        };
+      })
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["references"] });
@@ -67617,8 +68001,9 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
   });
   const startEdit = () => {
     setDraft(Object.fromEntries(CADENCES.map((c) => {
-      var _a3;
-      return [c.key, (((_a3 = card(c.key)) == null ? void 0 : _a3.items) ?? []).join("\n")];
+      const cur = card(c.key);
+      const urlOf = new Map(((cur == null ? void 0 : cur.links) ?? []).map((l) => [l.label, l.url]));
+      return [c.key, ((cur == null ? void 0 : cur.items) ?? []).map((i) => joinTypedLine(i, urlOf.get(i))).join("\n")];
     })));
     setLinks(Object.fromEntries(CADENCES.map((c) => {
       var _a3;
@@ -67666,6 +68051,7 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
               className: "w-full rounded-lg border border-border bg-background p-2 text-xs leading-relaxed text-foreground"
             }
           ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] leading-snug text-muted-foreground", children: "To make a check open a web page, paste the address at the end of its line. The tick still ticks." }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -67678,10 +68064,17 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
             }
           )
         ] }) : (cur == null ? void 0 : cur.items.length) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-1", children: cur.items.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex gap-2 text-xs", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" }),
-            i
-          ] }, i)) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-1", children: cur.items.map((i) => {
+            var _a3, _b3;
+            const url = (_b3 = (_a3 = cur.links) == null ? void 0 : _a3.find((l) => l.label === i)) == null ? void 0 : _b3.url;
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex gap-2 text-xs", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" }),
+              url ? /* @__PURE__ */ jsxRuntimeExports.jsxs("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "font-medium text-brand underline underline-offset-2", children: [
+                i,
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: " (opens in a new tab)" })
+              ] }) : i
+            ] }, i);
+          }) }),
           cur.link && /* @__PURE__ */ jsxRuntimeExports.jsxs("a", { href: cur.link, target: "_blank", rel: "noopener noreferrer", className: "inline-flex items-center gap-1 self-start text-xs font-medium text-brand hover:underline", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3 w-3" }),
             " Link on the card"
@@ -67813,7 +68206,7 @@ function PolicyUpload({ open, onOpenChange }) {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4 py-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "file", children: "PDF File *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "file", children: "PDF File *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "label",
           {
@@ -67847,7 +68240,7 @@ function PolicyUpload({ open, onOpenChange }) {
         ) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "title", children: "Title *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "title", children: "Title *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -67862,7 +68255,7 @@ function PolicyUpload({ open, onOpenChange }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "category", children: "Category" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "category", children: "Category" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Select,
             {
@@ -67877,7 +68270,7 @@ function PolicyUpload({ open, onOpenChange }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "version", children: "Version" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "version", children: "Version" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -67892,7 +68285,7 @@ function PolicyUpload({ open, onOpenChange }) {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "tags", children: "Tags (comma-separated)" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "tags", children: "Tags (comma-separated)" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -68464,7 +68857,7 @@ function Decision({ d, act, busy }) {
   const rec = d.recommended;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Section$1, { title: "Your decision", children: [
     r2.type === "flexi" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-sm", children: "Pinch point on Kronos" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm", children: "Pinch point on Kronos" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
         "Only Kronos has this. Look it up under Pinch Points, Time Off, for ",
         dayText$1(r2.shift_date),
@@ -68496,7 +68889,7 @@ function Decision({ d, act, busy }) {
     ] }),
     r2.type === "h4h" && !rec && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "The cover isn't in the app, so check Kronos, then choose." }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "wc-comments", className: "text-sm", children: "Comments" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "wc-comments", className: "text-sm", children: "Comments" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { id: "wc-comments", rows: 2, value: comments, onChange: (e) => {
         setComments(e.target.value);
         setProblem("");
@@ -68535,7 +68928,7 @@ function KronosResult({ d, act, busy }) {
     ] }),
     r2.type === "flexi" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "flexi-payback", className: "text-sm", children: "Payback date Kronos gave" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "flexi-payback", className: "text-sm", children: "Payback date Kronos gave" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "flexi-payback", type: "date", value: date2, onChange: (e) => {
           setDate(e.target.value);
           setProblem("");
@@ -68558,7 +68951,7 @@ function AddPayback({ d, act, busy }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: d.request.status === "approved" ? "Add the date once it's agreed. It goes straight on both calendars, and the WC is told." : "Add the date once it's agreed. It goes to the WC to check first." }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "h4h-payback", className: "text-sm", children: "Payback date" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "h4h-payback", className: "text-sm", children: "Payback date" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "h4h-payback", type: "date", value: date2, onChange: (e) => setDate(e.target.value) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { label: "Payback shift", value: shift2, onChange: setShift, options: DAY_NIGHT })
@@ -68877,7 +69270,7 @@ function LimitsForm({ limits }) {
     onError: (err2) => toast2({ title: "Couldn't save those", description: err2.message, variant: "destructive" })
   });
   const field = (key2, label2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: `limit-${key2}`, className: "text-xs text-muted-foreground", children: label2 }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: `limit-${key2}`, className: "text-xs text-muted-foreground", children: label2 }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: `limit-${key2}`, type: "number", inputMode: "numeric", min: 0, className: "h-9 w-24", value: form[key2], onChange: (e) => setForm({ ...form, [key2]: Number(e.target.value) }) })
   ] });
   const changed = form.per_year !== limits.per_year || form.days_ahead !== limits.days_ahead || form.notice_hours !== limits.notice_hours;
@@ -69069,7 +69462,7 @@ function NewReportDialog({
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "New Quarterly Report" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 py-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Watch" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Watch" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watch, onValueChange: setWatch, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$a.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
@@ -69079,12 +69472,12 @@ function NewReportDialog({
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Watch Commander Name" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Watch Commander Name" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: wcName, onChange: (e) => setWcName(e.target.value) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Quarter" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Quarter" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: quarter, onValueChange: setQuarter, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -69096,7 +69489,7 @@ function NewReportDialog({
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Financial Year Start" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Financial Year Start" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -69326,7 +69719,7 @@ function Reports() {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "table-select", children: "Select Table" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "table-select", children: "Select Table" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: selectedTable, onValueChange: setSelectedTable, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "table-select", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Choose a table" }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: EXPORT_TABLES.map((table) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: table.value, children: table.label }, table.value)) })
@@ -69356,7 +69749,7 @@ function Reports() {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "csv-upload", children: "Upload CSV File" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "csv-upload", children: "Upload CSV File" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -70273,23 +70666,23 @@ function InviteUserDialog({ open, onClose, onSuccess }) {
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogFooter, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { onClick: handleClose, children: "Done" }) })
     ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSubmit, className: "space-y-4 py-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "iu-name", children: "Full name" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "iu-name", children: "Full name" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "iu-name", value: name, onChange: (e) => setName(e.target.value), required: true })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "iu-email", children: "Email" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "iu-email", children: "Email" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "iu-email", type: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Rank" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Rank" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: rank2, onValueChange: setRank, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: RANKS.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: r2, children: r2 }, r2)) })
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Watch" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Watch" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watchUnit, onValueChange: setWatchUnit, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Choose…" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$9.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: w, children: w }, w)) })
@@ -70997,7 +71390,7 @@ function AbsenceThresholds() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-6", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "threshold-days", children: "Threshold (Days)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "threshold-days", children: "Threshold (Days)" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -71012,7 +71405,7 @@ function AbsenceThresholds() {
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Trigger alert when absences exceed this many days" })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "period-months", children: "Rolling Period (Months)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "period-months", children: "Rolling Period (Months)" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -71091,7 +71484,7 @@ function AbsenceThresholds() {
             /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "font-semibold mb-3 text-blue-600 dark:text-blue-400", children: "Stage 1" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stage1-episodes", children: "Episodes" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage1-episodes", children: "Episodes" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -71105,7 +71498,7 @@ function AbsenceThresholds() {
                 )
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stage1-days", children: "Duty days" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage1-days", children: "Duty days" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -71130,7 +71523,7 @@ function AbsenceThresholds() {
             /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "font-semibold mb-3 text-yellow-600 dark:text-yellow-400", children: "Stage 2" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stage2-episodes", children: "Episodes" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage2-episodes", children: "Episodes" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -71144,7 +71537,7 @@ function AbsenceThresholds() {
                 )
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stage2-days", children: "Duty days" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage2-days", children: "Duty days" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -71169,7 +71562,7 @@ function AbsenceThresholds() {
             /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "font-semibold mb-3 text-red-600 dark:text-red-400", children: "Stage 3" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stage3-episodes", children: "Episodes" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage3-episodes", children: "Episodes" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -71183,7 +71576,7 @@ function AbsenceThresholds() {
                 )
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stage3-days", children: "Duty days" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage3-days", children: "Duty days" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -71805,6 +72198,121 @@ function InspectionPlans() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(SectionCard, { icon: ClipboardCheck, title: "Operational Inspections", description: "Annual operational inspections — one watch assigned per premises", children: /* @__PURE__ */ jsxRuntimeExports.jsx(OperationalSection, { canEdit }) })
   ] });
 }
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function Summary({ r: r2 }) {
+  const kinds = Object.entries(r2.by_kind).sort((a, b) => b[1] - a[1]);
+  const skipped = Object.entries(r2.skipped).sort((a, b) => b[1] - a[1]);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-medium text-foreground", children: [
+      plural(r2.days, "day"),
+      " for ",
+      plural(r2.people, "person", "people"),
+      !r2.dry_run && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        " — ",
+        r2.added,
+        " added",
+        r2.kept > 0 ? `, ${r2.kept} left as they were (already confirmed or changed by hand)` : ""
+      ] })
+    ] }),
+    kinds.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground", children: kinds.map(([k, n]) => `${n} ${(KIND_LABEL[k] ?? k).toLowerCase()}`).join(" · ") }),
+    r2.unmatched.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-amber-700 dark:text-amber-400", children: [
+      "Nobody in the hub has ",
+      r2.unmatched.length === 1 ? "this payroll number" : "these payroll numbers",
+      ", so their days are left out:",
+      " ",
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: r2.unmatched.join(", ") }),
+      ". Add the person (or their payroll number) and load the file again."
+    ] }),
+    skipped.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-muted-foreground", children: [
+      "Codes not kept: ",
+      skipped.map(([c, n]) => `${c} (${n})`).join(", "),
+      "."
+    ] }),
+    r2.bad > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-muted-foreground", children: [
+      plural(r2.bad, "line"),
+      " couldn't be read."
+    ] })
+  ] });
+}
+function ScheduleImport() {
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const input = reactExports.useRef(null);
+  const [fileName, setFileName] = reactExports.useState("");
+  const [rows, setRows] = reactExports.useState([]);
+  const [unreadable, setUnreadable] = reactExports.useState(0);
+  const [checked, setChecked] = reactExports.useState(null);
+  const [loaded, setLoaded] = reactExports.useState(null);
+  const failed = (e) => toast2({ title: "That didn't work", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" });
+  const check = useMutation({
+    mutationFn: (r2) => backendClient.shift_adjustments.importRosterDays({ rows: r2, dry_run: true }),
+    onSuccess: setChecked,
+    onError: failed
+  });
+  const load = useMutation({
+    mutationFn: () => backendClient.shift_adjustments.importRosterDays({ rows }),
+    onSuccess: (r2) => {
+      setLoaded(r2);
+      setChecked(null);
+      qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
+      refreshCalendar(qc);
+      toast2({ title: "Schedule loaded", description: `${plural(r2.added, "day")} added to ${plural(r2.people, "calendar")}.` });
+    },
+    onError: failed
+  });
+  const pick = async (file) => {
+    if (!file) return;
+    setLoaded(null);
+    setChecked(null);
+    const parsed = parseScheduleCsv(await file.text());
+    setFileName(file.name);
+    setRows(parsed.rows);
+    setUnreadable(parsed.bad);
+    if (parsed.rows.length === 0) {
+      toast2({ title: "No days found in that file", description: "Each line needs a payroll number, a date and a code.", variant: "destructive" });
+      return;
+    }
+    check.mutate(parsed.rows);
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Yearly schedule" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Puts each person's orange days and purple shifts for the year on their own calendar. Orange days show faint until the person or their WC/CC confirms them. Loading a year again replaces what was loaded before, but never a day someone has already confirmed or changed." })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            ref: input,
+            type: "file",
+            accept: ".csv,.txt,text/csv,text/plain",
+            className: "hidden",
+            onChange: (e) => {
+              var _a3;
+              void pick((_a3 = e.target.files) == null ? void 0 : _a3[0]);
+              e.target.value = "";
+            }
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: () => {
+          var _a3;
+          return (_a3 = input.current) == null ? void 0 : _a3.click();
+        }, disabled: check.isPending || load.isPending, children: "Choose schedule file" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: fileName ? `${fileName} · ${plural(rows.length, "line")}${unreadable ? ` (${unreadable} unreadable)` : ""}` : "One line per day: payroll number, date, code" })
+      ] }),
+      check.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Checking the file…" }),
+      checked && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Summary, { r: checked }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { onClick: () => load.mutate(), disabled: load.isPending || checked.days === 0, children: load.isPending ? "Loading…" : `Put ${plural(checked.days, "day")} on ${plural(checked.people, "calendar")}` }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "Nothing has been saved yet." })
+        ] })
+      ] }),
+      loaded && /* @__PURE__ */ jsxRuntimeExports.jsx(Summary, { r: loaded })
+    ] })
+  ] });
+}
 const FEATURE_CONFIG = [
   { key: "calendar", label: "Calendar", description: "Their own calendar first, then the watch's; log TOIL and orange days, ask for a flexi or H4H", icon: Calendar, phase: "Phase 1 · first release" },
   { key: "handover", label: "Shift", description: "Crewing board (to look at), handover notes to read, the detachment and canteen rotas", icon: ClipboardList, phase: "Phase 1 · first release" },
@@ -71834,7 +72342,8 @@ const STATION_TABS = [
 ];
 const ADMIN_TABS = [
   { value: "features", label: "Feature management" },
-  { value: "users", label: "Users" }
+  { value: "users", label: "Users" },
+  { value: "schedule", label: "Yearly schedule" }
 ];
 function AdminPanel() {
   const isAdmin = useIsAdmin();
@@ -71862,7 +72371,8 @@ function AdminPanel() {
       /* @__PURE__ */ jsxRuntimeExports.jsx(TabsContent, { value: "inspection-plans", className: "mt-6 space-y-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(InspectionPlans, {}) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(TabsContent, { value: "activity", className: "mt-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ActivityLogTab, {}) }),
       isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsx(TabsContent, { value: "features", className: "mt-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(FeatureManagementTab, {}) }),
-      isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsx(TabsContent, { value: "users", className: "mt-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AdminUsers, {}) })
+      isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsx(TabsContent, { value: "users", className: "mt-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AdminUsers, {}) }),
+      isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsx(TabsContent, { value: "schedule", className: "mt-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ScheduleImport, {}) })
     ] })
   ] });
 }
@@ -71963,7 +72473,7 @@ function FeatureManagementTab() {
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `h-9 w-9 rounded-lg flex items-center justify-center ${isOn ? "bg-indigo-100 dark:bg-indigo-900/30" : "bg-muted"}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: `h-5 w-5 ${isOn ? "text-indigo-600 dark:text-indigo-400" : "text-muted-foreground/50"}` }) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: `feature-${feature.key}`, className: `font-medium cursor-pointer ${!isOn && "text-muted-foreground"}`, children: feature.label }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: `feature-${feature.key}`, className: `font-medium cursor-pointer ${!isOn && "text-muted-foreground"}`, children: feature.label }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground mt-0.5", children: feature.description })
                   ] })
                 ] }),
@@ -72035,7 +72545,7 @@ function ActivityLogTab() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 md:grid-cols-5 mb-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "filter-action", className: "text-xs", children: "Action" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "filter-action", className: "text-xs", children: "Action" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -72052,7 +72562,7 @@ function ActivityLogTab() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "filter-entity", className: "text-xs", children: "Entity Type" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "filter-entity", className: "text-xs", children: "Entity Type" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -72069,7 +72579,7 @@ function ActivityLogTab() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "filter-user", className: "text-xs", children: "User ID" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "filter-user", className: "text-xs", children: "User ID" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -72086,7 +72596,7 @@ function ActivityLogTab() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "filter-start", className: "text-xs", children: "From" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "filter-start", className: "text-xs", children: "From" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -72102,7 +72612,7 @@ function ActivityLogTab() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "filter-end", className: "text-xs", children: "To" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "filter-end", className: "text-xs", children: "To" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -72209,6 +72719,89 @@ function formatDetails(details) {
   if (entries.length === 0) return "—";
   return entries.map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ");
 }
+const KEY = ["alert-prefs"];
+const EXTRAS = [
+  { key: "watch_tasks", label: "Overdue watch tasks", hint: "Every overdue task on your watch, not only the ones given to you. Home counts them either way." },
+  { key: "certs_soon", label: "Certificates expiring soon", hint: "Anyone on your watch within 30 days of a certificate running out. You're always told once one has expired.", managers: true },
+  { key: "bookings", label: "Bookings logged", hint: "When someone on your watch logs TOIL, an orange day, training or overtime. They're on the calendar either way.", managers: true }
+];
+const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Your own certificates running out", "Your TOIL being approved"];
+const ALWAYS_MANAGERS = [
+  "Crewing gaps (no OIC or driver)",
+  "Someone booked sick, or back fit",
+  "Back-to-work interviews due",
+  "Absence triggers hit",
+  "TOIL to approve",
+  "Flagged Flexi and Head for Head",
+  "Someone changing their own orange or purple day",
+  "An expired certificate on your watch"
+];
+function AlertSettings() {
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const role = useUserRole();
+  const isManager = role === "WC" || role === "CC";
+  const { data } = useQuery({ queryKey: KEY, queryFn: () => backendClient.notification.getAlertPrefs() });
+  const save = useMutation({
+    mutationFn: (change) => backendClient.notification.setAlertPrefs(change),
+    // Flip the switch straight away; put it back if the save fails.
+    onMutate: async (change) => {
+      await qc.cancelQueries({ queryKey: KEY });
+      const before = qc.getQueryData(KEY);
+      if (before) qc.setQueryData(KEY, { ...before, ...change });
+      return { before };
+    },
+    onError: (_e2, _c2, ctx) => {
+      if (ctx == null ? void 0 : ctx.before) qc.setQueryData(KEY, ctx.before);
+      toast2({ title: "That didn't save", description: "Try again.", variant: "destructive" });
+    },
+    onSuccess: (prefs) => {
+      qc.setQueryData(KEY, prefs);
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    }
+  });
+  const always = isManager ? [...ALWAYS_MANAGERS, ...ALWAYS_CREW] : ALWAYS_CREW;
+  const extras = EXTRAS.filter((e) => !e.managers || isManager);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(BellRing, { className: "h-5 w-5 text-brand", "aria-hidden": "true" }),
+        "Alerts"
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "What rings the bell for you. Saved to your account, so it's the same on every device." })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": "alerts-extra", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { id: "alerts-extra", className: "text-sm font-semibold text-foreground", children: "Extra alerts" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-sm text-muted-foreground", children: "Off unless you turn them on." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-3 divide-y divide-border/70 rounded-xl border border-border/70", children: extras.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-start gap-3 px-3 py-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-sm font-medium text-foreground", children: e.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-0.5 block text-xs text-muted-foreground", children: e.hint })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Switch$1,
+            {
+              className: "mt-0.5 shrink-0",
+              checked: !!(data == null ? void 0 : data[e.key]),
+              disabled: !data,
+              onCheckedChange: (on) => save.mutate({ [e.key]: on }),
+              "aria-label": e.label
+            }
+          )
+        ] }) }, e.key)) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": "alerts-always", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { id: "alerts-always", className: "text-sm font-semibold text-foreground", children: "Always on" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-sm text-muted-foreground", children: "These need you, or change who can ride, so they can't be switched off." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2", children: always.map((a) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2 text-sm text-foreground/90", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400", "aria-hidden": "true" }),
+          a
+        ] }, a)) })
+      ] })
+    ] })
+  ] });
+}
 const MOVED_TO_ADMIN = {
   dictionaries: "skills",
   absence: "absence",
@@ -72229,7 +72822,7 @@ function Settings() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(Settings$1, { className: "h-7 w-7 text-brand shrink-0" }),
         "Settings"
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "eyebrow", children: "Your preferences · saved on this device" })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "eyebrow", children: "Your preferences" })
     ] }),
     canAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs(
       Link,
@@ -72250,14 +72843,15 @@ function Settings() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Theme" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Dark mode is easier on the eyes on nights." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Dark mode is easier on the eyes on nights. Saved on this device." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-9 w-9 place-items-center rounded-lg bg-muted text-foreground/80", children: isDark ? /* @__PURE__ */ jsxRuntimeExports.jsx(Moon, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-4 w-4" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 text-sm font-medium", children: "Dark mode" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Switch$1, { checked: isDark, onCheckedChange: toggle, "aria-label": "Dark mode" })
       ] }) })
-    ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(AlertSettings, {})
   ] });
 }
 function ApplianceCard({
@@ -72513,7 +73107,7 @@ function CheckForm({
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-6 py-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { id: "j4-shift", children: "Shift" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { id: "j4-shift", children: "Shift" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "radiogroup", "aria-labelledby": "j4-shift", className: "mt-1.5 flex gap-2", children: ["Day", "Night"].map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
@@ -72602,7 +73196,7 @@ function CheckForm({
                             ] })
                           ] }),
                           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-2", children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: `qty-${item.equipment_item_id}`, className: "text-xs text-muted-foreground whitespace-nowrap", children: "Qty" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: `qty-${item.equipment_item_id}`, className: "text-xs text-muted-foreground whitespace-nowrap", children: "Qty" }),
                             /* @__PURE__ */ jsxRuntimeExports.jsx(
                               Input,
                               {
@@ -72661,7 +73255,7 @@ function CheckForm({
         })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "check-notes", children: "Check Notes (optional)" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "check-notes", children: "Check Notes (optional)" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
@@ -72733,7 +73327,7 @@ function CheckHistory({ appliances }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground", children: "Appliance" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground", children: "Appliance" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: filterAppliance, onValueChange: setFilterAppliance, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "w-[180px]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "All appliances" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -72743,7 +73337,7 @@ function CheckHistory({ appliances }) {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs text-muted-foreground", children: "Shift" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground", children: "Shift" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: filterWatch, onValueChange: setFilterWatch, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "w-[140px]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "All shifts" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -73171,12 +73765,12 @@ function EquipmentManager({
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "kit-name", children: "Name" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "kit-name", children: "Name" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "kit-name", autoFocus: true, value: form.name, maxLength: 120, onChange: (e) => setForm({ ...form, name: e.target.value }), placeholder: "e.g. Salvage Sheets" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "kit-qty", children: "How many" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "kit-qty", children: "How many" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
@@ -73190,7 +73784,7 @@ function EquipmentManager({
                 )
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "kit-type", children: "Type" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "kit-type", children: "Type" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: form.category, onValueChange: (v) => setForm({ ...form, category: v }), children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "kit-type", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: CATEGORIES.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: c.value, children: c.label }, c.value)) })
@@ -73198,7 +73792,7 @@ function EquipmentManager({
               ] })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "kit-locker", children: "Locker or cab" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "kit-locker", children: "Locker or cab" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Input,
                 {
@@ -73213,7 +73807,7 @@ function EquipmentManager({
               /* @__PURE__ */ jsxRuntimeExports.jsx("datalist", { id: "kit-lockers", children: lockers.map((l) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: l }, l)) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "kit-shelf", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "kit-shelf", children: [
                 "Shelf ",
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(if the locker has them)" })
               ] }),
@@ -73232,7 +73826,7 @@ function EquipmentManager({
               /* @__PURE__ */ jsxRuntimeExports.jsx("datalist", { id: "kit-shelves", children: formShelves.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: s }, s)) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "kit-serial", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "kit-serial", children: [
                 "Serial or set number ",
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(optional)" })
               ] }),
@@ -73280,7 +73874,7 @@ function EquipmentManager({
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "kit-heading", children: "Name" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "kit-heading", children: "Name" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "kit-heading", autoFocus: true, value: renaming.to, maxLength: 80, onChange: (e) => setRenaming({ ...renaming, to: e.target.value }) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "flex-row justify-end gap-2 pt-2", children: [
@@ -73395,7 +73989,7 @@ function AddApplianceModal({
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 py-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "call_sign", children: "Call Sign *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "call_sign", children: "Call Sign *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -73407,7 +74001,7 @@ function AddApplianceModal({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "name", children: "Name *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "name", children: "Name *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -73419,7 +74013,7 @@ function AddApplianceModal({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "type", children: "Type *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "type", children: "Type *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Select,
           {
@@ -73440,7 +74034,7 @@ function AddApplianceModal({
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "station_call_sign", children: "Station Call Sign" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "station_call_sign", children: "Station Call Sign" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -73454,7 +74048,7 @@ function AddApplianceModal({
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "station_name", children: "Station Name" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "station_name", children: "Station Name" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -73579,7 +74173,7 @@ function ReportDefectDialog({
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "What is it?" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "What is it?" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             TypePill,
@@ -73611,7 +74205,7 @@ function ReportDefectDialog({
         ] })
       ] }),
       defectType !== "station" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Appliance *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Appliance *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Select,
           {
@@ -73633,7 +74227,7 @@ function ReportDefectDialog({
         )
       ] }),
       defectType === "equipment" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Equipment *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Equipment *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Select,
           {
@@ -73651,7 +74245,7 @@ function ReportDefectDialog({
         )
       ] }),
       defectType === "station" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Location" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Location" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -73662,7 +74256,7 @@ function ReportDefectDialog({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: defectType === "equipment" ? "What's wrong *" : "Item *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: defectType === "equipment" ? "What's wrong *" : "Item *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -73674,7 +74268,7 @@ function ReportDefectDialog({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: defectType === "equipment" ? "Remarks" : "Remarks *" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: defectType === "equipment" ? "Remarks" : "Remarks *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
@@ -73693,11 +74287,11 @@ function ReportDefectDialog({
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Copying a line from the office board? Set when it went up and which watch found it." }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "defect-date", children: "Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "defect-date", children: "Date" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "defect-date", type: "date", max: todayIso(), value: reportedOn, onChange: (e) => setReportedOn(e.target.value) })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Watch" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Watch" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watch, onValueChange: setWatch, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Watch" }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$7.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: w, children: w }, w)) })
@@ -74104,7 +74698,6 @@ function StaffPortal() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(MyNextShifts, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(PulseTiles, { audience: "crew" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(SickLine, {}),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftRunningOrder, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(OurReference, {})
   ] });
 }
@@ -74316,7 +74909,7 @@ function QuickAssignTasks() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSubmit, className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "title", children: "Task Title" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "title", children: "Task Title" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -74328,7 +74921,7 @@ function QuickAssignTasks() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "priority", children: "Priority" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "priority", children: "Priority" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Select,
             {
@@ -74342,7 +74935,7 @@ function QuickAssignTasks() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "start_date", children: "Start Date" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "start_date", children: "Start Date" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -74354,7 +74947,7 @@ function QuickAssignTasks() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stagger_days", children: "Stagger Days" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stagger_days", children: "Stagger Days" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -74369,7 +74962,7 @@ function QuickAssignTasks() {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "description", children: "Description (Optional)" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "description", children: "Description (Optional)" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
@@ -74383,7 +74976,7 @@ function QuickAssignTasks() {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { children: [
             "Select Firefighters (",
             selectedFFs.size,
             " selected)"
@@ -74723,7 +75316,6 @@ function CrewCommanderHome() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(PulseTiles, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(MyNextShifts, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(WCAlertBanner, {}),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftRunningOrder, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(OurReference, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CrewKPIs, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-6 md:grid-cols-2", children: [
@@ -76353,7 +76945,7 @@ function ExternalDialog({
       ] }),
       mode === "roster" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Watch" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Watch" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Select,
             {
@@ -76373,7 +76965,7 @@ function ExternalDialog({
           )
         ] }),
         selectedWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Person" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Person" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: userId, onValueChange: setUserId, disabled: rosterLoading || !otherRoster.length, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-9", children: rosterLoading ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2 text-muted-foreground", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }),
@@ -76388,7 +76980,7 @@ function ExternalDialog({
         ] })
       ] }),
       mode === "freetext" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Name" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Name" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -76455,7 +77047,7 @@ function DetachmentModal({
         "."
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Detached to (station)" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Detached to (station)" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -76468,14 +77060,14 @@ function DetachmentModal({
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs", children: "Reason" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Reason" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: reason, onValueChange: setReason, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-9", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: DETACHMENT_REASONS.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: r2, children: r2 }, r2)) })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { className: "text-xs", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs", children: [
           "Notes ",
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/60", children: "(optional)" })
         ] }),
@@ -78053,7 +78645,7 @@ function Handover() {
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Watch *" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Watch *" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 Select,
                 {
@@ -78070,7 +78662,7 @@ function Handover() {
               )
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Shift *" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Shift *" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 Select,
                 {
@@ -78087,7 +78679,7 @@ function Handover() {
               )
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Date *" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Date *" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Input,
                 {
@@ -78099,12 +78691,12 @@ function Handover() {
             ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Handover for the next watch" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Handover for the next watch" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: `Short lines, as you'd say them at changeover. "Needs doing" goes on the board until someone does it; "For info" shows on the next watch's Tasks page.` }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverItemsEditor, { items: form.items, onChange: (items) => setForm((f) => ({ ...f, items })) })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "flex items-center gap-2", children: [
               "Anything else",
               /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-xs", children: "optional" })
             ] }),
@@ -78246,7 +78838,7 @@ function Handover() {
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: `pt-0 border-t handover-card-body ${isExpanded ? "" : "hidden"}`, children: editingId === h.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-4", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Handover lines" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Handover lines" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverItemsEditor, { items: editForm.items, onChange: (items) => setEditForm((f) => ({ ...f, items })) })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -78667,7 +79259,7 @@ function Training() {
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 pt-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-4 sm:grid-cols-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Duration (hours)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Duration (hours)" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -78681,7 +79273,7 @@ function Training() {
           )
         ] }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { children: "Notes / Debrief" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Notes / Debrief" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Textarea,
             {
@@ -78693,7 +79285,7 @@ function Training() {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Competencies Covered" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Competencies Covered" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: COMPETENCIES.map((comp) => {
             const checked = logForm.competencies.includes(comp);
             return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -78715,7 +79307,7 @@ function Training() {
           }) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3.5 w-3.5" }),
             "Attendees",
             logForm.selectedUserIds.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { variant: "secondary", className: "text-[10px] py-0 px-1.5", children: [
@@ -78777,7 +79369,7 @@ function Training() {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center justify-between gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3.5 w-3.5" }),
               "External Attendees",
@@ -79651,7 +80243,7 @@ function NewBulletinForm({ onPosted }) {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "bulletin-scope", className: "text-xs", children: "Scope" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "bulletin-scope", className: "text-xs", children: "Scope" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Select,
             {
@@ -79671,7 +80263,7 @@ function NewBulletinForm({ onPosted }) {
           )
         ] }),
         scope === "watch" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "bulletin-watch", className: "text-xs", children: "Watch" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "bulletin-watch", className: "text-xs", children: "Watch" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watchUnit, onValueChange: setWatchUnit, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "bulletin-watch", className: "mt-1 w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Choose a watch" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$1.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -79691,7 +80283,7 @@ function NewBulletinForm({ onPosted }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "bulletin-priority", className: "text-xs", children: "Priority" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "bulletin-priority", className: "text-xs", children: "Priority" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Select,
             {
@@ -79709,7 +80301,7 @@ function NewBulletinForm({ onPosted }) {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "bulletin-expiry", className: "text-xs", children: "Expires" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "bulletin-expiry", className: "text-xs", children: "Expires" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: expiresIn, onValueChange: setExpiresIn, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "bulletin-expiry", className: "mt-1 w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -79723,7 +80315,7 @@ function NewBulletinForm({ onPosted }) {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "bulletin-title", className: "text-xs", children: "Title" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "bulletin-title", className: "text-xs", children: "Title" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -79741,7 +80333,7 @@ function NewBulletinForm({ onPosted }) {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "bulletin-body", className: "text-xs", children: "Body" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "bulletin-body", className: "text-xs", children: "Body" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
@@ -79834,7 +80426,7 @@ function BrandPanel() {
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, className: "pointer-events-none absolute -bottom-40 -left-24 -z-10 h-[28rem] w-[28rem] rounded-full blur-3xl opacity-25", style: { background: accent } }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col justify-between gap-10 p-6 sm:p-10 lg:p-14", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid h-10 w-10 place-items-center rounded bg-brand-bright font-mono text-sm font-semibold tracking-wide text-neutral-900", children: "WC" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "/logo.svg", alt: "", width: 40, height: 40, className: "h-10 w-10 rounded-lg ring-1 ring-white/10" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm font-semibold", children: "The Station Hub" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/50", children: "B10 Springburn" })
@@ -79921,7 +80513,7 @@ function SignIn() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         view === "signin" && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSignIn, className: "space-y-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "email", children: "Email" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "email", children: "Email" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -79939,7 +80531,7 @@ function SignIn() {
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "password", children: "Password" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "password", children: "Password" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "button",
                 {
@@ -79991,7 +80583,7 @@ function SignIn() {
         ] }),
         view === "forgot" && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleForgot, className: "space-y-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "forgot-email", children: "Email address" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "forgot-email", children: "Email address" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
@@ -80117,7 +80709,7 @@ function SignUp() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSignUp, className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "name", children: "Full Name" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "name", children: "Full Name" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -80133,7 +80725,7 @@ function SignUp() {
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "email", children: "Email" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "email", children: "Email" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
@@ -80153,7 +80745,7 @@ function SignUp() {
         isInviteFlow && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "This email was set by your Watch Commander and cannot be changed here." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "password", children: isInviteFlow ? "Choose a Password" : "Password" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "password", children: isInviteFlow ? "Choose a Password" : "Password" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -80171,7 +80763,7 @@ function SignUp() {
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "At least 8 characters" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "confirm-password", children: "Confirm Password" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "confirm-password", children: "Confirm Password" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
@@ -80236,7 +80828,12 @@ function ResetPassword() {
     }
     setLoading(true);
     try {
-      await backendClient.localauth.resetPassword({ token, new_password: password });
+      const res = await backendClient.localauth.resetPassword({ token, new_password: password });
+      if (res.token) {
+        localStorage.setItem("auth_token", res.token);
+        window.location.href = "/";
+        return;
+      }
       setDone(true);
     } catch (err2) {
       const msg = (err2 == null ? void 0 : err2.message) || "Failed to reset password";
@@ -80285,7 +80882,7 @@ function ResetPassword() {
       ] }),
       !done && !error && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleReset, className: "space-y-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "password", children: "New password" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "password", children: "New password" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
@@ -80303,7 +80900,7 @@ function ResetPassword() {
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "At least 8 characters" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "confirm", children: "Confirm new password" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "confirm", children: "Confirm new password" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {

@@ -4,17 +4,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import backend from "@/lib/backend";
 import {
-  Bell,
-  Stethoscope,
-  AlertCircle,
-  Info,
-  CheckCheck,
-  ShieldAlert,
-  ClipboardList,
-  Search,
-  X as XIcon,
-  Megaphone,
-  UserCheck,
+  Bell, Stethoscope, AlertCircle, Info, CheckCheck, ShieldAlert,
+  ClipboardList, Search, X as XIcon, Megaphone, UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {

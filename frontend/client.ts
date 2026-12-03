@@ -3135,6 +3135,13 @@ export namespace localauth {
 
     export interface ResetPasswordResponse {
         success: boolean
+        token?: string
+        user?: {
+            id: string
+            email: string
+            name: string
+            role: string
+        }
     }
 
     export interface SignInRequest {
@@ -3355,6 +3362,13 @@ export namespace notification {
         generated: number
     }
 
+    /** Your switches for the extra bell alerts (hand-added, Nov 2026). */
+    export interface AlertPrefs {
+        "watch_tasks": boolean
+        "certs_soon": boolean
+        bookings: boolean
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -3364,6 +3378,18 @@ export namespace notification {
             this.markAllRead = this.markAllRead.bind(this)
             this.markRead = this.markRead.bind(this)
             this.refresh = this.refresh.bind(this)
+            this.getAlertPrefs = this.getAlertPrefs.bind(this)
+            this.setAlertPrefs = this.setAlertPrefs.bind(this)
+        }
+
+        public async getAlertPrefs(): Promise<AlertPrefs> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/prefs`)
+            return await resp.json() as AlertPrefs
+        }
+
+        public async setAlertPrefs(params: Partial<AlertPrefs>): Promise<AlertPrefs> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/prefs`, JSON.stringify(params))
+            return await resp.json() as AlertPrefs
         }
 
         public async list(): Promise<ListNotificationsResponse> {
@@ -4124,6 +4150,8 @@ export namespace references {
         active: boolean
         /** A web link shown on the card, e.g. the shared spreadsheet it's about. */
         link: string | null
+        /** The web address a check's wording opens, for the checks that have one. */
+        links?: { label: string; url: string }[]
     }
 
     export interface StationReference {
@@ -4145,7 +4173,7 @@ export namespace references {
         }
 
         /** Set a reference's monthly / quarterly / annual cards (WC/CC). No checks = switched off. */
-        public async saveReferenceCards(ref: number, params: { cards: { cadence: string; items: string[]; link?: string | null }[] }): Promise<{ cards: ReferenceCard[] }> {
+        public async saveReferenceCards(ref: number, params: { cards: { cadence: string; items: string[]; link?: string | null; links?: { label: string; url: string }[] }[] }): Promise<{ cards: ReferenceCard[] }> {
             const resp = await this.baseClient.callTypedAPI("PUT", `/station-references/${encodeURIComponent(ref)}/cards`, JSON.stringify(params))
             return await resp.json() as { cards: ReferenceCard[] }
         }
@@ -4234,6 +4262,8 @@ export namespace schedule {
         type: ScheduleEventType
         when: string
         "end_when"?: string
+        /** A calendar entry for the whole day. */
+        "all_day"?: boolean
         what: string
         location?: string
         "is_critical"?: boolean
@@ -4419,6 +4449,42 @@ export namespace shift_adjustments {
             this.flexiBalances = this.flexiBalances.bind(this)
             this.setFlexiOpening = this.setFlexiOpening.bind(this)
             this.setFlexiLimits = this.setFlexiLimits.bind(this)
+            this.listRosterDays = this.listRosterDays.bind(this)
+            this.saveRosterDay = this.saveRosterDay.bind(this)
+            this.deleteRosterDay = this.deleteRosterDay.bind(this)
+            this.confirmRosterDay = this.confirmRosterDay.bind(this)
+            this.importRosterDays = this.importRosterDays.bind(this)
+        }
+
+        // A person's own days on top of the watch rota: orange days, purple shifts (hand-added, Nov 2026).
+        public async listRosterDays(params: { from: string; to: string; "user_id"?: string; watch?: string }): Promise<{ days: shift_adjustments.RosterDay[] }> {
+            const query = makeRecord<string, string | string[]>({
+                from:      params.from,
+                to:        params.to,
+                "user_id": params["user_id"],
+                watch:     params.watch,
+            })
+            const resp = await this.baseClient.callTypedAPI("GET", `/roster-days`, undefined, {query})
+            return await resp.json() as { days: shift_adjustments.RosterDay[] }
+        }
+
+        public async saveRosterDay(params: { "user_id"?: string; day: string; kind: shift_adjustments.RosterKind; "day_night"?: shift_adjustments.DayNight }): Promise<shift_adjustments.RosterDay> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/roster-days`, JSON.stringify(params))
+            return await resp.json() as shift_adjustments.RosterDay
+        }
+
+        public async deleteRosterDay(id: number): Promise<void> {
+            await this.baseClient.callTypedAPI("DELETE", `/roster-days/${encodeURIComponent(id)}`)
+        }
+
+        public async confirmRosterDay(id: number, params: { confirmed: boolean }): Promise<shift_adjustments.RosterDay> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/roster-days/${encodeURIComponent(id)}/confirm`, JSON.stringify(params))
+            return await resp.json() as shift_adjustments.RosterDay
+        }
+
+        public async importRosterDays(params: { rows: shift_adjustments.RosterImportRow[]; "dry_run"?: boolean }): Promise<shift_adjustments.ImportRosterDaysResponse> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/roster-days/import`, JSON.stringify(params))
+            return await resp.json() as shift_adjustments.ImportRosterDaysResponse
         }
 
         public async previewRequest(params: shift_adjustments.RequestDraft): Promise<shift_adjustments.RequestPreview> {
@@ -4747,7 +4813,7 @@ export namespace task {
     export interface ChecklistItem {
         label: string
         done: boolean
-        /** A web address the wording opens (the tick box still just ticks). Set in the weekly routine. */
+        /** A web address the line's wording opens; the tick still ticks. */
         url?: string
         /** Who ticked it and when (set by the server). */
         "done_by"?: string
@@ -4884,7 +4950,7 @@ export namespace task {
         cover?: string | null
         "routine_position"?: number
         /** Links put on every card it makes ("Name\nhttps://…" or just the address). */
-        links?: string[]
+        "card_links"?: string[]
         "reference_no"?: number | null
         "is_active": boolean
         "created_by": string
@@ -4919,10 +4985,10 @@ export namespace task {
         rule?: string
         cover?: string | null
         items: string[]
-        /** Per item (same order), the address its wording links to; "" for none. Left out: kept as they were. */
-        "item_links"?: string[]
-        /** The card's own links ("Name\nhttps://…" or the address). Left out: kept as they were. */
-        links?: string[]
+        /** The web address a line's wording opens, for the lines that have one. */
+        links?: { label: string; url: string }[]
+        /** Links on the card itself ("Name\nhttps://…" or the address). Left out: kept as they were. */
+        "card_links"?: string[]
     }
 
     export interface ShiftInfo {
@@ -5535,6 +5601,40 @@ export namespace user {
 export namespace shift_adjustments {
     export type RequestType = "flexi" | "h4h"
     export type DayNight = "Day" | "Night"
+
+    export type RosterKind = "orange" | "purple" | "training" | "leave" | "work" | "payback"
+
+    export interface RosterDay {
+        id: number
+        "user_id": string
+        "user_name": string
+        watch: string | null
+        day: string
+        kind: RosterKind
+        "day_night": DayNight | null
+        code: string | null
+        source: "import" | "manual"
+        "shift_adjustment_id": number | null
+        confirmed: boolean
+    }
+
+    export interface RosterImportRow {
+        "service_number": string
+        day: string
+        code: string
+    }
+
+    export interface ImportRosterDaysResponse {
+        people: number
+        days: number
+        added: number
+        kept: number
+        "by_kind": { [key: string]: number }
+        unmatched: string[]
+        skipped: { [key: string]: number }
+        bad: number
+        "dry_run": boolean
+    }
     export type RequestStatus = "with_cover" | "cover_declined" | "with_wc" | "authorised" | "referred" | "declined" | "approved" | "not_approved" | "withdrawn" | "cancelled"
     export type RequestOutcome = "authorised" | "referred" | "declined"
 

@@ -4,9 +4,10 @@ import db from "../db";
 import { logActivity } from "../logging/logger";
 import type { UpdateTaskRequest, Task } from "./types";
 import { assertCanModifyTask } from "./permissions";
-import { stampChecklist, ticksOnly } from "../lib/routine";
+import { tellAssignee } from "./assign_notify";
+import { vetAssignee } from "./assign_check";
+import { cleanChecklistLinks, stampChecklist, ticksOnly } from "../lib/routine";
 import type { ChecklistItem } from "./types";
-import { tellAssignee, vetAssignee } from "./assign";
 
 // Fields any watch member may change by working the shared board.
 const BOARD_MOVE_FIELDS = new Set(["status", "position", "checklist"]);
@@ -36,15 +37,18 @@ export const update = api(
       setClauses.push(`description = $${paramIndex++}`);
       queryParams.push(updates.description);
     }
-    // Given to someone: checked (who may, and that they're at the station),
-    // and they're told if it's new to them. "" hands it back to nobody.
+    // Who it was for before, so the new person is only told when it changes.
+    let assignedBefore: string | null = null;
+    // Checked: only a WC/CC (or the admin) gives it to someone else, and only
+    // to someone at this station.
     const assignee = await vetAssignee(auth, updates.assigned_to);
-    const assignedBefore = assignee !== undefined
-      ? (await db.rawQueryRow<{ assigned_to_user_id: string | null }>(`SELECT assigned_to_user_id FROM tasks WHERE id = $1`, id))?.assigned_to_user_id ?? null
-      : null;
     if (assignee !== undefined) {
+      const was = await db.rawQueryRow<{ assigned_to_user_id: string | null }>(
+        `SELECT assigned_to_user_id FROM tasks WHERE id = $1`, id,
+      );
+      assignedBefore = was?.assigned_to_user_id ?? null;
       setClauses.push(`assigned_to_user_id = $${paramIndex++}`);
-      queryParams.push(assignee);
+      queryParams.push(assignee); // null = nobody ("" in the request)
     }
     if (updates.status !== undefined) {
       setClauses.push(`status = $${paramIndex++}`);
@@ -85,7 +89,7 @@ export const update = api(
       const before: ChecklistItem[] = Array.isArray(raw) ? raw : [];
       // Someone working the board may tick lines; only who may edit the card
       // may add, remove or reword them.
-      const wanted = access === "full" ? updates.checklist : ticksOnly(before, updates.checklist);
+      const wanted = access === "full" ? cleanChecklistLinks(updates.checklist) : ticksOnly(before, updates.checklist);
       const stamped = stampChecklist(before, wanted, { id: auth.userID, name: row?.name ?? null });
       setClauses.push(`checklist = $${paramIndex++}`);
       queryParams.push(JSON.stringify(stamped));
@@ -137,7 +141,9 @@ export const update = api(
       throw APIError.notFound("task not found");
     }
 
-    if (assignee && assignee !== assignedBefore) await tellAssignee(task, assignee, auth);
+    if (updates.assigned_to !== undefined && (task.assigned_to_user_id ?? null) !== assignedBefore) {
+      await tellAssignee(task, auth.userID);
+    }
 
     // Cascade inspection completion when task moves to/from Done
     if (updates.status !== undefined && task) {

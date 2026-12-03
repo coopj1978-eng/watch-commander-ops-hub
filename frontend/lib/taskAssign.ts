@@ -1,39 +1,40 @@
 import { HOME_STATION } from "@/lib/constants";
 
-// Giving a task to someone (John, Nov 2026): anyone at this station, on any
-// watch. Mirrors the server's rule (backend/lib/station.ts): a record with no
-// station counts as here; an admin-only account (rank "Admin") isn't crew.
+// Who a task can be given to (John, 25 Nov 2026): everyone still at the
+// station, the task's own watch first — those are the people you'd normally
+// hand it to — then the rest, each marked with their watch.
 
-const WATCH_ORDER = ["Green", "Red", "White", "Blue", "Amber"];
+export interface AssignPerson {
+  user: { id: string; name?: string | null; email?: string | null; watch_unit?: string | null; left_at?: string | Date | null };
+  profile?: { watch?: string | null; rank?: string | null; station?: string | null } | null;
+}
 
-export interface AssignablePerson {
+export interface Assignee {
   id: string;
   name: string;
-  rank?: string;
-  watch: string;
+  /** "Red Watch" for someone on another watch; "" for the task's own. */
+  note: string;
 }
 
-interface PersonRow {
-  user: { id: string; name?: string; email?: string; watch_unit?: string; left_at?: string | Date | null };
-  profile?: { station?: string | null; rank?: string | null; watch?: string | null } | null;
-}
-
-/** The station's people, grouped by watch — your own watch first, then the rota order. */
-export function stationPeople(rows: PersonRow[], myWatch?: string | null): { watch: string; people: AssignablePerson[] }[] {
-  const groups = new Map<string, AssignablePerson[]>();
-  for (const { user, profile } of rows) {
-    if (user.left_at) continue;
-    const station = (profile?.station ?? "").trim();
-    if (station && station !== HOME_STATION) continue;
-    if ((profile?.rank ?? "").trim() === "Admin") continue;
-    const raw = (user.watch_unit || profile?.watch || "").trim();
-    const watch = raw ? raw[0].toUpperCase() + raw.slice(1).toLowerCase() : "";
-    const person = { id: user.id, name: user.name || user.email?.split("@")[0] || "Unknown", rank: profile?.rank ?? undefined, watch };
-    groups.set(watch, [...(groups.get(watch) ?? []), person]);
-  }
-  const mine = (myWatch ?? "").toLowerCase();
-  const rank = (w: string) => (w && w.toLowerCase() === mine ? -1 : w ? (WATCH_ORDER.indexOf(w) + 1 || 50) : 99);
-  return [...groups.entries()]
-    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([watch, people]) => ({ watch, people: people.sort((a, b) => a.name.localeCompare(b.name)) }));
+export function assigneeList(people: AssignPerson[], watch: string): Assignee[] {
+  const mine = watch.trim().toLowerCase();
+  const rows = people
+    // Not someone who has left, not someone recorded at another station (no
+    // station counts as here, as on the server), and not the admin-only
+    // account (it isn't on a watch).
+    .filter((p) => {
+      const station = (p.profile?.station ?? "").trim();
+      return !p.user.left_at && p.profile?.rank !== "Admin" && (!station || station === HOME_STATION);
+    })
+    .map((p) => {
+      const w = (p.user.watch_unit || p.profile?.watch || "").trim();
+      return {
+        id: p.user.id,
+        name: p.user.name || p.user.email?.split("@")[0] || "Unknown",
+        watch: w,
+        own: !!mine && w.toLowerCase() === mine,
+      };
+    });
+  rows.sort((a, b) => Number(b.own) - Number(a.own) || a.watch.localeCompare(b.watch) || a.name.localeCompare(b.name));
+  return rows.map((r) => ({ id: r.id, name: r.name, note: r.own ? "" : r.watch ? `${r.watch} Watch` : "no watch" }));
 }

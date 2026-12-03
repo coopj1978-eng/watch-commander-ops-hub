@@ -3,7 +3,9 @@ import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { logActivity } from "../logging/logger";
 import type { CreateTaskRequest, Task } from "./types";
-import { tellAssignee, vetAssignee } from "./assign";
+import { tellAssignee } from "./assign_notify";
+import { vetAssignee } from "./assign_check";
+import { cleanChecklistLinks } from "../lib/routine";
 
 export const create = api<CreateTaskRequest, Task>(
   { auth: true, expose: true, method: "POST", path: "/api/tasks" },
@@ -32,7 +34,7 @@ export const create = api<CreateTaskRequest, Task>(
       req.priority ?? "Med",
       req.due_date ?? null,
       req.category,
-      JSON.stringify(req.checklist ?? []),
+      JSON.stringify(cleanChecklistLinks(req.checklist ?? [])),
       req.attachments ?? null,
       req.rrule ?? null,
       req.tags ?? null,
@@ -48,8 +50,6 @@ export const create = api<CreateTaskRequest, Task>(
       throw new Error("Failed to create task");
     }
 
-    if (assignee) await tellAssignee(task, assignee, auth);
-
     await logActivity({
       user_id: auth.userID,
       action: "create_task",
@@ -57,6 +57,9 @@ export const create = api<CreateTaskRequest, Task>(
       entity_id: task.id.toString(),
       details: { title: task.title, assigned_to: task.assigned_to_user_id },
     });
+
+    // A task made for someone else: they're told.
+    await tellAssignee(task, auth.userID);
 
     return task;
   }

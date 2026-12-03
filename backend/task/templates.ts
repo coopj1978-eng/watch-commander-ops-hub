@@ -1,7 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
-import { ROUTINE_RULES, cleanCardLinks, cleanRoutineItems, mergeCardLinks, mergeChecklist, routineSlotSpec, urlsByLabel } from "../lib/routine";
+import { ROUTINE_RULES, cleanCardLinks, cleanChecklistLinks, cleanRoutineItems, mergeCardLinks, mergeChecklist, routineSlotSpec } from "../lib/routine";
 import type { TaskTemplate, TaskCategory, TaskPriority, ChecklistItem } from "./types";
 
 interface ListTemplatesResponse {
@@ -47,7 +47,7 @@ export const listTemplates = api<void, ListTemplatesResponse>(
     const templates: TaskTemplate[] = rawTemplates.map((t) => ({
       ...t,
       checklist: typeof t.checklist === "string" ? JSON.parse(t.checklist) : (t.checklist ?? []),
-      links: Array.isArray(t.links) ? t.links : [],
+      card_links: Array.isArray(t.card_links) ? t.card_links : [],
     }));
     return { templates };
   }
@@ -72,7 +72,7 @@ export const createTemplate = api<CreateTemplateRequest, TaskTemplate>(
       req.task_description ?? null,
       req.category,
       req.priority,
-      JSON.stringify(req.checklist ?? []),
+      JSON.stringify(cleanChecklistLinks(req.checklist ?? [])),
       req.rrule,
       auth.userID,
       req.per_shift ?? false
@@ -105,7 +105,10 @@ export const updateTemplate = api(
     if (updates.task_description !== undefined) { setClauses.push(`task_description = $${paramIndex++}`); queryParams.push(updates.task_description); }
     if (updates.category !== undefined) { setClauses.push(`category = $${paramIndex++}`); queryParams.push(updates.category); }
     if (updates.priority !== undefined) { setClauses.push(`priority = $${paramIndex++}`); queryParams.push(updates.priority); }
-    if (updates.checklist !== undefined) { setClauses.push(`checklist = $${paramIndex++}`); queryParams.push(JSON.stringify(updates.checklist)); }
+    if (updates.checklist !== undefined) {
+      updates.checklist = cleanChecklistLinks(updates.checklist);
+      setClauses.push(`checklist = $${paramIndex++}`); queryParams.push(JSON.stringify(updates.checklist));
+    }
     if (updates.rrule !== undefined) { setClauses.push(`rrule = $${paramIndex++}`); queryParams.push(updates.rrule); }
     if (updates.is_active !== undefined) { setClauses.push(`is_active = $${paramIndex++}`); queryParams.push(updates.is_active); }
     if (updates.per_shift !== undefined) { setClauses.push(`per_shift = $${paramIndex++}`); queryParams.push(updates.per_shift); }
@@ -168,25 +171,6 @@ async function syncOpenCards(templateId: number, checklist: ChecklistItem[]): Pr
   }
 }
 
-/**
- * A routine card's changed links also reach its cards already on the board;
- * links someone put on one of those cards themselves stay.
- */
-async function syncOpenCardLinks(templateId: number, oldLinks: string[], links: string[]): Promise<void> {
-  const cards = await db.rawQueryAll<{ id: number; attachments: string[] | null }>(
-    `SELECT t.id, t.attachments FROM tasks t
-     JOIN task_template_instances i ON i.task_id = t.id
-     WHERE i.template_id = $1 AND t.status NOT IN ('Done', 'Missed')`,
-    templateId
-  );
-  for (const c of cards) {
-    await db.rawExec(
-      `UPDATE tasks SET attachments = $1, updated_at = NOW() WHERE id = $2`,
-      mergeCardLinks(c.attachments, oldLinks, links), c.id
-    );
-  }
-}
-
 // ─── Weekly routine (the Routines planner) ───────────────────────────────────
 
 interface RoutineCardInput {
@@ -200,16 +184,18 @@ interface RoutineCardInput {
   /** null = automatic header; else a colour id, image URL or uploaded picture (data URL). */
   cover?: string | null;
   items: string[];
+  /** The web address a line's wording opens, for the lines that have one. */
+  links?: RoutineLineLink[];
   /**
-   * For each item (same order), a web address its wording links to — "" for
-   * none. Left out (an older copy of the app): the links stay as they were.
+   * Links on the card itself ("Name\nhttps://…" or just the address), put on
+   * every card it makes. Left out (an older copy of the app): kept as they were.
    */
-  item_links?: string[];
-  /**
-   * The card's own links ("Name\nhttps://…" or just the address), put on
-   * every card it makes. Left out: they stay as they were.
-   */
-  links?: string[];
+  card_links?: string[];
+}
+
+interface RoutineLineLink {
+  label: string;
+  url: string;
 }
 
 interface SaveRoutineRequest {
@@ -237,20 +223,32 @@ function cleanCover(cover: string | null | undefined): string | null {
 const parseTemplate = (raw: any): TaskTemplate => ({
   ...raw,
   checklist: typeof raw.checklist === "string" ? JSON.parse(raw.checklist) : (raw.checklist ?? []),
-  links: Array.isArray(raw.links) ? raw.links : [],
+  card_links: Array.isArray(raw.card_links) ? raw.card_links : [],
 });
 
-const parseChecklist = (raw: unknown): ChecklistItem[] => {
-  const list = typeof raw === "string" ? JSON.parse(raw) : raw;
-  return Array.isArray(list) ? list : [];
-};
+/**
+ * A routine card's changed links also reach its cards already on the board;
+ * links someone put on one of those cards themselves stay.
+ */
+async function syncOpenCardLinks(templateId: number, oldLinks: string[], links: string[]): Promise<void> {
+  const cards = await db.rawQueryAll<{ id: number; attachments: string[] | null }>(
+    `SELECT t.id, t.attachments FROM tasks t
+     JOIN task_template_instances i ON i.task_id = t.id
+     WHERE i.template_id = $1 AND t.status NOT IN ('Done', 'Missed')`,
+    templateId
+  );
+  for (const c of cards) {
+    await db.rawExec(
+      `UPDATE tasks SET attachments = $1, updated_at = NOW() WHERE id = $2`,
+      mergeCardLinks(c.attachments, oldLinks, links), c.id
+    );
+  }
+}
 
 // PUT /task-templates/routine/:slot — set one slot's cards (WC/CC, or the
 // admin). Each card is a template; cards on today's board pick up name,
 // header, link and item changes (ticks are kept), and a card taken out of the
-// planner leaves the board if nobody has ticked anything on it yet. Adding or
-// changing links is offered to the admin only, in the app (John, Nov 2026);
-// a WC/CC's changes carry the links along as they are.
+// planner leaves the board if nobody has ticked anything on it yet.
 export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
   { auth: true, expose: true, method: "PUT", path: "/task-templates/routine/:slot" },
   async ({ slot, cards }) => {
@@ -262,11 +260,11 @@ export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
     if (!spec) throw APIError.invalidArgument("unknown routine slot");
     const input = (Array.isArray(cards) ? cards : []).slice(0, 12);
 
-    const existing = await db.rawQueryAll<{ id: number; checklist: unknown; links: string[] | null }>(
-      `SELECT id, checklist, links FROM task_templates WHERE routine_slot = $1`, slot
+    const existing = await db.rawQueryAll<{ id: number; checklist: unknown; card_links: string[] | null }>(
+      `SELECT id, checklist, card_links FROM task_templates WHERE routine_slot = $1`, slot
     );
     const existingIds = new Set(existing.map((e) => e.id));
-    const before = new Map(existing.map((e) => [e.id, e]));
+    const linksBefore = new Map(existing.map((e) => [e.id, e.card_links ?? []]));
     const keys: { key: string; id: number }[] = [];
     const kept = new Set<number>();
 
@@ -274,23 +272,19 @@ export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
       const name = String(card.name ?? "").trim().slice(0, 80) || spec.name;
       const rule = slot === "every" ? "weekly" : (ROUTINE_RULES as readonly string[]).includes(card.rule ?? "") ? card.rule! : "weekly";
       const cover = cleanCover(card.cover);
-      const labels = Array.isArray(card.items) ? card.items : [];
-      const old = card.id ? before.get(card.id) : undefined;
-      const oldLinks = old?.links ?? [];
-      const checklist = cleanRoutineItems(
-        labels,
-        Array.isArray(card.item_links) ? card.item_links : urlsByLabel(parseChecklist(old?.checklist), labels),
-      );
-      const links = card.links === undefined ? oldLinks : cleanCardLinks(card.links);
+      const checklist = cleanRoutineItems(Array.isArray(card.items) ? card.items : [], card.links ?? []);
+      const oldLinks = (card.id && linksBefore.get(card.id)) || [];
+      const cardLinks = card.card_links === undefined ? oldLinks : cleanCardLinks(card.card_links);
 
       if (card.id && existingIds.has(card.id)) {
         await db.rawExec(
           `UPDATE task_templates
            SET name = $1, title_template = $1, checklist = $2, routine_rule = $3, cover = $4,
-               routine_position = $5, is_active = $6, links = $7, updated_at = NOW()
+               routine_position = $5, is_active = $6, card_links = $7, updated_at = NOW()
            WHERE id = $8`,
-          name, JSON.stringify(checklist), rule, cover, position, checklist.length > 0, links, card.id
+          name, JSON.stringify(checklist), rule, cover, position, checklist.length > 0, cardLinks, card.id
         );
+        if (cardLinks.join("\n\n") !== oldLinks.join("\n\n")) await syncOpenCardLinks(card.id, oldLinks, cardLinks);
         await syncOpenCards(card.id, checklist);
         await db.rawExec(
           `UPDATE tasks SET title = $1, cover_colour = $2, updated_at = NOW()
@@ -298,17 +292,16 @@ export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
              AND status NOT IN ('Done', 'Missed')`,
           name, cover, card.id
         );
-        if (links.join("\n\n") !== oldLinks.join("\n\n")) await syncOpenCardLinks(card.id, oldLinks, links);
         kept.add(card.id);
         if (card.key) keys.push({ key: card.key, id: card.id });
       } else {
         const row = await db.rawQueryRow<{ id: number }>(
           `INSERT INTO task_templates
              (name, description, title_template, category, priority, checklist, rrule, created_by, per_shift, shift_only,
-              routine_slot, routine_rule, cover, routine_position, is_active, links)
+              routine_slot, routine_rule, cover, routine_position, is_active, card_links)
            VALUES ($1, NULL, $1, 'Other', 'Med', $2, $3, $4, true, $5, $6, $7, $8, $9, $10, $11)
            RETURNING id`,
-          name, JSON.stringify(checklist), spec.rrule, auth.userID, spec.shift_only, slot, rule, cover, position, checklist.length > 0, links
+          name, JSON.stringify(checklist), spec.rrule, auth.userID, spec.shift_only, slot, rule, cover, position, checklist.length > 0, cardLinks
         );
         if (row) {
           kept.add(row.id);

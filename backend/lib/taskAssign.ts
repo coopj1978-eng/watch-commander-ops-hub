@@ -14,12 +14,3 @@ export function assignRefusal(
   if (who.role === "WC" || who.role === "CC" || who.isAdmin) return null;
   return "Only a Watch or Crew Commander can give a task to someone else.";
 }
-
-/** The note the person gets: who gave it them and, if it has one, when it's due. */
-export function assignedNote(task: { title: string; due_at?: Date | string | null }, byName: string | null): string {
-  const due = task.due_at ? new Date(task.due_at) : null;
-  const when = due && !Number.isNaN(due.getTime())
-    ? `, due ${due.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })}`
-    : "";
-  return `${byName?.trim() || "A commander"} gave you "${task.title}"${when}.`;
-}

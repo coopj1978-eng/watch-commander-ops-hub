@@ -5,7 +5,10 @@ export type TaskCategory = "Training" | "Inspection" | "HFSV" | "Admin" | "Other
 export interface ChecklistItem {
   label: string;
   done: boolean;
-  /** A web address the wording opens (the tick box still just ticks). Set in the weekly routine. */
+  /**
+   * A web address the line's wording opens (John, 25 Nov 2026: "the tick
+   * part to be left tickable but the text to be linkable"). http/https only.
+   */
   url?: string;
   /** Who ticked it and when — stamped by the server, never by the client. */
   done_by?: string;
@@ -72,7 +75,7 @@ export interface TaskTemplate {
   cover?: string | null;
   routine_position?: number;
   /** Links put on every card it makes ("Name\nhttps://…" or just the address), as a card's own links. */
-  links?: string[];
+  card_links?: string[];
   /** A reference duty card (1–5) — made by the reference rota, not shown under Other checks. */
   reference_no?: number | null;
   is_active: boolean;
