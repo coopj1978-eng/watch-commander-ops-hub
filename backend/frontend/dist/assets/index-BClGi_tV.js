@@ -48146,76 +48146,21 @@ function RecordHistory({ profileId }) {
   ] });
 }
 function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
-  var _a3;
   const [step, setStep] = reactExports.useState(1);
   const [deactivationDate, setDeactivationDate] = reactExports.useState(
     (/* @__PURE__ */ new Date()).toISOString().split("T")[0]
   );
   const [reason, setReason] = reactExports.useState("");
-  const [replacementUserId, setReplacementUserId] = reactExports.useState("");
-  const [reassignTasks, setReassignTasks] = reactExports.useState(true);
-  const [reassignInspections, setReassignInspections] = reactExports.useState(true);
-  const [reassignAbsences, setReassignAbsences] = reactExports.useState(true);
-  const [preview, setPreview] = reactExports.useState(null);
-  const [activeUsers, setActiveUsers] = reactExports.useState([]);
+  const [openWork, setOpenWork] = reactExports.useState(null);
   const [loading, setLoading] = reactExports.useState(false);
   const { toast: toast2 } = useToast();
   reactExports.useEffect(() => {
-    if (open) {
-      loadActiveUsers();
-      loadPreview();
-    }
+    if (!open) return;
+    backendClient.admin.getReassignmentPreview(user2.id).then(setOpenWork).catch((error) => console.error("Failed to load their open work:", error));
   }, [open, user2.id]);
-  const loadActiveUsers = async () => {
-    try {
-      const { users } = await backendClient.admin.listUsers();
-      setActiveUsers(users.filter((u) => u.is_active && u.id !== user2.id));
-    } catch (error) {
-      console.error("Failed to load users:", error);
-    }
-  };
-  const loadPreview = async () => {
-    try {
-      const previewData = await backendClient.admin.getReassignmentPreview(user2.id);
-      setPreview(previewData);
-    } catch (error) {
-      console.error("Failed to load preview:", error);
-    }
-  };
-  const toHandOver = {
-    tasks: reassignTasks && ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0,
-    inspections: reassignInspections && ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0,
-    absences: reassignAbsences && ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0
-  };
-  const handingOver = toHandOver.tasks || toHandOver.inspections || toHandOver.absences;
-  const handleNext = () => {
-    if (step === 1) {
-      setStep(2);
-    } else if (step === 2) {
-      if (!replacementUserId && handingOver) {
-        toast2({
-          variant: "destructive",
-          title: "Error",
-          description: "Pick who takes over their open items — or untick them to leave them as they are."
-        });
-        return;
-      }
-      setStep(3);
-    }
-  };
-  const handleBack = () => {
-    setStep(step - 1);
-  };
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      if (replacementUserId && handingOver) {
-        await backendClient.admin.reassignAssets({
-          userId: user2.id,
-          replacementUserId,
-          assets: toHandOver
-        });
-      }
       await backendClient.admin.deactivateUser(user2.id, {
         deactivationDate,
         reason: reason || void 0
@@ -48236,7 +48181,11 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
       setLoading(false);
     }
   };
-  const hasAssetsToReassign = ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0 || ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0 || ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0;
+  const openItems = [
+    ((openWork == null ? void 0 : openWork.taskCount) ?? 0) > 0 && `${openWork.taskCount} open task${openWork.taskCount === 1 ? "" : "s"}`,
+    ((openWork == null ? void 0 : openWork.inspectionCount) ?? 0) > 0 && `${openWork.inspectionCount} assigned inspection${openWork.inspectionCount === 1 ? "" : "s"}`,
+    ((openWork == null ? void 0 : openWork.absenceCount) ?? 0) > 0 && `${openWork.absenceCount} approval${openWork.absenceCount === 1 ? "" : "s"} waiting on them`
+  ].filter(Boolean);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-2xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { children: [
       user2.name,
@@ -48270,96 +48219,18 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
           }
         )
       ] }),
-      hasAssetsToReassign && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 flex gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-5 h-5 text-amber-500 mt-0.5" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium text-sm", children: "Assets requiring reassignment:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "mt-2 space-y-1 text-sm text-muted-foreground", children: [
-            ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-              "• ",
-              preview == null ? void 0 : preview.taskCount,
-              " open task(s)"
-            ] }),
-            ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-              "• ",
-              preview == null ? void 0 : preview.inspectionCount,
-              " assigned inspection(s)"
-            ] }),
-            ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
-              "• ",
-              preview == null ? void 0 : preview.absenceCount,
-              " pending approval(s)"
-            ] })
-          ] })
+      openItems.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-muted/60 border border-border rounded-lg p-4 flex gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-5 h-5 text-muted-foreground mt-0.5 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 text-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium", children: "Still open — hand these over yourself:" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1 space-y-0.5 text-muted-foreground", children: openItems.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
+            "• ",
+            item
+          ] }, item)) })
         ] })
       ] })
     ] }),
-    step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-w-0 space-y-4", children: hasAssetsToReassign ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Who takes over their open items? Untick anything you'd rather leave as it is." }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "replacement", children: "Hand over to" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: replacementUserId, onValueChange: setReplacementUserId, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "replacement", className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select a user..." }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: activeUsers.map((u) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: u.id, children: [
-            u.name,
-            " (",
-            u.role,
-            ")"
-          ] }, u.id)) })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 pt-2", children: [
-        ((preview == null ? void 0 : preview.taskCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center space-x-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Checkbox,
-            {
-              id: "reassign-tasks",
-              checked: reassignTasks,
-              onCheckedChange: (checked) => setReassignTasks(checked === true)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-tasks", className: "cursor-pointer", children: [
-            "Reassign ",
-            preview == null ? void 0 : preview.taskCount,
-            " open task(s)"
-          ] })
-        ] }),
-        ((preview == null ? void 0 : preview.inspectionCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center space-x-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Checkbox,
-            {
-              id: "reassign-inspections",
-              checked: reassignInspections,
-              onCheckedChange: (checked) => setReassignInspections(checked === true)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-inspections", className: "cursor-pointer", children: [
-            "Reassign ",
-            preview == null ? void 0 : preview.inspectionCount,
-            " assigned inspection(s)"
-          ] })
-        ] }),
-        ((preview == null ? void 0 : preview.absenceCount) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center space-x-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Checkbox,
-            {
-              id: "reassign-absences",
-              checked: reassignAbsences,
-              onCheckedChange: (checked) => setReassignAbsences(checked === true)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "reassign-absences", className: "cursor-pointer", children: [
-            "Reassign ",
-            preview == null ? void 0 : preview.absenceCount,
-            " pending approval(s)"
-          ] })
-        ] })
-      ] })
-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground", children: [
-      user2.name,
-      " has no open tasks, inspections or approvals to hand over, so no replacement is needed. Press Next."
-    ] }) }),
-    step === 3 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
+    step === 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Check the details before confirming:" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-muted rounded-lg p-4 space-y-2 text-sm", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
@@ -48373,18 +48244,6 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
         reason && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Reason:" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: reason })
-        ] }),
-        replacementUserId && handingOver && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Handed over to:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: (_a3 = activeUsers.find((u) => u.id === replacementUserId)) == null ? void 0 : _a3.name })
-        ] }),
-        replacementUserId && handingOver && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-2 border-t border-border", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground mb-1", children: "Handed over:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-1 ml-4", children: [
-            toHandOver.tasks && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Tasks" }),
-            toHandOver.inspections && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Inspections" }),
-            toHandOver.absences && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: "✓ Absence Approvals" })
-          ] })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-destructive/10 border border-destructive/20 rounded-lg p-4 flex gap-3", children: [
@@ -48393,13 +48252,13 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "flex justify-between", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: step > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", onClick: handleBack, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: step > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", onClick: () => setStep(1), children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4 mr-1" }),
         "Back"
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: onClose, children: "Cancel" }),
-        step < 3 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: handleNext, children: [
+        step === 1 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: () => setStep(2), children: [
           "Next",
           /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-4 h-4 ml-1" })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "destructive", onClick: handleConfirm, disabled: loading, children: loading ? "Saving…" : "Confirm they've left" })
