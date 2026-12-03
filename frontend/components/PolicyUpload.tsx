@@ -35,6 +35,11 @@ export const DOC_CATEGORIES = [
 // Matches the server's limit on POST /policies/files.
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 
+/** "SOP_Return-to-work v3.pdf" → "SOP Return-to-work v3" */
+function titleFromFile(name: string): string {
+  return name.replace(/\.pdf$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim() || name;
+}
+
 interface PolicyUploadProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,7 +51,13 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  // Several PDFs can go up at once (Dec 2026: ~50 SOPs for the Station
+  // Assistant). With one, it gets the title typed; with more, each is named
+  // after its file, and the category, version and tags go on all of them.
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const selectedFile = selectedFiles[0] ?? null;
+  const many = selectedFiles.length > 1;
+  const [progress, setProgress] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [version, setVersion] = useState("");
@@ -55,42 +66,60 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedFile || !user) {
+      if (!selectedFiles.length || !user) {
         throw new Error("No file selected or user not authenticated");
       }
 
       setIsUploading(true);
 
-      if (selectedFile.size > MAX_PDF_BYTES) {
-        throw new Error("PDFs can be up to 25 MB.");
+      const tooBig = selectedFiles.find((f) => f.size > MAX_PDF_BYTES);
+      if (tooBig) {
+        throw new Error(`${tooBig.name} is over 25 MB — PDFs can be up to 25 MB.`);
       }
 
-      const stored = await backend.policy.uploadFile(selectedFile, selectedFile.name);
-
-      const policyDoc = await backend.policy.upload({
-        title: title || selectedFile.name,
-        file_name: selectedFile.name,
-        file_path: stored.file_path,
-        file_size: stored.file_size,
-        category: category || undefined,
-        tags: tags ? tags.split(",").map((t) => t.trim()) : undefined,
-        version: version || undefined,
-        uploaded_by: user.id,
-      });
-
-      try {
-        await backend.policy.processEmbedding(policyDoc.id);
-      } catch (embeddingError) {
-        console.warn("Embedding job queued with warning:", embeddingError);
+      const done: string[] = [];
+      const failed: string[] = [];
+      for (const [i, file] of selectedFiles.entries()) {
+        if (many) setProgress(`Uploading ${i + 1} of ${selectedFiles.length}…`);
+        try {
+          const stored = await backend.policy.uploadFile(file, file.name);
+          const policyDoc = await backend.policy.upload({
+            title: (many ? "" : title) || titleFromFile(file.name),
+            file_name: file.name,
+            file_path: stored.file_path,
+            file_size: stored.file_size,
+            category: category || undefined,
+            tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : undefined,
+            version: version || undefined,
+            uploaded_by: user.id,
+          });
+          done.push(policyDoc.title);
+        } catch (err) {
+          if (!many) throw err;
+          failed.push(`${file.name} (${err instanceof Error ? err.message : "failed"})`);
+        }
       }
+      if (!done.length) throw new Error(`None uploaded: ${failed.join("; ")}`);
 
-      return policyDoc;
+      // The Station Assistant reads new documents within the hour anyway; WCs
+      // and CCs set it going now so they can ask about them straight away.
+      if (user.role === "WC" || user.role === "CC" || user.is_admin) {
+        void (async () => {
+          for (let n = 0; n < 40; n++) {
+            const r = await backend.assistant.readNewDocuments().catch(() => null);
+            if (!r || !r.remaining || !r.read.length) break;
+          }
+          queryClient.invalidateQueries({ queryKey: ["assistant-knowledge"] });
+        })();
+      }
+      return { done, failed };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ done, failed }) => {
       queryClient.invalidateQueries({ queryKey: ["policies"] });
       toast({
-        title: "Policy uploaded",
-        description: `${data.title} has been uploaded and queued for embedding`,
+        title: done.length === 1 ? "Document uploaded" : `${done.length} documents uploaded`,
+        description: failed.length ? `Not uploaded: ${failed.join("; ")}` : done.length === 1 ? done[0] : undefined,
+        variant: failed.length ? "destructive" : undefined,
       });
       resetForm();
       onOpenChange(false);
@@ -105,29 +134,30 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
     },
     onSettled: () => {
       setIsUploading(false);
+      setProgress(null);
     },
   });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.type !== "application/pdf") {
-        toast({
-          title: "Invalid file type",
-          description: "Please select a PDF file",
-          variant: "destructive",
-        });
-        return;
-      }
-      setSelectedFile(file);
-      if (!title) {
-        setTitle(file.name.replace(".pdf", ""));
-      }
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    const pdfs = files.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    if (pdfs.length < files.length) {
+      toast({
+        title: pdfs.length ? "Only the PDFs were added" : "Invalid file type",
+        description: "Please select PDF files",
+        variant: pdfs.length ? undefined : "destructive",
+      });
+    }
+    if (!pdfs.length) return;
+    setSelectedFiles(pdfs);
+    if (pdfs.length === 1 && !title) {
+      setTitle(titleFromFile(pdfs[0].name));
     }
   };
 
   const resetForm = () => {
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setTitle("");
     setCategory("");
     setVersion("");
@@ -135,7 +165,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
   };
 
   const handleSubmit = () => {
-    if (!selectedFile) {
+    if (!selectedFiles.length) {
       toast({
         title: "No file selected",
         description: "Please select a PDF file to upload",
@@ -144,7 +174,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
       return;
     }
 
-    if (!title) {
+    if (!many && !title) {
       toast({
         title: "Title required",
         description: "Please enter a title for the policy document",
@@ -179,18 +209,19 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                   {selectedFile ? (
                     <>
                       <FileText className="w-10 h-10 mb-3 text-green-500" />
-                      <p className="text-sm font-medium text-foreground">
-                        {selectedFile.name}
+                      <p className="max-w-full truncate px-3 text-sm font-medium text-foreground">
+                        {many ? `${selectedFiles.length} PDFs selected` : selectedFile.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                        {(selectedFiles.reduce((n, f) => n + f.size, 0) / 1024 / 1024).toFixed(2)} MB
+                        {many ? " in all — each is named after its file" : ""}
                       </p>
                     </>
                   ) : (
                     <>
                       <Upload className="w-10 h-10 mb-3 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">
-                        Click to select PDF file
+                        Click to select PDFs — one, or lots at once
                       </p>
                     </>
                   )}
@@ -199,6 +230,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                   id="file"
                   type="file"
                   accept="application/pdf"
+                  multiple
                   className="hidden"
                   onChange={handleFileSelect}
                   disabled={isUploading}
@@ -207,7 +239,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
             </div>
           </div>
 
-          <div>
+          {!many && <div>
             <Label htmlFor="title">Title *</Label>
             <Input
               id="title"
@@ -217,7 +249,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
               disabled={isUploading}
               className="mt-1"
             />
-          </div>
+          </div>}
 
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -278,18 +310,18 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isUploading || !selectedFile || !title}
+            disabled={isUploading || !selectedFile || (!many && !title)}
             className="bg-indigo-600 hover:bg-indigo-700"
           >
             {isUploading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Uploading...
+                {progress ?? "Uploading..."}
               </>
             ) : (
               <>
                 <Upload className="h-4 w-4 mr-2" />
-                Upload Document
+                {many ? `Upload ${selectedFiles.length} documents` : "Upload Document"}
               </>
             )}
           </Button>

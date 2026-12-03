@@ -33,7 +33,7 @@ export function QuickAddButton() {
   // which has its own "+". The People list too: its Log sick / Mark fit
   // buttons run down the right, and a "+" over them invites the wrong tap;
   // and Overtime, where the hours are down the right.
-  if (makesUpTheBoard || pathname === "/people" || pathname === "/overtime" || pathname.startsWith("/tasks") || pathname.startsWith("/hydrants") || pathname.startsWith("/calendar") || pathname.startsWith("/requests")) return null;
+  if (makesUpTheBoard || pathname === "/people" || pathname === "/overtime" || pathname === "/assistant" || pathname.startsWith("/tasks") || pathname.startsWith("/hydrants") || pathname.startsWith("/calendar") || pathname.startsWith("/requests")) return null;
 
   const go = (to: string) => {
     setOpen(false);

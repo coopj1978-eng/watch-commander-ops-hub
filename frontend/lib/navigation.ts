@@ -15,6 +15,7 @@ import {
   Link2,
   Library,
   ListChecks,
+  MessageSquareText,
   Megaphone,
   NotebookPen,
   Phone,
@@ -85,6 +86,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { name: "Shift",    path: "/handover", icon: ClipboardList, featureKey: "handover",  shortcut: "H", keywords: "handover crewing board riding rotas detachments detached duty canteen" },
       { name: "Tasks",    path: "/tasks",    icon: CheckSquare,   featureKey: "tasks",     shortcut: "T", badge: "tasks", keywords: "shift board checks to do" },
       { name: "Calendar", path: "/calendar", icon: Calendar,      featureKey: "calendar",  keywords: "events leave rota" },
+      { name: "Assistant", path: "/assistant", icon: MessageSquareText, managersOrAdmin: true, keywords: "ask chat claude ai sop policy question screenshot email summary knowledge report j4 ba" },
     ],
   },
   {

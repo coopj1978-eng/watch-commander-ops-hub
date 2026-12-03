@@ -19613,12 +19613,60 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2r = [
+const __iconNode$2v = [
   ["path", { d: "M15 12H3", key: "6jk70r" }],
   ["path", { d: "M17 18H3", key: "1amg6g" }],
   ["path", { d: "M21 6H3", key: "1jwq7v" }]
 ];
-const AlignLeft = createLucideIcon("align-left", __iconNode$2r);
+const AlignLeft = createLucideIcon("align-left", __iconNode$2v);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2u = [
+  ["path", { d: "M12 5v14", key: "s699le" }],
+  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+];
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2u);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2t = [
+  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+  ["path", { d: "M4 7h16", key: "6tx8e3" }],
+  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+  ["path", { d: "M20 17H4", key: "h6l3hr" }]
+];
+const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2t);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2s = [
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+];
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2s);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2r = [
+  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
+  ["path", { d: "M20 7H4", key: "zbl0bi" }],
+  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
+  ["path", { d: "M4 17h16", key: "g4d7ey" }]
+];
+const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19626,10 +19674,10 @@ const AlignLeft = createLucideIcon("align-left", __iconNode$2r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2q = [
-  ["path", { d: "M12 5v14", key: "s699le" }],
-  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$2q);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$2q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19637,12 +19685,10 @@ const ArrowDown = createLucideIcon("arrow-down", __iconNode$2q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2p = [
-  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
-  ["path", { d: "M4 7h16", key: "6tx8e3" }],
-  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
-  ["path", { d: "M20 17H4", key: "h6l3hr" }]
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
 ];
-const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2p);
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19650,10 +19696,10 @@ const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2o = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2o);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$2o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19661,52 +19707,6 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2o);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2n = [
-  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
-  ["path", { d: "M20 7H4", key: "zbl0bi" }],
-  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
-  ["path", { d: "M4 17h16", key: "g4d7ey" }]
-];
-const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2n);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2m = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
-];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$2m);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2l = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
-];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2l);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2k = [
-  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
-  ["path", { d: "M12 19V5", key: "x0mq9r" }]
-];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$2k);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2j = [
   [
     "path",
     {
@@ -19716,38 +19716,38 @@ const __iconNode$2j = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$2j);
+const Award = createLucideIcon("award", __iconNode$2n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2i = [
+const __iconNode$2m = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
 ];
-const Ban = createLucideIcon("ban", __iconNode$2i);
+const Ban = createLucideIcon("ban", __iconNode$2m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2h = [
+const __iconNode$2l = [
   ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
   ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
   ["path", { d: "M12 4v6", key: "1dcgq2" }],
   ["path", { d: "M2 18h20", key: "ajqnye" }]
 ];
-const BedDouble = createLucideIcon("bed-double", __iconNode$2h);
+const BedDouble = createLucideIcon("bed-double", __iconNode$2l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2g = [
+const __iconNode$2k = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -19759,14 +19759,14 @@ const __iconNode$2g = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$2g);
+const BellRing = createLucideIcon("bell-ring", __iconNode$2k);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2f = [
+const __iconNode$2j = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -19776,14 +19776,14 @@ const __iconNode$2f = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$2f);
+const Bell = createLucideIcon("bell", __iconNode$2j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2e = [
+const __iconNode$2i = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -19793,14 +19793,14 @@ const __iconNode$2e = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$2e);
+const BookMarked = createLucideIcon("book-marked", __iconNode$2i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2d = [
+const __iconNode$2h = [
   ["path", { d: "M12 7v14", key: "1akyts" }],
   [
     "path",
@@ -19810,14 +19810,26 @@ const __iconNode$2d = [
     }
   ]
 ];
-const BookOpen = createLucideIcon("book-open", __iconNode$2d);
+const BookOpen = createLucideIcon("book-open", __iconNode$2h);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2c = [
+const __iconNode$2g = [
+  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
+  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
+  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
+];
+const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$2g);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2f = [
   ["path", { d: "M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z", key: "1b4qmf" }],
   ["path", { d: "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", key: "i71pzd" }],
   ["path", { d: "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", key: "10jefs" }],
@@ -19826,28 +19838,28 @@ const __iconNode$2c = [
   ["path", { d: "M10 14h4", key: "kelpxr" }],
   ["path", { d: "M10 18h4", key: "1ulq68" }]
 ];
-const Building2 = createLucideIcon("building-2", __iconNode$2c);
+const Building2 = createLucideIcon("building-2", __iconNode$2f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2b = [
+const __iconNode$2e = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M3 10h18", key: "8toen8" }],
   ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
 ];
-const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2b);
+const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2a = [
+const __iconNode$2d = [
   ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }],
@@ -19855,14 +19867,14 @@ const __iconNode$2a = [
   ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
   ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
 ];
-const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2a);
+const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$29 = [
+const __iconNode$2c = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
@@ -19874,14 +19886,14 @@ const __iconNode$29 = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M16 18h.01", key: "kzsmim" }]
 ];
-const CalendarDays = createLucideIcon("calendar-days", __iconNode$29);
+const CalendarDays = createLucideIcon("calendar-days", __iconNode$2c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$28 = [
+const __iconNode$2b = [
   ["path", { d: "M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18", key: "16swn3" }],
   ["path", { d: "M21 15.5V6a2 2 0 0 0-2-2H9.5", key: "yhw86o" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
@@ -19889,14 +19901,14 @@ const __iconNode$28 = [
   ["path", { d: "M21 10h-5.5", key: "quycpq" }],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const CalendarOff = createLucideIcon("calendar-off", __iconNode$28);
+const CalendarOff = createLucideIcon("calendar-off", __iconNode$2b);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$27 = [
+const __iconNode$2a = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8", key: "3spt84" }],
@@ -19904,14 +19916,14 @@ const __iconNode$27 = [
   ["path", { d: "M16 19h6", key: "xwg31i" }],
   ["path", { d: "M19 16v6", key: "tddt3s" }]
 ];
-const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$27);
+const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$2a);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$26 = [
+const __iconNode$29 = [
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M3 10h18", key: "8toen8" }],
@@ -19921,27 +19933,27 @@ const __iconNode$26 = [
   ["path", { d: "M7 14h.01", key: "1qa3f1" }],
   ["path", { d: "M17 18h.01", key: "1bdyru" }]
 ];
-const CalendarRange = createLucideIcon("calendar-range", __iconNode$26);
+const CalendarRange = createLucideIcon("calendar-range", __iconNode$29);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$25 = [
+const __iconNode$28 = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M3 10h18", key: "8toen8" }]
 ];
-const Calendar = createLucideIcon("calendar", __iconNode$25);
+const Calendar = createLucideIcon("calendar", __iconNode$28);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$24 = [
+const __iconNode$27 = [
   [
     "path",
     {
@@ -19951,7 +19963,43 @@ const __iconNode$24 = [
   ],
   ["circle", { cx: "12", cy: "13", r: "3", key: "1vg3eu" }]
 ];
-const Camera = createLucideIcon("camera", __iconNode$24);
+const Camera = createLucideIcon("camera", __iconNode$27);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$26 = [
+  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
+  ["path", { d: "M18 17V9", key: "2bz60n" }],
+  ["path", { d: "M13 17V5", key: "1frdt8" }],
+  ["path", { d: "M8 17v-3", key: "17ska0" }]
+];
+const ChartColumn = createLucideIcon("chart-column", __iconNode$26);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$25 = [
+  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
+  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
+  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
+];
+const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$25);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$24 = [
+  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
+  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
+];
+const CheckCheck = createLucideIcon("check-check", __iconNode$24);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19959,42 +20007,6 @@ const Camera = createLucideIcon("camera", __iconNode$24);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$23 = [
-  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
-  ["path", { d: "M18 17V9", key: "2bz60n" }],
-  ["path", { d: "M13 17V5", key: "1frdt8" }],
-  ["path", { d: "M8 17v-3", key: "17ska0" }]
-];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$23);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$22 = [
-  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
-  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
-  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
-];
-const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$22);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$21 = [
-  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
-  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
-];
-const CheckCheck = createLucideIcon("check-check", __iconNode$21);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$20 = [
   [
     "path",
     {
@@ -20004,47 +20016,80 @@ const __iconNode$20 = [
   ],
   ["path", { d: "M6 17h12", key: "1jwigz" }]
 ];
-const ChefHat = createLucideIcon("chef-hat", __iconNode$20);
+const ChefHat = createLucideIcon("chef-hat", __iconNode$23);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1$ = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$1$);
+const __iconNode$22 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$22);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1_ = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$1_);
+const __iconNode$21 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$21);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Z = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1Z);
+const __iconNode$20 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+const ChevronLeft = createLucideIcon("chevron-left", __iconNode$20);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Y = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$1Y);
+const __iconNode$1$ = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$1$);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1X = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon("chevron-up", __iconNode$1X);
+const __iconNode$1_ = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon("chevron-up", __iconNode$1_);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1Z = [
+  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
+  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
+];
+const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1Z);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1Y = [
+  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
+  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
+];
+const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1Y);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1X = [
+  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
+  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
+];
+const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20052,10 +20097,11 @@ const ChevronUp = createLucideIcon("chevron-up", __iconNode$1X);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1W = [
-  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
-  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
 ];
-const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1W);
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$1W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20063,10 +20109,10 @@ const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1W);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1V = [
-  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
-  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1V);
+const CircleCheck = createLucideIcon("circle-check", __iconNode$1V);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20074,10 +20120,10 @@ const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1V);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1U = [
-  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
-  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
+  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
 ];
-const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1U);
+const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1U);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20085,40 +20131,6 @@ const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1U);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1T = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
-];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$1T);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1S = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$1S);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1R = [
-  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
-];
-const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1R);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1Q = [
   ["path", { d: "M10.1 2.182a10 10 0 0 1 3.8 0", key: "5ilxe3" }],
   ["path", { d: "M13.9 21.818a10 10 0 0 1-3.8 0", key: "11zvb9" }],
   ["path", { d: "M17.609 3.721a10 10 0 0 1 2.69 2.7", key: "1iw5b2" }],
@@ -20128,7 +20140,39 @@ const __iconNode$1Q = [
   ["path", { d: "M3.721 6.391a10 10 0 0 1 2.7-2.69", key: "1mcia2" }],
   ["path", { d: "M6.391 20.279a10 10 0 0 1-2.69-2.7", key: "1fvljs" }]
 ];
-const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1Q);
+const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1T);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1S = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
+  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
+];
+const CircleUser = createLucideIcon("circle-user", __iconNode$1S);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1R = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
+  ["path", { d: "m9 9 6 6", key: "z0biqf" }]
+];
+const CircleX = createLucideIcon("circle-x", __iconNode$1R);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1Q = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon("circle", __iconNode$1Q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20136,38 +20180,6 @@ const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1Q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1P = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
-  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
-];
-const CircleUser = createLucideIcon("circle-user", __iconNode$1P);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1O = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
-  ["path", { d: "m9 9 6 6", key: "z0biqf" }]
-];
-const CircleX = createLucideIcon("circle-x", __iconNode$1O);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1N = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon("circle", __iconNode$1N);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1M = [
   ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
   [
     "path",
@@ -20178,14 +20190,14 @@ const __iconNode$1M = [
   ],
   ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
 ];
-const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1M);
+const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1P);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1L = [
+const __iconNode$1O = [
   ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
   [
     "path",
@@ -20199,14 +20211,14 @@ const __iconNode$1L = [
   ["path", { d: "M8 11h.01", key: "1dfujw" }],
   ["path", { d: "M8 16h.01", key: "18s6g9" }]
 ];
-const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1L);
+const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1O);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1K = [
+const __iconNode$1N = [
   ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
   [
     "path",
@@ -20218,36 +20230,36 @@ const __iconNode$1K = [
   ["path", { d: "M9 14h6", key: "159ibu" }],
   ["path", { d: "M12 17v-6", key: "1y8rbf" }]
 ];
-const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1K);
+const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1J = [
+const __iconNode$1M = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
 ];
-const Clock3 = createLucideIcon("clock-3", __iconNode$1J);
+const Clock3 = createLucideIcon("clock-3", __iconNode$1M);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1I = [
+const __iconNode$1L = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
 ];
-const Clock = createLucideIcon("clock", __iconNode$1I);
+const Clock = createLucideIcon("clock", __iconNode$1L);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1H = [
+const __iconNode$1K = [
   ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
   ["path", { d: "M8 19v1", key: "1dk2by" }],
   ["path", { d: "M8 14v1", key: "84yxot" }],
@@ -20256,7 +20268,41 @@ const __iconNode$1H = [
   ["path", { d: "M12 21v1", key: "q8vafk" }],
   ["path", { d: "M12 16v1", key: "1mx6rx" }]
 ];
-const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1H);
+const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1K);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1J = [
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 17H7", key: "pygtm1" }],
+  ["path", { d: "M17 21H9", key: "1u2q02" }]
+];
+const CloudFog = createLucideIcon("cloud-fog", __iconNode$1J);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1I = [
+  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
+  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
+];
+const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1I);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1H = [
+  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
+  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
+];
+const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1H);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20265,10 +20311,11 @@ const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1H);
  */
 const __iconNode$1G = [
   ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 17H7", key: "pygtm1" }],
-  ["path", { d: "M17 21H9", key: "1u2q02" }]
+  ["path", { d: "M16 14v6", key: "1j4efv" }],
+  ["path", { d: "M8 14v6", key: "17c4r9" }],
+  ["path", { d: "M12 16v6", key: "c8a4gj" }]
 ];
-const CloudFog = createLucideIcon("cloud-fog", __iconNode$1G);
+const CloudRain = createLucideIcon("cloud-rain", __iconNode$1G);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20276,41 +20323,6 @@ const CloudFog = createLucideIcon("cloud-fog", __iconNode$1G);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1F = [
-  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
-  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
-];
-const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1F);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1E = [
-  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
-  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
-];
-const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1E);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1D = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 14v6", key: "1j4efv" }],
-  ["path", { d: "M8 14v6", key: "17c4r9" }],
-  ["path", { d: "M12 16v6", key: "c8a4gj" }]
-];
-const CloudRain = createLucideIcon("cloud-rain", __iconNode$1D);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1C = [
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "m4.93 4.93 1.41 1.41", key: "149t6j" }],
   ["path", { d: "M20 12h2", key: "1q8mjw" }],
@@ -20318,7 +20330,39 @@ const __iconNode$1C = [
   ["path", { d: "M15.947 12.65a4 4 0 0 0-5.925-4.128", key: "dpwdj0" }],
   ["path", { d: "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z", key: "s09mg5" }]
 ];
-const CloudSun = createLucideIcon("cloud-sun", __iconNode$1C);
+const CloudSun = createLucideIcon("cloud-sun", __iconNode$1F);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1E = [
+  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+];
+const Cloud = createLucideIcon("cloud", __iconNode$1E);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1D = [
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+];
+const Copy = createLucideIcon("copy", __iconNode$1D);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1C = [
+  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
+  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
+];
+const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1C);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20326,9 +20370,11 @@ const CloudSun = createLucideIcon("cloud-sun", __iconNode$1C);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1B = [
-  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
+  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
 ];
-const Cloud = createLucideIcon("cloud", __iconNode$1B);
+const Download = createLucideIcon("download", __iconNode$1B);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20336,40 +20382,6 @@ const Cloud = createLucideIcon("cloud", __iconNode$1B);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1A = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
-];
-const Copy = createLucideIcon("copy", __iconNode$1A);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1z = [
-  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
-  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
-];
-const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1z);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1y = [
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
-  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
-];
-const Download = createLucideIcon("download", __iconNode$1y);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1x = [
   [
     "path",
     {
@@ -20385,38 +20397,38 @@ const __iconNode$1x = [
     }
   ]
 ];
-const Droplets = createLucideIcon("droplets", __iconNode$1x);
+const Droplets = createLucideIcon("droplets", __iconNode$1A);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1w = [
+const __iconNode$1z = [
   ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
   ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
   ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
 ];
-const Ellipsis = createLucideIcon("ellipsis", __iconNode$1w);
+const Ellipsis = createLucideIcon("ellipsis", __iconNode$1z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1v = [
+const __iconNode$1y = [
   ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
   ["path", { d: "M10 14 21 3", key: "gplh6r" }],
   ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
 ];
-const ExternalLink = createLucideIcon("external-link", __iconNode$1v);
+const ExternalLink = createLucideIcon("external-link", __iconNode$1y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1u = [
+const __iconNode$1x = [
   [
     "path",
     {
@@ -20434,14 +20446,14 @@ const __iconNode$1u = [
   ],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const EyeOff = createLucideIcon("eye-off", __iconNode$1u);
+const EyeOff = createLucideIcon("eye-off", __iconNode$1x);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1t = [
+const __iconNode$1w = [
   [
     "path",
     {
@@ -20451,26 +20463,26 @@ const __iconNode$1t = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon("eye", __iconNode$1t);
+const Eye = createLucideIcon("eye", __iconNode$1w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1s = [
+const __iconNode$1v = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
 ];
-const FileCheck = createLucideIcon("file-check", __iconNode$1s);
+const FileCheck = createLucideIcon("file-check", __iconNode$1v);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1r = [
+const __iconNode$1u = [
   ["path", { d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2", key: "17k7jt" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
@@ -20481,27 +20493,27 @@ const __iconNode$1r = [
     }
   ]
 ];
-const FileHeart = createLucideIcon("file-heart", __iconNode$1r);
+const FileHeart = createLucideIcon("file-heart", __iconNode$1u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1q = [
+const __iconNode$1t = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
   ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
 ];
-const FileImage = createLucideIcon("file-image", __iconNode$1q);
+const FileImage = createLucideIcon("file-image", __iconNode$1t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1p = [
+const __iconNode$1s = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   ["path", { d: "M8 13h2", key: "yr2amv" }],
@@ -20509,28 +20521,28 @@ const __iconNode$1p = [
   ["path", { d: "M8 17h2", key: "2yhykz" }],
   ["path", { d: "M14 17h2", key: "10kma7" }]
 ];
-const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1p);
+const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1o = [
+const __iconNode$1r = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   ["path", { d: "M10 9H8", key: "b1mrlr" }],
   ["path", { d: "M16 13H8", key: "t4e002" }],
   ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-const FileText = createLucideIcon("file-text", __iconNode$1o);
+const FileText = createLucideIcon("file-text", __iconNode$1r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1n = [
+const __iconNode$1q = [
   [
     "path",
     {
@@ -20539,14 +20551,14 @@ const __iconNode$1n = [
     }
   ]
 ];
-const Flame = createLucideIcon("flame", __iconNode$1n);
+const Flame = createLucideIcon("flame", __iconNode$1q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1m = [
+const __iconNode$1p = [
   ["path", { d: "M12 10v6", key: "1bos4e" }],
   ["path", { d: "M9 13h6", key: "1uhe8q" }],
   [
@@ -20557,14 +20569,14 @@ const __iconNode$1m = [
     }
   ]
 ];
-const FolderPlus = createLucideIcon("folder-plus", __iconNode$1m);
+const FolderPlus = createLucideIcon("folder-plus", __iconNode$1p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1l = [
+const __iconNode$1o = [
   [
     "path",
     {
@@ -20573,14 +20585,14 @@ const __iconNode$1l = [
     }
   ]
 ];
-const Funnel = createLucideIcon("funnel", __iconNode$1l);
+const Funnel = createLucideIcon("funnel", __iconNode$1o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1k = [
+const __iconNode$1n = [
   [
     "path",
     {
@@ -20591,28 +20603,28 @@ const __iconNode$1k = [
   ["path", { d: "M22 10v6", key: "1lu8f3" }],
   ["path", { d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5", key: "1r8lef" }]
 ];
-const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1k);
+const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1j = [
+const __iconNode$1m = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M3 9h18", key: "1pudct" }],
   ["path", { d: "M3 15h18", key: "5xshup" }],
   ["path", { d: "M9 3v18", key: "fh3hqa" }],
   ["path", { d: "M15 3v18", key: "14nvp0" }]
 ];
-const Grid3x3 = createLucideIcon("grid-3x3", __iconNode$1j);
+const Grid3x3 = createLucideIcon("grid-3x3", __iconNode$1m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1i = [
+const __iconNode$1l = [
   ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
   ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
   ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
@@ -20620,14 +20632,14 @@ const __iconNode$1i = [
   ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
   ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
 ];
-const GripVertical = createLucideIcon("grip-vertical", __iconNode$1i);
+const GripVertical = createLucideIcon("grip-vertical", __iconNode$1l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1h = [
+const __iconNode$1k = [
   [
     "path",
     {
@@ -20637,14 +20649,14 @@ const __iconNode$1h = [
   ],
   ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27", key: "1uw2ng" }]
 ];
-const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1h);
+const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1k);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1g = [
+const __iconNode$1j = [
   [
     "path",
     {
@@ -20653,26 +20665,26 @@ const __iconNode$1g = [
     }
   ]
 ];
-const Heart = createLucideIcon("heart", __iconNode$1g);
+const Heart = createLucideIcon("heart", __iconNode$1j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1f = [
+const __iconNode$1i = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
   ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
 ];
-const History = createLucideIcon("history", __iconNode$1f);
+const History = createLucideIcon("history", __iconNode$1i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1e = [
+const __iconNode$1h = [
   ["path", { d: "M5 22h14", key: "ehvnwv" }],
   ["path", { d: "M5 2h14", key: "pdyrp9" }],
   [
@@ -20687,14 +20699,14 @@ const __iconNode$1e = [
     { d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", key: "1vvvr6" }
   ]
 ];
-const Hourglass = createLucideIcon("hourglass", __iconNode$1e);
+const Hourglass = createLucideIcon("hourglass", __iconNode$1h);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1d = [
+const __iconNode$1g = [
   ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", key: "5wwlr5" }],
   [
     "path",
@@ -20704,7 +20716,45 @@ const __iconNode$1d = [
     }
   ]
 ];
-const House = createLucideIcon("house", __iconNode$1d);
+const House = createLucideIcon("house", __iconNode$1g);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1f = [
+  ["path", { d: "M16 5h6", key: "1vod17" }],
+  ["path", { d: "M19 2v6", key: "4bpg5p" }],
+  ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
+];
+const ImagePlus = createLucideIcon("image-plus", __iconNode$1f);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1e = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+];
+const Image$1 = createLucideIcon("image", __iconNode$1e);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1d = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M12 16v-4", key: "1dtifu" }],
+  ["path", { d: "M12 8h.01", key: "e9boi3" }]
+];
+const Info = createLucideIcon("info", __iconNode$1d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20712,44 +20762,6 @@ const House = createLucideIcon("house", __iconNode$1d);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1c = [
-  ["path", { d: "M16 5h6", key: "1vod17" }],
-  ["path", { d: "M19 2v6", key: "4bpg5p" }],
-  ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
-];
-const ImagePlus = createLucideIcon("image-plus", __iconNode$1c);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1b = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
-];
-const Image$1 = createLucideIcon("image", __iconNode$1b);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1a = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 16v-4", key: "1dtifu" }],
-  ["path", { d: "M12 8h.01", key: "e9boi3" }]
-];
-const Info = createLucideIcon("info", __iconNode$1a);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$19 = [
   [
     "path",
     {
@@ -20759,14 +20771,14 @@ const __iconNode$19 = [
   ],
   ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
 ];
-const KeyRound = createLucideIcon("key-round", __iconNode$19);
+const KeyRound = createLucideIcon("key-round", __iconNode$1c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$18 = [
+const __iconNode$1b = [
   ["path", { d: "M10 8h.01", key: "1r9ogq" }],
   ["path", { d: "M12 12h.01", key: "1mp3jc" }],
   ["path", { d: "M14 8h.01", key: "1primd" }],
@@ -20777,7 +20789,45 @@ const __iconNode$18 = [
   ["path", { d: "M8 12h.01", key: "czm47f" }],
   ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }]
 ];
-const Keyboard = createLucideIcon("keyboard", __iconNode$18);
+const Keyboard = createLucideIcon("keyboard", __iconNode$1b);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1a = [
+  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
+  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+];
+const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1a);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$19 = [
+  ["path", { d: "m16 6 4 14", key: "ji33uf" }],
+  ["path", { d: "M12 6v14", key: "1n7gus" }],
+  ["path", { d: "M8 8v12", key: "1gg7y9" }],
+  ["path", { d: "M4 4v16", key: "6qkkli" }]
+];
+const Library = createLucideIcon("library", __iconNode$19);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$18 = [
+  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
+  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
+  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
+];
+const Link2 = createLucideIcon("link-2", __iconNode$18);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20785,12 +20835,13 @@ const Keyboard = createLucideIcon("keyboard", __iconNode$18);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$17 = [
-  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
-  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
-  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
-  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ];
-const LayoutGrid = createLucideIcon("layout-grid", __iconNode$17);
+const ListChecks = createLucideIcon("list-checks", __iconNode$17);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20798,12 +20849,13 @@ const LayoutGrid = createLucideIcon("layout-grid", __iconNode$17);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$16 = [
-  ["path", { d: "m16 6 4 14", key: "ji33uf" }],
-  ["path", { d: "M12 6v14", key: "1n7gus" }],
-  ["path", { d: "M8 8v12", key: "1gg7y9" }],
-  ["path", { d: "M4 4v16", key: "6qkkli" }]
+  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ];
-const Library = createLucideIcon("library", __iconNode$16);
+const ListTodo = createLucideIcon("list-todo", __iconNode$16);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20811,46 +20863,6 @@ const Library = createLucideIcon("library", __iconNode$16);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$15 = [
-  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
-  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
-  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
-];
-const Link2 = createLucideIcon("link-2", __iconNode$15);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$14 = [
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
-];
-const ListChecks = createLucideIcon("list-checks", __iconNode$14);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$13 = [
-  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
-];
-const ListTodo = createLucideIcon("list-todo", __iconNode$13);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$12 = [
   ["path", { d: "M3 12h.01", key: "nlz23k" }],
   ["path", { d: "M3 18h.01", key: "1tta3j" }],
   ["path", { d: "M3 6h.01", key: "1rqtza" }],
@@ -20858,15 +20870,49 @@ const __iconNode$12 = [
   ["path", { d: "M8 18h13", key: "1lx6n3" }],
   ["path", { d: "M8 6h13", key: "ik3vkj" }]
 ];
-const List$1 = createLucideIcon("list", __iconNode$12);
+const List$1 = createLucideIcon("list", __iconNode$15);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$11 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon("loader-circle", __iconNode$11);
+const __iconNode$14 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon("loader-circle", __iconNode$14);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$13 = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+];
+const Lock = createLucideIcon("lock", __iconNode$13);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$12 = [
+  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }],
+  ["polyline", { points: "16 17 21 12 16 7", key: "1gabdz" }],
+  ["line", { x1: "21", x2: "9", y1: "12", y2: "12", key: "1uyos4" }]
+];
+const LogOut = createLucideIcon("log-out", __iconNode$12);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$11 = [
+  ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }],
+  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }]
+];
+const Mail = createLucideIcon("mail", __iconNode$11);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20874,40 +20920,6 @@ const LoaderCircle = createLucideIcon("loader-circle", __iconNode$11);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$10 = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
-];
-const Lock = createLucideIcon("lock", __iconNode$10);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$$ = [
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }],
-  ["polyline", { points: "16 17 21 12 16 7", key: "1gabdz" }],
-  ["line", { x1: "21", x2: "9", y1: "12", y2: "12", key: "1uyos4" }]
-];
-const LogOut = createLucideIcon("log-out", __iconNode$$);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$_ = [
-  ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }],
-  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }]
-];
-const Mail = createLucideIcon("mail", __iconNode$_);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Z = [
   [
     "path",
     {
@@ -20917,18 +20929,48 @@ const __iconNode$Z = [
   ],
   ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
 ];
-const MapPin = createLucideIcon("map-pin", __iconNode$Z);
+const MapPin = createLucideIcon("map-pin", __iconNode$10);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$Y = [
+const __iconNode$$ = [
   ["path", { d: "m3 11 18-5v12L3 14v-3z", key: "n962bs" }],
   ["path", { d: "M11.6 16.8a3 3 0 1 1-5.8-1.6", key: "1yl0tm" }]
 ];
-const Megaphone = createLucideIcon("megaphone", __iconNode$Y);
+const Megaphone = createLucideIcon("megaphone", __iconNode$$);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$_ = [
+  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
+  ["path", { d: "M13 8H7", key: "14i4kc" }],
+  ["path", { d: "M17 12H7", key: "16if0g" }]
+];
+const MessageSquareText = createLucideIcon("message-square-text", __iconNode$_);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Z = [
+  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
+];
+const MessageSquare = createLucideIcon("message-square", __iconNode$Z);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Y = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+const Minus = createLucideIcon("minus", __iconNode$Y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20936,34 +20978,16 @@ const Megaphone = createLucideIcon("megaphone", __iconNode$Y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$X = [
-  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
-];
-const MessageSquare = createLucideIcon("message-square", __iconNode$X);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$W = [["path", { d: "M5 12h14", key: "1ays0h" }]];
-const Minus = createLucideIcon("minus", __iconNode$W);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$V = [
   ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
 ];
-const Moon = createLucideIcon("moon", __iconNode$V);
+const Moon = createLucideIcon("moon", __iconNode$X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$U = [
+const __iconNode$W = [
   ["path", { d: "M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4", key: "re6nr2" }],
   ["path", { d: "M2 6h4", key: "aawbzj" }],
   ["path", { d: "M2 10h4", key: "l0bgd4" }],
@@ -20977,14 +21001,31 @@ const __iconNode$U = [
     }
   ]
 ];
-const NotebookPen = createLucideIcon("notebook-pen", __iconNode$U);
+const NotebookPen = createLucideIcon("notebook-pen", __iconNode$W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$T = [
+const __iconNode$V = [
+  ["path", { d: "M2 6h4", key: "aawbzj" }],
+  ["path", { d: "M2 10h4", key: "l0bgd4" }],
+  ["path", { d: "M2 14h4", key: "1gsvsf" }],
+  ["path", { d: "M2 18h4", key: "1bu2t1" }],
+  ["rect", { width: "16", height: "20", x: "4", y: "2", rx: "2", key: "1nb95v" }],
+  ["path", { d: "M9.5 8h5", key: "11mslq" }],
+  ["path", { d: "M9.5 12H16", key: "ktog6x" }],
+  ["path", { d: "M9.5 16H14", key: "p1seyn" }]
+];
+const NotebookText = createLucideIcon("notebook-text", __iconNode$V);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$U = [
   [
     "path",
     {
@@ -20996,7 +21037,19 @@ const __iconNode$T = [
   ["polyline", { points: "3.29 7 12 12 20.71 7", key: "ousv84" }],
   ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
 ];
-const Package = createLucideIcon("package", __iconNode$T);
+const Package = createLucideIcon("package", __iconNode$U);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$T = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M9 3v18", key: "fh3hqa" }],
+  ["path", { d: "m16 15-3-3 3-3", key: "14y99z" }]
+];
+const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$T);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21006,9 +21059,9 @@ const Package = createLucideIcon("package", __iconNode$T);
 const __iconNode$S = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "m16 15-3-3 3-3", key: "14y99z" }]
+  ["path", { d: "m14 9 3 3-3 3", key: "8010ee" }]
 ];
-const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$S);
+const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$S);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21017,10 +21070,10 @@ const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$S);
  */
 const __iconNode$R = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "m14 9 3 3-3 3", key: "8010ee" }]
+  ["path", { d: "M15 3v18", key: "14nvp0" }],
+  ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
 ];
-const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$R);
+const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$R);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21030,9 +21083,9 @@ const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$R);
 const __iconNode$Q = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M15 3v18", key: "14nvp0" }],
-  ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
+  ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
 ];
-const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$Q);
+const PanelRightOpen = createLucideIcon("panel-right-open", __iconNode$Q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21040,18 +21093,6 @@ const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$Q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$P = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M15 3v18", key: "14nvp0" }],
-  ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
-];
-const PanelRightOpen = createLucideIcon("panel-right-open", __iconNode$P);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$O = [
   ["path", { d: "M13.234 20.252 21 12.3", key: "1cbrk9" }],
   [
     "path",
@@ -21061,7 +21102,24 @@ const __iconNode$O = [
     }
   ]
 ];
-const Paperclip = createLucideIcon("paperclip", __iconNode$O);
+const Paperclip = createLucideIcon("paperclip", __iconNode$P);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$O = [
+  [
+    "path",
+    {
+      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      key: "1a8usu"
+    }
+  ],
+  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+];
+const Pencil = createLucideIcon("pencil", __iconNode$O);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21072,13 +21130,12 @@ const __iconNode$N = [
   [
     "path",
     {
-      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
-      key: "1a8usu"
+      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
+      key: "foiqr5"
     }
-  ],
-  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+  ]
 ];
-const Pencil = createLucideIcon("pencil", __iconNode$N);
+const Phone = createLucideIcon("phone", __iconNode$N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21086,22 +21143,6 @@ const Pencil = createLucideIcon("pencil", __iconNode$N);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$M = [
-  [
-    "path",
-    {
-      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
-      key: "foiqr5"
-    }
-  ]
-];
-const Phone = createLucideIcon("phone", __iconNode$M);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$L = [
   ["path", { d: "M12 17v5", key: "bb1du9" }],
   [
     "path",
@@ -21111,15 +21152,26 @@ const __iconNode$L = [
     }
   ]
 ];
-const Pin = createLucideIcon("pin", __iconNode$L);
+const Pin = createLucideIcon("pin", __iconNode$M);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$K = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
-const Play = createLucideIcon("play", __iconNode$K);
+const __iconNode$L = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
+const Play = createLucideIcon("play", __iconNode$L);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$K = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+];
+const Plus = createLucideIcon("plus", __iconNode$K);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21127,17 +21179,6 @@ const Play = createLucideIcon("play", __iconNode$K);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$J = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
-];
-const Plus = createLucideIcon("plus", __iconNode$J);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$I = [
   [
     "path",
     {
@@ -21148,7 +21189,20 @@ const __iconNode$I = [
   ["path", { d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6", key: "1itne7" }],
   ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
 ];
-const Printer = createLucideIcon("printer", __iconNode$I);
+const Printer = createLucideIcon("printer", __iconNode$J);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$I = [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+];
+const RefreshCw = createLucideIcon("refresh-cw", __iconNode$I);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21156,12 +21210,12 @@ const Printer = createLucideIcon("printer", __iconNode$I);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$H = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+  ["path", { d: "m2 9 3-3 3 3", key: "1ltn5i" }],
+  ["path", { d: "M13 18H7a2 2 0 0 1-2-2V6", key: "1r6tfw" }],
+  ["path", { d: "m22 15-3 3-3-3", key: "4rnwn2" }],
+  ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
 ];
-const RefreshCw = createLucideIcon("refresh-cw", __iconNode$H);
+const Repeat2 = createLucideIcon("repeat-2", __iconNode$H);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -24909,6 +24963,7 @@ class Client {
     this.activity = new activity.ServiceClient(base);
     this.admin = new admin.ServiceClient(base);
     this.appliance = new appliance.ServiceClient(base);
+    this.assistant = new assistant.ServiceClient(base);
     this.bulletin = new bulletin.ServiceClient(base);
     this.calendar = new calendar.ServiceClient(base);
     this.crew = new crew.ServiceClient(base);
@@ -25319,6 +25374,59 @@ var appliance;
   }
   appliance2.ServiceClient = ServiceClient;
 })(appliance || (appliance = {}));
+var assistant;
+((assistant2) => {
+  class ServiceClient {
+    constructor(baseClient) {
+      this.baseClient = baseClient;
+    }
+    async status() {
+      const resp = await this.baseClient.callTypedAPI("GET", `/assistant/status`);
+      return await resp.json();
+    }
+    async listChats() {
+      const resp = await this.baseClient.callTypedAPI("GET", `/assistant/chats`);
+      return await resp.json();
+    }
+    async getChat(id) {
+      const resp = await this.baseClient.callTypedAPI("GET", `/assistant/chats/${encodeURIComponent(id)}`);
+      return await resp.json();
+    }
+    async send(params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/send`, JSON.stringify(params));
+      return await resp.json();
+    }
+    async retry(id) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/${encodeURIComponent(id)}/retry`);
+      return await resp.json();
+    }
+    async deleteChat(id) {
+      const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/chats/${encodeURIComponent(id)}`);
+      return await resp.json();
+    }
+    async decideProposal(id, params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/assistant/proposals/${encodeURIComponent(id)}/decide`, JSON.stringify(params));
+      return await resp.json();
+    }
+    async getKnowledge() {
+      const resp = await this.baseClient.callTypedAPI("GET", `/assistant/knowledge`);
+      return await resp.json();
+    }
+    async readNewDocuments() {
+      const resp = await this.baseClient.callTypedAPI("POST", `/assistant/knowledge/read-new`);
+      return await resp.json();
+    }
+    async rereadDocument(id) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/assistant/knowledge/documents/${encodeURIComponent(id)}/read`);
+      return await resp.json();
+    }
+    async deleteNote(id) {
+      const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/knowledge/notes/${encodeURIComponent(id)}`);
+      return await resp.json();
+    }
+  }
+  assistant2.ServiceClient = ServiceClient;
+})(assistant || (assistant = {}));
 var bulletin;
 ((bulletin2) => {
   class ServiceClient {
@@ -27427,7 +27535,8 @@ const NAV_GROUPS = [
       { name: "Home", path: "/", icon: House, shortcut: "D", keywords: "dashboard needs you" },
       { name: "Shift", path: "/handover", icon: ClipboardList, featureKey: "handover", shortcut: "H", keywords: "handover crewing board riding rotas detachments detached duty canteen" },
       { name: "Tasks", path: "/tasks", icon: SquareCheckBig, featureKey: "tasks", shortcut: "T", badge: "tasks", keywords: "shift board checks to do" },
-      { name: "Calendar", path: "/calendar", icon: Calendar, featureKey: "calendar", keywords: "events leave rota" }
+      { name: "Calendar", path: "/calendar", icon: Calendar, featureKey: "calendar", keywords: "events leave rota" },
+      { name: "Assistant", path: "/assistant", icon: MessageSquareText, managersOrAdmin: true, keywords: "ask chat claude ai sop policy question screenshot email summary knowledge report j4 ba" }
     ]
   },
   {
@@ -34191,7 +34300,7 @@ function QuickAddButton() {
   const tuckedAway = useScrollingDown();
   const { user: user2 } = useAuth();
   const makesUpTheBoard = ((user2 == null ? void 0 : user2.role) === "WC" || (user2 == null ? void 0 : user2.role) === "CC") && pathname.startsWith("/handover");
-  if (makesUpTheBoard || pathname === "/people" || pathname === "/overtime" || pathname.startsWith("/tasks") || pathname.startsWith("/hydrants") || pathname.startsWith("/calendar") || pathname.startsWith("/requests")) return null;
+  if (makesUpTheBoard || pathname === "/people" || pathname === "/overtime" || pathname === "/assistant" || pathname.startsWith("/tasks") || pathname.startsWith("/hydrants") || pathname.startsWith("/calendar") || pathname.startsWith("/requests")) return null;
   const go = (to) => {
     setOpen(false);
     navigate(to);
@@ -49965,10 +50074,10 @@ function getDaysInMonthGrid(date2) {
   const month = date2.getMonth();
   const first = (new Date(year, month, 1).getDay() + 6) % 7;
   const n = new Date(year, month + 1, 0).getDate();
-  const cells = [];
-  for (let i = 0; i < first; i++) cells.push(null);
-  for (let d = 1; d <= n; d++) cells.push(new Date(year, month, d));
-  return cells;
+  const cells2 = [];
+  for (let i = 0; i < first; i++) cells2.push(null);
+  for (let d = 1; d <= n; d++) cells2.push(new Date(year, month, d));
+  return cells2;
 }
 function buildItems(events2, tasks, inspections) {
   const items = [];
@@ -50469,10 +50578,10 @@ function MonthView({
 }) {
   const today = /* @__PURE__ */ new Date();
   const mine = useMyDays();
-  const cells = getMonthGridDays(date2);
+  const cells2 = getMonthGridDays(date2);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "cal-card", style: { borderRadius: 24, padding: 16 }, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6, marginBottom: 6 }, children: DOW.map((d) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)", padding: "2px 8px" }, children: d }, d)) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }, children: cells.map((day2) => {
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }, children: cells2.map((day2) => {
       const isToday = sameDay$2(day2, today);
       const outside = day2.getMonth() !== date2.getMonth();
       const shift2 = getShiftsForDay(shiftSchedule, day2, userWatch)[0];
@@ -50666,11 +50775,11 @@ function YearView({
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(232px, 1fr))", gap: 14 }, children: Array.from({ length: 12 }, (_, mi) => {
       const monthDate = new Date(year, mi, 1);
-      const cells = getDaysInMonthGrid(monthDate);
-      while (cells.length < 42) cells.push(null);
-      const leaveDays = userWatch ? cells.filter((d) => d && shiftKind(getShiftForDate(userWatch, d) ?? void 0) === "leave").length : 0;
+      const cells2 = getDaysInMonthGrid(monthDate);
+      while (cells2.length < 42) cells2.push(null);
+      const leaveDays = userWatch ? cells2.filter((d) => d && shiftKind(getShiftForDate(userWatch, d) ?? void 0) === "leave").length : 0;
       const isThisMonth = today.getFullYear() === year && today.getMonth() === mi;
-      const shortShifts = cells.filter((d) => {
+      const shortShifts = cells2.filter((d) => {
         var _a3;
         return d && (((_a3 = ridingFor(riding, d)) == null ? void 0 : _a3.level) ?? "ok") !== "ok";
       }).length;
@@ -50705,7 +50814,7 @@ function YearView({
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 2, textAlign: "center" }, children: [
               ["M", "T", "W", "T", "F", "S", "S"].map((d, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 11, fontWeight: 600, color: "var(--cal-muted)", paddingBottom: 2 }, children: d }, i)),
-              cells.map((day2, i) => {
+              cells2.map((day2, i) => {
                 if (!day2) return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { height: 26 } }, i);
                 const k = userWatch ? shiftKind(getShiftForDate(userWatch, day2) ?? void 0) : null;
                 const isToday = sameDay$2(day2, today);
@@ -65904,24 +66013,24 @@ function readHydrantWorkbook(buf) {
     const doc = route ? xml(files, path) : null;
     if (!route || !doc) continue;
     for (const row of byTag(doc, "row")) {
-      const cells = {};
+      const cells2 = {};
       for (const c of byTag(row, "c")) {
         const col = (c.getAttribute("r") ?? "").replace(/\d+/g, "");
         const t = c.getAttribute("t");
         const v = ((_a3 = byTag(c, "v")[0]) == null ? void 0 : _a3.textContent) ?? "";
-        cells[col] = (t === "s" ? shared[Number(v)] ?? "" : t === "inlineStr" ? text(c) : v).trim();
+        cells2[col] = (t === "s" ? shared[Number(v)] ?? "" : t === "inlineStr" ? text(c) : v).trim();
       }
-      const seq = Number(cells[COL.hyd]);
-      if (cells[COL.hyd] === "" || !Number.isInteger(seq) || seq < 0 || !cells[COL.street]) continue;
-      const ref = cells[COL.ref] || null;
+      const seq = Number(cells2[COL.hyd]);
+      if (cells2[COL.hyd] === "" || !Number.isInteger(seq) || seq < 0 || !cells2[COL.street]) continue;
+      const ref = cells2[COL.ref] || null;
       const deadRef = !!ref && GONE.has(ref.toLowerCase());
-      const deadNote = GONE.has((cells[COL.comment] ?? "").toLowerCase());
-      const opt = (k) => cells[COL[k]] && cells[COL[k]] !== "None" ? cells[COL[k]] : null;
+      const deadNote = GONE.has((cells2[COL.comment] ?? "").toLowerCase());
+      const opt = (k) => cells2[COL[k]] && cells2[COL[k]] !== "None" ? cells2[COL[k]] : null;
       out.push({
         route,
         seq,
         ref: deadRef ? null : ref,
-        street: cells[COL.street],
+        street: cells2[COL.street],
         location: opt("location"),
         main_size: opt("main"),
         surface: opt("surface"),
@@ -67890,7 +67999,7 @@ const CADENCES = [
   { key: "quarterly", label: "Quarterly", when: "Last tour of each quarter (Jun, Sep, Dec, Mar)" },
   { key: "annual", label: "Annual", when: "Last tour of the year" }
 ];
-const day = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const day$1 = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 function ReferenceCards({ n, cards, canEdit, holder }) {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
@@ -67954,7 +68063,7 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
           next && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             " · ",
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium text-foreground", children: [
-              next.date <= today ? `this tour, from ${day(next.date)}` : `next ${day(next.date)}`,
+              next.date <= today ? `this tour, from ${day$1(next.date)}` : `next ${day$1(next.date)}`,
               next.watch !== holder ? ` (${next.watch} Watch)` : ""
             ] })
           ] })
@@ -68016,12 +68125,18 @@ const DOC_CATEGORIES = [
   "Training Material"
 ];
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
+function titleFromFile(name) {
+  return name.replace(/\.pdf$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim() || name;
+}
 function PolicyUpload({ open, onOpenChange }) {
   const backend = useBackend$1();
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
   const { user: user2 } = useAuth();
-  const [selectedFile, setSelectedFile] = reactExports.useState(null);
+  const [selectedFiles, setSelectedFiles] = reactExports.useState([]);
+  const selectedFile = selectedFiles[0] ?? null;
+  const many = selectedFiles.length > 1;
+  const [progress, setProgress] = reactExports.useState(null);
   const [title, setTitle] = reactExports.useState("");
   const [category, setCategory] = reactExports.useState("");
   const [version, setVersion] = reactExports.useState("");
@@ -68029,36 +68144,54 @@ function PolicyUpload({ open, onOpenChange }) {
   const [isUploading, setIsUploading] = reactExports.useState(false);
   const uploadMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedFile || !user2) {
+      if (!selectedFiles.length || !user2) {
         throw new Error("No file selected or user not authenticated");
       }
       setIsUploading(true);
-      if (selectedFile.size > MAX_PDF_BYTES) {
-        throw new Error("PDFs can be up to 25 MB.");
+      const tooBig = selectedFiles.find((f) => f.size > MAX_PDF_BYTES);
+      if (tooBig) {
+        throw new Error(`${tooBig.name} is over 25 MB — PDFs can be up to 25 MB.`);
       }
-      const stored = await backend.policy.uploadFile(selectedFile, selectedFile.name);
-      const policyDoc = await backend.policy.upload({
-        title: title || selectedFile.name,
-        file_name: selectedFile.name,
-        file_path: stored.file_path,
-        file_size: stored.file_size,
-        category: category || void 0,
-        tags: tags ? tags.split(",").map((t) => t.trim()) : void 0,
-        version: version || void 0,
-        uploaded_by: user2.id
-      });
-      try {
-        await backend.policy.processEmbedding(policyDoc.id);
-      } catch (embeddingError) {
-        console.warn("Embedding job queued with warning:", embeddingError);
+      const done = [];
+      const failed = [];
+      for (const [i, file] of selectedFiles.entries()) {
+        if (many) setProgress(`Uploading ${i + 1} of ${selectedFiles.length}…`);
+        try {
+          const stored = await backend.policy.uploadFile(file, file.name);
+          const policyDoc = await backend.policy.upload({
+            title: (many ? "" : title) || titleFromFile(file.name),
+            file_name: file.name,
+            file_path: stored.file_path,
+            file_size: stored.file_size,
+            category: category || void 0,
+            tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : void 0,
+            version: version || void 0,
+            uploaded_by: user2.id
+          });
+          done.push(policyDoc.title);
+        } catch (err2) {
+          if (!many) throw err2;
+          failed.push(`${file.name} (${err2 instanceof Error ? err2.message : "failed"})`);
+        }
       }
-      return policyDoc;
+      if (!done.length) throw new Error(`None uploaded: ${failed.join("; ")}`);
+      if (user2.role === "WC" || user2.role === "CC" || user2.is_admin) {
+        void (async () => {
+          for (let n = 0; n < 40; n++) {
+            const r2 = await backend.assistant.readNewDocuments().catch(() => null);
+            if (!r2 || !r2.remaining || !r2.read.length) break;
+          }
+          queryClient2.invalidateQueries({ queryKey: ["assistant-knowledge"] });
+        })();
+      }
+      return { done, failed };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ done, failed }) => {
       queryClient2.invalidateQueries({ queryKey: ["policies"] });
       toast2({
-        title: "Policy uploaded",
-        description: `${data.title} has been uploaded and queued for embedding`
+        title: done.length === 1 ? "Document uploaded" : `${done.length} documents uploaded`,
+        description: failed.length ? `Not uploaded: ${failed.join("; ")}` : done.length === 1 ? done[0] : void 0,
+        variant: failed.length ? "destructive" : void 0
       });
       resetForm();
       onOpenChange(false);
@@ -68073,35 +68206,35 @@ function PolicyUpload({ open, onOpenChange }) {
     },
     onSettled: () => {
       setIsUploading(false);
+      setProgress(null);
     }
   });
   const handleFileSelect = (e) => {
-    var _a3;
-    const file = (_a3 = e.target.files) == null ? void 0 : _a3[0];
-    if (file) {
-      if (file.type !== "application/pdf") {
-        toast2({
-          title: "Invalid file type",
-          description: "Please select a PDF file",
-          variant: "destructive"
-        });
-        return;
-      }
-      setSelectedFile(file);
-      if (!title) {
-        setTitle(file.name.replace(".pdf", ""));
-      }
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    const pdfs = files.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    if (pdfs.length < files.length) {
+      toast2({
+        title: pdfs.length ? "Only the PDFs were added" : "Invalid file type",
+        description: "Please select PDF files",
+        variant: pdfs.length ? void 0 : "destructive"
+      });
+    }
+    if (!pdfs.length) return;
+    setSelectedFiles(pdfs);
+    if (pdfs.length === 1 && !title) {
+      setTitle(titleFromFile(pdfs[0].name));
     }
   };
   const resetForm = () => {
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setTitle("");
     setCategory("");
     setVersion("");
     setTags("");
   };
   const handleSubmit = () => {
-    if (!selectedFile) {
+    if (!selectedFiles.length) {
       toast2({
         title: "No file selected",
         description: "Please select a PDF file to upload",
@@ -68109,7 +68242,7 @@ function PolicyUpload({ open, onOpenChange }) {
       });
       return;
     }
-    if (!title) {
+    if (!many && !title) {
       toast2({
         title: "Title required",
         description: "Please enter a title for the policy document",
@@ -68135,14 +68268,15 @@ function PolicyUpload({ open, onOpenChange }) {
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col items-center justify-center pt-5 pb-6", children: selectedFile ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "w-10 h-10 mb-3 text-green-500" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-medium text-foreground", children: selectedFile.name }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "max-w-full truncate px-3 text-sm font-medium text-foreground", children: many ? `${selectedFiles.length} PDFs selected` : selectedFile.name }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
-                  (selectedFile.size / 1024 / 1024).toFixed(2),
-                  " MB"
+                  (selectedFiles.reduce((n, f) => n + f.size, 0) / 1024 / 1024).toFixed(2),
+                  " MB",
+                  many ? " in all — each is named after its file" : ""
                 ] })
               ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "w-10 h-10 mb-3 text-muted-foreground" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Click to select PDF file" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Click to select PDFs — one, or lots at once" })
               ] }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "input",
@@ -68150,6 +68284,7 @@ function PolicyUpload({ open, onOpenChange }) {
                   id: "file",
                   type: "file",
                   accept: "application/pdf",
+                  multiple: true,
                   className: "hidden",
                   onChange: handleFileSelect,
                   disabled: isUploading
@@ -68159,7 +68294,7 @@ function PolicyUpload({ open, onOpenChange }) {
           }
         ) })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+      !many && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "title", children: "Title *" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
@@ -68236,14 +68371,14 @@ function PolicyUpload({ open, onOpenChange }) {
         Button,
         {
           onClick: handleSubmit,
-          disabled: isUploading || !selectedFile || !title,
+          disabled: isUploading || !selectedFile || !many && !title,
           className: "bg-indigo-600 hover:bg-indigo-700",
           children: isUploading ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 mr-2 animate-spin" }),
-            "Uploading..."
+            progress ?? "Uploading..."
           ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "h-4 w-4 mr-2" }),
-            "Upload Document"
+            many ? `Upload ${selectedFiles.length} documents` : "Upload Document"
           ] })
         }
       )
@@ -79991,6 +80126,874 @@ function Overtime() {
     ] })
   ] });
 }
+const CITE = /\[(\d{1,2})\]/g;
+function replyInline(text2) {
+  const out = [];
+  const clean2 = text2.replace(/`([^`]+)`/g, "$1");
+  let last = 0;
+  for (const m of clean2.matchAll(CITE)) {
+    if (m.index > last) out.push(...parseInline(clean2.slice(last, m.index)));
+    out.push({ kind: "cite", n: Number(m[1]) });
+    last = m.index + m[0].length;
+  }
+  if (last < clean2.length) out.push(...parseInline(clean2.slice(last)));
+  return out.map((x) => x.kind === "text" ? { ...x, text: x.text.replace(/\*\*/g, "") } : x).filter((x) => x.kind !== "text" || x.text !== "");
+}
+const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+const isRule = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
+function parseReply(body) {
+  const lines = (body ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const blocks = [];
+  let para = [];
+  const flush = () => {
+    if (para.length) blocks.push({ kind: "para", lines: para.map(replyInline) });
+    para = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const t = line.trim();
+    if (!t) {
+      flush();
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) {
+      flush();
+      continue;
+    }
+    const h = /^#{1,6}\s+(.*)$/.exec(t);
+    if (h) {
+      flush();
+      blocks.push({ kind: "heading", text: replyInline(h[1].replace(/\*\*/g, "")) });
+      continue;
+    }
+    if (t.startsWith("|") && i + 1 < lines.length && isRule(lines[i + 1])) {
+      flush();
+      const head = cells(t).map(replyInline);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        rows.push(cells(lines[i]).map(replyInline));
+        i++;
+      }
+      i--;
+      blocks.push({ kind: "table", head, rows });
+      continue;
+    }
+    const step = /^(\d{1,3})[.)]\s+(.*)$/.exec(t);
+    if (step) {
+      flush();
+      const prev2 = blocks[blocks.length - 1];
+      if ((prev2 == null ? void 0 : prev2.kind) === "steps") prev2.items.push(replyInline(step[2]));
+      else blocks.push({ kind: "steps", items: [replyInline(step[2])], start: Number(step[1]) });
+      continue;
+    }
+    const bullet = /^[-*•]\s+(.*)$/.exec(t);
+    if (bullet) {
+      flush();
+      const prev2 = blocks[blocks.length - 1];
+      if ((prev2 == null ? void 0 : prev2.kind) === "bullets") prev2.items.push(replyInline(bullet[1]));
+      else blocks.push({ kind: "bullets", items: [replyInline(bullet[1])] });
+      continue;
+    }
+    const quote = /^>\s?(.*)$/.exec(t);
+    if (quote) {
+      flush();
+      const prev2 = blocks[blocks.length - 1];
+      if ((prev2 == null ? void 0 : prev2.kind) === "quote") prev2.lines.push(replyInline(quote[1]));
+      else blocks.push({ kind: "quote", lines: [replyInline(quote[1])] });
+      continue;
+    }
+    const prev = blocks[blocks.length - 1];
+    if (!para.length && /^\s{2,}/.test(line) && ((prev == null ? void 0 : prev.kind) === "steps" || (prev == null ? void 0 : prev.kind) === "bullets")) {
+      prev.items[prev.items.length - 1].push({ kind: "text", text: " " }, ...replyInline(t));
+      continue;
+    }
+    para.push(t);
+  }
+  flush();
+  return blocks;
+}
+function sourceTarget(source) {
+  const d = /^hub:document\/(\d+)(?:#page=(\d+))?$/.exec(source);
+  if (d) return { document: Number(d[1]), page: d[2] ? Number(d[2]) : null };
+  const n = /^hub:note\/(\d+)$/.exec(source);
+  if (n) return { note: Number(n[1]) };
+  return null;
+}
+function sourceTitle(title) {
+  return title.replace(/\s*\((document|note) \d+\)\s*$/, "");
+}
+const KIND = {
+  calendar: { label: "Calendar entry", Icon: CalendarPlus },
+  h4h: { label: "Head for Head", Icon: Repeat2 },
+  flexi: { label: "Flexi day", Icon: Sun },
+  training: { label: "Training session", Icon: GraduationCap },
+  note: { label: "Knowledge base note", Icon: BookmarkPlus }
+};
+async function carryOut(p) {
+  var _a3;
+  const body = p.payload;
+  switch (p.kind) {
+    case "calendar": {
+      const e = await backendClient.calendar.create(body);
+      return (e == null ? void 0 : e.id) ? `Added to the calendar (entry ${e.id})` : "Added to the calendar";
+    }
+    case "h4h":
+    case "flexi": {
+      const r2 = await backendClient.shift_adjustments.createRequest(body);
+      return ((_a3 = r2 == null ? void 0 : r2.request) == null ? void 0 : _a3.id) ? `Booked (record #${r2.request.id})` : "Booked";
+    }
+    case "training": {
+      const t = await backendClient.training.create(body);
+      return (t == null ? void 0 : t.id) ? `Planned (training ${t.id})` : "Planned";
+    }
+  }
+  throw new Error("Unknown card.");
+}
+const errText = (e) => (e instanceof Error ? e.message : "It didn't work.").replace(/^.*?:\s(?=[A-Z])/, "");
+function ProposalCard({ proposal, onChanged }) {
+  var _a3;
+  const qc = useQueryClient();
+  const [p, setP] = reactExports.useState(proposal);
+  const [showNote, setShowNote] = reactExports.useState(false);
+  const meta = KIND[p.kind] ?? { label: "Suggestion", Icon: CalendarPlus };
+  const isBooking = p.kind === "h4h" || p.kind === "flexi";
+  const preview = useQuery({
+    queryKey: ["assistant-card-preview", p.id],
+    queryFn: () => backendClient.shift_adjustments.previewRequest(p.payload),
+    enabled: isBooking && p.status === "pending",
+    retry: false,
+    staleTime: 6e4
+  });
+  const warnings = (((_a3 = preview.data) == null ? void 0 : _a3.checks) ?? []).filter((c) => c.state === "warn" || c.state === "fail");
+  const confirm2 = useMutation({
+    mutationFn: async () => {
+      if (p.kind === "note") return backendClient.assistant.decideProposal(p.id, { action: "confirm" });
+      let result;
+      try {
+        result = await carryOut(p);
+      } catch (e) {
+        await backendClient.assistant.decideProposal(p.id, { action: "failed", result: errText(e) }).catch(() => void 0);
+        throw e;
+      }
+      try {
+        return await backendClient.assistant.decideProposal(p.id, { action: "done", result });
+      } catch {
+        return { ...p, status: "done", result };
+      }
+    },
+    onSuccess: (next) => {
+      setP(next);
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "assistant-chat" });
+      onChanged();
+    },
+    onError: (e) => {
+      setP((cur) => ({ ...cur, status: "failed", result: errText(e) }));
+      onChanged();
+    }
+  });
+  const skip = useMutation({
+    mutationFn: () => backendClient.assistant.decideProposal(p.id, { action: "skip" }),
+    onSuccess: (next) => {
+      setP(next);
+      onChanged();
+    }
+  });
+  const busy = confirm2.isPending || skip.isPending;
+  const note2 = p.kind === "note" ? p.payload : null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "div",
+    {
+      className: cn(
+        "rounded-xl border p-3 text-sm",
+        p.status === "done" ? "border-emerald-300/70 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20" : p.status === "skipped" ? "border-border/60 bg-muted/30 opacity-75" : p.status === "failed" ? "border-red-300/70 bg-red-50/60 dark:border-red-900 dark:bg-red-950/20" : "border-brand/40 bg-card shadow-sm"
+      ),
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(meta.Icon, { className: "mt-0.5 h-4 w-4 shrink-0 text-brand", "aria-hidden": "true" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium uppercase tracking-wide text-muted-foreground", children: meta.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 break-words font-medium text-foreground", children: p.summary }),
+            note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "tap mt-1 text-xs text-brand hover:underline", onClick: () => setShowNote((v) => !v), children: showNote ? "Hide the note" : "Show the note" }),
+            note2 && showNote && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 whitespace-pre-wrap rounded-lg bg-muted/50 p-2.5 text-xs leading-relaxed text-foreground", children: [
+              note2.body,
+              note2.source ? `
+
+Source: ${note2.source}` : ""
+            ] }),
+            isBooking && p.status === "pending" && warnings.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-2 space-y-1", children: warnings.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-3.5 w-3.5 shrink-0", "aria-hidden": "true" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium", children: [
+                  w.label,
+                  ":"
+                ] }),
+                " ",
+                w.detail
+              ] })
+            ] }, w.key)) }),
+            p.status === "done" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1.5 flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }),
+              p.result || "Done"
+            ] }),
+            p.status === "skipped" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1.5 text-xs text-muted-foreground", children: "Skipped — not added." }),
+            p.status === "failed" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "alert", className: "mt-1.5 text-xs text-red-700 dark:text-red-300", children: [
+              "Didn't work: ",
+              p.result || "the hub said no."
+            ] })
+          ] })
+        ] }),
+        (p.status === "pending" || p.status === "failed") && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2.5 flex flex-wrap gap-2 pl-6", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "button", size: "sm", disabled: busy, onClick: () => confirm2.mutate(), children: [
+            confirm2.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "mr-1.5 h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "mr-1.5 h-4 w-4" }),
+            p.status === "failed" ? "Try again" : p.kind === "note" ? "Save" : "Confirm"
+          ] }),
+          p.status === "pending" && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "button", size: "sm", variant: "ghost", disabled: busy, onClick: () => skip.mutate(), children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "mr-1.5 h-4 w-4" }),
+            "Skip"
+          ] })
+        ] })
+      ]
+    }
+  );
+}
+const KNOWLEDGE_KEY = ["assistant-knowledge"];
+const day = (iso2) => iso2 ? new Date(iso2).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+function KnowledgeDialog({ open, onOpenChange, focusNote }) {
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const [openNote, setOpenNote] = reactExports.useState(null);
+  const [progress, setProgress] = reactExports.useState(null);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: KNOWLEDGE_KEY,
+    queryFn: () => backendClient.assistant.getKnowledge(),
+    enabled: open
+  });
+  reactExports.useEffect(() => {
+    if (open && focusNote) setOpenNote(focusNote);
+  }, [open, focusNote]);
+  const readAll = useMutation({
+    mutationFn: async () => {
+      let done = 0, problems = 0;
+      for (let i = 0; i < 40; i++) {
+        const r2 = await backendClient.assistant.readNewDocuments();
+        done += r2.read.length;
+        problems += r2.read.filter((x) => x.error).length;
+        setProgress(r2.remaining ? `Read ${done} — ${r2.remaining} to go…` : null);
+        qc.invalidateQueries({ queryKey: KNOWLEDGE_KEY });
+        if (!r2.remaining || !r2.read.length) break;
+      }
+      return { done, problems };
+    },
+    onSuccess: ({ done, problems }) => {
+      setProgress(null);
+      toast2({
+        title: done ? `Read ${done} document${done === 1 ? "" : "s"}` : "Nothing new to read",
+        description: problems ? `${problems} couldn't be read — see the list.` : void 0
+      });
+    },
+    onError: (e) => {
+      setProgress(null);
+      toast2({ title: "Couldn't read the documents", description: e.message, variant: "destructive" });
+    }
+  });
+  const reread = useMutation({
+    mutationFn: (id) => backendClient.assistant.rereadDocument(id),
+    onSuccess: (r2) => {
+      qc.invalidateQueries({ queryKey: KNOWLEDGE_KEY });
+      toast2({ title: r2.error ? "Still couldn't read it" : `Read "${r2.title}"`, description: r2.error, variant: r2.error ? "destructive" : void 0 });
+    }
+  });
+  const removeNote = useMutation({
+    mutationFn: (id) => backendClient.assistant.deleteNote(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KNOWLEDGE_KEY });
+      toast2({ title: "Note removed" });
+    }
+  });
+  const docs = (data == null ? void 0 : data.documents) ?? [];
+  const notes = (data == null ? void 0 : data.notes) ?? [];
+  const readCount = docs.filter((d) => d.read_at).length;
+  const problemCount = docs.filter((d) => d.problem).length;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-2xl", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(BookOpen, { className: "h-5 w-5 text-brand" }),
+        "Knowledge base"
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: `The assistant answers from the PDFs in Documents and the notes saved here. Upload new SOPs in Documents — they're read automatically within the hour, or straight away with "Read new documents".` })
+    ] }),
+    isError ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm text-red-700 dark:text-red-300", children: "Couldn't load the knowledge base." }) : isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }),
+      "Loading…"
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "text-sm font-semibold", children: [
+            "Documents ",
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-normal text-muted-foreground", children: [
+              "· ",
+              readCount,
+              " of ",
+              docs.length,
+              " read",
+              problemCount ? ` · ${problemCount} with a problem` : ""
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { asChild: true, size: "sm", variant: "outline", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/policies", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "mr-1.5 h-4 w-4" }),
+              "Upload"
+            ] }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", disabled: readAll.isPending || !(data == null ? void 0 : data.waiting), onClick: () => readAll.mutate(), children: [
+              readAll.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "mr-1.5 h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "mr-1.5 h-4 w-4" }),
+              "Read new documents",
+              (data == null ? void 0 : data.waiting) ? ` (${data.waiting})` : ""
+            ] })
+          ] })
+        ] }),
+        progress && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "status", className: "text-xs text-muted-foreground", children: progress }),
+        docs.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground", children: [
+          "No documents yet. Upload your SOPs as PDFs in ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/policies", className: "text-brand hover:underline", children: "Documents" }),
+          " — you can pick lots at once."
+        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "max-h-72 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/70", children: docs.map((d) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2.5 px-3 py-2 text-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground", "aria-hidden": "true" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words font-medium", children: d.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: [d.category, d.pages ? `${d.pages} page${d.pages === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ") }),
+            d.problem && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-amber-800 dark:text-amber-300", children: d.problem })
+          ] }),
+          d.problem ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "ghost", disabled: reread.isPending, onClick: () => reread.mutate(d.id), "aria-label": `Read ${d.title} again`, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mr-1 h-4 w-4 text-amber-600" }),
+            "Retry"
+          ] }) : d.read_at ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex shrink-0 items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }),
+            "Read"
+          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex shrink-0 items-center gap-1 text-xs text-muted-foreground", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5" }),
+            "Waiting"
+          ] })
+        ] }, d.id)) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "text-sm font-semibold", children: [
+          "Saved notes ",
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-normal text-muted-foreground", children: [
+            "· ",
+            notes.length
+          ] })
+        ] }),
+        notes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "None yet. Paste a long email into the chat and ask for the short version — then save it." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 rounded-xl border border-border/70", children: notes.map((n) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "px-3 py-2 text-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(NotebookText, { className: "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground", "aria-hidden": "true" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: "min-w-0 flex-1 text-left", onClick: () => setOpenNote(openNote === n.id ? null : n.id), "aria-expanded": openNote === n.id, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block break-words font-medium", children: n.title }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-muted-foreground", children: [n.source, `saved ${day(n.created_at)}`, n.created_by_name ? `by ${n.created_by_name}` : null].filter(Boolean).join(" · ") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Button,
+              {
+                size: "sm",
+                variant: "ghost",
+                className: "text-destructive hover:text-destructive",
+                "aria-label": `Remove the note ${n.title}`,
+                disabled: removeNote.isPending,
+                onClick: () => {
+                  if (confirm(`Remove the note "${n.title}"? The assistant won't find it any more.`)) removeNote.mutate(n.id);
+                },
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+              }
+            )
+          ] }),
+          openNote === n.id && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 whitespace-pre-wrap rounded-lg bg-muted/50 p-2.5 text-xs leading-relaxed", children: [
+            n.body,
+            n.tags.length ? `
+
+Tags: ${n.tags.join(", ")}` : ""
+          ] })
+        ] }, n.id)) })
+      ] })
+    ] })
+  ] }) });
+}
+const CHATS_KEY = ["assistant-chats"];
+const MAX_IMAGES = 4;
+const MAX_SIDE = 2e3;
+const SUGGESTIONS = [
+  "What's the process when someone returns to work after sickness?",
+  "What BA sets do we have, and what's missing on the J4 — when did it go missing and which watch was on?",
+  "Make this email short and save it to the knowledge base:",
+  "Put this in my calendar with a reminder the day before (add a screenshot)"
+];
+async function readImage(file) {
+  var _a3;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("That file isn't an image the browser can open."));
+      i.src = url;
+    });
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const keep = scale === 1 && file.size < 15e5 && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
+    let dataUrl;
+    if (keep) {
+      dataUrl = await new Promise((resolve, reject) => {
+        const r2 = new FileReader();
+        r2.onload = () => resolve(String(r2.result));
+        r2.onerror = () => reject(new Error("Couldn't read the image."));
+        r2.readAsDataURL(file);
+      });
+    } else {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    }
+    const [head, data] = dataUrl.split(",", 2);
+    const media_type = ((_a3 = /data:([^;]+);/.exec(head)) == null ? void 0 : _a3[1]) ?? "image/jpeg";
+    return { name: file.name || "Screenshot", media_type, data, preview: dataUrl };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+const ago = (iso2) => {
+  const d = new Date(iso2);
+  const today = /* @__PURE__ */ new Date();
+  return d.toDateString() === today.toDateString() ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+function Inlines({ parts, onCite }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: parts.map((p, i) => {
+    if (p.kind === "bold") return /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "font-semibold", children: p.text }, i);
+    if (p.kind === "link") return /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: p.href, target: "_blank", rel: "noopener noreferrer", className: "text-brand underline underline-offset-2", children: p.text }, i);
+    if (p.kind === "cite") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => onCite(p.n),
+          className: "mx-0.5 inline-flex h-4 min-w-4 -translate-y-1 items-center justify-center rounded bg-brand/15 px-1 align-baseline text-[10px] font-semibold text-brand hover:bg-brand/25",
+          "aria-label": `Source ${p.n}`,
+          children: p.n
+        },
+        i
+      );
+    }
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: p.text }, i);
+  }) });
+}
+function Reply({ blocks, onCite }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2.5 text-sm leading-relaxed text-foreground", children: blocks.map((b, i) => {
+    switch (b.kind) {
+      case "heading":
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "pt-1 font-semibold", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: b.text, onCite }) }, i);
+      case "steps":
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { start: b.start, className: "list-decimal space-y-1 pl-5 marker:text-muted-foreground", children: b.items.map((it, j) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: it, onCite }) }, j)) }, i);
+      case "bullets":
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc space-y-1 pl-5 marker:text-muted-foreground", children: b.items.map((it, j) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: it, onCite }) }, j)) }, i);
+      case "quote":
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("blockquote", { className: "border-l-2 border-brand/40 pl-3 text-muted-foreground", children: b.lines.map((l, j) => /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: l, onCite }) }, j)) }, i);
+      case "table":
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "-mx-1 overflow-x-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full min-w-max border-collapse text-xs", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("tr", { children: b.head.map((c, j) => /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "border-b border-border px-2 py-1.5 text-left font-semibold", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: c, onCite }) }, j)) }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { children: b.rows.map((r2, j) => /* @__PURE__ */ jsxRuntimeExports.jsx("tr", { className: "align-top", children: r2.map((c, k) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "border-b border-border/50 px-2 py-1.5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: c, onCite }) }, k)) }, j)) })
+        ] }) }, i);
+      default:
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: b.lines.map((l, j) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+          j > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("br", {}),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Inlines, { parts: l, onCite })
+        ] }, j)) }, i);
+    }
+  }) });
+}
+function AssistantMessage({ item, onChanged, onOpenNote }) {
+  var _a3, _b3;
+  const { toast: toast2 } = useToast();
+  const [lit, setLit] = reactExports.useState(null);
+  const [showActivity, setShowActivity] = reactExports.useState(false);
+  const blocks = reactExports.useMemo(() => parseReply(item.text), [item.text]);
+  const sources = item.sources ?? [];
+  const open = async (s) => {
+    const t = sourceTarget(s.source);
+    if (!t) return;
+    if ("note" in t) {
+      onOpenNote(t.note);
+      return;
+    }
+    const win = window.open("", "_blank");
+    try {
+      const { download_url } = await backendClient.policy.getDownloadUrl(t.document);
+      const url = `${download_url}${t.page ? `#page=${t.page}` : ""}`;
+      if (win) win.location.href = url;
+      else window.location.href = url;
+    } catch {
+      win == null ? void 0 : win.close();
+      toast2({ title: "Couldn't open the document", description: "It may have been removed from Documents.", variant: "destructive" });
+    }
+  };
+  const cite = (n) => {
+    var _a4;
+    setLit(n);
+    (_a4 = document.getElementById(`src-${item.text.length}-${n}`)) == null ? void 0 : _a4.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
+    ((_a3 = item.activity) == null ? void 0 : _a3.length) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setShowActivity((v) => !v), className: "tap flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground", "aria-expanded": showActivity, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "h-3.5 w-3.5", "aria-hidden": "true" }),
+      showActivity ? "Hide what it checked" : `Checked ${item.activity.length} thing${item.activity.length === 1 ? "" : "s"}`
+    ] }) : null,
+    showActivity && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-0.5 border-l-2 border-border pl-3 text-xs text-muted-foreground", children: item.activity.map((a, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: a }, i)) }),
+    item.text && /* @__PURE__ */ jsxRuntimeExports.jsx(Reply, { blocks, onCite: cite }),
+    ((_b3 = item.proposals) == null ? void 0 : _b3.length) ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: item.proposals.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(ProposalCard, { proposal: p, onChanged }, p.id)) }) : null,
+    sources.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-border/70 bg-muted/30 p-2.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 text-xs font-medium text-muted-foreground", children: "Sources" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: "space-y-1", children: sources.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { id: `src-${item.text.length}-${s.n}`, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => open(s),
+          title: s.quote,
+          className: cn("tap flex w-full items-start gap-2 rounded-lg px-1.5 py-1 text-left text-xs hover:bg-muted", lit === s.n && "bg-brand/10"),
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-px inline-flex h-4 min-w-4 items-center justify-center rounded bg-brand/15 px-1 text-[10px] font-semibold text-brand", children: s.n }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block break-words font-medium text-foreground", children: sourceTitle(s.title) }),
+              lit === s.n && s.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mt-0.5 block text-muted-foreground", children: [
+                "“",
+                s.quote,
+                "”"
+              ] })
+            ] })
+          ]
+        }
+      ) }, s.n)) })
+    ] }),
+    item.backup_model && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "Answered by Claude's backup model — the main one declined this request." })
+  ] });
+}
+function AssistantPage() {
+  var _a3, _b3, _c2, _d2, _e2, _f2;
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const [params, setParams] = useSearchParams();
+  const chatId = Number(params.get("chat")) || null;
+  const [text2, setText] = reactExports.useState("");
+  const [images, setImages] = reactExports.useState([]);
+  const [sentPreview, setSentPreview] = reactExports.useState(null);
+  const [chatsOpen, setChatsOpen] = reactExports.useState(false);
+  const [knowledgeOpen, setKnowledgeOpen] = reactExports.useState(false);
+  const [focusNote, setFocusNote] = reactExports.useState(null);
+  const fileRef = reactExports.useRef(null);
+  const endRef = reactExports.useRef(null);
+  const boxRef = reactExports.useRef(null);
+  const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => backendClient.assistant.status(), staleTime: 5 * 6e4 });
+  const chats = useQuery({ queryKey: CHATS_KEY, queryFn: async () => (await backendClient.assistant.listChats()).chats });
+  const chat = useQuery({
+    queryKey: ["assistant-chat", chatId],
+    queryFn: () => backendClient.assistant.getChat(chatId),
+    enabled: !!chatId,
+    refetchInterval: (q) => {
+      var _a4;
+      return ((_a4 = q.state.data) == null ? void 0 : _a4.chat.status) === "working" ? 2e3 : false;
+    }
+  });
+  const working = ((_a3 = chat.data) == null ? void 0 : _a3.chat.status) === "working";
+  const wasWorking = reactExports.useRef(false);
+  reactExports.useEffect(() => {
+    if (wasWorking.current && !working) qc.invalidateQueries({ queryKey: CHATS_KEY });
+    wasWorking.current = working;
+  }, [working, qc]);
+  const items = ((_b3 = chat.data) == null ? void 0 : _b3.items) ?? [];
+  reactExports.useEffect(() => {
+    var _a4;
+    (_a4 = endRef.current) == null ? void 0 : _a4.scrollIntoView({ block: "end" });
+  }, [items.length, working, sentPreview]);
+  const send = useMutation({
+    mutationFn: (body2) => backendClient.assistant.send({ chat_id: chatId ?? void 0, text: body2.text, images: body2.images.map(({ media_type, data }) => ({ media_type, data })) }),
+    onMutate: (body2) => setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview) }),
+    onSuccess: (view) => {
+      qc.setQueryData(["assistant-chat", view.chat.id], view);
+      if (view.chat.id !== chatId) setParams({ chat: String(view.chat.id) });
+      setText("");
+      setImages([]);
+      setSentPreview(null);
+      qc.invalidateQueries({ queryKey: CHATS_KEY });
+    },
+    onError: (e) => {
+      setSentPreview(null);
+      toast2({ title: "Couldn't send that", description: e.message, variant: "destructive" });
+    }
+  });
+  const retry = useMutation({
+    mutationFn: () => backendClient.assistant.retry(chatId),
+    onSuccess: (view) => qc.setQueryData(["assistant-chat", view.chat.id], view),
+    onError: (e) => toast2({ title: "Couldn't try again", description: e.message, variant: "destructive" })
+  });
+  const removeChat = useMutation({
+    mutationFn: (id) => backendClient.assistant.deleteChat(id),
+    onSuccess: (_r, id) => {
+      qc.invalidateQueries({ queryKey: CHATS_KEY });
+      if (id === chatId) setParams({});
+    }
+  });
+  const addFiles = async (files) => {
+    const list2 = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (!list2.length) {
+      toast2({ title: "Only images for now", description: "Add a screenshot, or paste an email's text into the box." });
+      return;
+    }
+    const room = MAX_IMAGES - images.length;
+    if (list2.length > room) toast2({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
+    try {
+      const read = await Promise.all(list2.slice(0, Math.max(0, room)).map(readImage));
+      setImages((cur) => [...cur, ...read].slice(0, MAX_IMAGES));
+    } catch (e) {
+      toast2({ title: "Couldn't add that image", description: e.message, variant: "destructive" });
+    }
+  };
+  const canSend = !send.isPending && !working && (text2.trim().length > 0 || images.length > 0) && ((_c2 = status.data) == null ? void 0 : _c2.switched_on) !== false;
+  const submit = () => {
+    if (canSend) send.mutate({ text: text2.trim(), images });
+  };
+  const newChat = () => {
+    setParams({});
+    setText("");
+    setImages([]);
+    setTimeout(() => {
+      var _a4;
+      return (_a4 = boxRef.current) == null ? void 0 : _a4.focus();
+    }, 0);
+  };
+  const refreshChat = () => qc.invalidateQueries({ queryKey: ["assistant-chat", chatId] });
+  const openNote = (id) => {
+    setFocusNote(id);
+    setKnowledgeOpen(true);
+  };
+  const empty = !chatId && !sentPreview;
+  let body;
+  if (empty) {
+    body = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-xl space-y-4 py-6 text-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquareText, { className: "h-6 w-6" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-lg font-semibold", children: "Ask about SOPs, send a screenshot or an email, or ask for a report" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, flexi, training, notes — comes up as a card, and nothing's added until you press Confirm." })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2 text-left sm:grid-cols-2", children: SUGGESTIONS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            var _a4;
+            setText(s.endsWith(":") ? `${s}
+
+` : s);
+            (_a4 = boxRef.current) == null ? void 0 : _a4.focus();
+          },
+          className: "tap rounded-xl border border-border/70 bg-card px-3 py-2.5 text-sm text-foreground hover:border-brand/50 hover:bg-muted/40",
+          children: s
+        },
+        s
+      )) })
+    ] });
+  } else {
+    body = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 pb-2", children: [
+      chat.isLoading && chatId && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }),
+        "Loading the chat…"
+      ] }),
+      chat.isError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm text-red-700 dark:text-red-300", children: "Couldn't load that chat. It may have been removed." }),
+      items.map(
+        (it, i) => it.role === "user" ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground", children: [
+          it.images ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1 text-xs opacity-80", children: [
+            "📎 ",
+            it.images,
+            " screenshot",
+            it.images === 1 ? "" : "s"
+          ] }) : null,
+          it.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: it.text })
+        ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: openNote }) }, i)
+      ),
+      sentPreview && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand/80 px-3.5 py-2 text-sm text-brand-foreground", children: [
+        sentPreview.images.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1.5 flex flex-wrap gap-1.5", children: sentPreview.images.map((src, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src, alt: "", className: "h-16 w-16 rounded-lg object-cover" }, i)) }),
+        sentPreview.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: sentPreview.text })
+      ] }) }),
+      (working || send.isPending) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "status", className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }),
+        send.isPending ? "Sending…" : "Thinking — checking the SOPs and the hub…"
+      ] }),
+      ((_d2 = chat.data) == null ? void 0 : _d2.chat.status) === "failed" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "alert", className: "flex flex-wrap items-center gap-3 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1", children: chat.data.chat.error || "Something went wrong." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", disabled: retry.isPending, onClick: () => retry.mutate(), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "mr-1.5 h-4 w-4" }),
+          "Try again"
+        ] })
+      ] }),
+      ((_e2 = chat.data) == null ? void 0 : _e2.chat.status) === "idle" && chat.data.chat.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground", children: chat.data.chat.error }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: endRef, className: "scroll-mb-44 md:scroll-mb-28" })
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto flex max-w-3xl flex-col gap-4", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-start justify-between gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("h1", { className: "flex items-center gap-3 text-3xl font-bold text-foreground", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquareText, { className: "h-7 w-7 shrink-0 text-brand", "aria-hidden": "true" }),
+          "Assistant"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "For WCs and CCs. Answers from the SOPs and the hub's own records." })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", onClick: () => setKnowledgeOpen(true), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(BookOpen, { className: "mr-1.5 h-4 w-4" }),
+          "Knowledge"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", onClick: () => setChatsOpen(true), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(History, { className: "mr-1.5 h-4 w-4" }),
+          "Chats"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", onClick: newChat, disabled: empty, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "mr-1.5 h-4 w-4" }),
+          "New chat"
+        ] })
+      ] })
+    ] }),
+    ((_f2 = status.data) == null ? void 0 : _f2.switched_on) === false && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: "rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium", children: "Not switched on yet" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs", children: [
+        "An Anthropic API key needs adding in Encore Cloud as the secret ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx("code", { className: "font-mono", children: "AnthropicApiKey" }),
+        ". Until then you can still upload SOPs and get them read."
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-[40vh]", children: body }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "form",
+      {
+        className: "sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-border/80 bg-background/95 p-2 shadow-lg backdrop-blur md:bottom-3",
+        onSubmit: (e) => {
+          e.preventDefault();
+          submit();
+        },
+        onDragOver: (e) => e.preventDefault(),
+        onDrop: (e) => {
+          var _a4;
+          e.preventDefault();
+          if ((_a4 = e.dataTransfer.files) == null ? void 0 : _a4.length) addFiles(e.dataTransfer.files);
+        },
+        children: [
+          images.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-2 flex flex-wrap gap-2 px-1", children: images.map((img, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: img.preview, alt: img.name, className: "h-16 w-16 rounded-lg border border-border object-cover" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setImages((cur) => cur.filter((_, j) => j !== i)),
+                className: "absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-foreground text-background",
+                "aria-label": `Remove ${img.name}`,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3 w-3" })
+              }
+            )
+          ] }, i)) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-end gap-1.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                ref: fileRef,
+                type: "file",
+                accept: "image/*",
+                multiple: true,
+                className: "hidden",
+                onChange: (e) => {
+                  if (e.target.files) addFiles(e.target.files);
+                  e.target.value = "";
+                }
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "ghost", size: "icon", className: "shrink-0", onClick: () => {
+              var _a4;
+              return (_a4 = fileRef.current) == null ? void 0 : _a4.click();
+            }, disabled: images.length >= MAX_IMAGES, "aria-label": "Add a screenshot", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ImagePlus, { className: "h-5 w-5" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Textarea,
+              {
+                ref: boxRef,
+                value: text2,
+                onChange: (e) => setText(e.target.value),
+                onPaste: (e) => {
+                  const files = Array.from(e.clipboardData.files ?? []).filter((f) => f.type.startsWith("image/"));
+                  if (files.length) {
+                    e.preventDefault();
+                    addFiles(files);
+                  }
+                },
+                onKeyDown: (e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
+                    e.preventDefault();
+                    submit();
+                  }
+                },
+                rows: 1,
+                maxLength: 3e4,
+                placeholder: working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot",
+                "aria-label": "Message",
+                className: "max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", size: "icon", className: "shrink-0", disabled: !canSend, "aria-label": "Send", children: send.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-4 w-4" }) })
+          ] })
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: chatsOpen, onOpenChange: setChatsOpen, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Your chats" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "Only you see these. They're kept for 90 days." })
+      ] }),
+      (chats.data ?? []).length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "No chats yet." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "-mx-2 max-h-[60vh] divide-y divide-border/60 overflow-y-auto", children: (chats.data ?? []).map((c) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-2 px-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            className: cn("min-w-0 flex-1 py-2.5 text-left", c.id === chatId && "font-semibold"),
+            onClick: () => {
+              setParams({ chat: String(c.id) });
+              setChatsOpen(false);
+            },
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate text-sm", children: c.title }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
+                ago(c.updated_at),
+                c.status === "working" ? " · replying…" : c.status === "failed" ? " · didn't finish" : ""
+              ] })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Button,
+          {
+            size: "icon",
+            variant: "ghost",
+            className: "shrink-0 text-muted-foreground hover:text-destructive",
+            "aria-label": `Delete the chat ${c.title}`,
+            onClick: () => {
+              if (confirm("Delete this chat?")) removeChat.mutate(c.id);
+            },
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+          }
+        )
+      ] }, c.id)) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(KnowledgeDialog, { open: knowledgeOpen, onOpenChange: (o) => {
+      setKnowledgeOpen(o);
+      if (!o) setFocusNote(null);
+    }, focusNote })
+  ] });
+}
 const WATCHES$1 = ["Red", "White", "Green", "Blue", "Amber"];
 function Bulletins() {
   const { user: user2 } = useAuth();
@@ -81181,6 +82184,7 @@ function AppRoutes() {
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/reports/quarterly/:id", element: /* @__PURE__ */ jsxRuntimeExports.jsx(QuarterlyReportPage, {}) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/admin", element: role === "WC" || role === "CC" || (user2 == null ? void 0 : user2.is_admin) ? /* @__PURE__ */ jsxRuntimeExports.jsx(AdminPanel, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(Navigate, { to: "/", replace: true }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/overtime", element: role === "WC" || role === "CC" || (user2 == null ? void 0 : user2.is_admin) ? /* @__PURE__ */ jsxRuntimeExports.jsx(Overtime, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(Navigate, { to: "/", replace: true }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/assistant", element: role === "WC" || role === "CC" || (user2 == null ? void 0 : user2.is_admin) ? /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantPage, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(Navigate, { to: "/", replace: true }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/settings", element: /* @__PURE__ */ jsxRuntimeExports.jsx(Settings, {}) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/reports/quarterly/:id/print", element: /* @__PURE__ */ jsxRuntimeExports.jsx(QuarterlyReportPrint, {}) })
