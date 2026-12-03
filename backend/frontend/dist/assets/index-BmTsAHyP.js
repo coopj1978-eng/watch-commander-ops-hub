@@ -25372,6 +25372,7 @@ var calendar;
       this.createKey = this.createKey.bind(this);
       this.listKeys = this.listKeys.bind(this);
       this.revokeKey = this.revokeKey.bind(this);
+      this.updateKey = this.updateKey.bind(this);
       this.createInspectionEvent = this.createInspectionEvent.bind(this);
       this.deleteEvent = this.deleteEvent.bind(this);
       this.exportICS = this.exportICS.bind(this);
@@ -25389,6 +25390,11 @@ var calendar;
     }
     async listKeys() {
       const resp = await this.baseClient.callTypedAPI("GET", `/calendar/keys`);
+      return await resp.json();
+    }
+    /** Change what a key may do ("calendar", "bookings", "full"), or start it again for 7, 30 or 90 days. */
+    async updateKey(id, params) {
+      const resp = await this.baseClient.callTypedAPI("PATCH", `/calendar/keys/${encodeURIComponent(id)}`, JSON.stringify(params));
       return await resp.json();
     }
     async revokeKey(id) {
@@ -72719,9 +72725,10 @@ function AlertSettings() {
 const KEY = ["calendar-keys"];
 const SCOPES = [
   { value: "calendar", label: "Calendar entries", hint: "Add, change and remove calendar entries, as you can." },
-  { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." }
+  { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." },
+  { value: "full", label: "Full access — everything you can do, Admin included", hint: "People, Admin, tasks, sickness — the lot. Never keys, passwords, sign-in links or anyone's email." }
 ];
-const SCOPE_LABEL = { calendar: "Calendar", bookings: "Bookings" };
+const SCOPE_LABEL = { calendar: "Calendar", bookings: "Bookings", full: "Full access" };
 const DAYS = [7, 30, 90];
 const when = (iso2) => iso2 ? new Date(iso2).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null;
 function CalendarKeySettings() {
@@ -72732,6 +72739,7 @@ function CalendarKeySettings() {
   const [days, setDays] = reactExports.useState(30);
   const [shown, setShown] = reactExports.useState(null);
   const [copied, setCopied] = reactExports.useState(false);
+  const [changing, setChanging] = reactExports.useState(null);
   const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await backendClient.calendar.listKeys()).keys });
   const keys = data ?? [];
   const make = useMutation({
@@ -72742,6 +72750,15 @@ function CalendarKeySettings() {
       qc.invalidateQueries({ queryKey: KEY });
     },
     onError: (e) => toast2({ title: "Couldn't make a key", description: e.message, variant: "destructive" })
+  });
+  const change = useMutation({
+    mutationFn: (c) => backendClient.calendar.updateKey(c.id, { scopes: c.scopes }),
+    onSuccess: () => {
+      setChanging(null);
+      qc.invalidateQueries({ queryKey: KEY });
+      toast2({ title: "Key changed", description: "It works with the new access straight away." });
+    },
+    onError: (e) => toast2({ title: "Couldn't change the key", description: e.message, variant: "destructive" })
   });
   const revoke = useMutation({
     mutationFn: (id) => backendClient.calendar.revokeKey(id),
@@ -72782,7 +72799,32 @@ function CalendarKeySettings() {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-80", children: "Paste it only into the secure form Claude shows you when it asks for it — never into a chat or an email." })
       ] }),
-      keys.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 rounded-xl border border-border/70", children: keys.map((k) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-3 py-2.5 text-sm", children: [
+      keys.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 rounded-xl border border-border/70", children: keys.map((k) => (changing == null ? void 0 : changing.id) === k.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "space-y-2 px-3 py-3 text-sm", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-medium", children: [
+          'What "',
+          k.name,
+          '" may do'
+        ] }),
+        SCOPES.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-start gap-3 rounded-lg p-1.5 hover:bg-muted/50", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Checkbox,
+            {
+              checked: changing.scopes.includes(s.value),
+              onCheckedChange: () => setChanging({ id: k.id, scopes: changing.scopes.includes(s.value) ? changing.scopes.filter((x) => x !== s.value) : [...changing.scopes, s.value] }),
+              className: "mt-0.5",
+              "aria-label": s.label
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: s.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-muted-foreground", children: s.hint })
+          ] })
+        ] }, s.value)),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", disabled: change.isPending || changing.scopes.length === 0, onClick: () => change.mutate(changing), children: "Save" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", variant: "ghost", onClick: () => setChanging(null), children: "Cancel" })
+        ] })
+      ] }, k.id) : /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-3 py-2.5 text-sm", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "h-4 w-4 shrink-0 text-muted-foreground", "aria-hidden": "true" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: k.name }),
@@ -72797,6 +72839,7 @@ function CalendarKeySettings() {
             k.last_used_at ? `last used ${when(k.last_used_at)}` : "not used yet"
           ] })
         ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", variant: "ghost", onClick: () => setChanging({ id: k.id, scopes: k.scopes ?? [] }), "aria-label": `Change what ${k.name} may do`, children: "Change" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Button,
           {
