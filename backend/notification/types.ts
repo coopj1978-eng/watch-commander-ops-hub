@@ -5,6 +5,7 @@ export type NotificationType =
   | "crewing_gap"
   | "bulletin_posted"
   | "task_assigned"
+  | "calendar_reminder"
   | "general";
 
 export interface Notification {

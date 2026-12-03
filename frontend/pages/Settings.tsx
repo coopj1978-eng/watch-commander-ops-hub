@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { useCanAccessAdmin } from "@/lib/rbac";
 import { AlertSettings } from "@/components/AlertSettings";
+import { CalendarKeySettings } from "@/components/CalendarKeySettings";
 
 // Your own preferences (Nov 2026): dark mode, and which extra alerts ring
 // the bell (AlertSettings). Station setup — skills lists,
@@ -70,6 +71,8 @@ export default function Settings() {
       </Card>
 
       <AlertSettings />
+
+      <CalendarKeySettings />
     </div>
   );
 }

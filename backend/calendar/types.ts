@@ -34,6 +34,9 @@ export interface CalendarEvent {
   change_note?: string;
   changed_by?: string;
   changed_by_name?: string;
+  /** A bell alert for whoever made it: on the day (07:00), the day before, or an hour before. */
+  reminder?: string | null;
+  reminded_at?: Date | null;
 }
 
 export interface CreateEventRequest {
@@ -53,6 +56,8 @@ export interface CreateEventRequest {
   source_type?: string;
   source_id?: number;
   created_by: string;
+  /** "day" | "day_before" | "hour"; "" or left out for none. */
+  reminder?: string;
 }
 
 export interface UpdateEventRequest {
@@ -68,4 +73,6 @@ export interface UpdateEventRequest {
   color?: string;
   /** Why it was changed (shown on the event, e.g. "Moved — appliance off the run"). */
   change_note?: string;
+  /** "day" | "day_before" | "hour"; "" for none. */
+  reminder?: string;
 }
