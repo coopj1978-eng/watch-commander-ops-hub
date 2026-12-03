@@ -1,4 +1,5 @@
-import { ArrowRight, Ban, FileText, Lock, MapPin, Pencil, X } from "lucide-react";
+import { ArrowRight, Ban, BellRing, FileText, Lock, MapPin, Pencil, X } from "lucide-react";
+import { REMINDER_OPTIONS } from "@/components/EventForm";
 import type { CalendarEvent } from "~backend/calendar/types";
 import type { Task } from "~backend/task/types";
 import type { Inspection } from "~backend/inspection/types";
@@ -112,6 +113,12 @@ export default function CalendarEventPeek({
         <p style={{ ...row, margin: 0 }}>
           <MapPin className="h-4 w-4 shrink-0" style={{ marginTop: 2 }} />
           <span>{ev?.location || insp?.address}</span>
+        </p>
+      )}
+      {ev && (ev as { reminder?: string | null }).reminder && (
+        <p style={{ ...row, margin: 0 }}>
+          <BellRing className="h-4 w-4 shrink-0" style={{ marginTop: 2 }} />
+          <span>Reminder: {REMINDER_OPTIONS.find((o) => o.value === (ev as { reminder?: string | null }).reminder)?.label.toLowerCase() ?? "set"}</span>
         </p>
       )}
       {(task || insp) && (

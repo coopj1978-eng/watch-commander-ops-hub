@@ -6,7 +6,8 @@
 //       crewing gap, someone booked sick or fit, a back-to-work interview,
 //       an absence trigger, TOIL to approve, a flagged Flexi/H4H, a task
 //       given to you, a bulletin or policy to read, a change someone made
-//       to your calendar, your own certificates running out, and (WC) a
+//       to your calendar, a reminder you set on a calendar entry, your own
+//       certificates running out, and (WC) a
 //       certificate on your watch that has expired. No switch for these.
 //   extras       — off unless you turn them on in Settings:
 //       watch_tasks  every overdue task on your watch (Home counts them);

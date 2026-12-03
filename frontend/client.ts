@@ -1334,6 +1334,19 @@ export namespace calendar {
         "change_note"?: string
         "changed_by"?: string
         "changed_by_name"?: string
+        /** A bell alert for whoever made it: "day" (07:00 on the day), "day_before" or "hour". */
+        reminder?: string | null
+        "reminded_at"?: string | null
+    }
+
+    /** A calendar key (Settings): lets a helper add entries to your personal calendar, nothing else. */
+    export interface CalendarKeyInfo {
+        id: number
+        name: string
+        /** The key's last four characters. */
+        hint: string
+        "created_at": string
+        "last_used_at"?: string | null
     }
 
     export type CalendarVisibility = "station" | "watch" | "personal"
@@ -1355,6 +1368,8 @@ export namespace calendar {
         "source_type"?: string
         "source_id"?: number
         "created_by": string
+        /** "day" | "day_before" | "hour"; left out for none. */
+        reminder?: string
     }
 
     export interface CreateInspectionEventRequest {
@@ -1428,6 +1443,8 @@ export namespace calendar {
         attendees?: string[]
         color?: string
         "change_note"?: string
+        /** "day" | "day_before" | "hour"; "" for none. */
+        reminder?: string
     }
 
     export class ServiceClient {
@@ -1436,6 +1453,9 @@ export namespace calendar {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.create = this.create.bind(this)
+            this.createKey = this.createKey.bind(this)
+            this.listKeys = this.listKeys.bind(this)
+            this.revokeKey = this.revokeKey.bind(this)
             this.createInspectionEvent = this.createInspectionEvent.bind(this)
             this.deleteEvent = this.deleteEvent.bind(this)
             this.exportICS = this.exportICS.bind(this)
@@ -1447,6 +1467,22 @@ export namespace calendar {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/calendar/events`, JSON.stringify(params))
             return await resp.json() as CalendarEvent
+        }
+
+        /** Makes a calendar key; `secret` is the key itself, shown this once. */
+        public async createKey(params: { name?: string }): Promise<{ key: CalendarKeyInfo; secret: string }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar/keys`, JSON.stringify(params))
+            return await resp.json() as { key: CalendarKeyInfo; secret: string }
+        }
+
+        public async listKeys(): Promise<{ keys: CalendarKeyInfo[] }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/calendar/keys`)
+            return await resp.json() as { keys: CalendarKeyInfo[] }
+        }
+
+        public async revokeKey(id: number): Promise<{ revoked: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar/keys/${encodeURIComponent(id)}/revoke`)
+            return await resp.json() as { revoked: boolean }
         }
 
         public async createInspectionEvent(params: CreateInspectionEventRequest): Promise<CreateInspectionEventResponse> {
@@ -3356,7 +3392,7 @@ export namespace notification {
         "created_at": string
     }
 
-    export type NotificationType = "sick_booking" | "cert_expiry" | "task_overdue" | "crewing_gap" | "bulletin_posted" | "general"
+    export type NotificationType = "sick_booking" | "cert_expiry" | "task_overdue" | "crewing_gap" | "bulletin_posted" | "task_assigned" | "calendar_reminder" | "general"
 
     export interface RefreshResponse {
         generated: number
@@ -4949,6 +4985,8 @@ export namespace task {
         /** Header: null = automatic; a colour id, image URL or uploaded picture. */
         cover?: string | null
         "routine_position"?: number
+        /** Links put on every card it makes ("Name\nhttps://…" or just the address). */
+        "card_links"?: string[]
         "reference_no"?: number | null
         "is_active": boolean
         "created_by": string
@@ -4985,6 +5023,8 @@ export namespace task {
         items: string[]
         /** The web address a line's wording opens, for the lines that have one. */
         links?: { label: string; url: string }[]
+        /** Links on the card itself ("Name\nhttps://…" or the address). Left out: kept as they were. */
+        "card_links"?: string[]
     }
 
     export interface ShiftInfo {

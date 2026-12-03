@@ -4,6 +4,7 @@ import { logActivity } from "../logging/logger";
 import type { UpdateEventRequest, CalendarEvent } from "./types";
 import { assertCanModifyEvent } from "./permissions";
 import { eventWatch, notifyIfOtherWatch, taskWatchFor, ukDay } from "./watchEvents";
+import { cleanReminder } from "../lib/calendarReminders";
 
 interface UpdateEventParams {
   id: number;
@@ -16,9 +17,12 @@ export const update = api<UpdateEventParams, CalendarEvent>(
   { auth: true, expose: true, method: "PATCH", path: "/calendar/events/:id" },
   async ({ id, updates }) => {
     const user_id = await assertCanModifyEvent(id);
-    const before = await db.queryRow<{ start_time: Date; title: string }>`
-      SELECT start_time, title FROM calendar_events WHERE id = ${id}
+    const before = await db.queryRow<{ start_time: Date; title: string; all_day: boolean; reminder: string | null }>`
+      SELECT start_time, title, all_day, reminder FROM calendar_events WHERE id = ${id}
     `;
+    let reminder: string | null | undefined;
+    try { reminder = cleanReminder(updates.reminder); }
+    catch (e) { throw APIError.invalidArgument((e as Error).message); }
     const setClauses: string[] = [];
     const params: any[] = [];
     let paramIndex = 1;
@@ -59,6 +63,10 @@ export const update = api<UpdateEventParams, CalendarEvent>(
       setClauses.push(`color = $${paramIndex++}`);
       params.push(updates.color);
     }
+    if (reminder !== undefined) {
+      setClauses.push(`reminder = $${paramIndex++}`);
+      params.push(reminder);
+    }
     if (updates.calendar_visibility !== undefined) {
       setClauses.push(`calendar_visibility = $${paramIndex++}`);
       params.push(updates.calendar_visibility);
@@ -82,6 +90,13 @@ export const update = api<UpdateEventParams, CalendarEvent>(
       params.push(updates.change_note?.trim() || null);
       setClauses.push(`changed_by = $${paramIndex++}`);
       params.push(user_id);
+    }
+
+    // A new reminder, or the entry moved to a new time or day: it goes again.
+    const reminderChanged = reminder !== undefined && reminder !== (before?.reminder ?? null);
+    const dayChanged = updates.all_day !== undefined && !!before && updates.all_day !== before.all_day;
+    if (reminderChanged || moved || dayChanged) {
+      setClauses.push(`reminded_at = NULL`);
     }
 
     if (setClauses.length === 0) {

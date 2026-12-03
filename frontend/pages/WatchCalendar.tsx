@@ -239,6 +239,7 @@ export default function UnifiedCalendar() {
         // Watch events go on the watch calendar being viewed.
         watch: data.calendar_visibility === "watch" ? watchShown : undefined,
         created_by: userId,
+        reminder: data.reminder || undefined,
       }),
     onSuccess: () => {
       invalidateCalendarQueries();
@@ -262,6 +263,7 @@ export default function UnifiedCalendar() {
           all_day: data.all_day,
           location: data.location,
           change_note: data.change_note,
+          reminder: data.reminder,
         },
       }),
     onSuccess: () => {

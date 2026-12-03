@@ -20,7 +20,7 @@ const EXTRAS: { key: keyof Prefs; label: string; hint: string; managers?: boolea
   { key: "bookings", label: "Bookings logged", hint: "When someone on your watch logs TOIL, an orange day, training or overtime. They're on the calendar either way.", managers: true },
 ];
 
-const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Your own certificates running out", "Your TOIL being approved"];
+const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Reminders you set on calendar entries", "Your own certificates running out", "Your TOIL being approved"];
 const ALWAYS_MANAGERS = [
   "Crewing gaps (no OIC or driver)", "Someone booked sick, or back fit", "Back-to-work interviews due", "Absence triggers hit",
   "TOIL to approve", "Flagged Flexi and Head for Head", "Someone changing their own orange or purple day", "An expired certificate on your watch",

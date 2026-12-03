@@ -5,6 +5,7 @@ import db from "../db";
 import { slotForWatch } from "../lib/shiftRota";
 import { certRings, overdueTaskRings } from "../lib/bellRules";
 import { alertPrefsOf } from "./prefs";
+import { sendDueReminders } from "../lib/sendReminders";
 
 interface RefreshResponse {
   generated: number;
@@ -24,6 +25,8 @@ export const refresh = api<void, RefreshResponse>(
     let generated = 0;
     // The extras this person has switched on in Settings (all off by default).
     const prefs = await alertPrefsOf(userId);
+    // Your calendar reminders that are due (the 15-minute job sends them too).
+    generated += await sendDueReminders(new Date(), userId);
 
     // Helper: insert a notification only if there isn't already one for the
     // same thing this week — an unread one, or one with the same title that

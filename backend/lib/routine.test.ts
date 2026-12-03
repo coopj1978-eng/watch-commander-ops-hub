@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanRoutineItems, mergeChecklist, routineSlotSpec, stampChecklist, routineRuleFires, ticksOnly } from "./routine";
+import { cleanRoutineItems, mergeChecklist, routineSlotSpec, stampChecklist, routineRuleFires, ticksOnly, cleanCardLinks, mergeCardLinks } from "./routine";
 
 describe("routineSlotSpec", () => {
   it("makes a weekday's day and night routines", () => {
@@ -108,5 +108,32 @@ describe("routineRuleFires", () => {
     expect(routineRuleFires("quarter-last", "2026-11-24")).toBe(false); // last Tue of Nov
     expect(routineRuleFires("quarter-last", "2027-01-26")).toBe(true);  // last Tue of Jan
     expect(routineRuleFires("quarter-last", "2026-10-20")).toBe(false);
+  });
+});
+
+describe("cleanCardLinks", () => {
+  it("keeps names, drops repeats and anything that isn't a web address", () => {
+    expect(cleanCardLinks(["Risk assessment\nhttps://example.com/ra", "https://example.com/ra", "nope", "javascript:alert(1)", "https://b.com/x"]))
+      .toEqual(["Risk assessment\nhttps://example.com/ra", "https://b.com/x"]);
+  });
+  it("takes no more than ten", () => {
+    expect(cleanCardLinks(Array.from({ length: 14 }, (_, i) => `https://e.com/${i}`))).toHaveLength(10);
+  });
+  it("is empty for anything that isn't a list", () => {
+    expect(cleanCardLinks("https://e.com")).toEqual([]);
+  });
+});
+
+describe("mergeCardLinks", () => {
+  it("puts the routine's links first and keeps the card's own", () => {
+    const card = ["https://old.com/", "Own\nhttps://mine.com/"];
+    expect(mergeCardLinks(card, ["https://old.com/"], ["New\nhttps://new.com/"]))
+      .toEqual(["New\nhttps://new.com/", "Own\nhttps://mine.com/"]);
+  });
+  it("renames a link without doubling it", () => {
+    expect(mergeCardLinks(["https://a.com/"], ["https://a.com/"], ["Named\nhttps://a.com/"])).toEqual(["Named\nhttps://a.com/"]);
+  });
+  it("copes with a card that had none", () => {
+    expect(mergeCardLinks(null, [], ["https://a.com/"])).toEqual(["https://a.com/"]);
   });
 });
