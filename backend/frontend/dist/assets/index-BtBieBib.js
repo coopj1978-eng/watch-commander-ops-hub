@@ -48162,7 +48162,9 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
     setLoading(true);
     try {
       await backendClient.admin.deactivateUser(user2.id, {
-        deactivationDate,
+        // The server takes a date-time, not a bare date ("2026-11-24" was
+        // refused: "invalid datetime"). Midday UTC keeps it on the day picked.
+        deactivationDate: `${deactivationDate}T12:00:00.000Z`,
         reason: reason || void 0
       });
       toast2({
