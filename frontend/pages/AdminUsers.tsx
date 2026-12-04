@@ -24,6 +24,7 @@ import { useAuth } from "@/App";
 import { useToast } from "@/components/ui/use-toast";
 import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { InviteUserDialog } from "@/components/InviteUserDialog";
+import { ukDate } from "@/lib/ukDate";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -139,7 +140,7 @@ export function AdminUsers() {
 
   const formatDate = (date?: Date) => {
     if (!date) return "Never";
-    return new Date(date).toLocaleDateString();
+    return ukDate(date);
   };
 
   // The same three pieces are used by the table (computer) and the cards (phone).

@@ -6,7 +6,7 @@ import { syncSkillsToDictionary } from "../dictionary/sync_skills";
 import { syncSkillsFromQualifications } from "../lib/qualifications";
 import type { UpdateProfileRequest, FirefighterProfile } from "./types";
 import { ADMIN_RANK, atHomeStation } from "../lib/station";
-import { isPathwayStep, pathwayFromTicks, pathwayView, syncDriving } from "../lib/driving";
+import { isPathwayStep, pathwayFromTicks, pathwayView, syncDriving, ticksFromPathway } from "../lib/driving";
 
 interface UpdateProfileParams {
   id: number;
@@ -189,8 +189,12 @@ export const update = api(
     let drivingChanged = false;
     if (updates.driver !== undefined && updates.driverPathway === undefined) {
       const cur = await db.queryRow<{ s: string | null }>`SELECT driver_pathway_status AS s FROM firefighter_profiles WHERE id = ${id}`;
+      const next = pathwayFromTicks(cur?.s, !!updates.driver.lgv, !!updates.driver.erd);
       setClauses.push(`driver_pathway_status = $${paramIndex++}`);
-      queryParams.push(pathwayFromTicks(cur?.s, !!updates.driver.lgv, !!updates.driver.erd));
+      queryParams.push(next);
+      // Dates only stand while the step they belong to does.
+      if (next !== "passed") setClauses.push(`driver_pathway_erd_passed_date = NULL`);
+      if (!ticksFromPathway(next).lgv) setClauses.push(`driver_pathway_lgv_passed_date = NULL`);
       drivingChanged = true;
     }
     if (updates.prps !== undefined) {

@@ -39,6 +39,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { invalidateAbsenceViews, localTodayIso, useSickOn } from "@/lib/absences";
 import { useToast } from "@/components/ui/use-toast";
+import { ukDate } from "@/lib/ukDate";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
 /** "?certs=expired" / "?certs=due": just the people with a certification in that state (from the Home alerts). */
@@ -839,12 +840,12 @@ export default function People() {
                             </Badge>
                             {profile.driverPathway.lgvPassedDate && (
                               <div className="text-xs text-muted-foreground">
-                                LGV: {new Date(profile.driverPathway.lgvPassedDate).toLocaleDateString("en-GB")}
+                                LGV: {ukDate(profile.driverPathway.lgvPassedDate)}
                               </div>
                             )}
                             {profile.driverPathway.erdPassedDate && (
                               <div className="text-xs text-muted-foreground">
-                                ERD: {new Date(profile.driverPathway.erdPassedDate).toLocaleDateString("en-GB")}
+                                ERD: {ukDate(profile.driverPathway.erdPassedDate)}
                               </div>
                             )}
                           </div>
@@ -868,7 +869,7 @@ export default function People() {
                         {profile?.lastConversation ? (
                           <div className="text-sm max-w-xs">
                             <div className="font-medium">
-                              {new Date(profile.lastConversation.date).toLocaleDateString()}
+                              {ukDate(profile.lastConversation.date)}
                             </div>
                             <div className="text-xs text-muted-foreground truncate">
                               {profile.lastConversation.text}

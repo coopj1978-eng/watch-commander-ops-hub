@@ -32,6 +32,7 @@ import { ScheduleImport } from "@/components/ScheduleImport";
 import { useCanAccessAdmin, useIsAdmin } from "@/lib/rbac";
 import { useFeatureFlags, type FeatureFlags } from "@/lib/feature-flags";
 import { useToast } from "@/components/ui/use-toast";
+import { ukDateTime } from "@/lib/ukDate";
 import {
   ShieldCheck,
   Users,
@@ -496,7 +497,7 @@ function ActivityLogTab() {
                 {logs.map((log) => (
                   <TableRow key={log.id} className={isFetching ? "opacity-60" : ""}>
                     <TableCell className="text-muted-foreground whitespace-nowrap">
-                      {new Date(log.timestamp).toLocaleString()}
+                      {ukDateTime(log.timestamp)}
                     </TableCell>
                     <TableCell>
                       {log.user_name ? (

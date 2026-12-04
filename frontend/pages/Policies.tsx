@@ -34,6 +34,7 @@ import { Upload, Download, Trash2, FileText, FileSpreadsheet, Search, Filter, Gr
 import { Skeleton } from "@/components/ui/skeleton";
 import { PolicyAckControls } from "@/components/PolicyAckControls";
 import { useAuth } from "@/App";
+import { ukDate } from "@/lib/ukDate";
 
 type ViewMode = "grid" | "table";
 
@@ -233,7 +234,7 @@ export default function Policies() {
                         {getStatusBadge(policy)}
                       </div>
                       <CardDescription className="mt-1">
-                        Uploaded {new Date(policy.uploaded_at).toLocaleDateString()}
+                        Uploaded {ukDate(policy.uploaded_at)}
                         {policy.uploaded_by && ` by ${policy.uploaded_by}`}
                       </CardDescription>
                     </div>
@@ -328,7 +329,7 @@ export default function Policies() {
                   </TableCell>
                   <TableCell>{policy.version || "-"}</TableCell>
                   <TableCell>{(policy.file_size / 1024 / 1024).toFixed(2)} MB</TableCell>
-                  <TableCell>{new Date(policy.uploaded_at).toLocaleDateString()}</TableCell>
+                  <TableCell>{ukDate(policy.uploaded_at)}</TableCell>
                   <TableCell>{getStatusBadge(policy)}</TableCell>
                   <TableCell>
                     <PolicyAckControls policyDoc={policy as any} compact />

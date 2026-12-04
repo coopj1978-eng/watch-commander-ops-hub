@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { AlertCircle, ChevronRight, ChevronLeft, Info } from "lucide-react";
+import { ukDate } from "@/lib/ukDate";
 
 // Someone has left the station: their last day and why, then confirm. There
 // is no replacement to pick (John, Dec 2026: "just remove the need for a
@@ -145,7 +146,7 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Last day at the station:</span>
                 <span className="font-medium">
-                  {new Date(deactivationDate).toLocaleDateString()}
+                  {ukDate(deactivationDate)}
                 </span>
               </div>
               {reason && (

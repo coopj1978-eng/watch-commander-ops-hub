@@ -27,6 +27,7 @@ import { useIsWC } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { Loader2, Plus, Pencil, Trash2, X, Check, BookOpen, Award, Lock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ukDate } from "@/lib/ukDate";
 
 interface DictionaryManagerProps {
   type: DictionaryType;
@@ -287,7 +288,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                       </Badge>
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground text-sm sm:table-cell">
-                      {new Date(item.created_at).toLocaleDateString()}
+                      {ukDate(item.created_at)}
                     </TableCell>
                     {isWC && (
                       <TableCell>

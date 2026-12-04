@@ -35,6 +35,7 @@ import type { AbsenceType } from "~backend/absence/types";
 import { invalidateAbsenceViews, localTodayIso } from "@/lib/absences";
 import { countDays, rollingSickness } from "~backend/lib/sicknessMath";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
+import { ukDate } from "@/lib/ukDate";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // AbsenceHistorySection
@@ -339,8 +340,8 @@ export function AbsenceHistorySection({
                           )
                         )}
                       </TableCell>
-                      <TableCell className="max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']">{new Date(absence.start_date).toLocaleDateString()}</TableCell>
-                      <TableCell className="max-sm:p-0 max-sm:text-muted-foreground">{new Date(absence.end_date).toLocaleDateString()}</TableCell>
+                      <TableCell className="max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']">{ukDate(absence.start_date)}</TableCell>
+                      <TableCell className="max-sm:p-0 max-sm:text-muted-foreground">{ukDate(absence.end_date)}</TableCell>
                       <TableCell className={`max-sm:p-0 max-sm:text-muted-foreground ${isDutyDay ? "max-sm:before:content-['·_Duty_days:_']" : "max-sm:before:content-['·_Days:_']"}`}>
                         {isOpenSickness
                           ? `${countDays(toIsoDate(absence.start_date), localTodayIso(), isDutyDay)} so far`

@@ -35,6 +35,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, Trash2, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { drivingSkill } from "@/lib/qualifications";
+import { ukDate } from "@/lib/ukDate";
 
 interface SkillsTabProps {
   profileId: number;
@@ -307,13 +308,13 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
                     {drivingSkill(skill.skill_name) && <span className="block text-[11px] font-normal text-muted-foreground">Set on the driver pathway</span>}
                   </TableCell>
                   <TableCell className={`max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Acquired_'] ${skill.acquired_date ? "" : "max-sm:hidden"}`}>
-                    {skill.acquired_date ? new Date(skill.acquired_date).toLocaleDateString() : "-"}
+                    {ukDate(skill.acquired_date, "-")}
                   </TableCell>
                   <TableCell className={`max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Expires_'] ${skill.expiry_date ? "" : "max-sm:hidden"}`}>
-                    {skill.expiry_date ? new Date(skill.expiry_date).toLocaleDateString() : "-"}
+                    {ukDate(skill.expiry_date, "-")}
                   </TableCell>
                   <TableCell className="max-sm:hidden">
-                    {skill.reminder_date ? new Date(skill.reminder_date).toLocaleDateString() : "-"}
+                    {ukDate(skill.reminder_date, "-")}
                   </TableCell>
                   <TableCell className="max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0">
                     {getStatusBadge(skill.status, skill.days_until_expiry)}
