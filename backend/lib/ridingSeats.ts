@@ -3,8 +3,9 @@
 // crewing board's required ones (frontend/components/CrewingBoard.tsx):
 //   B10P1 — OIC, Driver, BA, BA, BA Entry Control
 //   B10P2 — OIC, Driver, BA, BA
-// OIC = the OIC tick or a Watch/Crew Commander; Driver = LGV; BA and Entry
-// Control = BA (frontend/lib/autoCrew.ts qualifiesFor). One seat each.
+// OIC = the OIC tick or a Watch/Crew Commander; Driver = LGV and ERD (blue
+// lights — LGV alone isn't a Driver, lib/driving.ts); BA and Entry Control =
+// BA (frontend/lib/autoCrew.ts qualifiesFor). One seat each.
 
 export interface RiderQuals { oic: boolean; driver: boolean; ba: boolean }
 export type SeatRole = "OIC" | "Driver" | "BA" | "BA Entry Control";
@@ -13,9 +14,9 @@ export interface Seat { pump: "B10P1" | "B10P2"; role: SeatRole }
 export const NO_QUALS: RiderQuals = { oic: false, driver: false, ba: false };
 
 /** A person's crewing skills from their profile ticks, role and rank. */
-export function riderQuals(p: { role?: string | null; rank?: string | null; oic?: boolean | null; driver_lgv?: boolean | null; ba?: boolean | null }): RiderQuals {
+export function riderQuals(p: { role?: string | null; rank?: string | null; oic?: boolean | null; driver_lgv?: boolean | null; driver_erd?: boolean | null; ba?: boolean | null }): RiderQuals {
   const officer = /\b(wc|cc)\b|watch commander|crew commander/i.test(`${p.role ?? ""} ${p.rank ?? ""}`);
-  return { oic: !!p.oic || officer, driver: !!p.driver_lgv, ba: !!p.ba };
+  return { oic: !!p.oic || officer, driver: !!p.driver_lgv && !!p.driver_erd, ba: !!p.ba };
 }
 
 const seat = (pump: Seat["pump"], role: SeatRole): Seat => ({ pump, role });

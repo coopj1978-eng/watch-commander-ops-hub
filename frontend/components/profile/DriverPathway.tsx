@@ -5,6 +5,11 @@ import type { DriverPathwayStatus } from "~backend/profile/types";
 // The driver pathway as the steps it is (Nov 2026), from the medical to
 // passed ERD, instead of a status dropdown: where they are, what's done and
 // what's next. When editing, tap a step to move them to it.
+//
+// It's the one place driving is recorded (Dec 2026): after LGV they drive
+// about 100 miles in normal conditions, then pass ERD (blue lights, on the
+// RRU). Passed LGV = can drive the prime mover; passed ERD = a Driver, who can
+// take a pump's Driver seat. The ERD date sets when its refresher is due.
 
 export const DRIVER_STEPS: { value: DriverPathwayStatus; label: string }[] = [
   { value: "medical_due", label: "Medical due" },
@@ -13,17 +18,27 @@ export const DRIVER_STEPS: { value: DriverPathwayStatus; label: string }[] = [
   { value: "awaiting_course", label: "Awaiting course" },
   { value: "passed_LGV", label: "Passed LGV" },
   { value: "awaiting_ERD", label: "Awaiting ERD" },
-  { value: "passed", label: "Passed" },
+  { value: "passed", label: "Driver (passed ERD)" },
 ];
 
+const HINT: Partial<Record<DriverPathwayStatus, string>> = {
+  passed_LGV: "Can drive the prime mover, not on blue lights. About 100 miles of normal driving before ERD.",
+  awaiting_ERD: "Can drive the prime mover, not on blue lights. Not a Driver until ERD is passed.",
+  passed: "A Driver: LGV + ERD (blue lights). Can take a pump's Driver seat.",
+};
+
+const longDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 export function DriverPathway({
-  status, lgvPassedDate, editing, onPick, onDate,
+  status, lgvPassedDate, erdPassedDate, editing, onPick, onDate, onErdDate,
 }: {
   status?: DriverPathwayStatus | null;
   lgvPassedDate?: string | null;
+  erdPassedDate?: string | null;
   editing: boolean;
   onPick: (s: DriverPathwayStatus) => void;
   onDate: (d: string) => void;
+  onErdDate?: (d: string) => void;
 }) {
   const at = DRIVER_STEPS.findIndex((s) => s.value === status);
   const lgvDone = at >= 4;
@@ -77,23 +92,41 @@ export function DriverPathway({
             <span className="text-muted-foreground"> · next: {DRIVER_STEPS[at + 1].label}</span>
           )}
         </span>
-        {lgvDone && (editing ? (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            LGV passed
-            <input
-              type="date"
-              value={lgvPassedDate ?? ""}
-              onChange={(e) => onDate(e.target.value)}
-              className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-            />
-          </label>
-        ) : lgvPassedDate ? (
-          <span className="text-xs text-muted-foreground">
-            LGV passed {new Date(lgvPassedDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-          </span>
-        ) : null)}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {lgvDone && (editing ? (
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              LGV passed
+              <input
+                type="date"
+                value={lgvPassedDate ?? ""}
+                onChange={(e) => onDate(e.target.value)}
+                className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+              />
+            </label>
+          ) : lgvPassedDate ? (
+            <span className="text-xs text-muted-foreground">LGV passed {longDate(lgvPassedDate)}</span>
+          ) : null)}
+          {status === "passed" && (editing && onErdDate ? (
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              ERD passed
+              <input
+                type="date"
+                value={erdPassedDate ?? ""}
+                onChange={(e) => onErdDate(e.target.value)}
+                className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+              />
+            </label>
+          ) : erdPassedDate ? (
+            <span className="text-xs text-muted-foreground">ERD passed {longDate(erdPassedDate)}</span>
+          ) : null)}
+        </span>
       </div>
-      {editing && <p className="text-[11px] text-muted-foreground">Tap a step to move them to it.</p>}
+      {status && HINT[status] && <p className="text-xs text-muted-foreground">{HINT[status]}</p>}
+      {editing && (
+        <p className="text-[11px] text-muted-foreground">
+          Tap a step to move them to it.{status === "passed" ? " The ERD date sets when its refresher is due, on their Skills tab." : ""}
+        </p>
+      )}
     </div>
   );
 }

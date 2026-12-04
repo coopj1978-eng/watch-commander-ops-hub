@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BookOpen, CheckCircle2, Clock, FileText, Loader2, NotebookText, RefreshCw, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, Clock, FileSpreadsheet, FileText, Loader2, NotebookText, RefreshCw, Trash2, Upload } from "lucide-react";
 import backend from "@/lib/backend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 
-// What the Station Assistant answers from: every PDF in Documents (read page
-// by page so answers can name the page) and the notes saved from the chat.
+// What the Station Assistant answers from: every PDF, Word and Excel file in
+// Documents (read page by page, section by section or sheet by sheet, so
+// answers can say where) and the notes saved from the chat.
 
 export const KNOWLEDGE_KEY = ["assistant-knowledge"];
 
@@ -73,7 +74,7 @@ export function KnowledgeDialog({ open, onOpenChange, focusNote }: { open: boole
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><BookOpen className="h-5 w-5 text-brand" />Knowledge base</DialogTitle>
           <DialogDescription>
-            The assistant answers from the PDFs in Documents and the notes saved here. Upload new SOPs in Documents — they're read
+            The assistant answers from the PDF, Word and Excel files in Documents and the notes saved here. Upload new SOPs in Documents — they're read
             automatically within the hour, or straight away with "Read new documents".
           </DialogDescription>
         </DialogHeader>
@@ -100,17 +101,19 @@ export function KnowledgeDialog({ open, onOpenChange, focusNote }: { open: boole
               {progress && <p role="status" className="text-xs text-muted-foreground">{progress}</p>}
               {docs.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                  No documents yet. Upload your SOPs as PDFs in <Link to="/policies" className="text-brand hover:underline">Documents</Link> — you can pick lots at once.
+                  No documents yet. Upload your SOPs and forms (PDF, Word or Excel) in <Link to="/policies" className="text-brand hover:underline">Documents</Link> — you can pick lots at once.
                 </p>
               ) : (
                 <ul className="max-h-72 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/70">
                   {docs.map((d) => (
                     <li key={d.id} className="flex items-start gap-2.5 px-3 py-2 text-sm">
-                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      {d.part_name === "sheet"
+                        ? <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        : <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-medium">{d.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {[d.category, d.pages ? `${d.pages} page${d.pages === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}
+                          {[d.category, d.pages ? `${d.pages} ${d.part_name || "page"}${d.pages === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}
                         </p>
                         {d.problem && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">{d.problem}</p>}
                       </div>

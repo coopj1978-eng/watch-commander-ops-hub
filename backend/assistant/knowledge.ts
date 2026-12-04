@@ -6,18 +6,54 @@ import db from "../db";
 import { policyDocuments } from "../storage";
 import { logActivity } from "../logging/logger";
 import { requireAssistant } from "./access";
-import { anyWordQuery, looksScanned, noteToChunks, pagesToChunks, type IndexChunk } from "../lib/assistantRules";
+import { anyWordQuery, looksScanned, noteToChunks, pagesToChunks, partName, type IndexChunk } from "../lib/assistantRules";
+import { readDocx } from "../lib/office/docx";
+import { readXlsx } from "../lib/office/xlsx";
+import { OfficeError, kindOf } from "../lib/office/zip";
 
 // The knowledge base the assistant answers from (John, Dec 2026: "I have SFRS
 // knowledge base on Claude … many SOPs and relative pieces of info … the idea
 // is to keep updating so I can access the knowledge quickly"). Every PDF in
 // Policies is read into text page by page, so a question finds the right
-// page and the answer can name it. Notes saved from the chat (a long email
-// made short) are searched the same way.
+// page and the answer can name it; Word files are read a few paragraphs (a
+// "section") at a time and Excel files a sheet at a time. Notes saved from
+// the chat (a long email made short) are searched the same way.
 
-// ─── Reading the PDFs ────────────────────────────────────────────────────────
+// ─── Reading the documents ───────────────────────────────────────────────────
 
 const SCAN_NOTE = "No text could be read from this PDF — it looks like a scan. Save it from Word or Outlook as a PDF (not scanned) and upload it again.";
+const OLD_DOC = "This is an old Word file (.doc), which can't be read or filled in. Open it in Word, choose File → Save As → Word Document (.docx), and upload that.";
+const OLD_XLS = "This is an old Excel file (.xls), which can't be read or filled in. Open it in Excel, choose File → Save As → Excel Workbook (.xlsx), and upload that.";
+const EMPTY = "No text was found in this file.";
+
+/** The text of a document, one string per page (PDF), section (Word) or sheet (Excel). */
+async function documentText(file: Uint8Array, fileName: string): Promise<{ parts: string[]; total: number } | { problem: string; total?: number }> {
+  let kind;
+  try { kind = kindOf(file, fileName); } catch (e) { if (e instanceof OfficeError) return { problem: e.message }; throw e; }
+  switch (kind) {
+    case "pdf": {
+      const pdf = await getDocumentProxy(file);
+      const { totalPages, text } = await extractText(pdf, { mergePages: false });
+      const pages = Array.isArray(text) ? text : [String(text)];
+      if (looksScanned(pages)) return { problem: SCAN_NOTE, total: totalPages };
+      return { parts: pages, total: totalPages };
+    }
+    case "docx":
+    case "xlsx": {
+      try {
+        const parts = kind === "docx" ? readDocx(file) : readXlsx(file);
+        if (!parts.join("").trim()) return { problem: EMPTY, total: 0 };
+        return { parts, total: parts.length };
+      } catch (e) {
+        if (e instanceof OfficeError) return { problem: e.message };
+        throw e;
+      }
+    }
+    case "doc": return { problem: OLD_DOC };
+    case "xls": return { problem: OLD_XLS };
+    default: return { problem: "This kind of file can't be read. Upload a PDF, Word (.docx) or Excel (.xlsx) file." };
+  }
+}
 
 async function saveChunks(owner: { policyId?: number; noteId?: number }, title: string, chunks: IndexChunk[]) {
   const tx = await db.begin();
@@ -37,41 +73,42 @@ async function saveChunks(owner: { policyId?: number; noteId?: number }, title: 
   }
 }
 
-/** Reads one policy PDF into the knowledge base. Never throws: a failure is kept on the document. */
+/** Reads one document into the knowledge base. Never throws: a failure is kept on the document. */
 export async function indexPolicy(id: number): Promise<ReadResult> {
-  const doc = await db.rawQueryRow<{ id: number; title: string; file_path: string }>(
-    `SELECT id::int AS id, title, file_path FROM policy_docs WHERE id = $1`, id
+  const doc = await db.rawQueryRow<{ id: number; title: string; file_path: string; file_name: string }>(
+    `SELECT id::int AS id, title, file_path, file_name FROM policy_docs WHERE id = $1`, id
   );
   if (!doc) return { id, title: "", pages: 0, error: "Not found." };
   try {
-    const file = await policyDocuments.download(doc.file_path);
-    const pdf = await getDocumentProxy(new Uint8Array(file));
-    const { totalPages, text } = await extractText(pdf, { mergePages: false });
-    const pages = Array.isArray(text) ? text : [String(text)];
-    if (looksScanned(pages)) {
+    const file = new Uint8Array(await policyDocuments.download(doc.file_path));
+    const read = await documentText(file, doc.file_name);
+    if ("problem" in read) {
       await db.rawExec(`DELETE FROM knowledge_chunks WHERE policy_id = $1`, id);
-      await db.rawExec(`UPDATE policy_docs SET indexed_at = NULL, index_pages = $2, index_error = $3 WHERE id = $1`, id, totalPages, SCAN_NOTE);
-      return { id, title: doc.title, pages: totalPages, error: SCAN_NOTE };
+      await db.rawExec(`UPDATE policy_docs SET indexed_at = NULL, index_pages = $2, index_error = $3 WHERE id = $1`, id, read.total ?? null, read.problem);
+      return { id, title: doc.title, pages: read.total ?? 0, error: read.problem };
     }
-    await saveChunks({ policyId: id }, doc.title, pagesToChunks(pages));
+    await saveChunks({ policyId: id }, doc.title, pagesToChunks(read.parts));
     await db.rawExec(
       `UPDATE policy_docs SET indexed_at = NOW(), index_pages = $2, index_error = NULL, total_pages = COALESCE(total_pages, $2) WHERE id = $1`,
-      id, totalPages
+      id, read.total
     );
-    return { id, title: doc.title, pages: totalPages };
+    return { id, title: doc.title, pages: read.total };
   } catch (err) {
-    log.error(err as Error, "couldn't read policy PDF", { policy_id: id });
-    const msg = "Couldn't read this PDF. It may be damaged or password-protected.";
+    log.error(err as Error, "couldn't read policy document", { policy_id: id });
+    const msg = "Couldn't read this file. It may be damaged or password-protected.";
     await db.rawExec(`UPDATE policy_docs SET indexed_at = NULL, index_error = $2 WHERE id = $1`, id, msg).catch(() => {});
     return { id, title: doc.title, pages: 0, error: msg };
   }
 }
 
-/** Documents not read yet (or changed since), oldest first. */
+/**
+ * Documents not read yet, oldest first. (Not "changed since": opening a
+ * document to download it touches updated_at, and a file is never replaced.)
+ */
 async function waiting(limit: number): Promise<number[]> {
   const rows = await db.rawQueryAll<{ id: number }>(
     `SELECT id::int AS id FROM policy_docs
-     WHERE index_error IS NULL AND (indexed_at IS NULL OR indexed_at < updated_at)
+     WHERE index_error IS NULL AND indexed_at IS NULL
      ORDER BY created_at LIMIT $1`,
     limit
   );
@@ -80,7 +117,7 @@ async function waiting(limit: number): Promise<number[]> {
 
 async function waitingCount(): Promise<number> {
   const r = await db.rawQueryRow<{ n: number }>(
-    `SELECT COUNT(*)::int AS n FROM policy_docs WHERE index_error IS NULL AND (indexed_at IS NULL OR indexed_at < updated_at)`
+    `SELECT COUNT(*)::int AS n FROM policy_docs WHERE index_error IS NULL AND indexed_at IS NULL`
   );
   return r?.n ?? 0;
 }
@@ -151,7 +188,10 @@ export interface KnowledgeDocument {
   id: number;
   title: string;
   category?: string | null;
+  /** Pages (PDF), sections (Word) or sheets (Excel). */
   pages?: number | null;
+  /** "page", "section" or "sheet". */
+  part_name: string;
   read_at?: Date | null;
   problem?: string | null;
 }
@@ -178,10 +218,11 @@ export const getKnowledge = api<void, KnowledgeResponse>(
   { auth: true, expose: true, method: "GET", path: "/assistant/knowledge" },
   async () => {
     requireAssistant();
-    const documents = await db.rawQueryAll<KnowledgeDocument>(
-      `SELECT id::int AS id, title, category, COALESCE(index_pages, total_pages) AS pages, indexed_at AS read_at, index_error AS problem
+    const rows = await db.rawQueryAll<Omit<KnowledgeDocument, "part_name"> & { file_name: string }>(
+      `SELECT id::int AS id, title, category, file_name, COALESCE(index_pages, total_pages) AS pages, indexed_at AS read_at, index_error AS problem
        FROM policy_docs ORDER BY lower(title)`
     );
+    const documents = rows.map(({ file_name, ...d }) => ({ ...d, part_name: partName(file_name) }));
     const notes = await db.rawQueryAll<KnowledgeNote>(
       `SELECT n.id::int AS id, n.title, n.body, n.source, n.tags, n.created_at, u.name AS created_by_name
        FROM knowledge_notes n LEFT JOIN users u ON u.id = n.created_by
@@ -211,9 +252,12 @@ export interface Passage {
   title: string;
   page: number | null;
   text: string;
+  /** The document's file name (its kind decides whether `page` is a page, section or sheet). */
+  file_name?: string | null;
 }
 
-const PASSAGE_COLS = `policy_id::int AS policy_id, note_id::int AS note_id, title, page, text`;
+const PASSAGE_COLS = `policy_id::int AS policy_id, note_id::int AS note_id, title, page, text,
+  (SELECT file_name FROM policy_docs pd WHERE pd.id = knowledge_chunks.policy_id) AS file_name`;
 
 /** The best passages for a question: all the words first, then any of them. */
 export async function searchPassages(query: string, limit: number): Promise<Passage[]> {
@@ -237,7 +281,8 @@ export async function searchPassages(query: string, limit: number): Promise<Pass
 /** Whole pages of one document. */
 export async function readPages(policyId: number, from: number, to: number): Promise<Passage[]> {
   return db.rawQueryAll<Passage>(
-    `SELECT policy_id::int AS policy_id, NULL::int AS note_id, MIN(title) AS title, page, string_agg(text, E'\n' ORDER BY part) AS text
+    `SELECT policy_id::int AS policy_id, NULL::int AS note_id, MIN(title) AS title, page, string_agg(text, E'\n' ORDER BY part) AS text,
+            (SELECT file_name FROM policy_docs WHERE id = $1) AS file_name
      FROM knowledge_chunks WHERE policy_id = $1 AND page BETWEEN $2 AND $3
      GROUP BY policy_id, page ORDER BY page`,
     policyId, from, to

@@ -6,8 +6,13 @@ import { eventVisibility, VISIBILITY_JOINS } from "../calendar/visibility";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
 import {
   ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkTrainingProposal,
-  missingWindow, ukDateTimeLabel, ukDayLabel, ukLocal, type CheckSighting, type CheckedProposal, type PersonRef,
+  missingWindow, partName, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
 } from "../lib/assistantRules";
+import { drivingLabel } from "../lib/driving";
+import { checkFormProposal } from "../lib/formProposal";
+import { PEOPLE_QUALIFICATIONS, skillDue, type PeopleQualification } from "../lib/peopleQualifications";
+import { OfficeError } from "../lib/office/zip";
+import { describeForm, openForm, scanForm } from "./forms";
 import { readNote, readPages, searchPassages, type Passage } from "./knowledge";
 
 export interface Viewer {
@@ -56,17 +61,21 @@ export function onDutyAt(at: Date | string): string | null {
 
 // ─── Knowledge ───────────────────────────────────────────────────────────────
 
-/** Each passage as a citable search result: "SOP title — page 4". */
+/** Each passage as a citable search result: "SOP title — page 4" (or "section 2" of a Word file, "sheet 1" of an Excel file). */
 export function asSearchResults(passages: Passage[]): SearchResultBlock[] {
-  return passages.map((p) => ({
-    type: "search_result",
-    source: p.policy_id != null ? `hub:document/${p.policy_id}${p.page ? `#page=${p.page}` : ""}` : `hub:note/${p.note_id}`,
-    title: p.policy_id != null
-      ? `${p.title}${p.page ? ` — page ${p.page}` : ""} (document ${p.policy_id})`
-      : `Note: ${p.title} (note ${p.note_id})`,
-    content: [{ type: "text", text: p.text }],
-    citations: { enabled: true },
-  }));
+  return passages.map((p) => {
+    const part = partName(p.file_name);
+    return {
+      type: "search_result",
+      // Only a PDF can be opened at a page.
+      source: p.policy_id != null ? `hub:document/${p.policy_id}${p.page && part === "page" ? `#page=${p.page}` : ""}` : `hub:note/${p.note_id}`,
+      title: p.policy_id != null
+        ? `${p.title}${p.page ? ` — ${part} ${p.page}` : ""} (document ${p.policy_id})`
+        : `Note: ${p.title} (note ${p.note_id})`,
+      content: [{ type: "text", text: p.text }],
+      citations: { enabled: true },
+    };
+  });
 }
 
 async function searchKnowledge(input: Record<string, unknown>): Promise<ToolOutcome> {
@@ -91,30 +100,34 @@ async function readDocument(input: Record<string, unknown>): Promise<ToolOutcome
     return { content: asSearchResults([note]) };
   }
   const id = int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER);
-  const doc = await db.rawQueryRow<{ title: string; pages: number | null; problem: string | null }>(
-    `SELECT title, COALESCE(index_pages, total_pages) AS pages, index_error AS problem FROM policy_docs WHERE id = $1`, id
+  const doc = await db.rawQueryRow<{ title: string; file_name: string; pages: number | null; problem: string | null }>(
+    `SELECT title, file_name, COALESCE(index_pages, total_pages) AS pages, index_error AS problem FROM policy_docs WHERE id = $1`, id
   );
   if (!doc) throw new ToolInputError("There's no document with that id — use list_documents.");
   if (doc.problem) return { content: `"${doc.title}" couldn't be read: ${doc.problem}` };
+  const part = partName(doc.file_name);
   const from = int(input.from_page, 1, 1, 10_000);
   const to = Math.min(int(input.to_page, from + 3, from, 10_000), from + 7);
   const pages = await readPages(id, from, to);
-  if (!pages.length) return { content: `"${doc.title}" has no readable text on pages ${from}–${to}${doc.pages ? ` (it has ${doc.pages} pages)` : ""}.` };
+  if (!pages.length) return { content: `"${doc.title}" has no readable text in ${part}s ${from}–${to}${doc.pages ? ` (it has ${doc.pages} ${part}${doc.pages === 1 ? "" : "s"})` : ""}.` };
   return { content: asSearchResults(pages) };
 }
 
 async function listDocuments(): Promise<ToolOutcome> {
-  const docs = await db.rawQueryAll<{ id: number; title: string; category: string | null; pages: number | null; read: boolean; problem: string | null; version: string | null }>(
-    `SELECT id::int AS id, title, category, version, COALESCE(index_pages, total_pages) AS pages, indexed_at IS NOT NULL AS read, index_error AS problem
+  const docs = await db.rawQueryAll<{ id: number; title: string; file_name: string; category: string | null; pages: number | null; read: boolean; problem: string | null; version: string | null }>(
+    `SELECT id::int AS id, title, file_name, category, version, COALESCE(index_pages, total_pages) AS pages, indexed_at IS NOT NULL AS read, index_error AS problem
      FROM policy_docs ORDER BY lower(title)`
   );
+  const fileKind = (name: string) => /\.(docx|docm)$/i.test(name) ? "Word (can be filled in)" : /\.(xlsx|xlsm)$/i.test(name) ? "Excel (can be filled in)"
+    : /\.doc$/i.test(name) ? "old Word .doc" : /\.xls$/i.test(name) ? "old Excel .xls" : "PDF";
   const notes = await db.rawQueryAll<{ id: number; title: string; source: string | null; created_at: Date }>(
     `SELECT id::int AS id, title, source, created_at FROM knowledge_notes ORDER BY created_at DESC LIMIT 200`
   );
   return {
     content: json({
       documents: docs.map((d) => ({
-        id: d.id, title: d.title, category: d.category, version: d.version, pages: d.pages,
+        id: d.id, title: d.title, file: fileKind(d.file_name), category: d.category, version: d.version,
+        [`${partName(d.file_name)}s`]: d.pages,
         status: d.problem ? `can't be read: ${d.problem}` : d.read ? "read" : "waiting to be read",
       })),
       notes: notes.map((n) => ({ id: n.id, title: n.title, source: n.source, saved: ukDayLabel(n.created_at) })),
@@ -250,20 +263,110 @@ async function equipmentReport(input: Record<string, unknown>): Promise<ToolOutc
 
 // ─── People, calendar, bookings, training, rota ──────────────────────────────
 
+// The crewing qualifications on a profile (driving is worked out separately:
+// lib/driving.ts), and the SQL each find_people qualification filter means.
+const QUALIFICATION_COLUMNS = [
+  ["oic", "OIC"], ["ba", "BA"], ["prps", "PRPS"], ["mass_decon", "Mass Decon"], ["hooklift_operator", "Hooklift / Prime Mover"],
+] as const;
+const QUALIFICATION_FILTERS: Record<PeopleQualification, string> = {
+  "Driver": "p.driver_lgv AND p.driver_erd",
+  "LGV": "p.driver_lgv",
+  "LGV only, not ERD": "p.driver_lgv AND NOT COALESCE(p.driver_erd, false)",
+  "On the driver pathway": "p.driver_pathway_status IS NOT NULL AND p.driver_pathway_status <> 'passed'",
+  "Hooklift / Prime Mover": "p.hooklift_operator",
+  "BA": "p.ba",
+  "OIC": "p.oic",
+  "PRPS": "p.prps",
+  "Mass Decon": "p.mass_decon",
+};
+
+const isPeopleQualification = (q: string): q is PeopleQualification => (PEOPLE_QUALIFICATIONS as readonly string[]).includes(q);
+
 async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> {
   const name = str(input.name);
-  const rows = await db.rawQueryAll<{ name: string; rank: string | null; role: string; watch_unit: string | null }>(
-    `SELECT name, rank, role, watch_unit FROM users
-     WHERE is_active AND left_at IS NULL
-       AND ($1::text = '' OR name ILIKE '%' || $1 || '%')
-       AND ($2::text = '' OR lower(watch_unit) = lower($2))
-       AND ($3::text = '' OR role = $3)
-     ORDER BY watch_unit NULLS LAST, CASE role WHEN 'WC' THEN 0 WHEN 'CC' THEN 1 ELSE 2 END, name
+  const qualification = str(input.qualification);
+  const skill = str(input.skill);
+  if (qualification && !isPeopleQualification(qualification)) {
+    throw new ToolInputError(`qualification must be one of: ${PEOPLE_QUALIFICATIONS.join(", ")}.`);
+  }
+  // The filter is one of the fixed SQL snippets above, never the input itself.
+  const qualSql = isPeopleQualification(qualification) ? QUALIFICATION_FILTERS[qualification] : "true";
+  const rows = await db.rawQueryAll<{
+    name: string; rank: string | null; role: string; watch_unit: string | null; profile_id: number | null;
+    oic: boolean | null; ba: boolean | null; prps: boolean | null; mass_decon: boolean | null; hooklift_operator: boolean | null;
+    driver_lgv: boolean | null; driver_erd: boolean | null; driver_pathway_status: string | null;
+    lgv_passed: string | null; erd_passed: string | null;
+  }>(
+    `SELECT u.name, u.rank, u.role, u.watch_unit, p.id::int AS profile_id,
+            p.oic, p.ba, p.prps, p.mass_decon, p.hooklift_operator, p.driver_lgv, p.driver_erd, p.driver_pathway_status,
+            p.driver_pathway_lgv_passed_date::text AS lgv_passed, p.driver_pathway_erd_passed_date::text AS erd_passed
+     FROM users u
+     LEFT JOIN LATERAL (SELECT * FROM firefighter_profiles fp WHERE fp.user_id = u.id ORDER BY fp.id LIMIT 1) p ON true
+     WHERE u.is_active AND u.left_at IS NULL
+       AND ($1::text = '' OR u.name ILIKE '%' || $1 || '%')
+       AND ($2::text = '' OR lower(u.watch_unit) = lower($2))
+       AND ($3::text = '' OR u.role = $3)
+       AND ($4::text = '' OR EXISTS (SELECT 1 FROM skill_renewals r WHERE r.profile_id = p.id AND r.skill_name ILIKE '%' || $4 || '%'))
+       AND (${qualSql})
+     ORDER BY u.watch_unit NULLS LAST, CASE u.role WHEN 'WC' THEN 0 WHEN 'CC' THEN 1 ELSE 2 END, u.name
      LIMIT 120`,
-    name, str(input.watch), str(input.role)
+    name, str(input.watch), str(input.role), skill
   );
-  if (!rows.length) return { content: name ? `No one at the station matches "${name}".` : "No one matches." };
-  return { content: json(rows.map((r) => ({ name: r.name, rank: r.rank ?? undefined, role: r.role, watch: r.watch_unit ?? undefined }))) };
+  if (!rows.length) {
+    const what = [name && `named "${name}"`, qualification, skill && `with a "${skill}" skill`].filter(Boolean).join(", ");
+    return { content: what ? `No one at the station matches (${what}).` : "No one matches." };
+  }
+
+  const ids = rows.map((r) => r.profile_id).filter((id): id is number => id !== null);
+  const skills = ids.length
+    ? await db.rawQueryAll<{ profile_id: number; skill_name: string; acquired: string | null; expiry: string | null }>(
+        `SELECT profile_id::int AS profile_id, skill_name, acquired_date::text AS acquired, expiry_date::text AS expiry
+         FROM skill_renewals WHERE profile_id = ANY($1::bigint[]) ORDER BY skill_name`,
+        ids
+      )
+    : [];
+  const today = ukToday();
+  const allSkills = input.include_skills === true || (!!name && rows.length <= 3);
+  const skillMatch = skill.toLowerCase();
+
+  return {
+    content: json({
+      people: rows.map((r) => {
+        const own = skills.filter((s) => s.profile_id === r.profile_id);
+        const dated = (s: (typeof own)[number]) => ({
+          skill: s.skill_name, since: s.acquired ?? undefined, expires: s.expiry ?? undefined, status: skillDue(s.expiry, today, 100_000) ?? undefined,
+        });
+        return {
+          name: r.name,
+          rank: r.rank ?? undefined,
+          role: r.role,
+          watch: r.watch_unit ?? undefined,
+          ...(r.profile_id === null
+            ? { profile: "No profile in the hub, so no qualifications recorded." }
+            : {
+                driving: drivingLabel(r),
+                lgv_passed: r.driver_lgv ? r.lgv_passed ?? undefined : undefined,
+                erd_passed: r.driver_erd ? r.erd_passed ?? undefined : undefined,
+                qualifications: QUALIFICATION_COLUMNS.filter(([col]) => r[col]).map(([, label]) => label),
+                ...(allSkills
+                  ? { skills: own.map(dated) }
+                  : {
+                      expired_or_due: own.flatMap((s) => {
+                        const due = skillDue(s.expiry, today);
+                        return due ? [{ skill: s.skill_name, expires: s.expiry ?? undefined, status: due }] : [];
+                      }),
+                      ...(skill ? { matching_skills: own.filter((s) => s.skill_name.toLowerCase().includes(skillMatch)).map(dated) } : {}),
+                    }),
+              }),
+        };
+      }),
+      how_to_read:
+        "driving: a Driver has LGV and ERD (blue lights) and can take a pump's Driver seat; LGV alone can drive the prime mover but not on blue lights. " +
+        "Hooklift / Prime Mover means they've done the course and can work the hooklift. " +
+        (allSkills ? "skills lists every skill on their Skills tab with dates." : "expired_or_due lists skills that have expired or expire within 90 days; ask with include_skills for every skill.") +
+        ` Today is ${today}.`,
+    }),
+  };
 }
 
 async function calendarEntries(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
@@ -376,6 +479,32 @@ function watchOnDuty(input: Record<string, unknown>): ToolOutcome {
   };
 }
 
+// ─── Forms ───────────────────────────────────────────────────────────────────
+
+async function readForm(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const form = await openForm(int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER));
+  if (typeof form === "string") return { content: form };
+  try {
+    return { content: describeForm(form, scanForm(form)) };
+  } catch (e) {
+    if (e instanceof OfficeError) return { content: `"${form.title}" can't be read as a form: ${e.message}` };
+    throw e;
+  }
+}
+
+async function proposeFilledForm(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const form = await openForm(int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER));
+  if (typeof form === "string") throw new ToolInputError(form);
+  let p: CheckedProposal;
+  try {
+    p = checkFormProposal(input, form, { today: ukToday(), senderName: ctx.viewer.name });
+  } catch (e) {
+    if (e instanceof OfficeError || e instanceof Error) throw new ToolInputError(e.message);
+    throw e;
+  }
+  return saveProposal(ctx, p);
+}
+
 // ─── Suggestions ─────────────────────────────────────────────────────────────
 
 /** Finds one person at the station by name. Null when no one matches; throws when several do. */
@@ -402,6 +531,11 @@ async function saveProposal(ctx: ToolContext, p: CheckedProposal): Promise<ToolO
      VALUES ($1, $2, $3, $4, $5::text::jsonb, $6) RETURNING id::int AS id`,
     chatId, viewer.id, toolUseId, p.kind, JSON.stringify(p.payload), p.summary
   );
+  if (p.kind === "form") {
+    return {
+      content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It lists every box and its value. Nothing is filled until they check it and press Confirm; then they can download the filled form or email it from their own email with the card's buttons. Tell them it's ready to check, and mention any box you left empty and why.`,
+    };
+  }
   return {
     content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It has NOT been added — it's only added if they press Confirm on the card. Tell them it's ready to confirm.`,
   };
@@ -413,6 +547,8 @@ async function propose(name: string, input: Record<string, unknown>, ctx: ToolCo
     try { return fn(); } catch (e) { throw new ToolInputError((e as Error).message); }
   };
   switch (name) {
+    case "propose_filled_form":
+      return proposeFilledForm(input, ctx);
     case "propose_calendar_entry":
       return saveProposal(ctx, check(() => checkCalendarProposal(input, { userId: viewer.id, watch: viewer.watch })));
     case "propose_training_session":
@@ -453,6 +589,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       case "shift_bookings": return await shiftBookings(input);
       case "training_sessions": return await trainingSessions(input);
       case "watch_on_duty": return watchOnDuty(input);
+      case "read_form": return await readForm(input);
       default: return await propose(name, input, ctx);
     }
   } catch (err) {

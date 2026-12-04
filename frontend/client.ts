@@ -1205,7 +1205,7 @@ export namespace assistant {
 
     export interface ProposalView {
         id: number
-        kind: "calendar" | "h4h" | "flexi" | "training" | "note" | string
+        kind: "calendar" | "h4h" | "flexi" | "training" | "note" | "form" | string
         summary: string
         status: "pending" | "done" | "skipped" | "failed" | string
         result?: string | null
@@ -1246,7 +1246,10 @@ export namespace assistant {
         id: number
         title: string
         category?: string | null
+        /** Pages (PDF), sections (Word) or sheets (Excel). */
         pages?: number | null
+        /** "page", "section" or "sheet". */
+        "part_name": string
         "read_at"?: string | null
         problem?: string | null
     }
@@ -1259,6 +1262,14 @@ export namespace assistant {
         tags: string[]
         "created_at": string
         "created_by_name"?: string | null
+    }
+
+    /** The filled copy of a confirmed form card. */
+    export interface FilledForm {
+        "file_name": string
+        "mime_type": string
+        /** The file, base64-encoded. */
+        data: string
     }
 
     export interface ReadResult {
@@ -1308,6 +1319,11 @@ export namespace assistant {
         public async decideProposal(id: number, params: { action: "confirm" | "done" | "failed" | "skip", result?: string }): Promise<ProposalView> {
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/proposals/${encodeURIComponent(id)}/decide`, JSON.stringify(params))
             return await resp.json() as ProposalView
+        }
+
+        public async getFilledForm(id: number): Promise<FilledForm> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/proposals/${encodeURIComponent(id)}/file`)
+            return await resp.json() as FilledForm
         }
 
         public async getKnowledge(): Promise<{ documents: KnowledgeDocument[], notes: KnowledgeNote[], waiting: number }> {
@@ -3818,14 +3834,15 @@ export namespace policy {
         }
 
         /**
-         * Stores a policy PDF (raw endpoint: the file is the body). Save the record with upload() after.
+         * Stores a policy document — PDF, Word or Excel (raw endpoint: the file is the body).
+         * Save the record with upload() after, using the file_name it gives back.
          */
-        public async uploadFile(file: Blob, filename: string): Promise<{ file_path: string; file_size: number }> {
+        public async uploadFile(file: Blob, filename: string): Promise<{ file_path: string; file_size: number; file_name: string; kind: string }> {
             const resp = await this.baseClient.callAPI("POST", `/policies/files`, file, {
                 query: { filename },
-                headers: { "Content-Type": "application/pdf" },
+                headers: { "Content-Type": file.type || "application/octet-stream" },
             })
-            return await resp.json() as { file_path: string; file_size: number }
+            return await resp.json() as { file_path: string; file_size: number; file_name: string; kind: string }
         }
     }
 }
@@ -3880,6 +3897,8 @@ export namespace profile {
     export interface DriverPathway {
         status: DriverPathwayStatus
         lgvPassedDate?: string
+        /** When ERD (blue lights) was passed: the ERD refresher is worked out from it. */
+        erdPassedDate?: string
     }
 
     export type DriverPathwayStatus = "medical_due" | "application_sent" | "awaiting_theory" | "awaiting_course" | "passed_LGV" | "awaiting_ERD" | "passed"

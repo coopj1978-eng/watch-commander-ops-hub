@@ -38,6 +38,7 @@ import backend from "@/lib/backend";
 import { useSickOn } from "@/lib/absences";
 import { getTodayShift, getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
+import { drivingShort, isDriver } from "@/lib/qualifications";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
 import { ShiftNavigator } from "@/components/crewing/ShiftNavigator";
 import { AutoCrewDialog } from "@/components/crewing/AutoCrewDialog";
@@ -234,7 +235,7 @@ function memberMeetsSlotRole(
   role: CrewRole,
 ): boolean | null {
   switch (role) {
-    case "driver": return member.driver_lgv;
+    case "driver": return isDriver(member); // LGV + ERD
     case "oic":    return canTakeCharge(member); // OIC box, or a WC / CC
     case "ba":     return member.ba;
     case "baeco":  return member.ba; // BA entry control also requires BA
@@ -247,7 +248,7 @@ function memberMeetsSlotRole(
 /** Short human label for the qualification a slot role requires (or null). */
 function qualLabelForRole(role: CrewRole): string | null {
   switch (role) {
-    case "driver": return "LGV";
+    case "driver": return "Driver (LGV + ERD)";
     case "oic":    return "OIC";
     case "ba":     return "BA";
     case "baeco":  return "BA";
@@ -279,8 +280,9 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
   const skills = [
     member.ba         && { label: "BA",   cls: "bg-orange-500" },
     member.prps       && { label: "PRPS", cls: "bg-green-500"  },
-    member.driver_erd && { label: "ERD",  cls: "bg-blue-500"   },
-    member.driver_lgv && { label: "LGV",  cls: "bg-slate-500"  },
+    isDriver(member) && { label: "Driver", cls: "bg-blue-500"  },
+    member.driver_lgv && !isDriver(member) && { label: "LGV", cls: "bg-slate-500" },
+    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" },
   ].filter(Boolean) as { label: string; cls: string }[];
 
   if (!skills.length) return null;
@@ -880,7 +882,7 @@ function InlinePicker({
                       <span className="text-[9px] font-mono text-muted-foreground/70">
                         {[
                           m.ba && "BA",
-                          m.driver_lgv && "LGV",
+                          drivingShort(m),
                           m.oic && "OIC",
                         ].filter(Boolean).join(" · ")}
                       </span>
@@ -1060,14 +1062,14 @@ function ApplianceSlotsCard({
   const slotEntries = matchSlots(entries, slots);
 
   // Per-slot qualification warnings — returns a warning string (tooltip) or null.
-  // Driver slot needs driver_lgv; OIC slot needs oic; BA slots need ba.
+  // Driver slot needs LGV + ERD; OIC slot needs oic; BA slots need ba.
   // Managers only: a firefighter's board doesn't comment on colleagues.
   const qualWarnings = slots.map((slot, idx) => {
     const entry = slotEntries[idx];
     if (!canEdit || !entry || !entry.user_id) return null;
     const member = roster.find(m => m.id === entry.user_id);
     if (!member) return null;
-    if (slot.role === "driver" && !member.driver_lgv) return "Not driver qualified (LGV)";
+    if (slot.role === "driver" && !isDriver(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
     if (slot.role === "oic"    && !canTakeCharge(member)) return "Not OIC qualified";
     if ((slot.role === "ba" || slot.role === "baeco") && !member.ba) return "Not BA qualified";
     return null;
@@ -1083,7 +1085,7 @@ function ApplianceSlotsCard({
   const hasHookliftCover     = crewedMembers.some(m => m.hooklift_operator);
   const specialismWarnings: string[] = [];
   if (canEdit && hasAnyCrewed && !hasMassDeconCover) specialismWarnings.push("No Mass Decon operator");
-  if (canEdit && hasAnyCrewed && !hasHookliftCover)  specialismWarnings.push("No Hooklift operator");
+  if (canEdit && hasAnyCrewed && !hasHookliftCover)  specialismWarnings.push("No Hooklift / Prime Mover operator");
 
   const assignedInAppliance = new Set(entries.filter(e => e.user_id).map(e => e.user_id!));
 
@@ -1547,8 +1549,9 @@ function RosterPanel({
             <p className="text-[10px] text-muted-foreground flex flex-wrap gap-2">
               <span className="font-semibold text-orange-500">BA</span>
               <span className="font-semibold text-green-500">PRPS</span>
-              <span className="font-semibold text-blue-500">ERD</span>
-              <span className="font-semibold text-slate-500">LGV</span>
+              <span className="font-semibold text-blue-500">Driver = LGV + ERD</span>
+              <span className="font-semibold text-slate-500">LGV = prime mover only</span>
+              <span className="font-semibold text-amber-600">Hooklift</span>
             </p>
           </div>
         )}
@@ -2364,10 +2367,12 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           title: "BA qualification warning",
           description: `${member.name} is not BA qualified for this slot. Review before turnout.`,
         });
-      } else if (meta.role === "driver" && !member.driver_lgv) {
+      } else if (meta.role === "driver" && !isDriver(member)) {
         toast({
           title: "Driver qualification warning",
-          description: `${member.name} is not LGV qualified for the driver slot. Review before turnout.`,
+          description: member.driver_lgv
+            ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.`
+            : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`,
         });
       } else if (meta.role === "oic" && !canTakeCharge(member)) {
         toast({

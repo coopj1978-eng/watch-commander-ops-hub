@@ -43,7 +43,7 @@ import { DriverPathway } from "@/components/profile/DriverPathway";
 import { RecordHistory } from "@/components/profile/RecordHistory";
 import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { ProfileNotes } from "@/components/profile/ProfileNotes";
-import { QUALIFICATIONS, type QualificationKey } from "@/lib/qualifications";
+import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { useActiveTabInView } from "@/lib/useActiveTabInView";
 
 // A person's profile (redesigned Nov 2026, from John's "be bold" brief and a
@@ -295,9 +295,11 @@ export default function ProfileDetail() {
     prps: !!getDisplayValue("prps"),
     mass_decon: !!getDisplayValue("mass_decon"),
     hooklift_operator: !!getDisplayValue("hooklift_operator"),
-    driver_lgv: !!getDisplayValue("driver")?.lgv,
   } as Record<QualificationKey, boolean>;
-  const heldNames = QUALIFICATIONS.filter((q) => held[q.key]).map((q) => q.short);
+  // Driving follows the saved pathway (the server sets the ticks from it).
+  const driving = { lgv: !!profile?.driver?.lgv, erd: !!profile?.driver?.erd };
+  const drivingName = drivingShort({ driver_lgv: driving.lgv, driver_erd: driving.erd });
+  const heldNames = [...QUALIFICATIONS.filter((q) => held[q.key]).map((q) => q.short), ...(drivingName ? [drivingName] : [])];
   const expired = skills.filter((s) => s.status === "expired").length;
   const dueSoon = skills.filter((s) => s.status === "warning").length;
   const toil = toilData?.balances?.[0];
@@ -313,7 +315,7 @@ export default function ProfileDetail() {
     {
       key: "quals",
       label: "Qualifications",
-      value: `${heldNames.length} of ${QUALIFICATIONS.length}`,
+      value: `${heldNames.length} of ${QUALIFICATIONS.length + 1}`,
       sub: heldNames.join(" · ") || "None held",
       onClick: () => openTab("overview"),
     },
@@ -543,23 +545,27 @@ export default function ProfileDetail() {
             >
               <QualificationsPanel
                 held={held}
+                driving={driving}
                 skills={skills}
                 editing={editing === "quals"}
-                onToggle={(key) => {
-                  if (key === "driver_lgv") set({ driver: { lgv: !held.driver_lgv, erd: getDisplayValue("driver")?.erd ?? false } });
-                  else set({ [key]: !held[key] } as Partial<FirefighterProfile>);
-                }}
+                onToggle={(key) => set({ [key]: !held[key] } as Partial<FirefighterProfile>)}
                 onOpenSkills={() => openTab("skills")}
               />
             </ProfileSection>
 
-            <ProfileSection title="Driver pathway" {...sectionProps("driver", canEdit && canEditField("driverPathway"))}>
+            <ProfileSection
+              title="Driver pathway"
+              description="Where they are on LGV and ERD. This sets their LGV and Driver qualifications."
+              {...sectionProps("driver", canEdit && canEditField("driverPathway"))}
+            >
               <DriverPathway
                 status={pathway?.status}
                 lgvPassedDate={pathway?.lgvPassedDate as string | undefined}
+                erdPassedDate={pathway?.erdPassedDate as string | undefined}
                 editing={editing === "driver"}
-                onPick={(status: DriverPathwayStatus) => set({ driverPathway: { status, lgvPassedDate: pathway?.lgvPassedDate } })}
-                onDate={(d) => set({ driverPathway: { status: pathway?.status ?? "passed_LGV", lgvPassedDate: d } })}
+                onPick={(status: DriverPathwayStatus) => set({ driverPathway: { status, lgvPassedDate: pathway?.lgvPassedDate, erdPassedDate: pathway?.erdPassedDate } })}
+                onDate={(d) => set({ driverPathway: { status: pathway?.status ?? "passed_LGV", lgvPassedDate: d, erdPassedDate: pathway?.erdPassedDate } })}
+                onErdDate={(d) => set({ driverPathway: { status: "passed", lgvPassedDate: pathway?.lgvPassedDate, erdPassedDate: d } })}
               />
             </ProfileSection>
           </div>

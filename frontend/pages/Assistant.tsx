@@ -22,7 +22,8 @@ import { KnowledgeDialog } from "@/components/assistant/KnowledgeDialog";
 // long email made short and saved, or a report from the hub ("what BA sets we
 // have and what's missing on the J4, when it went missing and what watch was
 // on"). Answers say which SOP and page they came from. Anything it would add
-// comes up as a card and is only added when you press Confirm.
+// comes up as a card and is only added when you press Confirm. It also fills
+// in Word and Excel forms from Documents, ready to email from your own email.
 // The route in App.tsx turns anyone else away; the server checks too.
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,7 @@ const SUGGESTIONS = [
   "What BA sets do we have, and what's missing on the J4 — when did it go missing and which watch was on?",
   "Make this email short and save it to the knowledge base:",
   "Put this in my calendar with a reminder the day before (add a screenshot)",
+  "Fill in the overtime claim form for my shift last Saturday, ready to email",
 ];
 
 interface Pending { name: string; media_type: string; data: string; preview: string }
@@ -334,17 +336,20 @@ export default function AssistantPage() {
       <div className="mx-auto max-w-xl space-y-4 py-6 text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand"><MessageSquareText className="h-6 w-6" /></span>
         <div>
-          <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, or ask for a report</h2>
+          <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, flexi, training, notes — comes up as a card, and nothing's added until you press Confirm.
+            Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm.
           </p>
         </div>
         <div className="grid gap-2 text-left sm:grid-cols-2">
-          {SUGGESTIONS.map((s) => (
+          {SUGGESTIONS.map((s, i) => (
             <button
               key={s} type="button"
               onClick={() => { setText(s.endsWith(":") ? `${s}\n\n` : s); boxRef.current?.focus(); }}
-              className="tap rounded-xl border border-border/70 bg-card px-3 py-2.5 text-sm text-foreground hover:border-brand/50 hover:bg-muted/40"
+              className={cn(
+                "tap rounded-xl border border-border/70 bg-card px-3 py-2.5 text-sm text-foreground hover:border-brand/50 hover:bg-muted/40",
+                i === SUGGESTIONS.length - 1 && SUGGESTIONS.length % 2 === 1 && "sm:col-span-2",
+              )}
             >
               {s}
             </button>

@@ -5,14 +5,16 @@ import db from "../db";
  * and the skill each one is (John, Nov 2026). They're kept in step: ticking
  * one adds the skill to the person's Skills tab and unticking removes it;
  * adding, renaming or removing the skill ticks or unticks it. `names` are the
- * skill names that count, in lower case.
+ * skill names that count, in lower case. LGV and ERD aren't here: they follow
+ * the driver pathway (lib/driving.ts).
  */
 export const QUALIFICATION_SKILLS = [
   { col: "ba", skill: "BA", names: ["ba"] },
   { col: "prps", skill: "PRPS Trained", names: ["prps trained", "prps"] },
   { col: "mass_decon", skill: "Mass Decon", names: ["mass decon"] },
-  { col: "hooklift_operator", skill: "Hooklift Operator", names: ["hooklift operator", "hooklift"] },
-  { col: "driver_lgv", skill: "LGV", names: ["lgv"] },
+  // The hooklift and the prime mover are the same thing; this is the course
+  // to work the hooklift. Driving the prime mover needs LGV.
+  { col: "hooklift_operator", skill: "Hooklift / Prime Mover", names: ["hooklift / prime mover", "hooklift operator", "hooklift", "prime mover"] },
   { col: "oic", skill: "OIC", names: ["oic"] },
 ] as const;
 

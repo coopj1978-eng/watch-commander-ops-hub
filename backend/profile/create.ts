@@ -5,6 +5,7 @@ import { logActivity } from "../logging/logger";
 import { syncSkillsToDictionary } from "../dictionary/sync_skills";
 import { syncSkillsFromQualifications } from "../lib/qualifications";
 import type { CreateProfileRequest, FirefighterProfile } from "./types";
+import { pathwayFromTicks, pathwayView, syncDriving } from "../lib/driving";
 
 interface DBProfile {
   id: number;
@@ -24,6 +25,7 @@ interface DBProfile {
   driver_erd: boolean;
   driver_pathway_status?: string;
   driver_pathway_lgv_passed_date?: Date;
+  driver_pathway_erd_passed_date?: Date | null;
   prps?: boolean;
   ba?: boolean;
   notes?: string;
@@ -60,14 +62,8 @@ function transformProfile(dbProfile: DBProfile): FirefighterProfile {
     trigger_stage: rest.trigger_stage as any,
   };
 
-  if (driver_pathway_status) {
-    profile.driverPathway = {
-      status: driver_pathway_status as any,
-      lgvPassedDate: driver_pathway_lgv_passed_date
-        ? driver_pathway_lgv_passed_date.toISOString().split("T")[0]
-        : undefined,
-    };
-  }
+  const pathway = pathwayView(driver_pathway_status, driver_pathway_lgv_passed_date, dbProfile.driver_pathway_erd_passed_date);
+  if (pathway) profile.driverPathway = pathway;
 
   if (last_conversation_date && last_conversation_text) {
     profile.lastConversation = {
@@ -117,9 +113,16 @@ export const create = api<CreateProfileRequest, FirefighterProfile>(
       throw new Error("Failed to create profile");
     }
     // Ticked qualifications go on their Skills tab too.
-    await syncSkillsFromQualifications(dbProfile.id, { ba: req.ba || undefined, prps: req.prps || undefined, driver_lgv: req.driver?.lgv || undefined });
+    await syncSkillsFromQualifications(dbProfile.id, { ba: req.ba || undefined, prps: req.prps || undefined });
+    // LGV/ERD ticks put them on the driver pathway, which sets the rest.
+    let saved = dbProfile;
+    if (req.driver?.lgv || req.driver?.erd) {
+      await db.rawExec(`UPDATE firefighter_profiles SET driver_pathway_status = $2 WHERE id = $1`, dbProfile.id, pathwayFromTicks(null, !!req.driver.lgv, !!req.driver.erd));
+      await syncDriving(dbProfile.id);
+      saved = (await db.rawQueryRow<DBProfile>(`SELECT * FROM firefighter_profiles WHERE id = $1`, dbProfile.id)) ?? dbProfile;
+    }
 
-    const profile = transformProfile(dbProfile);
+    const profile = transformProfile(saved);
 
     await logActivity({
       user_id: auth.userID,

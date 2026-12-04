@@ -61,6 +61,13 @@ export function splitForIndex(text: string, max: number = CHUNK_CHARS): string[]
 
 export interface IndexChunk { page: number | null; part: number; text: string }
 
+/** What a document's parts are called: a PDF has pages, a Word file sections (a few paragraphs each), an Excel file sheets. */
+export function partName(fileName: string | null | undefined): "page" | "section" | "sheet" {
+  if (/\.(docx|docm)$/i.test(fileName ?? "")) return "section";
+  if (/\.(xlsx|xlsm)$/i.test(fileName ?? "")) return "sheet";
+  return "page";
+}
+
 /** Every page of a document as searchable pieces (empty pages left out). */
 export function pagesToChunks(pages: string[]): IndexChunk[] {
   const out: IndexChunk[] = [];
@@ -152,7 +159,7 @@ function within(date: string, now: Date, years = 2) {
 // the same endpoint the normal form uses, with their own login, so every rule
 // there still applies.
 
-export type ProposalKind = "calendar" | "h4h" | "flexi" | "training" | "note";
+export type ProposalKind = "calendar" | "h4h" | "flexi" | "training" | "note" | "form";
 
 export interface CheckedProposal {
   kind: ProposalKind;

@@ -404,10 +404,9 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                       className="px-3 hidden md:table-cell"
                       style={{ paddingBlock: "var(--pad-row)" }}
                     >
-                      {r.driver_lgv || r.driver_erd ? (
+                      {r.driver_lgv ? (
                         <div className="flex gap-1">
-                          {r.driver_lgv && <Qual label="LGV" tone="blue" />}
-                          {r.driver_erd && <Qual label="ERD" tone="blue" />}
+                          {r.driver_erd ? <Qual label="Driver" tone="blue" /> : <Qual label="LGV" tone="blue" />}
                         </div>
                       ) : (
                         <span className="text-muted-foreground/40 text-xs">—</span>

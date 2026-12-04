@@ -1,12 +1,13 @@
 import { Check, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { QUALIFICATIONS, qualificationForSkill, type QualificationKey } from "@/lib/qualifications";
+import { QUALIFICATIONS, drivingSkill, qualificationForSkill, type QualificationKey } from "@/lib/qualifications";
 
 // Qualifications and skills in one place (Nov 2026). The crewing
 // qualifications are tiles — held or not, and amber / red when the skill
 // behind them is expiring or has expired — and every other skill is listed
 // underneath. Ticking a tile adds the skill; unticking removes it (the server
-// keeps the two in step).
+// keeps the two in step). Driving is one tile set from the driver pathway:
+// Driver (LGV + ERD), or LGV (prime mover only), with ERD's refresher date.
 
 export interface SkillLite {
   id: number;
@@ -27,9 +28,10 @@ function expiryNote(s?: SkillLite): { text: string; tone: "warning" | "critical"
 }
 
 export function QualificationsPanel({
-  held, skills, editing, onToggle, onOpenSkills,
+  held, driving, skills, editing, onToggle, onOpenSkills,
 }: {
   held: Record<QualificationKey, boolean>;
+  driving: { lgv: boolean; erd: boolean };
   skills: SkillLite[];
   editing: boolean;
   onToggle: (key: QualificationKey) => void;
@@ -37,13 +39,53 @@ export function QualificationsPanel({
 }) {
   const skillFor = (key: QualificationKey) => skills.find((s) => qualificationForSkill(s.skill_name) === key);
   const others = skills
-    .filter((s) => !qualificationForSkill(s.skill_name))
+    .filter((s) => !qualificationForSkill(s.skill_name) && !drivingSkill(s.skill_name))
     .sort((a, b) => a.skill_name.localeCompare(b.skill_name));
+  const driver = driving.lgv && driving.erd;
+  const erdNote = driver ? expiryNote(skills.find((s) => drivingSkill(s.skill_name) === "erd")) : null;
+  const tiles = [...QUALIFICATIONS.slice(0, 2), null, ...QUALIFICATIONS.slice(2)];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {QUALIFICATIONS.map((q) => {
+        {tiles.map((q) => {
+          if (!q) {
+            const on = driving.lgv;
+            return (
+              <div
+                key="driving"
+                title="Set on the driver pathway"
+                className={cn(
+                  "relative flex min-h-[76px] flex-col justify-between rounded-xl border p-2.5 text-left",
+                  on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground",
+                  erdNote?.tone === "critical" && "border-red-500 bg-red-500/5",
+                  erdNote?.tone === "warning" && "border-amber-500 bg-amber-500/5"
+                )}
+              >
+                <span className="flex items-center justify-between gap-1">
+                  <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>{driver ? "Driver" : on ? "LGV" : "Driver"}</span>
+                  {on && (
+                    <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "text-[11px] leading-tight",
+                    erdNote?.tone === "critical" ? "font-medium text-red-700 dark:text-red-400"
+                      : erdNote?.tone === "warning" ? "font-medium text-amber-800 dark:text-amber-300"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}`
+                    : driver ? "LGV + ERD (blue lights)"
+                    : on ? "Prime mover only, not blue lights"
+                    : editing ? "Set on the driver pathway" : "Not held"}
+                </span>
+              </div>
+            );
+          }
           const on = held[q.key];
           const note = on ? expiryNote(skillFor(q.key)) : null;
           const Tile = editing ? "button" : "div";
@@ -117,7 +159,7 @@ export function QualificationsPanel({
       </div>
       {editing && (
         <p className="text-[11px] text-muted-foreground">
-          The crewing board uses these. Each one is also a skill: adding one puts it on their Skills tab, and removing it takes the skill (and its dates) off.
+          The crewing board uses these. Each one is also a skill: adding one puts it on their Skills tab, and removing it takes the skill (and its dates) off. Driving is set on the driver pathway below.
         </p>
       )}
     </div>
