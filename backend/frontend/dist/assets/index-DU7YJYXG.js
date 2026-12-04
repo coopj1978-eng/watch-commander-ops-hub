@@ -38734,14 +38734,14 @@ const CALENDAR_QUARTER_MONTHS = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–D
 function multiStoryPeriod(fq) {
   return { year: fq.start.getFullYear(), quarter: Math.floor(fq.start.getMonth() / 3) + 1 };
 }
-const DAY = 864e5;
+const DAY$1 = 864e5;
 const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 function quarterTime(fq, now = /* @__PURE__ */ new Date()) {
   const today = midnight(now);
-  const totalDays = Math.round((fq.end.getTime() - fq.start.getTime()) / DAY) + 1;
+  const totalDays = Math.round((fq.end.getTime() - fq.start.getTime()) / DAY$1) + 1;
   if (today < fq.start) return { phase: "future", elapsed: 0, dayOf: 0, totalDays, daysLeft: totalDays };
   if (today > fq.end) return { phase: "past", elapsed: 1, dayOf: totalDays, totalDays, daysLeft: 0 };
-  const dayOf = Math.round((today.getTime() - fq.start.getTime()) / DAY) + 1;
+  const dayOf = Math.round((today.getTime() - fq.start.getTime()) / DAY$1) + 1;
   return { phase: "now", elapsed: dayOf / totalDays, dayOf, totalDays, daysLeft: totalDays - dayOf + 1 };
 }
 function shiftsLeft(watch, fq, now = /* @__PURE__ */ new Date()) {
@@ -44004,6 +44004,21 @@ function TableCell({ className, ...props }) {
     }
   );
 }
+const DAY = { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" };
+const TIME = { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false };
+const valid = (d) => {
+  if (!d) return null;
+  const x = d instanceof Date ? d : new Date(d);
+  return Number.isNaN(x.getTime()) ? null : x;
+};
+function ukDate(d, fallback = "—") {
+  const x = valid(d);
+  return x ? x.toLocaleDateString("en-GB", DAY) : fallback;
+}
+function ukDateTime(d, fallback = "—") {
+  const x = valid(d);
+  return x ? `${x.toLocaleDateString("en-GB", DAY)}, ${x.toLocaleTimeString("en-GB", TIME)}` : fallback;
+}
 const WATCH_OPTIONS = ["Green", "Red", "White", "Blue", "Amber"];
 const RANK_OPTIONS = ["Watch Commander", "Crew Commander", "Leading Firefighter", "Firefighter"];
 const RANK_ORDER = {
@@ -44645,11 +44660,11 @@ function People() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: DRIVER_PATHWAY_COLORS[profile2.driverPathway.status] || "", children: DRIVER_PATHWAY_STATUS_LABELS[profile2.driverPathway.status] || profile2.driverPathway.status }),
                   profile2.driverPathway.lgvPassedDate && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs text-muted-foreground", children: [
                     "LGV: ",
-                    new Date(profile2.driverPathway.lgvPassedDate).toLocaleDateString("en-GB")
+                    ukDate(profile2.driverPathway.lgvPassedDate)
                   ] }),
                   profile2.driverPathway.erdPassedDate && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs text-muted-foreground", children: [
                     "ERD: ",
-                    new Date(profile2.driverPathway.erdPassedDate).toLocaleDateString("en-GB")
+                    ukDate(profile2.driverPathway.erdPassedDate)
                   ] })
                 ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "-" }) }),
                 visibleColumns.absence && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm", children: [
@@ -44663,7 +44678,7 @@ function People() {
                   ] })
                 ] }) }),
                 visibleColumns.lastConversation && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: (profile2 == null ? void 0 : profile2.lastConversation) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm max-w-xs", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-medium", children: new Date(profile2.lastConversation.date).toLocaleDateString() }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-medium", children: ukDate(profile2.lastConversation.date) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs text-muted-foreground truncate", children: profile2.lastConversation.text })
                 ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "-" }) }),
                 canLogSick && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { onClick: (e) => e.stopPropagation(), children: (sickToday == null ? void 0 : sickToday.has(user2.id)) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
@@ -44995,9 +45010,9 @@ function SkillsTab({ profileId, userId }) {
           skill2.skill_name,
           drivingSkill(skill2.skill_name) && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-normal text-muted-foreground", children: "Set on the driver pathway" })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Acquired_'] ${skill2.acquired_date ? "" : "max-sm:hidden"}`, children: skill2.acquired_date ? new Date(skill2.acquired_date).toLocaleDateString() : "-" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Expires_'] ${skill2.expiry_date ? "" : "max-sm:hidden"}`, children: skill2.expiry_date ? new Date(skill2.expiry_date).toLocaleDateString() : "-" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:hidden", children: skill2.reminder_date ? new Date(skill2.reminder_date).toLocaleDateString() : "-" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Acquired_'] ${skill2.acquired_date ? "" : "max-sm:hidden"}`, children: ukDate(skill2.acquired_date, "-") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Expires_'] ${skill2.expiry_date ? "" : "max-sm:hidden"}`, children: ukDate(skill2.expiry_date, "-") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:hidden", children: ukDate(skill2.reminder_date, "-") }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0", children: getStatusBadge(skill2.status, skill2.days_until_expiry) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-w-xs truncate max-sm:col-span-3 max-sm:col-start-1 max-sm:max-w-none max-sm:whitespace-normal max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground ${skill2.notes ? "" : "max-sm:hidden"}`, children: skill2.notes || "-" }),
         canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:col-start-3 max-sm:row-span-3 max-sm:row-start-1 max-sm:self-center max-sm:p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2 max-sm:gap-0", children: [
@@ -45864,7 +45879,7 @@ function AddHoursDialog({
       variant: "destructive"
     })
   });
-  const valid = Number(hours) > 0 && reason.trim().length > 0 && incidentDate.length > 0;
+  const valid2 = Number(hours) > 0 && reason.trim().length > 0 && incidentDate.length > 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2 text-base", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-emerald-500" }),
@@ -45944,7 +45959,7 @@ function AddHoursDialog({
         Button,
         {
           className: "bg-emerald-600 hover:bg-emerald-700 text-white",
-          disabled: !valid || mutation.isPending,
+          disabled: !valid2 || mutation.isPending,
           onClick: () => mutation.mutate(),
           children: mutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin mr-1" }),
@@ -47737,8 +47752,8 @@ function AbsenceHistorySection({
               )
             ] }))
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']", children: new Date(absence2.start_date).toLocaleDateString() }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground", children: new Date(absence2.end_date).toLocaleDateString() }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']", children: ukDate(absence2.start_date) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground", children: ukDate(absence2.end_date) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:p-0 max-sm:text-muted-foreground ${isDutyDay ? "max-sm:before:content-['·_Duty_days:_']" : "max-sm:before:content-['·_Days:_']"}`, children: isOpenSickness ? `${countDays(toIsoDate(absence2.start_date), localTodayIso(), isDutyDay)} so far` : days }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-w-xs truncate empty:hidden max-sm:w-full max-sm:max-w-none max-sm:whitespace-normal max-sm:p-0 max-sm:text-muted-foreground", children: absence2.reason }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: statusBadgeClass[absence2.status] ?? "", children: absence2.status }) }),
@@ -48457,7 +48472,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Last day at the station:" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: new Date(deactivationDate).toLocaleDateString() })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: ukDate(deactivationDate) })
         ] }),
         reason && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Reason:" }),
@@ -53407,7 +53422,7 @@ function ScheduleTrainingDialog({
       });
     }
   });
-  const valid = !!watch && !!form.training_date && !!form.training_type && !!form.topic;
+  const valid2 = !!watch && !!form.training_date && !!form.training_type && !!form.topic;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-lg", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "h-5 w-5 text-teal-500" }),
@@ -53473,7 +53488,7 @@ function ScheduleTrainingDialog({
           Button,
           {
             className: "bg-teal-600 hover:bg-teal-700",
-            disabled: !valid || createMutation.isPending,
+            disabled: !valid2 || createMutation.isPending,
             onClick: () => createMutation.mutate(form),
             children: createMutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 mr-2 animate-spin" }),
@@ -66846,7 +66861,7 @@ function CodePicker({
   problem,
   onChange
 }) {
-  const summary = codes.length === 0 ? "Pick a code" : `${codes[0]} · ${names[codes[0]]}`;
+  const summary2 = codes.length === 0 ? "Pick a code" : `${codes[0]} · ${names[codes[0]]}`;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       DropdownMenuTrigger,
@@ -66858,7 +66873,7 @@ function CodePicker({
         ),
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[11px] text-muted-foreground", children: label2 }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 truncate font-medium", children: summary }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 truncate font-medium", children: summary2 }),
           codes.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "shrink-0 rounded bg-muted px-1 font-mono text-[11px] font-semibold", children: [
             "+",
             codes.length - 1
@@ -66996,7 +67011,7 @@ function Contacts() {
     },
     onError: (e) => toast2({ title: "Couldn't remove it", description: e == null ? void 0 : e.message, variant: "destructive" })
   });
-  const valid = !!draft && draft.section.trim() !== "" && draft.name.trim() !== "" && /\d/.test(draft.numbers);
+  const valid2 = !!draft && draft.section.trim() !== "" && draft.name.trim() !== "" && /\d/.test(draft.numbers);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-3xl space-y-5", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
@@ -67136,7 +67151,7 @@ function Contacts() {
           className: "space-y-3",
           onSubmit: (e) => {
             e.preventDefault();
-            if (valid && !save.isPending) save.mutate(draft);
+            if (valid2 && !save.isPending) save.mutate(draft);
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
@@ -67194,7 +67209,7 @@ function Contacts() {
                 }
               ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mr-auto" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", onClick: () => setDraft(null), children: "Cancel" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", disabled: !valid || save.isPending, children: save.isPending ? "Saving…" : "Save" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", disabled: !valid2 || save.isPending, children: save.isPending ? "Saving…" : "Save" })
             ] })
           ]
         }
@@ -67442,7 +67457,7 @@ function Links() {
     },
     onError: fail("Couldn't remove it")
   });
-  const valid = !!draft && draft.section.trim() !== "" && draft.title.trim() !== "" && /^https?:\/\/\S+/i.test(draft.url.trim());
+  const valid2 = !!draft && draft.section.trim() !== "" && draft.title.trim() !== "" && /^https?:\/\/\S+/i.test(draft.url.trim());
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-5xl space-y-5", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(LibraryTabs, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
@@ -67525,7 +67540,7 @@ function Links() {
       ] }),
       draft && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: "space-y-3", onSubmit: (e) => {
         e.preventDefault();
-        if (valid && !save.isPending) save.mutate(draft);
+        if (valid2 && !save.isPending) save.mutate(draft);
       }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "link-section", children: draft.newSection ? "Section name" : "Section" }),
@@ -67554,7 +67569,7 @@ function Links() {
             "Remove"
           ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mr-auto" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", onClick: () => setDraft(null), children: "Cancel" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", disabled: !valid || save.isPending, children: save.isPending ? "Saving…" : "Save" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", disabled: !valid2 || save.isPending, children: save.isPending ? "Saving…" : "Save" })
         ] })
       ] })
     ] }) }),
@@ -67738,7 +67753,7 @@ function Guides() {
     setPreview(false);
     setDraft({ id: g.id, section: g.section, title: g.title, summary: g.summary ?? "", body: g.body });
   };
-  const valid = !!draft && draft.section.trim() !== "" && draft.title.trim() !== "";
+  const valid2 = !!draft && draft.section.trim() !== "" && draft.title.trim() !== "";
   const editor = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: !!draft, onOpenChange: (o) => !o && setDraft(null), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "flex max-h-[92vh] flex-col sm:max-w-2xl", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
@@ -67747,7 +67762,7 @@ function Guides() {
       ] }),
       draft && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: "flex min-h-0 flex-1 flex-col gap-3", onSubmit: (e) => {
         e.preventDefault();
-        if (valid && !save.isPending) save.mutate(draft);
+        if (valid2 && !save.isPending) save.mutate(draft);
       }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-0 flex-1 space-y-3 overflow-y-auto pr-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
@@ -67798,7 +67813,7 @@ function Guides() {
             "Remove"
           ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mr-auto" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", onClick: () => setDraft(null), children: "Cancel" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", disabled: !valid || save.isPending, children: save.isPending ? "Saving…" : "Save" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", disabled: !valid2 || save.isPending, children: save.isPending ? "Saving…" : "Save" })
         ] })
       ] })
     ] }) }),
@@ -68839,7 +68854,7 @@ function Policies() {
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(CardDescription, { className: "mt-1", children: [
               "Uploaded ",
-              new Date(policy2.uploaded_at).toLocaleDateString(),
+              ukDate(policy2.uploaded_at),
               policy2.uploaded_by && ` by ${policy2.uploaded_by}`
             ] })
           ] })
@@ -68913,7 +68928,7 @@ function Policies() {
           (policy2.file_size / 1024 / 1024).toFixed(2),
           " MB"
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: new Date(policy2.uploaded_at).toLocaleDateString() }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: ukDate(policy2.uploaded_at) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: getStatusBadge(policy2) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(PolicyAckControls, { policyDoc: policy2, compact: true }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", children: [
@@ -70983,7 +70998,7 @@ function AdminUsers() {
   };
   const formatDate = (date2) => {
     if (!date2) return "Never";
-    return new Date(date2).toLocaleDateString();
+    return ukDate(date2);
   };
   const roleControl = (user2) => !user2.left_at ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: user2.role, onValueChange: (value) => handleRoleChange(user2.id, value), children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "w-24 md:w-32", "aria-label": `Role for ${user2.name}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
@@ -71366,7 +71381,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
           }
         ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: item.value }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: item.active ? "default" : "outline", children: item.active ? "Active" : "Inactive" }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "hidden text-muted-foreground text-sm sm:table-cell", children: new Date(item.created_at).toLocaleDateString() }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "hidden text-muted-foreground text-sm sm:table-cell", children: ukDate(item.created_at) }),
         isWC && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: editingId === item.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
@@ -72848,7 +72863,7 @@ function ActivityLogTab() {
           ] }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(TableBody, { children: [
             logs.map((log) => /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { className: isFetching ? "opacity-60" : "", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "text-muted-foreground whitespace-nowrap", children: new Date(log.timestamp).toLocaleString() }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "text-muted-foreground whitespace-nowrap", children: ukDateTime(log.timestamp) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: log.user_name ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { title: log.user_id, children: log.user_name }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-xs", children: log.user_id || "System" }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "font-medium", children: log.action.replace(/_/g, " ") }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { children: log.entity_type }) }),
@@ -74514,7 +74529,7 @@ function ReportDefectDialog({
     enabled: open && defectType === "equipment" && !!applianceId
   });
   const equipmentItems = ((_b3 = equipmentQuery.data) == null ? void 0 : _b3.items) ?? [];
-  const valid = reactExports.useMemo(() => {
+  const valid2 = reactExports.useMemo(() => {
     if (!title.trim()) return false;
     if (defectType === "equipment") return !!applianceId && !!equipmentId;
     if (!description.trim()) return false;
@@ -74696,7 +74711,7 @@ function ReportDefectDialog({
           Button,
           {
             className: "bg-brand text-brand-foreground hover:bg-brand/90",
-            disabled: !valid || mutation.isPending,
+            disabled: !valid2 || mutation.isPending,
             onClick: () => mutation.mutate(),
             children: mutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 mr-2 animate-spin" }),
@@ -74751,7 +74766,7 @@ function EquipmentChecks() {
   const appliances = (appliancesData == null ? void 0 : appliancesData.appliances) || [];
   const onBoard = boardDefects.filter(outstanding);
   const overdueDefects = onBoard.filter((d) => d.overdue);
-  const summary = boardSummary(boardGroups(appliances, onBoard));
+  const summary2 = boardSummary(boardGroups(appliances, onBoard));
   const handleStartCheck = (applianceId) => {
     setSelectedApplianceId(applianceId);
     setCheckFormOpen(true);
@@ -74804,8 +74819,8 @@ function EquipmentChecks() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardList, { className: `h-5 w-5 shrink-0 ${onBoard.length > 0 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}` }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-sm font-semibold", children: onBoard.length === 0 ? "J4 board: nothing missing or defective" : `J4 board: ${onBoard.length} ${onBoard.length === 1 ? "item" : "items"} missing or defective` }),
-            summary && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
-              summary,
+            summary2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
+              summary2,
               overdueDefects.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium text-red-700 dark:text-red-400", children: [
                 " · ",
                 overdueDefects.length,
@@ -76059,6 +76074,168 @@ function AutoCrewDialog({
     ] })
   ] }) });
 }
+const EARLY_STEPS = {
+  medical_due: "Medical due",
+  application_sent: "Application sent",
+  awaiting_theory: "Awaiting theory",
+  awaiting_course: "Awaiting course"
+};
+const DRIVING_OPTIONS = [
+  { value: "driver", title: "Driver", sub: "LGV + ERD (blue lights). Can take a pump's Driver seat." },
+  { value: "lgv", title: "LGV only", sub: "Can drive the prime mover, not on blue lights." },
+  { value: "none", title: "Not a driver", sub: "No LGV." }
+];
+const NO_QUALS = { oic: false, ba: false, prps: false, mass_decon: false, hooklift_operator: false };
+function QuickQualsDialog({ target, onClose }) {
+  var _a3, _b3;
+  const qc = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const userId = (target == null ? void 0 : target.userId) ?? "";
+  const { data: profile2, isLoading, isError } = useQuery({
+    queryKey: ["profile", userId],
+    queryFn: () => backendClient.profile.getByUser(userId),
+    enabled: !!target,
+    retry: false
+  });
+  const savedDriving = ((_a3 = profile2 == null ? void 0 : profile2.driver) == null ? void 0 : _a3.lgv) ? profile2.driver.erd ? "driver" : "lgv" : "none";
+  const savedErd = ((_b3 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _b3.erdPassedDate) ?? "";
+  const savedQuals = profile2 ? Object.fromEntries(QUALIFICATIONS.map((q) => [q.key, !!profile2[q.key]])) : NO_QUALS;
+  const [driving, setDriving] = reactExports.useState("none");
+  const [erdDate, setErdDate] = reactExports.useState("");
+  const [quals, setQuals] = reactExports.useState(NO_QUALS);
+  reactExports.useEffect(() => {
+    setDriving(savedDriving);
+    setErdDate(savedErd);
+    setQuals(savedQuals);
+  }, [userId, profile2 == null ? void 0 : profile2.id, profile2 == null ? void 0 : profile2.updated_at]);
+  const pathway = profile2 == null ? void 0 : profile2.driverPathway;
+  const earlyStep = pathway ? EARLY_STEPS[pathway.status] : void 0;
+  const patch = {};
+  for (const q of QUALIFICATIONS) if (quals[q.key] !== savedQuals[q.key]) patch[q.key] = quals[q.key];
+  if (driving === "driver" && (savedDriving !== "driver" || erdDate !== savedErd)) {
+    patch.driverPathway = { status: "passed", lgvPassedDate: pathway == null ? void 0 : pathway.lgvPassedDate, erdPassedDate: erdDate };
+  } else if (driving !== "driver" && driving !== savedDriving) {
+    patch.driver = { lgv: driving === "lgv", erd: false };
+  }
+  const changed = Object.keys(patch).length > 0;
+  const save = useMutation({
+    mutationFn: () => backendClient.profile.update(profile2.id, patch),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["crewing-roster"] });
+      qc.invalidateQueries({ queryKey: ["profile", userId] });
+      qc.invalidateQueries({ queryKey: ["people"] });
+      qc.invalidateQueries({ queryKey: ["skill-renewals"] });
+      qc.invalidateQueries({ queryKey: ["profile-history"] });
+      toast2({ title: "Saved to their profile", description: `${target == null ? void 0 : target.name}: ${summary(driving, quals)}.` });
+      onClose();
+    },
+    onError: (e) => toast2({ title: "Couldn't save", description: (e == null ? void 0 : e.message) ?? "Try again, or change it on their profile.", variant: "destructive" })
+  });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: !!target, onOpenChange: (open) => !open && !save.isPending && onClose(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: target == null ? void 0 : target.name }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "Update their qualifications here. It saves to their profile." })
+    ] }),
+    (target == null ? void 0 : target.reason) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-start gap-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-400", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-px h-3.5 w-3.5 shrink-0" }),
+      target.reason
+    ] }),
+    isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 py-6 text-sm text-muted-foreground", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }),
+      " Loading their record…"
+    ] }) : isError || !profile2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "py-4 text-sm text-muted-foreground", children: [
+      "There's no profile for ",
+      target == null ? void 0 : target.name,
+      " yet, so there's nothing to update here. Open their record in People to set one up."
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: "flex flex-col gap-1.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("legend", { className: "mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground", children: "Driving" }),
+        DRIVING_OPTIONS.map((o) => {
+          const on = driving === o.value;
+          const sub = o.value === "none" && earlyStep ? `On the driver pathway: ${earlyStep}.` : o.sub;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              role: "radio",
+              "aria-checked": on,
+              onClick: () => setDriving(o.value),
+              className: cn(
+                "tap flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                on ? "border-foreground/80 bg-foreground/[0.03]" : "border-border hover:border-foreground/40"
+              ),
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border", on ? "border-foreground bg-foreground text-background" : "border-muted-foreground/40"), children: on && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-2.5 w-2.5", strokeWidth: 3 }) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-sm font-semibold", children: o.title }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-muted-foreground", children: sub })
+                ] })
+              ]
+            },
+            o.value
+          );
+        }),
+        driving === "driver" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex flex-col gap-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "quick-erd-date", className: "text-xs", children: "ERD passed (optional)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "quick-erd-date", type: "date", value: erdDate, onChange: (e) => setErdDate(e.target.value), className: "h-9 w-44" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "The ERD refresher is worked out from this date." })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("legend", { className: "mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground", children: "Qualifications" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-1.5 sm:grid-cols-3", children: QUALIFICATIONS.map((q) => {
+          const on = quals[q.key];
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              "aria-pressed": on,
+              title: q.label,
+              onClick: () => setQuals((v) => ({ ...v, [q.key]: !v[q.key] })),
+              className: cn(
+                "tap flex min-h-[52px] flex-col justify-between rounded-xl border p-2 text-left transition-colors",
+                on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground hover:border-foreground/40"
+              ),
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center justify-between gap-1", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-sm font-semibold", on && "text-foreground"), children: q.short }),
+                  on && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "grid h-4 w-4 place-items-center rounded-full bg-foreground text-background", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-2.5 w-2.5", strokeWidth: 3 }) })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] leading-tight", children: on ? q.label : "Not held" })
+              ]
+            },
+            q.key
+          );
+        }) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "sticky -bottom-6 -mx-6 -mb-6 flex-row items-center justify-between gap-2 border-t bg-background px-6 py-3 sm:justify-between", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        Link,
+        {
+          to: `/people/${userId}`,
+          className: "tap inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground",
+          children: [
+            "Full profile ",
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowUpRight, { className: "h-3.5 w-3.5" })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: onClose, disabled: save.isPending, children: "Cancel" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: () => save.mutate(), disabled: !profile2 || !changed || save.isPending, children: [
+          save.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "mr-1.5 h-4 w-4 animate-spin" }),
+          "Save"
+        ] })
+      ] })
+    ] })
+  ] }) });
+}
+function summary(driving, quals) {
+  const parts = [driving === "driver" ? "Driver (LGV + ERD)" : driving === "lgv" ? "LGV only" : "not a driver"];
+  const held = QUALIFICATIONS.filter((q) => quals[q.key]).map((q) => q.short);
+  return held.length ? `${parts[0]}, ${held.join(", ")}` : parts[0];
+}
 const MAX = 2;
 function sinceLabel(date2) {
   if (!date2) return "never";
@@ -76306,6 +76483,7 @@ function mySeatLine({ seat, boardSet, mine, ownWatch, started }) {
 const WATCHES$5 = ["Red", "White", "Green", "Blue", "Amber"];
 const EMPTY_IDS = /* @__PURE__ */ new Set();
 const SickIdsContext = reactExports.createContext(EMPTY_IDS);
+const EditQualsContext = reactExports.createContext(null);
 const SHIFT_TYPES = [
   { value: "1st Day", label: "1st Day", day: true },
   { value: "2nd Day", label: "2nd Day", day: true },
@@ -76401,6 +76579,12 @@ function memberMeetsSlotRole(member, role) {
     case "detached":
       return null;
   }
+}
+function seatWarning(member, role) {
+  if (role === "driver" && !isDriver$1(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
+  if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
+  if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
+  return null;
 }
 function qualLabelForRole(role) {
   switch (role) {
@@ -76662,12 +76846,16 @@ function DraggableFilledSlot({
   const name = entry.user_name ?? entry.external_name ?? "Unknown";
   const sickIds = reactExports.useContext(SickIdsContext);
   const isSick = canEdit && !!entry.user_id && sickIds.has(entry.user_id);
+  const editQuals = reactExports.useContext(EditQualsContext);
   const { attributes, listeners: listeners2, setNodeRef, transform, isDragging } = useDraggable({
     id: `placed-${entry.id}`,
     data: { entry },
     disabled: !canEdit
   });
   const style = transform ? { transform: CSS$2.Translate.toString(transform) } : void 0;
+  const openQuals = editQuals && entry.user_id ? () => {
+    if (!isDragging) editQuals({ userId: entry.user_id, name, reason: qualWarning });
+  } : null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "div",
     {
@@ -76685,7 +76873,16 @@ function DraggableFilledSlot({
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0", children: initials(name) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-sm font-medium leading-tight", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: name }),
+            openQuals ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: openQuals,
+                title: `${name}: qualifications and profile`,
+                className: "truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline",
+                children: name
+              }
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: name }),
             mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground", children: "You" })
           ] }),
           entry.is_change_of_shift && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] font-semibold text-amber-600 dark:text-amber-400", children: "External / CoS" }),
@@ -76695,7 +76892,17 @@ function DraggableFilledSlot({
           ] }),
           qualWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 leading-tight mt-0.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-2.5 w-2.5 shrink-0" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: qualWarning })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: qualWarning }),
+            openQuals && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onPointerDown: (e) => e.stopPropagation(),
+                onClick: openQuals,
+                className: "ml-0.5 shrink-0 rounded px-1 py-px underline underline-offset-2 hover:bg-red-500/10 pointer-coarse:py-1",
+                children: "Update"
+              }
+            )
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenToggle, { userId: entry.user_id, role: entry.user_system_role }),
@@ -76740,7 +76947,7 @@ function InlinePicker({
     if (aOk !== bOk) return aOk ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
-  const valid = mode === "roster" ? !!userId : extName.trim().length > 0;
+  const valid2 = mode === "roster" ? !!userId : extName.trim().length > 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 py-1.5 pl-1", children: [
     mode === "roster" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: userId, onValueChange: setUserId, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-8 text-xs w-60 min-w-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select person…" }) }),
@@ -76780,7 +76987,7 @@ function InlinePicker({
         placeholder: "e.g. FF Jones (Blue Watch)",
         value: extName,
         onChange: (e) => setExtName(e.target.value),
-        onKeyDown: (e) => e.key === "Enter" && valid && onAssign(void 0, extName.trim()),
+        onKeyDown: (e) => e.key === "Enter" && valid2 && onAssign(void 0, extName.trim()),
         autoFocus: true
       }
     ),
@@ -76803,7 +77010,7 @@ function InlinePicker({
         {
           size: "sm",
           className: "h-7 px-2 text-xs gap-1",
-          disabled: !valid || isPending,
+          disabled: !valid2 || isPending,
           onClick: () => onAssign(mode === "roster" ? userId : void 0, mode === "external" ? extName.trim() : void 0),
           children: [
             isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3 w-3 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3 w-3" }),
@@ -76897,10 +77104,7 @@ function ApplianceSlotsCard({
     if (!canEdit || !entry || !entry.user_id) return null;
     const member = roster.find((m) => m.id === entry.user_id);
     if (!member) return null;
-    if (slot.role === "driver" && !isDriver$1(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
-    if (slot.role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
-    if ((slot.role === "ba" || slot.role === "baeco") && !member.ba) return "Not BA qualified";
-    return null;
+    return seatWarning(member, slot.role);
   });
   const crewedMembers = slotEntries.map((e) => (e == null ? void 0 : e.user_id) ? roster.find((m) => m.id === e.user_id) : null).filter(Boolean);
   const hasAnyCrewed = crewedMembers.length > 0;
@@ -77285,7 +77489,7 @@ function ExternalDialog({
     enabled: mode === "roster" && !!selectedWatch
   });
   const otherRoster = (otherRosterData == null ? void 0 : otherRosterData.members) ?? [];
-  const valid = mode === "roster" ? !!selectedWatch && !!userId : name.trim().length > 0;
+  const valid2 = mode === "roster" ? !!selectedWatch && !!userId : name.trim().length > 0;
   const reset = () => {
     setMode("roster");
     setSelectedWatch("");
@@ -77293,7 +77497,7 @@ function ExternalDialog({
     setName("");
   };
   const handleAdd = () => {
-    if (!valid) return;
+    if (!valid2) return;
     if (mode === "roster") {
       const member = otherRoster.find((m) => m.id === userId);
       onAdd(userId, member == null ? void 0 : member.name, true);
@@ -77378,7 +77582,7 @@ function ExternalDialog({
             placeholder: "e.g. FF Jones (Blue Watch)",
             value: name,
             onChange: (e) => setName(e.target.value),
-            onKeyDown: (e) => e.key === "Enter" && valid && handleAdd(),
+            onKeyDown: (e) => e.key === "Enter" && valid2 && handleAdd(),
             autoFocus: true
           }
         ),
@@ -77386,7 +77590,7 @@ function ExternalDialog({
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2 pt-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", className: "flex-1", onClick: handleClose, children: "Cancel" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { className: "flex-1 gap-1.5", onClick: handleAdd, disabled: !valid, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { className: "flex-1 gap-1.5", onClick: handleAdd, disabled: !valid2, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
           "Add to Pending"
         ] })
@@ -77420,7 +77624,7 @@ function DetachmentModal({
       setNotes("");
     }
   }, [open]);
-  const valid = toStation.trim().length > 0;
+  const valid2 = toStation.trim().length > 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (v) => {
     if (!v) onCancel();
   }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
@@ -77445,7 +77649,7 @@ function DetachmentModal({
             placeholder: "e.g. Stn 08 — Tollcross",
             value: toStation,
             onChange: (e) => setToStation(e.target.value),
-            onKeyDown: (e) => e.key === "Enter" && valid && onConfirm(toStation, reason, notes),
+            onKeyDown: (e) => e.key === "Enter" && valid2 && onConfirm(toStation, reason, notes),
             autoFocus: true
           }
         )
@@ -77478,7 +77682,7 @@ function DetachmentModal({
           {
             className: "flex-1 gap-1.5 bg-amber-600 hover:bg-amber-700",
             onClick: () => onConfirm(toStation, reason, notes),
-            disabled: !valid || isPending,
+            disabled: !valid2 || isPending,
             children: [
               isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "h-3.5 w-3.5" }),
               "Record & Assign"
@@ -77495,6 +77699,8 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   const { toast: toast2 } = useToast();
   const qc = useQueryClient();
   const canEdit = (user2 == null ? void 0 : user2.role) === "WC" || (user2 == null ? void 0 : user2.role) === "CC";
+  const [qualsFor, setQualsFor] = reactExports.useState(null);
+  const updateAction = (member, reason) => canEdit ? /* @__PURE__ */ jsxRuntimeExports.jsx(ToastAction, { altText: `Update ${member.name}'s qualifications`, onClick: () => setQualsFor({ userId: member.id, name: member.name, reason }), children: "Update" }) : void 0;
   const me = user2 == null ? void 0 : user2.id;
   const userWatch = (user2 == null ? void 0 : user2.watch_unit) ?? "Red";
   const smartDefaults = getSmartDefaults(userWatch);
@@ -77898,17 +78104,20 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       if ((meta.role === "ba" || meta.role === "baeco") && !member.ba) {
         toast2({
           title: "BA qualification warning",
-          description: `${member.name} is not BA qualified for this slot. Review before turnout.`
+          description: `${member.name} is not BA qualified for this slot. Review before turnout.`,
+          action: updateAction(member, seatWarning(member, meta.role))
         });
       } else if (meta.role === "driver" && !isDriver$1(member)) {
         toast2({
           title: "Driver qualification warning",
-          description: member.driver_lgv ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.` : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`
+          description: member.driver_lgv ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.` : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`,
+          action: updateAction(member, seatWarning(member, meta.role))
         });
       } else if (meta.role === "oic" && !canTakeCharge(member)) {
         toast2({
           title: "OIC qualification warning",
-          description: `${member.name} is not OIC qualified for this slot. Review before turnout.`
+          description: `${member.name} is not OIC qualified for this slot. Review before turnout.`,
+          action: updateAction(member, seatWarning(member, meta.role))
         });
       }
       addMut.mutate({
@@ -77967,9 +78176,11 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       const member = roster.find((m) => m.id === userId);
       const qual = qualLabelForRole(role);
       if (member && qual && memberMeetsSlotRole(member, role) === false) {
+        const why = seatWarning(member, role);
         toast2({
-          title: `${qual} qualification warning`,
-          description: `${member.name} is not ${qual} qualified for this slot. Review before turnout.`
+          title: `${role === "driver" ? "Driver" : qual} qualification warning`,
+          description: `${member.name}: ${why ?? `not ${qual} qualified`}. Review before turnout.`,
+          action: updateAction(member, why)
         });
       }
     }
@@ -77998,7 +78209,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     () => new Set(entries.filter((e) => !e.user_id && e.external_name).map((e) => e.external_name.trim().toLowerCase())),
     [entries]
   );
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(SickIdsContext.Provider, { value: sickIds ?? EMPTY_IDS, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(SickIdsContext.Provider, { value: sickIds ?? EMPTY_IDS, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
     canEdit && tapSelectedMember && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sticky top-16 z-20 md:top-20 mx-auto max-w-sm mb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 rounded-full bg-indigo-600 text-white shadow-lg px-4 py-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0", children: initials(tapSelectedMember.name) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
@@ -78149,7 +78360,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
         /* ── Main grid: Appliances | Roster (the roster is for crewing —
               managers only; a firefighter's "Available" would be wrong, as
               they can't see who else is off) ──────────────────────────── */
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: canEdit ? "grid xl:grid-cols-[1fr_300px] gap-5" : "", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: canEdit ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5 [&>*]:min-w-0" : "", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               ApplianceSlotsCard,
@@ -78325,8 +78536,9 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
         },
         onCancel: () => setPendingDetach(null)
       }
-    )
-  ] }) }) });
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(QuickQualsDialog, { target: qualsFor, onClose: () => setQualsFor(null) })
+  ] }) }) }) });
 }
 const HANDOVER_TAGS = [
   { id: "incident", label: "Incident" },
@@ -81673,7 +81885,7 @@ function NewBulletinForm({ onPosted }) {
       });
     }
   });
-  const valid = title.trim().length > 0 && body.trim().length > 0 && (scope === "station" || !!watchUnit);
+  const valid2 = title.trim().length > 0 && body.trim().length > 0 && (scope === "station" || !!watchUnit);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-base", children: "New bulletin" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
@@ -81825,7 +82037,7 @@ function NewBulletinForm({ onPosted }) {
           Button,
           {
             className: "bg-brand hover:bg-brand/90 text-brand-foreground",
-            disabled: !valid || createMutation.isPending,
+            disabled: !valid2 || createMutation.isPending,
             onClick: () => createMutation.mutate(),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Megaphone, { className: "h-3.5 w-3.5 mr-1" }),

@@ -42,6 +42,7 @@ import { drivingShort, isDriver } from "@/lib/qualifications";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
 import { ShiftNavigator } from "@/components/crewing/ShiftNavigator";
 import { AutoCrewDialog } from "@/components/crewing/AutoCrewDialog";
+import { QuickQualsDialog, type QuickQualsTarget } from "@/components/crewing/QuickQualsDialog";
 import { CanteenCard, CanteenContext, CanteenToggle, useCanteen } from "@/components/crewing/CanteenCard";
 import { MySeatStrip } from "@/components/crewing/MySeatStrip";
 import { useMyShifts } from "@/components/home/MyNextShifts";
@@ -50,6 +51,7 @@ import type { crewing } from "@/client";
 import { useAuth } from "@/App";
 import { useSearchParams } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +100,11 @@ const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 // filled slots instead of threading a prop through every layer.
 const EMPTY_IDS = new Set<string>();
 const SickIdsContext = createContext<Set<string>>(EMPTY_IDS);
+
+// Opens the quick qualifications dialog for someone on the board, so a WC or
+// CC can fix a record (say, someone who's now a Driver) without leaving it.
+// null on a firefighter's read-only board.
+const EditQualsContext = createContext<((t: QuickQualsTarget) => void) | null>(null);
 
 const SHIFT_TYPES: { value: ShiftType; label: string; day: boolean }[] = [
   { value: "1st Day",   label: "1st Day",   day: true  },
@@ -243,6 +250,14 @@ function memberMeetsSlotRole(
     case "detached":
       return null;
   }
+}
+
+/** What's wrong with someone in a seat they don't hold the qualification for, or null. */
+function seatWarning(member: RosterMember, role: CrewRole): string | null {
+  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
+  if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
+  if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
+  return null;
 }
 
 /** Short human label for the qualification a slot role requires (or null). */
@@ -734,6 +749,7 @@ function DraggableFilledSlot({
   const sickIds = useContext(SickIdsContext);
   // A manager's cue only — a firefighter's board never says who's sick.
   const isSick = canEdit && !!entry.user_id && sickIds.has(entry.user_id);
+  const editQuals = useContext(EditQualsContext);
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `placed-${entry.id}`,
@@ -742,6 +758,10 @@ function DraggableFilledSlot({
   });
 
   const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined;
+  // Tapping the name (not dragging it) opens their qualifications.
+  const openQuals = editQuals && entry.user_id
+    ? () => { if (!isDragging) editQuals({ userId: entry.user_id!, name, reason: qualWarning }); }
+    : null;
 
   return (
     <div
@@ -761,7 +781,18 @@ function DraggableFilledSlot({
       </div>
       <div className="flex-1 min-w-0">
         <p className="flex items-center gap-1.5 text-sm font-medium leading-tight">
-          <span className="truncate">{name}</span>
+          {openQuals ? (
+            <button
+              type="button"
+              onClick={openQuals}
+              title={`${name}: qualifications and profile`}
+              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline"
+            >
+              {name}
+            </button>
+          ) : (
+            <span className="truncate">{name}</span>
+          )}
           {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
         </p>
         {entry.is_change_of_shift && (
@@ -780,7 +811,17 @@ function DraggableFilledSlot({
         {qualWarning && (
           <p className="text-[10px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 leading-tight mt-0.5">
             <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-            <span className="truncate">{qualWarning}</span>
+            <span className="min-w-0 truncate">{qualWarning}</span>
+            {openQuals && (
+              <button
+                type="button"
+                onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
+                onClick={openQuals}
+                className="ml-0.5 shrink-0 rounded px-1 py-px underline underline-offset-2 hover:bg-red-500/10 pointer-coarse:py-1"
+              >
+                Update
+              </button>
+            )}
           </p>
         )}
       </div>
@@ -1069,10 +1110,7 @@ function ApplianceSlotsCard({
     if (!canEdit || !entry || !entry.user_id) return null;
     const member = roster.find(m => m.id === entry.user_id);
     if (!member) return null;
-    if (slot.role === "driver" && !isDriver(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
-    if (slot.role === "oic"    && !canTakeCharge(member)) return "Not OIC qualified";
-    if ((slot.role === "ba" || slot.role === "baeco") && !member.ba) return "Not BA qualified";
-    return null;
+    return seatWarning(member, slot.role);
   });
 
   // Appliance-level specialism cover — at least one crewed member should hold
@@ -1856,6 +1894,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const { toast } = useToast();
   const qc        = useQueryClient();
   const canEdit   = user?.role === "WC" || user?.role === "CC";
+  const [qualsFor, setQualsFor] = useState<QuickQualsTarget | null>(null);
+  // "Update" on a qualification warning: fix their record from the board.
+  const updateAction = (member: RosterMember, reason: string | null) => canEdit
+    ? <ToastAction altText={`Update ${member.name}'s qualifications`} onClick={() => setQualsFor({ userId: member.id, name: member.name, reason })}>Update</ToastAction>
+    : undefined;
   const me        = user?.id;
 
   const userWatch     = user?.watch_unit ?? "Red";
@@ -2366,6 +2409,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         toast({
           title: "BA qualification warning",
           description: `${member.name} is not BA qualified for this slot. Review before turnout.`,
+          action: updateAction(member, seatWarning(member, meta.role)),
         });
       } else if (meta.role === "driver" && !isDriver(member)) {
         toast({
@@ -2373,11 +2417,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           description: member.driver_lgv
             ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.`
             : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`,
+          action: updateAction(member, seatWarning(member, meta.role)),
         });
       } else if (meta.role === "oic" && !canTakeCharge(member)) {
         toast({
           title: "OIC qualification warning",
           description: `${member.name} is not OIC qualified for this slot. Review before turnout.`,
+          action: updateAction(member, seatWarning(member, meta.role)),
         });
       }
       addMut.mutate({
@@ -2446,9 +2492,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       const member = roster.find(m => m.id === userId);
       const qual = qualLabelForRole(role);
       if (member && qual && memberMeetsSlotRole(member, role) === false) {
+        const why = seatWarning(member, role);
         toast({
-          title: `${qual} qualification warning`,
-          description: `${member.name} is not ${qual} qualified for this slot. Review before turnout.`,
+          title: `${role === "driver" ? "Driver" : qual} qualification warning`,
+          description: `${member.name}: ${why ?? `not ${qual} qualified`}. Review before turnout.`,
+          action: updateAction(member, why),
         });
       }
     }
@@ -2485,6 +2533,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <SickIdsContext.Provider value={sickIds ?? EMPTY_IDS}>
+    <EditQualsContext.Provider value={canEdit ? setQualsFor : null}>
     <CanteenContext.Provider value={{ byUser: canteen.byUser, toggle: canteen.toggle, canEdit }}>
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       {/* Tap-to-assign banner — appears when a roster member has been tapped
@@ -2637,7 +2686,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           /* ── Main grid: Appliances | Roster (the roster is for crewing —
                 managers only; a firefighter's "Available" would be wrong, as
                 they can't see who else is off) ──────────────────────────── */
-          <div className={canEdit ? "grid xl:grid-cols-[1fr_300px] gap-5" : ""}>
+          <div className={canEdit ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5 [&>*]:min-w-0" : ""}>
 
             {/* Left column: appliance cards */}
             <div className="space-y-4">
@@ -2808,8 +2857,10 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         }}
         onCancel={() => setPendingDetach(null)}
       />
+      <QuickQualsDialog target={qualsFor} onClose={() => setQualsFor(null)} />
     </DndContext>
     </CanteenContext.Provider>
+    </EditQualsContext.Provider>
     </SickIdsContext.Provider>
   );
 }

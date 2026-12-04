@@ -761,6 +761,10 @@
     bottom: calc(var(--spacing) * -1);
   }
 
+  .-bottom-6 {
+    bottom: calc(var(--spacing) * -6);
+  }
+
   .-bottom-40 {
     bottom: calc(var(--spacing) * -40);
   }
@@ -1072,6 +1076,10 @@
 
   .-mb-1 {
     margin-bottom: calc(var(--spacing) * -1);
+  }
+
+  .-mb-6 {
+    margin-bottom: calc(var(--spacing) * -6);
   }
 
   .-mb-px {
@@ -1560,6 +1568,10 @@
 
   .min-h-\[40vh\] {
     min-height: 40vh;
+  }
+
+  .min-h-\[52px\] {
+    min-height: 52px;
   }
 
   .min-h-\[76px\] {
@@ -6548,6 +6560,16 @@
       }
     }
 
+    .hover\:border-foreground\/40:hover {
+      border-color: var(--foreground);
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:border-foreground\/40:hover {
+        border-color: color-mix(in oklab, var(--foreground) 40%, transparent);
+      }
+    }
+
     .hover\:border-indigo-300:hover {
       border-color: var(--color-indigo-300);
     }
@@ -6828,6 +6850,16 @@
 
     .hover\:bg-red-200:hover {
       background-color: var(--color-red-200);
+    }
+
+    .hover\:bg-red-500\/10:hover {
+      background-color: #fb2c361a;
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-red-500\/10:hover {
+        background-color: color-mix(in oklab, var(--color-red-500) 10%, transparent);
+      }
     }
 
     .hover\:bg-red-700:hover {
@@ -8806,8 +8838,8 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .xl\:grid-cols-\[1fr_300px\] {
-      grid-template-columns: 1fr 300px;
+    .xl\:grid-cols-\[minmax\(0\,1fr\)_300px\] {
+      grid-template-columns: minmax(0, 1fr) 300px;
     }
 
     .xl\:grid-cols-\[minmax\(0\,4fr\)_minmax\(0\,5fr\)_minmax\(0\,3fr\)\] {
@@ -10139,6 +10171,10 @@
     .pointer-coarse\:w-11 {
       width: calc(var(--spacing) * 11);
     }
+
+    .pointer-coarse\:py-1 {
+      padding-block: calc(var(--spacing) * 1);
+    }
   }
 
   .\[\&_p\]\:leading-relaxed p {
@@ -10208,6 +10244,10 @@
 
   :is(.data-\[variant\=destructive\]\:\*\:\[svg\]\:\!text-destructive[data-variant="destructive"] > *):is(svg) {
     color: var(--destructive) !important;
+  }
+
+  .\[\&\>\*\]\:min-w-0 > * {
+    min-width: calc(var(--spacing) * 0);
   }
 
   @media not all and (min-width: 40rem) {
