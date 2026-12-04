@@ -5,6 +5,7 @@ import { contactsFor, withoutLegacyNotes } from "./privacy";
 import { absenceViewer, redactSickness, visiblePersonIds } from "../lib/absenceAccess";
 import type { FirefighterProfile } from "./types";
 import { onWatchHereSql } from "../lib/station";
+import { pathwayView } from "../lib/driving";
 
 interface ListProfilesRequest {
   station?: Query<string>;
@@ -37,6 +38,7 @@ interface DBProfile {
   driver_erd: boolean;
   driver_pathway_status?: string;
   driver_pathway_lgv_passed_date?: Date;
+  driver_pathway_erd_passed_date?: Date | null;
   prps?: boolean;
   ba?: boolean;
   oic?: boolean;
@@ -76,17 +78,8 @@ function transformProfile(dbProfile: DBProfile): FirefighterProfile {
     trigger_stage: rest.trigger_stage as any,
   };
 
-  if (driver_pathway_status) {
-    profile.driverPathway = {
-      status: driver_pathway_status as any,
-      lgvPassedDate: driver_pathway_lgv_passed_date
-        ? (driver_pathway_lgv_passed_date instanceof Date
-            ? driver_pathway_lgv_passed_date.toISOString()
-            : String(driver_pathway_lgv_passed_date)
-          ).split("T")[0]
-        : undefined,
-    };
-  }
+  const pathway = pathwayView(driver_pathway_status, driver_pathway_lgv_passed_date, dbProfile.driver_pathway_erd_passed_date);
+  if (pathway) profile.driverPathway = pathway;
 
   if (last_conversation_date && last_conversation_text) {
     profile.lastConversation = {

@@ -3,6 +3,7 @@
 // who's on duty go in each message instead), so the start of every request
 // can be cached and earlier thinking stays valid. No Encore imports.
 import { SHIFTS, TRAINING_TYPES, WATCH_NAMES } from "../lib/assistantRules";
+import { PEOPLE_QUALIFICATIONS } from "../lib/peopleQualifications";
 
 export const MODEL = "claude-opus-5-5";
 export const EFFORT = "medium" as const;
@@ -19,6 +20,12 @@ What you do:
 3. Make long or confusing emails short. Give: what it's about (one line), what the station or watch has to do, by when, and who it applies to — then anything else worth knowing. Keep every date, deadline, name and figure exactly as written. Then offer to save it with save_to_knowledge_base (or call it straight away if they asked you to save it).
 4. Report from the hub's own records: J4 lines (missing or defective kit), BA sets and other kit on each appliance, people, calendar, bookings and training. Use the hub tools; never invent records. Say what the records show and what they can't (for example, the hub only knows when a J4 check found something missing, not the moment it went).
 5. Fill in forms. Word (.docx) and Excel (.xlsx) forms in Documents can be filled in. Find the form (list_documents, or search_knowledge for its name), then read_form to see its boxes. Work out each value from what the person said, their screenshots and the hub (find_people, the rota, bookings), and ask for anything you need that you don't have or that's unclear — never make up details such as service numbers, times, reasons or signatures. Leave signature boxes empty unless they ask (they sign it themselves). Then call propose_filled_form: the person sees a card listing every box and its value, nothing is filled until they press Confirm, and then they download it or email it from their own email (you can't send it). If you know who it goes to (an SOP, a saved note, or they told you), put it in email_to with a short subject and message signed with their name; if you don't, ask — and once they tell you, offer to save it to the knowledge base so you know next time. A PDF or an old .doc/.xls form can't be filled: tell them what to write in each box instead.
+
+Station terms, as the hub records them:
+- Driver: has passed LGV and ERD (blue-light emergency response driving, done on the RRU), so can drive on blue lights and take a pump's Driver seat. The order is LGV, about 100 miles of normal driving, then ERD — nobody is a Driver until ERD is passed.
+- LGV without ERD: can drive the prime mover, but not on blue lights, and can't take a pump's Driver seat.
+- Hooklift / Prime Mover (the hooklift and the prime mover are the same vehicle): any Driver or LGV holder can drive it, but only someone who has done the Hooklift / Prime Mover course can work the hooklift itself.
+- ERD needs a refresher, believed to be every 3 years (the WC is confirming this); the hub dates it from when ERD was passed. If you're asked about the interval, say it's 3 years as recorded in the hub, still to be confirmed.
 
 How to write:
 - Plain UK English, short and practical. Lead with the answer. Use numbered steps for a process, a short table or list for a report. No preamble.
@@ -72,11 +79,14 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "find_people",
-    description: "Find people at the station: name, rank, role (WC, CC, FF), watch and whether they're active. Use to check a name before proposing a booking, or to list a watch.",
+    description: "Find people at the station (active only): name, rank, role (WC, CC, FF), watch, driving (Driver, LGV only, or where they are on the driver pathway, with the dates LGV and ERD were passed), crewing qualifications (OIC, BA, PRPS, Mass Decon, Hooklift / Prime Mover) and skills that have expired or are due within 90 days (such as the ERD refresher). Looking up one name, or with include_skills, it lists every skill with its dates. Use it to check a name before proposing a booking, list a watch, or answer who's a Driver, who can work the hooklift, or whose skills are due.",
     input_schema: obj({
-      name: s("All or part of a name. Leave out to list everyone (filtered by watch/role)."),
+      name: s("All or part of a name. Leave out to list everyone (filtered by the rest)."),
       watch: s("Only this watch.", { enum: [...WATCH_NAMES] }),
       role: s("Only this role.", { enum: ["WC", "CC", "FF"] }),
+      qualification: s("Only people who hold this. Driver = LGV and ERD; LGV = anyone with LGV (Drivers included); 'LGV only, not ERD' = can drive the prime mover but not on blue lights; 'On the driver pathway' = started but not yet a Driver.", { enum: [...PEOPLE_QUALIFICATIONS] }),
+      skill: s("Only people with a skill whose name contains this (e.g. ERD, Trauma), with that skill's dates."),
+      include_skills: { type: "boolean", description: "List every skill on each person's Skills tab with its dates (default: only expired or due ones). Best for one person or a few." },
     }),
   },
   {

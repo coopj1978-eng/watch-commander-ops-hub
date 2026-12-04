@@ -5,6 +5,7 @@ import { hasPermission, Permission } from "../auth/rbac";
 import { logActivity } from "../logging/logger";
 import { syncQualificationsFromSkills } from "../lib/qualifications";
 import type { CreateSkillRenewalRequest, SkillRenewal } from "./types";
+import { DRIVING_SKILL_MESSAGE, isDrivingSkill } from "../lib/driving";
 
 interface DBSkillRenewal {
   id: number;
@@ -38,6 +39,8 @@ export const create = api<CreateSkillRenewalRequest, SkillRenewal>(
     if (!canEditAllProfiles && !canEditAssignedFirefighters) {
       throw APIError.permissionDenied("You don't have permission to add skills to this profile");
     }
+
+    if (isDrivingSkill(req.skill_name)) throw APIError.invalidArgument(DRIVING_SKILL_MESSAGE);
 
     const dbSkill = await db.queryRow<DBSkillRenewal>`
       INSERT INTO skill_renewals (

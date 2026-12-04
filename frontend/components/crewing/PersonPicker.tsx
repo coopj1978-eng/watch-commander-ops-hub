@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { crewing } from "@/client";
 import { cn } from "@/lib/utils";
 import { qualifiesFor, type SeatRole } from "@/lib/autoCrew";
+import { drivingShort } from "@/lib/qualifications";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -15,14 +16,14 @@ type RosterMember = crewing.RosterMember;
 // (already on a pump, off sick, H4H…). External / change of shift at the
 // bottom. Replaces the old dropdown + Assign button.
 
-const QUAL: Record<SeatRole, string> = { oic: "OIC", driver: "LGV", ba: "BA", baeco: "BA" };
+const QUAL: Record<SeatRole, string> = { oic: "OIC", driver: "Driver (LGV + ERD)", ba: "BA", baeco: "BA" };
 
 function initials(name: string) {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
 function Quals({ m }: { m: RosterMember }) {
-  const q = [m.oic && "OIC", m.driver_lgv && "LGV", m.ba && "BA"].filter(Boolean) as string[];
+  const q = [m.oic && "OIC", drivingShort(m), m.ba && "BA"].filter(Boolean) as string[];
   if (!q.length) return null;
   return <span className="font-mono text-[10px] text-muted-foreground">{q.join(" · ")}</span>;
 }

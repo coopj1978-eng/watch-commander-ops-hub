@@ -59,9 +59,9 @@ const DRIVER_PATHWAY_STATUS_LABELS: Record<string, string> = {
   application_sent: "App Sent",
   awaiting_theory: "Awaiting Theory",
   awaiting_course: "Awaiting Course",
-  passed_LGV: "Passed LGV",
-  awaiting_ERD: "Awaiting ERD",
-  passed: "Passed",
+  passed_LGV: "LGV (prime mover)",
+  awaiting_ERD: "LGV, awaiting ERD",
+  passed: "Driver (LGV + ERD)",
 };
 
 const DRIVER_PATHWAY_COLORS: Record<string, string> = {
@@ -839,7 +839,12 @@ export default function People() {
                             </Badge>
                             {profile.driverPathway.lgvPassedDate && (
                               <div className="text-xs text-muted-foreground">
-                                LGV: {new Date(profile.driverPathway.lgvPassedDate).toLocaleDateString()}
+                                LGV: {new Date(profile.driverPathway.lgvPassedDate).toLocaleDateString("en-GB")}
+                              </div>
+                            )}
+                            {profile.driverPathway.erdPassedDate && (
+                              <div className="text-xs text-muted-foreground">
+                                ERD: {new Date(profile.driverPathway.erdPassedDate).toLocaleDateString("en-GB")}
                               </div>
                             )}
                           </div>

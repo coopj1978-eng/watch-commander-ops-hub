@@ -3897,6 +3897,8 @@ export namespace profile {
     export interface DriverPathway {
         status: DriverPathwayStatus
         lgvPassedDate?: string
+        /** When ERD (blue lights) was passed: the ERD refresher is worked out from it. */
+        erdPassedDate?: string
     }
 
     export type DriverPathwayStatus = "medical_due" | "application_sent" | "awaiting_theory" | "awaiting_course" | "passed_LGV" | "awaiting_ERD" | "passed"

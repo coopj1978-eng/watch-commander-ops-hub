@@ -4,6 +4,7 @@ import db from "../db";
 import { hasPermission, Permission } from "../auth/rbac";
 import { logActivity } from "../logging/logger";
 import { syncQualificationsFromSkills } from "../lib/qualifications";
+import { DRIVING_SKILL_MESSAGE, isDrivingSkill } from "../lib/driving";
 
 interface DeleteSkillRenewalRequest {
   id: number;
@@ -32,6 +33,8 @@ export const deleteSkillRenewal = api<DeleteSkillRenewalRequest, { success: bool
     if (!canEditAllProfiles && !canEditAssignedFirefighters) {
       throw APIError.permissionDenied("You don't have permission to delete this skill");
     }
+
+    if (isDrivingSkill(skill.skill_name)) throw APIError.invalidArgument(DRIVING_SKILL_MESSAGE);
 
     await db.exec`
       DELETE FROM skill_renewals WHERE id = ${id}

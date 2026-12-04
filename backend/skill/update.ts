@@ -5,6 +5,7 @@ import { hasPermission, Permission } from "../auth/rbac";
 import { logActivity } from "../logging/logger";
 import { syncQualificationsFromSkills } from "../lib/qualifications";
 import type { UpdateSkillRenewalRequest, SkillRenewal } from "./types";
+import { DRIVING_SKILL_MESSAGE, isDrivingSkill } from "../lib/driving";
 
 interface UpdateSkillRenewalParams {
   id: number;
@@ -28,8 +29,8 @@ export const update = api(
     const { id, ...updates } = params;
     const auth = getAuthData()!;
 
-    const skill = await db.queryRow<{ profile_id: number; user_id: string }>`
-      SELECT sr.profile_id, fp.user_id
+    const skill = await db.queryRow<{ profile_id: number; user_id: string; skill_name: string }>`
+      SELECT sr.profile_id, fp.user_id, sr.skill_name
       FROM skill_renewals sr
       JOIN firefighter_profiles fp ON sr.profile_id = fp.id
       WHERE sr.id = ${id}
@@ -51,6 +52,14 @@ export const update = api(
     const queryParams: any[] = [];
     let paramIndex = 1;
 
+    // LGV / ERD can't be renamed here (their dates can).
+    if (
+      updates.skill_name !== undefined &&
+      updates.skill_name.trim().toLowerCase() !== skill.skill_name.trim().toLowerCase() &&
+      (isDrivingSkill(updates.skill_name) || isDrivingSkill(skill.skill_name))
+    ) {
+      throw APIError.invalidArgument(DRIVING_SKILL_MESSAGE);
+    }
     if (updates.skill_name !== undefined) {
       setClauses.push(`skill_name = $${paramIndex++}`);
       queryParams.push(updates.skill_name);

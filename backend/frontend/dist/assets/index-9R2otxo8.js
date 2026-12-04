@@ -40979,10 +40979,7 @@ function CrewOnWatchTable({ compact = false } = {}) {
               {
                 className: "px-3 hidden md:table-cell",
                 style: { paddingBlock: "var(--pad-row)" },
-                children: r2.driver_lgv || r2.driver_erd ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1", children: [
-                  r2.driver_lgv && /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "LGV", tone: "blue" }),
-                  r2.driver_erd && /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "ERD", tone: "blue" })
-                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/40 text-xs", children: "—" })
+                children: r2.driver_lgv ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-1", children: r2.driver_erd ? /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "Driver", tone: "blue" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "LGV", tone: "blue" }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/40 text-xs", children: "—" })
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 hidden sm:table-cell min-w-[110px]", style: { paddingBlock: "var(--pad-row)" }, children: r2.quals.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1", children: r2.quals.map((q) => /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -43462,9 +43459,9 @@ const DRIVER_PATHWAY_OPTIONS = [
   { value: "application_sent", label: "Application Sent" },
   { value: "awaiting_theory", label: "Awaiting Theory" },
   { value: "awaiting_course", label: "Awaiting Course" },
-  { value: "passed_LGV", label: "Passed LGV" },
+  { value: "passed_LGV", label: "Passed LGV (prime mover)" },
   { value: "awaiting_ERD", label: "Awaiting ERD" },
-  { value: "passed", label: "Passed" }
+  { value: "passed", label: "Driver (passed ERD)" }
 ];
 function AddPersonModal({ isOpen, onClose }) {
   const [name, setName] = reactExports.useState("");
@@ -44020,9 +44017,9 @@ const DRIVER_PATHWAY_STATUS_LABELS = {
   application_sent: "App Sent",
   awaiting_theory: "Awaiting Theory",
   awaiting_course: "Awaiting Course",
-  passed_LGV: "Passed LGV",
-  awaiting_ERD: "Awaiting ERD",
-  passed: "Passed"
+  passed_LGV: "LGV (prime mover)",
+  awaiting_ERD: "LGV, awaiting ERD",
+  passed: "Driver (LGV + ERD)"
 };
 const DRIVER_PATHWAY_COLORS = {
   medical_due: "bg-yellow-500/10 text-yellow-500",
@@ -44648,7 +44645,11 @@ function People() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: DRIVER_PATHWAY_COLORS[profile2.driverPathway.status] || "", children: DRIVER_PATHWAY_STATUS_LABELS[profile2.driverPathway.status] || profile2.driverPathway.status }),
                   profile2.driverPathway.lgvPassedDate && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs text-muted-foreground", children: [
                     "LGV: ",
-                    new Date(profile2.driverPathway.lgvPassedDate).toLocaleDateString()
+                    new Date(profile2.driverPathway.lgvPassedDate).toLocaleDateString("en-GB")
+                  ] }),
+                  profile2.driverPathway.erdPassedDate && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs text-muted-foreground", children: [
+                    "ERD: ",
+                    new Date(profile2.driverPathway.erdPassedDate).toLocaleDateString("en-GB")
                   ] })
                 ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "-" }) }),
                 visibleColumns.absence && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm", children: [
@@ -44757,6 +44758,28 @@ function CertBadge({ certs, compact }) {
     }
   );
 }
+const QUALIFICATIONS = [
+  { key: "oic", short: "OIC", label: "Officer in charge", names: ["oic"] },
+  { key: "ba", short: "BA", label: "Breathing apparatus", names: ["ba"] },
+  { key: "prps", short: "PRPS", label: "Respiratory protection", names: ["prps trained", "prps"] },
+  { key: "mass_decon", short: "Decon", label: "Mass decontamination", names: ["mass decon"] },
+  { key: "hooklift_operator", short: "Hooklift", label: "Hooklift / Prime Mover", names: ["hooklift / prime mover", "hooklift operator", "hooklift", "prime mover"] }
+];
+function qualificationForSkill(skillName) {
+  var _a3;
+  const n = skillName.trim().toLowerCase();
+  return ((_a3 = QUALIFICATIONS.find((q) => q.names.includes(n))) == null ? void 0 : _a3.key) ?? null;
+}
+const LGV_NAMES = ["lgv", "driver - lgv", "lgv driver"];
+const ERD_NAMES = ["erd", "driver - erd", "erd driver", "erd (blue lights)", "blue lights", "blue light"];
+function drivingSkill(skillName) {
+  const n = skillName.trim().toLowerCase();
+  return LGV_NAMES.includes(n) ? "lgv" : ERD_NAMES.includes(n) ? "erd" : null;
+}
+const isDriver$1 = (p) => !!p.driver_lgv && !!p.driver_erd;
+function drivingShort(p) {
+  return isDriver$1(p) ? "Driver" : p.driver_lgv ? "LGV" : null;
+}
 function SkillsTab({ profileId, userId }) {
   const backend = useBackend();
   const { toast: toast2 } = useToast();
@@ -44784,7 +44807,7 @@ function SkillsTab({ profileId, userId }) {
     queryKey: ["dictionaries", "certs"],
     queryFn: async () => backend.dictionary.list({ type: "cert" })
   });
-  const availableSkills = (availableSkillsData == null ? void 0 : availableSkillsData.items) || [];
+  const availableSkills = ((availableSkillsData == null ? void 0 : availableSkillsData.items) || []).filter((s) => !drivingSkill(s.value));
   const availableCerts = (availableCertsData == null ? void 0 : availableCertsData.items) || [];
   const allDictionaryItems = [...availableSkills, ...availableCerts];
   const invalidateSkills = () => {
@@ -44968,7 +44991,10 @@ function SkillsTab({ profileId, userId }) {
         canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Actions" })
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(TableBody, { className: "max-sm:block", children: skills.map((skill2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { className: "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto_auto] max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:px-4 max-sm:py-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "font-medium max-sm:col-start-1 max-sm:row-start-1 max-sm:whitespace-normal max-sm:p-0", children: skill2.skill_name }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(TableCell, { className: "font-medium max-sm:col-start-1 max-sm:row-start-1 max-sm:whitespace-normal max-sm:p-0", children: [
+          skill2.skill_name,
+          drivingSkill(skill2.skill_name) && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-normal text-muted-foreground", children: "Set on the driver pathway" })
+        ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Acquired_'] ${skill2.acquired_date ? "" : "max-sm:hidden"}`, children: skill2.acquired_date ? new Date(skill2.acquired_date).toLocaleDateString() : "-" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Expires_'] ${skill2.expiry_date ? "" : "max-sm:hidden"}`, children: skill2.expiry_date ? new Date(skill2.expiry_date).toLocaleDateString() : "-" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:hidden", children: skill2.reminder_date ? new Date(skill2.reminder_date).toLocaleDateString() : "-" }),
@@ -44985,7 +45011,7 @@ function SkillsTab({ profileId, userId }) {
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(SquarePen, { className: "h-4 w-4" })
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
+          !drivingSkill(skill2.skill_name) && /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
               variant: "ghost",
@@ -45114,7 +45140,7 @@ function SkillsTab({ profileId, userId }) {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Skill / Certification" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: selectedSkill, onValueChange: setSelectedSkill, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: selectedSkill, onValueChange: setSelectedSkill, disabled: !!editingSkill && !!drivingSkill(editingSkill.skill_name), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "mt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select skill or certification" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
               availableSkills.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -48023,19 +48049,6 @@ function Field$2({ label: label2, children }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-w-0 text-right text-sm font-medium", children })
   ] });
 }
-const QUALIFICATIONS = [
-  { key: "oic", short: "OIC", label: "Officer in charge", names: ["oic"] },
-  { key: "ba", short: "BA", label: "Breathing apparatus", names: ["ba"] },
-  { key: "driver_lgv", short: "LGV", label: "LGV driver", names: ["lgv"] },
-  { key: "prps", short: "PRPS", label: "Respiratory protection", names: ["prps trained", "prps"] },
-  { key: "mass_decon", short: "Decon", label: "Mass decontamination", names: ["mass decon"] },
-  { key: "hooklift_operator", short: "Hooklift", label: "Hooklift operator", names: ["hooklift operator", "hooklift"] }
-];
-function qualificationForSkill(skillName) {
-  var _a3;
-  const n = skillName.trim().toLowerCase();
-  return ((_a3 = QUALIFICATIONS.find((q) => q.names.includes(n))) == null ? void 0 : _a3.key) ?? null;
-}
 const short = (d) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null;
 function expiryNote(s) {
   if (!(s == null ? void 0 : s.status) || s.status === "valid") return null;
@@ -48044,15 +48057,51 @@ function expiryNote(s) {
 }
 function QualificationsPanel({
   held,
+  driving,
   skills,
   editing,
   onToggle,
   onOpenSkills
 }) {
   const skillFor = (key2) => skills.find((s) => qualificationForSkill(s.skill_name) === key2);
-  const others = skills.filter((s) => !qualificationForSkill(s.skill_name)).sort((a, b) => a.skill_name.localeCompare(b.skill_name));
+  const others = skills.filter((s) => !qualificationForSkill(s.skill_name) && !drivingSkill(s.skill_name)).sort((a, b) => a.skill_name.localeCompare(b.skill_name));
+  const driver = driving.lgv && driving.erd;
+  const erdNote = driver ? expiryNote(skills.find((s) => drivingSkill(s.skill_name) === "erd")) : null;
+  const tiles = [...QUALIFICATIONS.slice(0, 2), null, ...QUALIFICATIONS.slice(2)];
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-6", children: QUALIFICATIONS.map((q) => {
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-6", children: tiles.map((q) => {
+      if (!q) {
+        const on2 = driving.lgv;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            title: "Set on the driver pathway",
+            className: cn(
+              "relative flex min-h-[76px] flex-col justify-between rounded-xl border p-2.5 text-left",
+              on2 ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground",
+              (erdNote == null ? void 0 : erdNote.tone) === "critical" && "border-red-500 bg-red-500/5",
+              (erdNote == null ? void 0 : erdNote.tone) === "warning" && "border-amber-500 bg-amber-500/5"
+            ),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center justify-between gap-1", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-base font-semibold tracking-tight", on2 && "text-foreground"), children: driver ? "Driver" : on2 ? "LGV" : "Driver" }),
+                on2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "grid h-4 w-4 place-items-center rounded-full bg-foreground text-background", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-2.5 w-2.5", strokeWidth: 3 }) })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "span",
+                {
+                  className: cn(
+                    "text-[11px] leading-tight",
+                    (erdNote == null ? void 0 : erdNote.tone) === "critical" ? "font-medium text-red-700 dark:text-red-400" : (erdNote == null ? void 0 : erdNote.tone) === "warning" ? "font-medium text-amber-800 dark:text-amber-300" : "text-muted-foreground"
+                  ),
+                  children: erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}` : driver ? "LGV + ERD (blue lights)" : on2 ? "Prime mover only, not blue lights" : editing ? "Set on the driver pathway" : "Not held"
+                }
+              )
+            ]
+          },
+          "driving"
+        );
+      }
       const on = held[q.key];
       const note2 = on ? expiryNote(skillFor(q.key)) : null;
       const Tile2 = editing ? "button" : "div";
@@ -48118,7 +48167,7 @@ function QualificationsPanel({
         );
       }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "None recorded." })
     ] }),
-    editing && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "The crewing board uses these. Each one is also a skill: adding one puts it on their Skills tab, and removing it takes the skill (and its dates) off." })
+    editing && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "The crewing board uses these. Each one is also a skill: adding one puts it on their Skills tab, and removing it takes the skill (and its dates) off. Driving is set on the driver pathway below." })
   ] });
 }
 const DRIVER_STEPS = [
@@ -48128,14 +48177,22 @@ const DRIVER_STEPS = [
   { value: "awaiting_course", label: "Awaiting course" },
   { value: "passed_LGV", label: "Passed LGV" },
   { value: "awaiting_ERD", label: "Awaiting ERD" },
-  { value: "passed", label: "Passed" }
+  { value: "passed", label: "Driver (passed ERD)" }
 ];
+const HINT = {
+  passed_LGV: "Can drive the prime mover, not on blue lights. About 100 miles of normal driving before ERD.",
+  awaiting_ERD: "Can drive the prime mover, not on blue lights. Not a Driver until ERD is passed.",
+  passed: "A Driver: LGV + ERD (blue lights). Can take a pump's Driver seat."
+};
+const longDate$1 = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 function DriverPathway({
   status,
   lgvPassedDate,
+  erdPassedDate,
   editing,
   onPick,
-  onDate
+  onDate,
+  onErdDate
 }) {
   const at = DRIVER_STEPS.findIndex((s) => s.value === status);
   const lgvDone = at >= 4;
@@ -48185,23 +48242,44 @@ function DriverPathway({
           DRIVER_STEPS[at + 1].label
         ] })
       ] }),
-      lgvDone && (editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 text-xs text-muted-foreground", children: [
-        "LGV passed",
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "input",
-          {
-            type: "date",
-            value: lgvPassedDate ?? "",
-            onChange: (e) => onDate(e.target.value),
-            className: "h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-          }
-        )
-      ] }) : lgvPassedDate ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-muted-foreground", children: [
-        "LGV passed ",
-        new Date(lgvPassedDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
-      ] }) : null)
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-wrap items-center gap-x-3 gap-y-1", children: [
+        lgvDone && (editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 text-xs text-muted-foreground", children: [
+          "LGV passed",
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "date",
+              value: lgvPassedDate ?? "",
+              onChange: (e) => onDate(e.target.value),
+              className: "h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+            }
+          )
+        ] }) : lgvPassedDate ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-muted-foreground", children: [
+          "LGV passed ",
+          longDate$1(lgvPassedDate)
+        ] }) : null),
+        status === "passed" && (editing && onErdDate ? /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 text-xs text-muted-foreground", children: [
+          "ERD passed",
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "date",
+              value: erdPassedDate ?? "",
+              onChange: (e) => onErdDate(e.target.value),
+              className: "h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+            }
+          )
+        ] }) : erdPassedDate ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-muted-foreground", children: [
+          "ERD passed ",
+          longDate$1(erdPassedDate)
+        ] }) : null)
+      ] })
     ] }),
-    editing && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "Tap a step to move them to it." })
+    status && HINT[status] && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: HINT[status] }),
+    editing && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] text-muted-foreground", children: [
+      "Tap a step to move them to it.",
+      status === "passed" ? " The ERD date sets when its refresher is due, on their Skills tab." : ""
+    ] })
   ] });
 }
 const QUAL_NAMES = {
@@ -49124,7 +49202,7 @@ const dayMonth = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric"
 const selectCls = "h-9 w-full max-w-[220px] rounded-lg border border-border bg-background px-2 text-sm font-normal";
 const inputCls = "h-9 w-full max-w-[220px] rounded-lg border border-border bg-background px-2 text-right text-sm font-normal";
 function ProfileDetail() {
-  var _a3, _b3, _c2, _d2, _e2, _f2;
+  var _a3, _b3, _c2, _d2, _e2, _f2, _g2;
   const { userId: paramUserId } = useParams();
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
@@ -49312,15 +49390,16 @@ function ProfileDetail() {
     ba: !!getDisplayValue("ba"),
     prps: !!getDisplayValue("prps"),
     mass_decon: !!getDisplayValue("mass_decon"),
-    hooklift_operator: !!getDisplayValue("hooklift_operator"),
-    driver_lgv: !!((_a3 = getDisplayValue("driver")) == null ? void 0 : _a3.lgv)
+    hooklift_operator: !!getDisplayValue("hooklift_operator")
   };
-  const heldNames = QUALIFICATIONS.filter((q) => held[q.key]).map((q) => q.short);
+  const driving = { lgv: !!((_a3 = profile2 == null ? void 0 : profile2.driver) == null ? void 0 : _a3.lgv), erd: !!((_b3 = profile2 == null ? void 0 : profile2.driver) == null ? void 0 : _b3.erd) };
+  const drivingName = drivingShort({ driver_lgv: driving.lgv, driver_erd: driving.erd });
+  const heldNames = [...QUALIFICATIONS.filter((q) => held[q.key]).map((q) => q.short), ...drivingName ? [drivingName] : []];
   const expired = skills.filter((s) => s.status === "expired").length;
   const dueSoon = skills.filter((s) => s.status === "warning").length;
-  const toil2 = (_b3 = toilData == null ? void 0 : toilData.balances) == null ? void 0 : _b3[0];
-  const owedToThem = ((_c2 = h4hData == null ? void 0 : h4hData.owed_to_me) == null ? void 0 : _c2.length) ?? 0;
-  const theyOwe = ((_d2 = h4hData == null ? void 0 : h4hData.i_owe) == null ? void 0 : _d2.length) ?? 0;
+  const toil2 = (_c2 = toilData == null ? void 0 : toilData.balances) == null ? void 0 : _c2[0];
+  const owedToThem = ((_d2 = h4hData == null ? void 0 : h4hData.owed_to_me) == null ? void 0 : _d2.length) ?? 0;
+  const theyOwe = ((_e2 = h4hData == null ? void 0 : h4hData.i_owe) == null ? void 0 : _e2.length) ?? 0;
   const lastNote = notes.reduce((latest, n) => {
     const at = String(n.created_at);
     return !latest || new Date(at) > new Date(latest) ? at : latest;
@@ -49330,7 +49409,7 @@ function ProfileDetail() {
     {
       key: "quals",
       label: "Qualifications",
-      value: `${heldNames.length} of ${QUALIFICATIONS.length}`,
+      value: `${heldNames.length} of ${QUALIFICATIONS.length + 1}`,
       sub: heldNames.join(" · ") || "None held",
       onClick: () => openTab("overview")
     },
@@ -49482,7 +49561,7 @@ function ProfileDetail() {
     { key: "h4h", label: "H4H" },
     ...canSeeHours ? [{ key: "adjustments", label: "Shift adjustments" }] : []
   ];
-  const hoursActive = ((_e2 = hoursOptions.find((o) => o.key === hoursView)) == null ? void 0 : _e2.key) ?? hoursOptions[0].key;
+  const hoursActive = ((_f2 = hoursOptions.find((o) => o.key === hoursView)) == null ? void 0 : _f2.key) ?? hoursOptions[0].key;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
     myIndex >= 0 && watchmates.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("nav", { "aria-label": "People on this watch", className: "-mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/people", className: "tap hover:text-foreground", children: "← All people" }),
@@ -49561,28 +49640,35 @@ function ProfileDetail() {
               QualificationsPanel,
               {
                 held,
+                driving,
                 skills,
                 editing: editing === "quals",
-                onToggle: (key2) => {
-                  var _a4;
-                  if (key2 === "driver_lgv") set({ driver: { lgv: !held.driver_lgv, erd: ((_a4 = getDisplayValue("driver")) == null ? void 0 : _a4.erd) ?? false } });
-                  else set({ [key2]: !held[key2] });
-                },
+                onToggle: (key2) => set({ [key2]: !held[key2] }),
                 onOpenSkills: () => openTab("skills")
               }
             )
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ProfileSection, { title: "Driver pathway", ...sectionProps("driver", canEdit && canEditField("driverPathway")), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-          DriverPathway,
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ProfileSection,
           {
-            status: pathway == null ? void 0 : pathway.status,
-            lgvPassedDate: pathway == null ? void 0 : pathway.lgvPassedDate,
-            editing: editing === "driver",
-            onPick: (status) => set({ driverPathway: { status, lgvPassedDate: pathway == null ? void 0 : pathway.lgvPassedDate } }),
-            onDate: (d) => set({ driverPathway: { status: (pathway == null ? void 0 : pathway.status) ?? "passed_LGV", lgvPassedDate: d } })
+            title: "Driver pathway",
+            description: "Where they are on LGV and ERD. This sets their LGV and Driver qualifications.",
+            ...sectionProps("driver", canEdit && canEditField("driverPathway")),
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              DriverPathway,
+              {
+                status: pathway == null ? void 0 : pathway.status,
+                lgvPassedDate: pathway == null ? void 0 : pathway.lgvPassedDate,
+                erdPassedDate: pathway == null ? void 0 : pathway.erdPassedDate,
+                editing: editing === "driver",
+                onPick: (status) => set({ driverPathway: { status, lgvPassedDate: pathway == null ? void 0 : pathway.lgvPassedDate, erdPassedDate: pathway == null ? void 0 : pathway.erdPassedDate } }),
+                onDate: (d) => set({ driverPathway: { status: (pathway == null ? void 0 : pathway.status) ?? "passed_LGV", lgvPassedDate: d, erdPassedDate: pathway == null ? void 0 : pathway.erdPassedDate } }),
+                onErdDate: (d) => set({ driverPathway: { status: "passed", lgvPassedDate: pathway == null ? void 0 : pathway.lgvPassedDate, erdPassedDate: d } })
+              }
+            )
           }
-        ) })
+        )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(ProfileSection, { id: "profile-details", title: "Details", ...sectionProps("details", canEdit && ["rank", "station", "watch", "service_number"].some(canEditField)), children: [
@@ -49643,7 +49729,7 @@ function ProfileDetail() {
       ] })
     ] }),
     tab === "skills" && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(SkillsTab, { profileId: profile2.id, userId }),
-    tab === "notes" && isManager && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(ProfileNotes, { profileId: profile2.id, firstName: ((_f2 = user2 == null ? void 0 : user2.name) == null ? void 0 : _f2.split(" ")[0]) ?? "them", notes, canWrite: canEdit }),
+    tab === "notes" && isManager && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(ProfileNotes, { profileId: profile2.id, firstName: ((_g2 = user2 == null ? void 0 : user2.name) == null ? void 0 : _g2.split(" ")[0]) ?? "them", notes, canWrite: canEdit }),
     tab === "absences" && canSeeSickness && userId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
       profile2 && profile2.trigger_stage !== "None" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "div",
@@ -75626,6 +75712,7 @@ function CrewCommanderHome() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(QuickAssignTasks, {})
   ] });
 }
+const isDriver = (c) => c.driver_lgv && !!c.driver_erd;
 function officerLevel(c) {
   const r2 = `${c.system_role ?? ""} ${c.rank ?? ""}`.toLowerCase();
   if (/\bwc\b|watch commander/.test(r2)) return 0;
@@ -75636,19 +75723,19 @@ function canTakeCharge(c) {
   return c.oic || officerLevel(c) < 2;
 }
 function qualifiesFor(c, role) {
-  return role === "oic" ? canTakeCharge(c) : role === "driver" ? c.driver_lgv : c.ba;
+  return role === "oic" ? canTakeCharge(c) : role === "driver" ? isDriver(c) : c.ba;
 }
 const ROLE_ORDER = { oic: 0, driver: 1, ba: 2, baeco: 3 };
 function seatCost(c, seat) {
   if (seat.role === "oic") {
     const lvl = officerLevel(c);
     const pref = seat.appliance === "b10p1" ? lvl : lvl === 1 ? 0 : lvl === 0 ? 1 : 2;
-    return pref * 10 + (c.driver_lgv ? 1 : 0);
+    return pref * 10 + (isDriver(c) ? 1 : 0);
   }
   let cost = 0;
   if (canTakeCharge(c)) cost += 4;
   if (officerLevel(c) < 2) cost += 4;
-  if (seat.role !== "driver" && c.driver_lgv) cost += 2;
+  if (seat.role !== "driver" && isDriver(c)) cost += 2;
   if (seat.role === "driver" && !c.ba) cost -= 1;
   return cost;
 }
@@ -75670,12 +75757,12 @@ function suggestCrew(seats, candidates) {
   }
   return { picks, unfilled };
 }
-const QUAL = { oic: "OIC", driver: "LGV", ba: "BA", baeco: "BA" };
+const QUAL = { oic: "OIC", driver: "Driver (LGV + ERD)", ba: "BA", baeco: "BA" };
 function initials$1(name) {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 function Quals({ m }) {
-  const q = [m.oic && "OIC", m.driver_lgv && "LGV", m.ba && "BA"].filter(Boolean);
+  const q = [m.oic && "OIC", drivingShort(m), m.ba && "BA"].filter(Boolean);
   if (!q.length) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[10px] text-muted-foreground", children: q.join(" · ") });
 }
@@ -76300,7 +76387,8 @@ function initials(name) {
 function memberMeetsSlotRole(member, role) {
   switch (role) {
     case "driver":
-      return member.driver_lgv;
+      return isDriver$1(member);
+    // LGV + ERD
     case "oic":
       return canTakeCharge(member);
     // OIC box, or a WC / CC
@@ -76317,7 +76405,7 @@ function memberMeetsSlotRole(member, role) {
 function qualLabelForRole(role) {
   switch (role) {
     case "driver":
-      return "LGV";
+      return "Driver (LGV + ERD)";
     case "oic":
       return "OIC";
     case "ba":
@@ -76340,8 +76428,9 @@ function SkillBadges({ member, size: size2 = "normal" }) {
   const skills = [
     member.ba && { label: "BA", cls: "bg-orange-500" },
     member.prps && { label: "PRPS", cls: "bg-green-500" },
-    member.driver_erd && { label: "ERD", cls: "bg-blue-500" },
-    member.driver_lgv && { label: "LGV", cls: "bg-slate-500" }
+    isDriver$1(member) && { label: "Driver", cls: "bg-blue-500" },
+    member.driver_lgv && !isDriver$1(member) && { label: "LGV", cls: "bg-slate-500" },
+    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" }
   ].filter(Boolean);
   if (!skills.length) return null;
   const textCls2 = size2 === "small" ? "text-[8px]" : "text-[9px]";
@@ -76678,7 +76767,7 @@ function InlinePicker({
             ),
             !unqual && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] font-mono text-muted-foreground/70", children: [
               m.ba && "BA",
-              m.driver_lgv && "LGV",
+              drivingShort(m),
               m.oic && "OIC"
             ].filter(Boolean).join(" · ") })
           ] }) }, m.id);
@@ -76808,7 +76897,7 @@ function ApplianceSlotsCard({
     if (!canEdit || !entry || !entry.user_id) return null;
     const member = roster.find((m) => m.id === entry.user_id);
     if (!member) return null;
-    if (slot.role === "driver" && !member.driver_lgv) return "Not driver qualified (LGV)";
+    if (slot.role === "driver" && !isDriver$1(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
     if (slot.role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
     if ((slot.role === "ba" || slot.role === "baeco") && !member.ba) return "Not BA qualified";
     return null;
@@ -76819,7 +76908,7 @@ function ApplianceSlotsCard({
   const hasHookliftCover = crewedMembers.some((m) => m.hooklift_operator);
   const specialismWarnings = [];
   if (canEdit && hasAnyCrewed && !hasMassDeconCover) specialismWarnings.push("No Mass Decon operator");
-  if (canEdit && hasAnyCrewed && !hasHookliftCover) specialismWarnings.push("No Hooklift operator");
+  if (canEdit && hasAnyCrewed && !hasHookliftCover) specialismWarnings.push("No Hooklift / Prime Mover operator");
   const assignedInAppliance = new Set(entries.filter((e) => e.user_id).map((e) => e.user_id));
   const reqCount = slots.filter((s) => s.required).length;
   const reqFilled = slotEntries.filter((e, i) => e && slots[i].required).length;
@@ -77151,8 +77240,9 @@ function RosterPanel({
       roster.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 border-t border-border/40", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] text-muted-foreground flex flex-wrap gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-orange-500", children: "BA" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-green-500", children: "PRPS" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-blue-500", children: "ERD" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-slate-500", children: "LGV" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-blue-500", children: "Driver = LGV + ERD" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-slate-500", children: "LGV = prime mover only" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-amber-600", children: "Hooklift" })
       ] }) }),
       pendingExternal.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2", children: [
@@ -77810,10 +77900,10 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
           title: "BA qualification warning",
           description: `${member.name} is not BA qualified for this slot. Review before turnout.`
         });
-      } else if (meta.role === "driver" && !member.driver_lgv) {
+      } else if (meta.role === "driver" && !isDriver$1(member)) {
         toast2({
           title: "Driver qualification warning",
-          description: `${member.name} is not LGV qualified for the driver slot. Review before turnout.`
+          description: member.driver_lgv ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.` : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`
         });
       } else if (meta.role === "oic" && !canTakeCharge(member)) {
         toast2({

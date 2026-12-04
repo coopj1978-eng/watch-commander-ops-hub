@@ -54,8 +54,9 @@ export async function loadStrengthData(watch: string, start: string, end: string
     ...ids,
     ...adjustments.flatMap((a) => [a.user_id, a.covering_user_id].filter((id): id is string => !!id)),
   ])];
-  const qualRows = await db.rawQueryAll<{ id: string; role: string; rank: string | null; oic: boolean; driver_lgv: boolean; ba: boolean }>(
-    `SELECT u.id, u.role, u.rank, COALESCE(p.oic, false) AS oic, COALESCE(p.driver_lgv, false) AS driver_lgv, COALESCE(p.ba, false) AS ba
+  const qualRows = await db.rawQueryAll<{ id: string; role: string; rank: string | null; oic: boolean; driver_lgv: boolean; driver_erd: boolean; ba: boolean }>(
+    `SELECT u.id, u.role, u.rank, COALESCE(p.oic, false) AS oic, COALESCE(p.driver_lgv, false) AS driver_lgv,
+            COALESCE(p.driver_erd, false) AS driver_erd, COALESCE(p.ba, false) AS ba
      FROM users u LEFT JOIN firefighter_profiles p ON p.user_id = u.id
      WHERE u.id = ANY($1::text[])`,
     riderIds

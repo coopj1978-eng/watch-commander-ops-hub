@@ -139,16 +139,22 @@ const QUAL_LABEL: Record<keyof Quals, string> = {
   ba: "BA",
   prps: "PRPS",
   driver_lgv: "LGV",
-  driver_erd: "ERD",
+  driver_erd: "Driver (ERD)",
   mass_decon: "Mass decon",
-  hooklift_operator: "Hooklift",
+  hooklift_operator: "Hooklift / Prime Mover",
 };
 
-/** What the person being covered has that the person covering doesn't. */
+/**
+ * What the person being covered has that the person covering doesn't. A
+ * Driver is LGV + ERD (lib/driving.ts), so covering a Driver with someone who
+ * has neither reads as one thing missing, not two.
+ */
 export function missingSkills(applicant: Quals, cover: Quals): string[] {
-  return (Object.keys(QUAL_LABEL) as (keyof Quals)[])
-    .filter((k) => applicant[k] && !cover[k])
-    .map((k) => QUAL_LABEL[k]);
+  const missing = (Object.keys(QUAL_LABEL) as (keyof Quals)[]).filter((k) => applicant[k] && !cover[k]);
+  const both = missing.includes("driver_lgv") && missing.includes("driver_erd");
+  return missing
+    .filter((k) => !(both && k === "driver_lgv"))
+    .map((k) => (both && k === "driver_erd" ? "Driver (LGV + ERD)" : QUAL_LABEL[k]));
 }
 
 /**
@@ -224,7 +230,7 @@ export function flexiChecks(i: {
     // The same seat check as the calendar's riding count: can those left fill
     // both pumps' OIC, driver and BA seats, one seat each?
     const { oic, drivers, ba, pumps, short } = i.skillsLeft;
-    const counts = `${oic} OIC, ${drivers} LGV and ${ba} BA left on the watch`;
+    const counts = `${oic} OIC, ${drivers} driver${drivers === 1 ? "" : "s"} (LGV + ERD) and ${ba} BA left on the watch`;
     checks.push({
       key: "skills",
       label: "Skills left",

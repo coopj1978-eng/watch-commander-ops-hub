@@ -53,7 +53,12 @@ export function activityLabel(name: string, input: Record<string, any> = {}): st
     case "read_document": return input.note_id != null ? "Read a saved note" : `Read document ${input.document_id ?? ""} pages ${input.from_page ?? 1}–${input.to_page ?? (Number(input.from_page ?? 1) + 3)}`.trim();
     case "list_documents": return "Looked at what's in the knowledge base";
     case "equipment_report": return `Checked the J4 and kit records${input.appliance ? ` for ${input.appliance}` : ""}${input.category ? ` (${input.category})` : ""}`;
-    case "find_people": return input.name ? `Looked up “${clip(input.name, 30)}”` : "Looked up people";
+    case "find_people": return input.name ? `Looked up “${clip(input.name, 30)}”`
+      : input.qualification === "Driver" ? "Looked up who's a Driver"
+      : input.qualification === "On the driver pathway" ? "Looked up who's on the driver pathway"
+      : input.qualification ? `Looked up who has ${clip(input.qualification, 30)}`
+      : input.skill ? `Looked up who has ${clip(input.skill, 30)}`
+      : "Looked up people";
     case "calendar_entries": return `Checked the calendar ${input.from ?? ""} to ${input.to ?? ""}`.trim();
     case "shift_bookings": return `Checked bookings ${input.from ?? ""} to ${input.to ?? ""}`.trim();
     case "training_sessions": return "Checked training sessions";

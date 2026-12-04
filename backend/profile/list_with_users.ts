@@ -5,6 +5,7 @@ import { contactsFor, withoutLegacyNotes } from "./privacy";
 import { absenceViewer, redactSickness, visiblePersonIds } from "../lib/absenceAccess";
 import type { FirefighterProfile } from "./types";
 import type { User } from "../user/types";
+import { pathwayView } from "../lib/driving";
 
 interface ListPeopleRequest {
   station?: Query<string>;
@@ -55,6 +56,7 @@ interface DBUserProfile {
   profile_watch?: string;
   profile_driver_pathway_status?: string;
   profile_driver_pathway_lgv_passed_date?: Date;
+  profile_driver_pathway_erd_passed_date?: Date | null;
   profile_last_conversation_date?: Date;
   profile_last_conversation_text?: string;
   profile_custom_fields?: Record<string, string | number | boolean | null>;
@@ -113,14 +115,7 @@ function transformUserProfile(row: DBUserProfile): PersonWithProfile {
         lgv: row.profile_driver_lgv || false,
         erd: row.profile_driver_erd || false,
       },
-      driverPathway: row.profile_driver_pathway_status
-        ? {
-            status: row.profile_driver_pathway_status as any,
-            lgvPassedDate: row.profile_driver_pathway_lgv_passed_date && row.profile_driver_pathway_lgv_passed_date instanceof Date
-              ? row.profile_driver_pathway_lgv_passed_date.toISOString().split("T")[0]
-              : undefined,
-          }
-        : undefined,
+      driverPathway: pathwayView(row.profile_driver_pathway_status, row.profile_driver_pathway_lgv_passed_date, row.profile_driver_pathway_erd_passed_date),
       lastConversation:
         row.profile_last_conversation_date && row.profile_last_conversation_text
           ? {
@@ -187,6 +182,7 @@ export const listWithUsers = api<ListPeopleRequest, ListPeopleResponse>(
         p.watch as profile_watch,
         p.driver_pathway_status as profile_driver_pathway_status,
         p.driver_pathway_lgv_passed_date as profile_driver_pathway_lgv_passed_date,
+        p.driver_pathway_erd_passed_date as profile_driver_pathway_erd_passed_date,
         p.last_conversation_date as profile_last_conversation_date,
         p.last_conversation_text as profile_last_conversation_text,
         p.custom_fields as profile_custom_fields,

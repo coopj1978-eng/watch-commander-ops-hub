@@ -14,6 +14,8 @@ export type DriverPathwayStatus =
 export interface DriverPathway {
   status: DriverPathwayStatus;
   lgvPassedDate?: string;
+  /** When ERD (blue lights) was passed: the ERD refresher is worked out from it. */
+  erdPassedDate?: string;
 }
 
 export interface LastConversation {

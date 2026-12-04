@@ -8,7 +8,9 @@ import {
   ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkTrainingProposal,
   missingWindow, partName, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
 } from "../lib/assistantRules";
+import { drivingLabel } from "../lib/driving";
 import { checkFormProposal } from "../lib/formProposal";
+import { PEOPLE_QUALIFICATIONS, skillDue, type PeopleQualification } from "../lib/peopleQualifications";
 import { OfficeError } from "../lib/office/zip";
 import { describeForm, openForm, scanForm } from "./forms";
 import { readNote, readPages, searchPassages, type Passage } from "./knowledge";
@@ -261,20 +263,110 @@ async function equipmentReport(input: Record<string, unknown>): Promise<ToolOutc
 
 // ─── People, calendar, bookings, training, rota ──────────────────────────────
 
+// The crewing qualifications on a profile (driving is worked out separately:
+// lib/driving.ts), and the SQL each find_people qualification filter means.
+const QUALIFICATION_COLUMNS = [
+  ["oic", "OIC"], ["ba", "BA"], ["prps", "PRPS"], ["mass_decon", "Mass Decon"], ["hooklift_operator", "Hooklift / Prime Mover"],
+] as const;
+const QUALIFICATION_FILTERS: Record<PeopleQualification, string> = {
+  "Driver": "p.driver_lgv AND p.driver_erd",
+  "LGV": "p.driver_lgv",
+  "LGV only, not ERD": "p.driver_lgv AND NOT COALESCE(p.driver_erd, false)",
+  "On the driver pathway": "p.driver_pathway_status IS NOT NULL AND p.driver_pathway_status <> 'passed'",
+  "Hooklift / Prime Mover": "p.hooklift_operator",
+  "BA": "p.ba",
+  "OIC": "p.oic",
+  "PRPS": "p.prps",
+  "Mass Decon": "p.mass_decon",
+};
+
+const isPeopleQualification = (q: string): q is PeopleQualification => (PEOPLE_QUALIFICATIONS as readonly string[]).includes(q);
+
 async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> {
   const name = str(input.name);
-  const rows = await db.rawQueryAll<{ name: string; rank: string | null; role: string; watch_unit: string | null }>(
-    `SELECT name, rank, role, watch_unit FROM users
-     WHERE is_active AND left_at IS NULL
-       AND ($1::text = '' OR name ILIKE '%' || $1 || '%')
-       AND ($2::text = '' OR lower(watch_unit) = lower($2))
-       AND ($3::text = '' OR role = $3)
-     ORDER BY watch_unit NULLS LAST, CASE role WHEN 'WC' THEN 0 WHEN 'CC' THEN 1 ELSE 2 END, name
+  const qualification = str(input.qualification);
+  const skill = str(input.skill);
+  if (qualification && !isPeopleQualification(qualification)) {
+    throw new ToolInputError(`qualification must be one of: ${PEOPLE_QUALIFICATIONS.join(", ")}.`);
+  }
+  // The filter is one of the fixed SQL snippets above, never the input itself.
+  const qualSql = isPeopleQualification(qualification) ? QUALIFICATION_FILTERS[qualification] : "true";
+  const rows = await db.rawQueryAll<{
+    name: string; rank: string | null; role: string; watch_unit: string | null; profile_id: number | null;
+    oic: boolean | null; ba: boolean | null; prps: boolean | null; mass_decon: boolean | null; hooklift_operator: boolean | null;
+    driver_lgv: boolean | null; driver_erd: boolean | null; driver_pathway_status: string | null;
+    lgv_passed: string | null; erd_passed: string | null;
+  }>(
+    `SELECT u.name, u.rank, u.role, u.watch_unit, p.id::int AS profile_id,
+            p.oic, p.ba, p.prps, p.mass_decon, p.hooklift_operator, p.driver_lgv, p.driver_erd, p.driver_pathway_status,
+            p.driver_pathway_lgv_passed_date::text AS lgv_passed, p.driver_pathway_erd_passed_date::text AS erd_passed
+     FROM users u
+     LEFT JOIN LATERAL (SELECT * FROM firefighter_profiles fp WHERE fp.user_id = u.id ORDER BY fp.id LIMIT 1) p ON true
+     WHERE u.is_active AND u.left_at IS NULL
+       AND ($1::text = '' OR u.name ILIKE '%' || $1 || '%')
+       AND ($2::text = '' OR lower(u.watch_unit) = lower($2))
+       AND ($3::text = '' OR u.role = $3)
+       AND ($4::text = '' OR EXISTS (SELECT 1 FROM skill_renewals r WHERE r.profile_id = p.id AND r.skill_name ILIKE '%' || $4 || '%'))
+       AND (${qualSql})
+     ORDER BY u.watch_unit NULLS LAST, CASE u.role WHEN 'WC' THEN 0 WHEN 'CC' THEN 1 ELSE 2 END, u.name
      LIMIT 120`,
-    name, str(input.watch), str(input.role)
+    name, str(input.watch), str(input.role), skill
   );
-  if (!rows.length) return { content: name ? `No one at the station matches "${name}".` : "No one matches." };
-  return { content: json(rows.map((r) => ({ name: r.name, rank: r.rank ?? undefined, role: r.role, watch: r.watch_unit ?? undefined }))) };
+  if (!rows.length) {
+    const what = [name && `named "${name}"`, qualification, skill && `with a "${skill}" skill`].filter(Boolean).join(", ");
+    return { content: what ? `No one at the station matches (${what}).` : "No one matches." };
+  }
+
+  const ids = rows.map((r) => r.profile_id).filter((id): id is number => id !== null);
+  const skills = ids.length
+    ? await db.rawQueryAll<{ profile_id: number; skill_name: string; acquired: string | null; expiry: string | null }>(
+        `SELECT profile_id::int AS profile_id, skill_name, acquired_date::text AS acquired, expiry_date::text AS expiry
+         FROM skill_renewals WHERE profile_id = ANY($1::bigint[]) ORDER BY skill_name`,
+        ids
+      )
+    : [];
+  const today = ukToday();
+  const allSkills = input.include_skills === true || (!!name && rows.length <= 3);
+  const skillMatch = skill.toLowerCase();
+
+  return {
+    content: json({
+      people: rows.map((r) => {
+        const own = skills.filter((s) => s.profile_id === r.profile_id);
+        const dated = (s: (typeof own)[number]) => ({
+          skill: s.skill_name, since: s.acquired ?? undefined, expires: s.expiry ?? undefined, status: skillDue(s.expiry, today, 100_000) ?? undefined,
+        });
+        return {
+          name: r.name,
+          rank: r.rank ?? undefined,
+          role: r.role,
+          watch: r.watch_unit ?? undefined,
+          ...(r.profile_id === null
+            ? { profile: "No profile in the hub, so no qualifications recorded." }
+            : {
+                driving: drivingLabel(r),
+                lgv_passed: r.driver_lgv ? r.lgv_passed ?? undefined : undefined,
+                erd_passed: r.driver_erd ? r.erd_passed ?? undefined : undefined,
+                qualifications: QUALIFICATION_COLUMNS.filter(([col]) => r[col]).map(([, label]) => label),
+                ...(allSkills
+                  ? { skills: own.map(dated) }
+                  : {
+                      expired_or_due: own.flatMap((s) => {
+                        const due = skillDue(s.expiry, today);
+                        return due ? [{ skill: s.skill_name, expires: s.expiry ?? undefined, status: due }] : [];
+                      }),
+                      ...(skill ? { matching_skills: own.filter((s) => s.skill_name.toLowerCase().includes(skillMatch)).map(dated) } : {}),
+                    }),
+              }),
+        };
+      }),
+      how_to_read:
+        "driving: a Driver has LGV and ERD (blue lights) and can take a pump's Driver seat; LGV alone can drive the prime mover but not on blue lights. " +
+        "Hooklift / Prime Mover means they've done the course and can work the hooklift. " +
+        (allSkills ? "skills lists every skill on their Skills tab with dates." : "expired_or_due lists skills that have expired or expire within 90 days; ask with include_skills for every skill.") +
+        ` Today is ${today}.`,
+    }),
+  };
 }
 
 async function calendarEntries(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {

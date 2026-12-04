@@ -92,6 +92,11 @@ describe("skills", () => {
   it("lists what the cover doesn't have", () => {
     expect(missingSkills({ ...noQuals, ba: true, driver_lgv: true }, { ...noQuals, ba: true })).toEqual(["LGV"]);
   });
+  it("a Driver covered by someone with only LGV is missing ERD; by someone with neither, a Driver", () => {
+    const driver = { ...noQuals, driver_lgv: true, driver_erd: true };
+    expect(missingSkills(driver, { ...noQuals, driver_lgv: true })).toEqual(["Driver (ERD)"]);
+    expect(missingSkills({ ...driver, hooklift_operator: true }, noQuals)).toEqual(["Driver (LGV + ERD)", "Hooklift / Prime Mover"]);
+  });
   it("having more than the person they cover is fine", () => {
     expect(missingSkills({ ...noQuals, ba: true }, { ...noQuals, ba: true, oic: true })).toEqual([]);
   });
