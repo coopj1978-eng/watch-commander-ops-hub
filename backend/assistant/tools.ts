@@ -6,8 +6,11 @@ import { eventVisibility, VISIBILITY_JOINS } from "../calendar/visibility";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
 import {
   ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkTrainingProposal,
-  missingWindow, ukDateTimeLabel, ukDayLabel, ukLocal, type CheckSighting, type CheckedProposal, type PersonRef,
+  missingWindow, partName, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
 } from "../lib/assistantRules";
+import { checkFormProposal } from "../lib/formProposal";
+import { OfficeError } from "../lib/office/zip";
+import { describeForm, openForm, scanForm } from "./forms";
 import { readNote, readPages, searchPassages, type Passage } from "./knowledge";
 
 export interface Viewer {
@@ -56,17 +59,21 @@ export function onDutyAt(at: Date | string): string | null {
 
 // ─── Knowledge ───────────────────────────────────────────────────────────────
 
-/** Each passage as a citable search result: "SOP title — page 4". */
+/** Each passage as a citable search result: "SOP title — page 4" (or "section 2" of a Word file, "sheet 1" of an Excel file). */
 export function asSearchResults(passages: Passage[]): SearchResultBlock[] {
-  return passages.map((p) => ({
-    type: "search_result",
-    source: p.policy_id != null ? `hub:document/${p.policy_id}${p.page ? `#page=${p.page}` : ""}` : `hub:note/${p.note_id}`,
-    title: p.policy_id != null
-      ? `${p.title}${p.page ? ` — page ${p.page}` : ""} (document ${p.policy_id})`
-      : `Note: ${p.title} (note ${p.note_id})`,
-    content: [{ type: "text", text: p.text }],
-    citations: { enabled: true },
-  }));
+  return passages.map((p) => {
+    const part = partName(p.file_name);
+    return {
+      type: "search_result",
+      // Only a PDF can be opened at a page.
+      source: p.policy_id != null ? `hub:document/${p.policy_id}${p.page && part === "page" ? `#page=${p.page}` : ""}` : `hub:note/${p.note_id}`,
+      title: p.policy_id != null
+        ? `${p.title}${p.page ? ` — ${part} ${p.page}` : ""} (document ${p.policy_id})`
+        : `Note: ${p.title} (note ${p.note_id})`,
+      content: [{ type: "text", text: p.text }],
+      citations: { enabled: true },
+    };
+  });
 }
 
 async function searchKnowledge(input: Record<string, unknown>): Promise<ToolOutcome> {
@@ -91,30 +98,34 @@ async function readDocument(input: Record<string, unknown>): Promise<ToolOutcome
     return { content: asSearchResults([note]) };
   }
   const id = int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER);
-  const doc = await db.rawQueryRow<{ title: string; pages: number | null; problem: string | null }>(
-    `SELECT title, COALESCE(index_pages, total_pages) AS pages, index_error AS problem FROM policy_docs WHERE id = $1`, id
+  const doc = await db.rawQueryRow<{ title: string; file_name: string; pages: number | null; problem: string | null }>(
+    `SELECT title, file_name, COALESCE(index_pages, total_pages) AS pages, index_error AS problem FROM policy_docs WHERE id = $1`, id
   );
   if (!doc) throw new ToolInputError("There's no document with that id — use list_documents.");
   if (doc.problem) return { content: `"${doc.title}" couldn't be read: ${doc.problem}` };
+  const part = partName(doc.file_name);
   const from = int(input.from_page, 1, 1, 10_000);
   const to = Math.min(int(input.to_page, from + 3, from, 10_000), from + 7);
   const pages = await readPages(id, from, to);
-  if (!pages.length) return { content: `"${doc.title}" has no readable text on pages ${from}–${to}${doc.pages ? ` (it has ${doc.pages} pages)` : ""}.` };
+  if (!pages.length) return { content: `"${doc.title}" has no readable text in ${part}s ${from}–${to}${doc.pages ? ` (it has ${doc.pages} ${part}${doc.pages === 1 ? "" : "s"})` : ""}.` };
   return { content: asSearchResults(pages) };
 }
 
 async function listDocuments(): Promise<ToolOutcome> {
-  const docs = await db.rawQueryAll<{ id: number; title: string; category: string | null; pages: number | null; read: boolean; problem: string | null; version: string | null }>(
-    `SELECT id::int AS id, title, category, version, COALESCE(index_pages, total_pages) AS pages, indexed_at IS NOT NULL AS read, index_error AS problem
+  const docs = await db.rawQueryAll<{ id: number; title: string; file_name: string; category: string | null; pages: number | null; read: boolean; problem: string | null; version: string | null }>(
+    `SELECT id::int AS id, title, file_name, category, version, COALESCE(index_pages, total_pages) AS pages, indexed_at IS NOT NULL AS read, index_error AS problem
      FROM policy_docs ORDER BY lower(title)`
   );
+  const fileKind = (name: string) => /\.(docx|docm)$/i.test(name) ? "Word (can be filled in)" : /\.(xlsx|xlsm)$/i.test(name) ? "Excel (can be filled in)"
+    : /\.doc$/i.test(name) ? "old Word .doc" : /\.xls$/i.test(name) ? "old Excel .xls" : "PDF";
   const notes = await db.rawQueryAll<{ id: number; title: string; source: string | null; created_at: Date }>(
     `SELECT id::int AS id, title, source, created_at FROM knowledge_notes ORDER BY created_at DESC LIMIT 200`
   );
   return {
     content: json({
       documents: docs.map((d) => ({
-        id: d.id, title: d.title, category: d.category, version: d.version, pages: d.pages,
+        id: d.id, title: d.title, file: fileKind(d.file_name), category: d.category, version: d.version,
+        [`${partName(d.file_name)}s`]: d.pages,
         status: d.problem ? `can't be read: ${d.problem}` : d.read ? "read" : "waiting to be read",
       })),
       notes: notes.map((n) => ({ id: n.id, title: n.title, source: n.source, saved: ukDayLabel(n.created_at) })),
@@ -376,6 +387,32 @@ function watchOnDuty(input: Record<string, unknown>): ToolOutcome {
   };
 }
 
+// ─── Forms ───────────────────────────────────────────────────────────────────
+
+async function readForm(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const form = await openForm(int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER));
+  if (typeof form === "string") return { content: form };
+  try {
+    return { content: describeForm(form, scanForm(form)) };
+  } catch (e) {
+    if (e instanceof OfficeError) return { content: `"${form.title}" can't be read as a form: ${e.message}` };
+    throw e;
+  }
+}
+
+async function proposeFilledForm(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const form = await openForm(int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER));
+  if (typeof form === "string") throw new ToolInputError(form);
+  let p: CheckedProposal;
+  try {
+    p = checkFormProposal(input, form, { today: ukToday(), senderName: ctx.viewer.name });
+  } catch (e) {
+    if (e instanceof OfficeError || e instanceof Error) throw new ToolInputError(e.message);
+    throw e;
+  }
+  return saveProposal(ctx, p);
+}
+
 // ─── Suggestions ─────────────────────────────────────────────────────────────
 
 /** Finds one person at the station by name. Null when no one matches; throws when several do. */
@@ -402,6 +439,11 @@ async function saveProposal(ctx: ToolContext, p: CheckedProposal): Promise<ToolO
      VALUES ($1, $2, $3, $4, $5::text::jsonb, $6) RETURNING id::int AS id`,
     chatId, viewer.id, toolUseId, p.kind, JSON.stringify(p.payload), p.summary
   );
+  if (p.kind === "form") {
+    return {
+      content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It lists every box and its value. Nothing is filled until they check it and press Confirm; then they can download the filled form or email it from their own email with the card's buttons. Tell them it's ready to check, and mention any box you left empty and why.`,
+    };
+  }
   return {
     content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It has NOT been added — it's only added if they press Confirm on the card. Tell them it's ready to confirm.`,
   };
@@ -413,6 +455,8 @@ async function propose(name: string, input: Record<string, unknown>, ctx: ToolCo
     try { return fn(); } catch (e) { throw new ToolInputError((e as Error).message); }
   };
   switch (name) {
+    case "propose_filled_form":
+      return proposeFilledForm(input, ctx);
     case "propose_calendar_entry":
       return saveProposal(ctx, check(() => checkCalendarProposal(input, { userId: viewer.id, watch: viewer.watch })));
     case "propose_training_session":
@@ -453,6 +497,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       case "shift_bookings": return await shiftBookings(input);
       case "training_sessions": return await trainingSessions(input);
       case "watch_on_duty": return watchOnDuty(input);
+      case "read_form": return await readForm(input);
       default: return await propose(name, input, ctx);
     }
   } catch (err) {

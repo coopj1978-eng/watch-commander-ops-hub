@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, GraduationCap, Loader2, Repeat2, Sun, X } from "lucide-react";
+import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, FilePen, GraduationCap, Loader2, Repeat2, Sun, X } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant, shift_adjustments } from "@/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { FORM_FILE_KEY, FormDetails, FormFileActions, type FormCardPayload } from "./FormCard";
 
 // A card the Station Assistant made: what it would add. Nothing happens until
 // Confirm — then the card's request goes to the same place the normal form
 // sends it, with your own login, so the hub's usual rules and checks apply.
+// Notes and forms are confirmed by the assistant's own server: a note is
+// saved; a form is filled in, ready to download or email.
 
 const KIND: Record<string, { label: string; Icon: typeof CalendarPlus }> = {
   calendar: { label: "Calendar entry", Icon: CalendarPlus },
@@ -16,6 +19,7 @@ const KIND: Record<string, { label: string; Icon: typeof CalendarPlus }> = {
   flexi: { label: "Flexi day", Icon: Sun },
   training: { label: "Training session", Icon: GraduationCap },
   note: { label: "Knowledge base note", Icon: BookmarkPlus },
+  form: { label: "Form to fill in", Icon: FilePen },
 };
 
 async function carryOut(p: assistant.ProposalView): Promise<string> {
@@ -59,7 +63,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
 
   const confirm = useMutation({
     mutationFn: async () => {
-      if (p.kind === "note") return backend.assistant.decideProposal(p.id, { action: "confirm" });
+      if (p.kind === "note" || p.kind === "form") return backend.assistant.decideProposal(p.id, { action: "confirm" });
       let result: string;
       try {
         result = await carryOut(p);
@@ -77,7 +81,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     },
     onSuccess: (next) => {
       setP(next);
-      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "assistant-chat" });
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "assistant-chat" && q.queryKey[0] !== FORM_FILE_KEY });
       onChanged();
     },
     onError: (e) => {
@@ -92,6 +96,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
 
   const busy = confirm.isPending || skip.isPending;
   const note = p.kind === "note" ? (p.payload as { title?: string; body?: string; source?: string }) : null;
+  const form = p.kind === "form" ? (p.payload as FormCardPayload) : null;
 
   return (
     <div
@@ -119,6 +124,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
               {note.source ? `\n\nSource: ${note.source}` : ""}
             </div>
           )}
+          {form && <FormDetails payload={form} folded={p.status === "done" || p.status === "skipped"} />}
           {isBooking && p.status === "pending" && warnings.length > 0 && (
             <ul className="mt-2 space-y-1">
               {warnings.map((w) => (
@@ -130,10 +136,11 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
             </ul>
           )}
           {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
-          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">Skipped — not added.</p>}
+          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped — not filled in." : "Skipped — not added."}</p>}
           {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-red-700 dark:text-red-300">Didn't work: {p.result || "the hub said no."}</p>}
         </div>
       </div>
+      {form && p.status === "done" && <FormFileActions id={p.id} payload={form} />}
       {(p.status === "pending" || p.status === "failed") && (
         <div className="mt-2.5 flex flex-wrap gap-2 pl-6">
           <Button type="button" size="sm" disabled={busy} onClick={() => confirm.mutate()}>

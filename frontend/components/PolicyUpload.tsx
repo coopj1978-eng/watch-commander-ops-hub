@@ -25,6 +25,7 @@ import { useAuth } from "@/App";
 
 // Canonical document categories. Keep in sync with the filter on Policies.tsx.
 export const DOC_CATEGORIES = [
+  "Form",
   "Operational Guidance",
   "Policy",
   "Safety Bulletin",
@@ -33,11 +34,22 @@ export const DOC_CATEGORIES = [
 ] as const;
 
 // Matches the server's limit on POST /policies/files.
-const MAX_PDF_BYTES = 25 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
+
+// PDFs, and (Dec 2026) Word and Excel files — forms the Station Assistant can
+// fill in. Old .doc/.xls files are kept but can't be read or filled.
+const DOC_TYPES = /\.(pdf|docx|docm|xlsx|xlsm|doc|xls)$/i;
+const OLD_OFFICE = /\.(doc|xls)$/i;
+const ACCEPT = [
+  ".pdf", ".docx", ".docm", ".doc", ".xlsx", ".xlsm", ".xls", "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/msword", "application/vnd.ms-excel",
+].join(",");
 
 /** "SOP_Return-to-work v3.pdf" → "SOP Return-to-work v3" */
 function titleFromFile(name: string): string {
-  return name.replace(/\.pdf$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim() || name;
+  return name.replace(DOC_TYPES, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim() || name;
 }
 
 interface PolicyUploadProps {
@@ -51,7 +63,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  // Several PDFs can go up at once (Dec 2026: ~50 SOPs for the Station
+  // Several files can go up at once (Dec 2026: ~50 SOPs for the Station
   // Assistant). With one, it gets the title typed; with more, each is named
   // after its file, and the category, version and tags go on all of them.
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -72,9 +84,9 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
 
       setIsUploading(true);
 
-      const tooBig = selectedFiles.find((f) => f.size > MAX_PDF_BYTES);
+      const tooBig = selectedFiles.find((f) => f.size > MAX_BYTES);
       if (tooBig) {
-        throw new Error(`${tooBig.name} is over 25 MB — PDFs can be up to 25 MB.`);
+        throw new Error(`${tooBig.name} is over 25 MB — files can be up to 25 MB.`);
       }
 
       const done: string[] = [];
@@ -85,7 +97,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
           const stored = await backend.policy.uploadFile(file, file.name);
           const policyDoc = await backend.policy.upload({
             title: (many ? "" : title) || titleFromFile(file.name),
-            file_name: file.name,
+            file_name: stored.file_name || file.name,
             file_path: stored.file_path,
             file_size: stored.file_size,
             category: category || undefined,
@@ -141,18 +153,23 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
-    const pdfs = files.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
-    if (pdfs.length < files.length) {
+    const docs = files.filter((f) => f.type === "application/pdf" || DOC_TYPES.test(f.name));
+    if (docs.length < files.length) {
       toast({
-        title: pdfs.length ? "Only the PDFs were added" : "Invalid file type",
-        description: "Please select PDF files",
-        variant: pdfs.length ? undefined : "destructive",
+        title: docs.length ? "Only the PDF, Word and Excel files were added" : "Invalid file type",
+        description: "Please select PDF, Word (.docx) or Excel (.xlsx) files",
+        variant: docs.length ? undefined : "destructive",
+      });
+    } else if (docs.some((f) => OLD_OFFICE.test(f.name))) {
+      toast({
+        title: "Old Word or Excel file",
+        description: "A .doc or .xls file is kept for downloading, but the Station Assistant can't read or fill it in. Open it and Save As .docx or .xlsx first if you can.",
       });
     }
-    if (!pdfs.length) return;
-    setSelectedFiles(pdfs);
-    if (pdfs.length === 1 && !title) {
-      setTitle(titleFromFile(pdfs[0].name));
+    if (!docs.length) return;
+    setSelectedFiles(docs);
+    if (docs.length === 1 && !title) {
+      setTitle(titleFromFile(docs[0].name));
     }
   };
 
@@ -168,7 +185,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
     if (!selectedFiles.length) {
       toast({
         title: "No file selected",
-        description: "Please select a PDF file to upload",
+        description: "Please select a file to upload",
         variant: "destructive",
       });
       return;
@@ -192,14 +209,15 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
         <DialogHeader>
           <DialogTitle>Upload Document</DialogTitle>
           <DialogDescription>
-            Upload a PDF — operational guidance, policy, safety bulletin, SOP
-            or training material. Add a category so it's findable later.
+            Upload a PDF, Word or Excel file — operational guidance, policy,
+            safety bulletin, SOP, training material, or a form to fill in. Add
+            a category so it's findable later.
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-w-0 space-y-4 py-4">
           <div>
-            <Label htmlFor="file">PDF File *</Label>
+            <Label htmlFor="file">File *</Label>
             <div className="mt-2">
               <label
                 htmlFor="file"
@@ -210,7 +228,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                     <>
                       <FileText className="w-10 h-10 mb-3 text-green-500" />
                       <p className="max-w-full truncate px-3 text-sm font-medium text-foreground">
-                        {many ? `${selectedFiles.length} PDFs selected` : selectedFile.name}
+                        {many ? `${selectedFiles.length} files selected` : selectedFile.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {(selectedFiles.reduce((n, f) => n + f.size, 0) / 1024 / 1024).toFixed(2)} MB
@@ -221,7 +239,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                     <>
                       <Upload className="w-10 h-10 mb-3 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">
-                        Click to select PDFs — one, or lots at once
+                        Click to select files — PDF, Word or Excel; one, or lots at once
                       </p>
                     </>
                   )}
@@ -229,7 +247,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                 <input
                   id="file"
                   type="file"
-                  accept="application/pdf"
+                  accept={ACCEPT}
                   multiple
                   className="hidden"
                   onChange={handleFileSelect}

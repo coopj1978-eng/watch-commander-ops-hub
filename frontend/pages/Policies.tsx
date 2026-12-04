@@ -30,12 +30,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
-import { Upload, Download, Trash2, FileText, Search, Filter, Grid3x3, Table as TableIcon, BookOpen } from "lucide-react";
+import { Upload, Download, Trash2, FileText, FileSpreadsheet, Search, Filter, Grid3x3, Table as TableIcon, BookOpen } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PolicyAckControls } from "@/components/PolicyAckControls";
 import { useAuth } from "@/App";
 
 type ViewMode = "grid" | "table";
+
+/** A red icon for a PDF, blue for Word, green for Excel. */
+function DocIcon({ fileName, className }: { fileName: string; className: string }) {
+  if (/\.(xlsx|xlsm|xls)$/i.test(fileName)) return <FileSpreadsheet className={`${className} text-green-600`} />;
+  return <FileText className={`${className} ${/\.(docx|docm|doc)$/i.test(fileName) ? "text-blue-600" : "text-red-500"}`} />;
+}
 
 export default function Policies() {
   const backend = useBackend();
@@ -220,7 +226,7 @@ export default function Policies() {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3 flex-1">
-                    <FileText className="h-5 w-5 text-red-500 mt-1 flex-shrink-0" />
+                    <DocIcon fileName={policy.file_name} className="h-5 w-5 mt-1 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <CardTitle className="text-lg">{policy.title}</CardTitle>
@@ -309,7 +315,7 @@ export default function Policies() {
                 <TableRow key={policy.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-red-500 flex-shrink-0" />
+                      <DocIcon fileName={policy.file_name} className="h-4 w-4 flex-shrink-0" />
                       <span className="font-medium">{policy.title}</span>
                     </div>
                   </TableCell>
@@ -372,7 +378,7 @@ export default function Policies() {
             <p className="text-sm text-muted-foreground mt-1">
               {activeFiltersCount > 0 || searchTerm
                 ? "Try adjusting the filters or search term."
-                : "Upload PDF policy documents to make them searchable."}
+                : "Upload PDF, Word or Excel documents to make them searchable."}
             </p>
             {canManage && !searchTerm && activeFiltersCount === 0 && (
               <Button

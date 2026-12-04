@@ -4,7 +4,9 @@ import db from "../db";
 import { logActivity } from "../logging/logger";
 import { chatTitle, outcomeNote, ukDateTimeLabel } from "../lib/assistantRules";
 import { requireAssistant } from "./access";
+import { makeFilledForm } from "./forms";
 import { saveNote } from "./knowledge";
+import type { FormPayload } from "../lib/formProposal";
 import { contextLine } from "./prompt";
 import { onDutyAt } from "./tools";
 import { assistantSwitchedOn, assistantTurns } from "./turn";
@@ -206,7 +208,8 @@ export const deleteChat = api<{ id: number }, { deleted: boolean }>(
 interface DecideRequest {
   id: number;
   /**
-   * "confirm" saves a note card. For other cards the page sends the card's
+   * "confirm" saves a note card, or makes the filled copy of a form card
+   * (checking it still fills). For other cards the page sends the card's
    * request to the hub itself (as the person), then reports "done" or
    * "failed" here; "skip" dismisses a card.
    */
@@ -229,8 +232,12 @@ export const decideProposal = api<DecideRequest, ProposalView>(
     }
 
     let status: string, note: string | null = (result ?? "").trim().slice(0, 500) || null;
-    if (action === "confirm") {
-      if (p.kind !== "note") throw APIError.invalidArgument("Only a note card is confirmed here.");
+    if (action === "confirm" && p.kind === "form") {
+      const made = await makeFilledForm(p.payload as FormPayload);
+      status = "done";
+      note = `Filled in as "${made.file_name}" — ready to download or email`;
+    } else if (action === "confirm") {
+      if (p.kind !== "note") throw APIError.invalidArgument("Only a note or form card is confirmed here.");
       const pl = p.payload as { title: string; body: string; source?: string; tags?: string[] };
       const saved = await saveNote(pl, auth.userID);
       status = "done";
@@ -238,7 +245,7 @@ export const decideProposal = api<DecideRequest, ProposalView>(
     } else if (action === "skip") {
       status = "skipped";
     } else if (action === "done" || action === "failed") {
-      if (p.kind === "note") throw APIError.invalidArgument("Confirm a note card instead.");
+      if (p.kind === "note" || p.kind === "form") throw APIError.invalidArgument("Confirm this card instead.");
       status = action;
     } else {
       throw APIError.invalidArgument("Unknown action.");
