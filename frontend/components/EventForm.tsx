@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { X, MapPin, AlignLeft, Ban, CalendarClock } from "lucide-react";
+import { X, MapPin, AlignLeft, Ban, CalendarClock, BellRing } from "lucide-react";
 import type { CalendarEvent, CalendarVisibility } from "~backend/calendar/types";
 
 // The add/edit event panel — styled after the Claude Design quick-add
@@ -34,7 +34,17 @@ export interface EventFormData {
   is_watch_event: boolean;
   /** Why it was changed — asked for when the date moves. */
   change_note?: string;
+  /** A bell alert for you: "day" (07:00 on the day), "day_before", "hour"; "" for none. */
+  reminder: string;
 }
+
+/** "Remind me" (Dec 2026): a bell alert for whoever makes the entry. */
+export const REMINDER_OPTIONS: { value: string; label: string }[] = [
+  { value: "", label: "No reminder" },
+  { value: "day", label: "On the day (7am)" },
+  { value: "hour", label: "1 hour before" },
+  { value: "day_before", label: "The day before (7am)" },
+];
 
 // Yours first, then the watch's, then the station's (Nov 2026).
 const CALENDAR_OPTIONS: { value: CalendarVisibility; label: string; key: string }[] = [
@@ -90,6 +100,7 @@ export default function EventForm({
   const [calendar, setCalendar] = useState<CalendarVisibility>(initialData?.calendar_visibility ?? defaultCalendar);
   const [location, setLocation] = useState(initialData?.location ?? "");
   const [notes, setNotes] = useState(initialData?.description ?? "");
+  const [reminder, setReminder] = useState<string>((initialData as { reminder?: string | null } | undefined)?.reminder ?? "");
   const [changeNote, setChangeNote] = useState("");
   const [striking, setStriking] = useState(false);
   const [strikeReason, setStrikeReason] = useState("");
@@ -135,6 +146,7 @@ export default function EventForm({
       end_time: end,
       all_day: allDay,
       is_watch_event: calendar === "station" || calendar === "watch",
+      reminder,
     });
   };
 
@@ -300,6 +312,17 @@ export default function EventForm({
           aria-label="Location"
           style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", font: "inherit", fontSize: 13, color: "var(--cal-ink)", outline: "none" }}
         />
+      </label>
+      <label style={{ display: "flex", alignItems: "center", gap: 10, height: 40, padding: "0 10px", borderRadius: 10, background: "var(--cal-surface-2)", color: reminder ? "var(--cal-brand-text)" : "var(--cal-muted)" }}>
+        <BellRing className="h-4 w-4 shrink-0" />
+        <select
+          value={reminder}
+          onChange={(e) => setReminder(e.target.value)}
+          aria-label="Remind me"
+          style={{ flex: 1, minWidth: 0, height: "100%", border: "none", background: "transparent", font: "inherit", fontSize: 13, color: reminder ? "var(--cal-ink)" : "var(--cal-muted)", outline: "none", cursor: "pointer" }}
+        >
+          {REMINDER_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.value ? `Remind me: ${o.label.toLowerCase()}` : o.label}</option>)}
+        </select>
       </label>
       <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 10, borderRadius: 10, background: "var(--cal-surface-2)", color: "var(--cal-muted)" }}>
         <AlignLeft className="h-4 w-4 shrink-0" style={{ marginTop: 2 }} />

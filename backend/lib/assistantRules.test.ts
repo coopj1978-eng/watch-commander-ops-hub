@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import {
+  anyWordQuery, canUseAssistant, chatTitle, checkBookingProposal, checkCalendarProposal, checkNoteProposal,
+  checkTrainingProposal, cleanPageText, looksScanned, missingWindow, outcomeNote, pagesToChunks, splitForIndex, ukLocal, ukToday,
+} from "./assistantRules";
+
+const NOW = new Date("2026-12-03T12:00:00Z");
+const ME = { userId: "u-john", watch: "Blue", now: NOW };
+
+describe("who may use it", () => {
+  it("WCs, CCs and admins only", () => {
+    expect(canUseAssistant({ role: "WC" })).toBe(true);
+    expect(canUseAssistant({ role: "CC" })).toBe(true);
+    expect(canUseAssistant({ role: "FF", isAdmin: true })).toBe(true);
+    expect(canUseAssistant({ role: "FF" })).toBe(false);
+    expect(canUseAssistant({ role: "RO" })).toBe(false);
+    expect(canUseAssistant(null)).toBe(false);
+  });
+});
+
+describe("SOP text", () => {
+  it("tidies a PDF page", () => {
+    expect(cleanPageText("Return  to\u0000 work\n\n\n\nInter-\nview  \n  notes")).toBe("Return to work\n\nInterview\nnotes");
+  });
+  it("cuts a long page at paragraph or sentence breaks, never over the limit", () => {
+    const para = "The interview is held on the first shift back. ".repeat(30).trim();
+    const text = `${para}\n\n${para}\n\n${para}`;
+    const parts = splitForIndex(text, 2400);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(2400);
+    expect(parts.join(" ").replace(/\s+/g, " ")).toBe(text.replace(/\s+/g, " "));
+  });
+  it("numbers pages from 1 and leaves blank pages out", () => {
+    expect(pagesToChunks(["Page one", "   ", "Page three"])).toEqual([
+      { page: 1, part: 1, text: "Page one" },
+      { page: 3, part: 1, text: "Page three" },
+    ]);
+  });
+  it("spots a scan (no text layer)", () => {
+    expect(looksScanned(["", " ", "\n"])).toBe(true);
+    expect(looksScanned(["1", "2"])).toBe(true);
+    expect(looksScanned(["Breathing apparatus entry control procedure for all incidents. ".repeat(5)])).toBe(false);
+  });
+  it("a loose search uses only letters and digits", () => {
+    expect(anyWordQuery("What's the RTW process? (sickness) & 7 days | DROP")).toBe("rtw:* | process:* | sickness:* | 7:* | days:* | drop:*");
+    expect(anyWordQuery("the and of")).toBeNull();
+  });
+});
+
+describe("UK time", () => {
+  it("is GMT in winter and BST in summer", () => {
+    expect(ukLocal("2026-11-27", "09:00").toISOString()).toBe("2026-11-27T09:00:00.000Z");
+    expect(ukLocal("2026-07-01", "09:00").toISOString()).toBe("2026-07-01T08:00:00.000Z");
+    expect(ukLocal("2026-03-29", "12:00").toISOString()).toBe("2026-03-29T11:00:00.000Z");
+    expect(ukLocal("2026-10-25", "00:30").toISOString()).toBe("2026-10-24T23:30:00.000Z");
+  });
+  it("refuses dates that aren't", () => {
+    expect(() => ukLocal("2026-02-30")).toThrow(/real date/);
+    expect(() => ukLocal("27/11/2026")).toThrow();
+    expect(() => ukLocal("2026-11-27", "9am")).toThrow();
+  });
+  it("today in the UK", () => {
+    expect(ukToday(new Date("2026-07-01T23:30:00Z"))).toBe("2026-07-02");
+  });
+});
+
+describe("calendar cards", () => {
+  it("the appraisal: 9–10 on 27 Nov in my own calendar, reminder on the day", () => {
+    const p = checkCalendarProposal({ title: "Appraisal", date: "2026-11-27", start_time: "09:00", end_time: "10:00", reminder: "day" }, ME);
+    expect(p.kind).toBe("calendar");
+    expect(p.payload).toMatchObject({
+      title: "Appraisal", calendar_visibility: "personal", event_type: "personal", user_id: "u-john", created_by: "u-john",
+      start_time: "2026-11-27T09:00:00.000Z", end_time: "2026-11-27T10:00:00.000Z", all_day: false, reminder: "day",
+    });
+    expect(p.summary).toContain("Fri 27 Nov 2026");
+    expect(p.summary).toContain("your calendar");
+  });
+  it("all day when there's no time; an hour long when there's no end", () => {
+    const all = checkCalendarProposal({ title: "Course", date: "2027-01-12", end_date: "2027-01-13" }, ME);
+    expect(all.payload).toMatchObject({ all_day: true, start_time: "2027-01-12T00:00:00.000Z", end_time: "2027-01-13T23:59:00.000Z" });
+    const hour = checkCalendarProposal({ title: "Call", date: "2027-01-12", start_time: "14:30" }, ME);
+    expect(hour.payload).toMatchObject({ end_time: "2027-01-12T15:30:00.000Z" });
+  });
+  it("a watch entry goes on that watch (or mine) with no personal owner", () => {
+    const p = checkCalendarProposal({ title: "Drill", date: "2027-01-12", start_time: "10:00", calendar: "watch", event_type: "training" }, ME);
+    expect(p.payload).toMatchObject({ calendar_visibility: "watch", watch: "Blue", event_type: "training", is_watch_event: true, user_id: undefined });
+    expect(() => checkCalendarProposal({ title: "Drill", date: "2027-01-12", calendar: "watch" }, { userId: "a", watch: null, now: NOW })).toThrow(/which watch/);
+  });
+  it("refuses what doesn't add up", () => {
+    expect(() => checkCalendarProposal({ date: "2027-01-12" }, ME)).toThrow(/title/);
+    expect(() => checkCalendarProposal({ title: "x", date: "2027-01-12", start_time: "10:00", end_time: "09:00" }, ME)).toThrow(/before the start/);
+    expect(() => checkCalendarProposal({ title: "x", date: "2030-01-12" }, ME)).toThrow(/years away/);
+    expect(() => checkCalendarProposal({ title: "x", date: "2027-01-12", reminder: "week" }, ME)).toThrow();
+    expect(checkCalendarProposal({ title: "x", date: "2027-01-12", reminder: "none" }, ME).payload.reminder).toBeUndefined();
+  });
+});
+
+describe("booking cards", () => {
+  const john = { id: "u-john", name: "John Cooper" };
+  const amy = { id: "u-amy", name: "Amy Reid" };
+  it("a Head for Head for someone else, covered by someone in the hub", () => {
+    const p = checkBookingProposal("h4h", { date: "2026-12-20", payback_date: "2027-01-04" }, { userId: john.id, person: amy, cover: john, now: NOW });
+    expect(p.payload).toEqual({ type: "h4h", shift_date: "2026-12-20", for_user_id: "u-amy", cover_user_id: "u-john", cover_name: undefined, payback_date: "2027-01-04", notes: undefined });
+    expect(p.summary).toBe("Head for Head: John Cooper works Amy Reid's shift on Sun 20 Dec 2026, paid back Mon 4 Jan 2027");
+  });
+  it("cover from another station by name; my own shift has no for_user_id", () => {
+    const p = checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: john.id, person: john, cover: null, coverName: "Sam Kerr (B12)", now: NOW });
+    expect(p.payload).toMatchObject({ for_user_id: undefined, cover_user_id: undefined, cover_name: "Sam Kerr (B12)" });
+  });
+  it("needs a cover, and not the same person", () => {
+    expect(() => checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: john.id, person: john, now: NOW })).toThrow(/covering/);
+    expect(() => checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: john.id, person: john, cover: john, now: NOW })).toThrow(/own shift/);
+  });
+  it("a flexi day", () => {
+    const p = checkBookingProposal("flexi", { date: "2026-12-21", notes: "Kids' nativity" }, { userId: john.id, person: amy, now: NOW });
+    expect(p.payload).toEqual({ type: "flexi", shift_date: "2026-12-21", for_user_id: "u-amy", notes: "Kids' nativity" });
+  });
+});
+
+describe("training and note cards", () => {
+  it("training for a watch", () => {
+    const p = checkTrainingProposal({ watch: "red", date: "2026-12-14", shift: "1st day", training_type: "ba_drill", topic: "Entry control" }, ME);
+    expect(p.payload).toEqual({ watch: "Red", training_date: "2026-12-14", shift_type: "1st Day", training_type: "ba_drill", topic: "Entry control" });
+    expect(() => checkTrainingProposal({ watch: "Purple", date: "2026-12-14", training_type: "ba_drill", topic: "x" }, ME)).toThrow(/which watch/);
+    expect(() => checkTrainingProposal({ date: "2026-12-14", training_type: "swimming", topic: "x" }, ME)).toThrow(/training_type/);
+  });
+  it("a note", () => {
+    const p = checkNoteProposal({ title: "BA servicing from Jan", summary: "- Sets go to Cowcaddens on Tuesdays\n- Book via the portal", source: "Email, 2 Dec", tags: ["BA", "ba", "Servicing"] });
+    expect(p.payload).toEqual({ title: "BA servicing from Jan", body: "- Sets go to Cowcaddens on Tuesdays\n- Book via the portal", source: "Email, 2 Dec", tags: ["ba", "servicing"] });
+    expect(() => checkNoteProposal({ title: "x", summary: "" })).toThrow();
+  });
+});
+
+describe("telling it what happened to its cards", () => {
+  it("lists only the decided ones", () => {
+    expect(outcomeNote([{ id: 1, summary: "A", status: "pending" }])).toBeNull();
+    expect(outcomeNote([
+      { id: 1, summary: "Appraisal", status: "done", result: "Added to the calendar (entry 9)" },
+      { id: 2, summary: "Flexi", status: "skipped" },
+      { id: 3, summary: "H4H", status: "failed", result: "There's already a Head for Head for that date" },
+    ])).toBe("[What happened to your earlier suggestions]\n- #1 Appraisal: Confirmed and added — Added to the calendar (entry 9)\n- #2 Flexi: Skipped by the user\n- #3 H4H: Confirmed but it failed — There's already a Head for Head for that date");
+  });
+  it("titles chats from the first message", () => {
+    expect(chatTitle("  What's the   process for RTW?  ")).toBe("What's the process for RTW?");
+    expect(chatTitle("", true)).toBe("Screenshot");
+    expect(chatTitle("x".repeat(80))).toHaveLength(58);
+  });
+});
+
+describe("when a J4 item went missing", () => {
+  const s = (at: string, status: "OK" | "Missing", watch: string) => ({ at, status, watch, by: `${watch} CC` });
+  it("between the last check that found it OK and the first that didn't", () => {
+    const w = missingWindow([
+      s("2026-11-17T09:00:00Z", "OK", "Red"),
+      s("2026-11-19T09:00:00Z", "OK", "White"),
+      s("2026-11-20T15:37:00Z", "Missing", "Blue"),
+      s("2026-11-21T09:00:00Z", "Missing", "Blue"),
+    ], "2026-11-20T15:37:52Z");
+    expect(w.last_ok?.watch).toBe("White");
+    expect(w.first_found?.at).toBe("2026-11-20T15:37:00Z");
+  });
+  it("no earlier OK check", () => {
+    const w = missingWindow([s("2026-11-20T15:37:00Z", "Missing", "Blue")], "2026-11-20T15:37:52Z");
+    expect(w.last_ok).toBeNull();
+    expect(w.first_found?.watch).toBe("Blue");
+  });
+  it("ignores checks after the line went up", () => {
+    const w = missingWindow([s("2026-11-25T09:00:00Z", "OK", "Amber")], "2026-11-20T15:37:52Z");
+    expect(w.last_ok).toBeNull();
+  });
+});

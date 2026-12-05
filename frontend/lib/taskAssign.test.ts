@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { assigneeList } from "./taskAssign";
 
-const person = (id: string, name: string, watch: string | null, extra: { left?: boolean; rank?: string; profileWatch?: string } = {}) => ({
+const person = (id: string, name: string, watch: string | null, extra: { left?: boolean; rank?: string; profileWatch?: string; station?: string } = {}) => ({
   user: { id, name, watch_unit: watch, left_at: extra.left ? "2026-10-01" : null },
-  profile: { watch: extra.profileWatch ?? null, rank: extra.rank ?? "Firefighter" },
+  profile: { watch: extra.profileWatch ?? null, rank: extra.rank ?? "Firefighter", station: extra.station ?? "B10 Springburn" },
 });
 
 describe("who a task can be given to", () => {
@@ -26,6 +26,11 @@ describe("who a task can be given to", () => {
   it("leaves out people who have left and the admin-only account", () => {
     const r = assigneeList([...people, person("x", "Gone Person", "Blue", { left: true }), person("adm", "Station Admin", null, { rank: "Admin" })], "Blue");
     expect(r.map((p) => p.id)).toEqual(["b1", "b2", "a1", "r1"]);
+  });
+
+  it("leaves out people recorded at another station; no station counts as here", () => {
+    const r = assigneeList([...people, person("m", "Moved Away", "Red", { station: "A01 Cowcaddens" }), person("n", "No Station", "Red", { station: "" })], "Blue");
+    expect(r.map((p) => p.id)).toEqual(["b1", "b2", "a1", "n", "r1"]);
   });
 
   it("uses the watch on the profile when the account has none, and says when there is none", () => {

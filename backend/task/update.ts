@@ -5,6 +5,7 @@ import { logActivity } from "../logging/logger";
 import type { UpdateTaskRequest, Task } from "./types";
 import { assertCanModifyTask } from "./permissions";
 import { tellAssignee } from "./assign_notify";
+import { vetAssignee } from "./assign_check";
 import { cleanChecklistLinks, stampChecklist, ticksOnly } from "../lib/routine";
 import type { ChecklistItem } from "./types";
 
@@ -38,13 +39,16 @@ export const update = api(
     }
     // Who it was for before, so the new person is only told when it changes.
     let assignedBefore: string | null = null;
-    if (updates.assigned_to !== undefined) {
+    // Checked: only a WC/CC (or the admin) gives it to someone else, and only
+    // to someone at this station.
+    const assignee = await vetAssignee(auth, updates.assigned_to);
+    if (assignee !== undefined) {
       const was = await db.rawQueryRow<{ assigned_to_user_id: string | null }>(
         `SELECT assigned_to_user_id FROM tasks WHERE id = $1`, id,
       );
       assignedBefore = was?.assigned_to_user_id ?? null;
       setClauses.push(`assigned_to_user_id = $${paramIndex++}`);
-      queryParams.push(updates.assigned_to || null); // "" = nobody
+      queryParams.push(assignee); // null = nobody ("" in the request)
     }
     if (updates.status !== undefined) {
       setClauses.push(`status = $${paramIndex++}`);

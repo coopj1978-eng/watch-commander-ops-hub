@@ -173,3 +173,37 @@ export function stampChecklist(
     return { ...plain, done: true, done_by: who.id, done_by_name: who.name ?? undefined, done_at: now.toISOString() };
   });
 }
+
+const linkUrlOf = (stored: string) => (stored.split("\n").pop() ?? "").trim();
+
+/**
+ * A routine card's own links (John, Nov 2026: a link that's "permanently
+ * there", like a task card's), kept as a task card keeps them: the address,
+ * or a name and the address on two lines. Web addresses only, no repeats,
+ * at most 10.
+ */
+export function cleanCardLinks(links: unknown): string[] {
+  if (!Array.isArray(links)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of links) {
+    const lines = String(raw ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const url = cleanLineUrl(lines.pop());
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    const name = lines.join(" ").replace(/\s+/g, " ").slice(0, 80);
+    out.push(name ? `${name}\n${url}` : url);
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
+/**
+ * A card on the board after its routine card's links change: the routine's
+ * links first, then any the card was given of its own that day.
+ */
+export function mergeCardLinks(card: string[] | null | undefined, oldTemplate: string[], newTemplate: string[]): string[] {
+  const fromTemplate = new Set([...oldTemplate, ...newTemplate].map(linkUrlOf));
+  const own = (card ?? []).filter((a) => !fromTemplate.has(linkUrlOf(a)));
+  return [...newTemplate, ...own];
+}

@@ -1,10 +1,12 @@
+import { HOME_STATION } from "@/lib/constants";
+
 // Who a task can be given to (John, 25 Nov 2026): everyone still at the
 // station, the task's own watch first — those are the people you'd normally
 // hand it to — then the rest, each marked with their watch.
 
 export interface AssignPerson {
   user: { id: string; name?: string | null; email?: string | null; watch_unit?: string | null; left_at?: string | Date | null };
-  profile?: { watch?: string | null; rank?: string | null } | null;
+  profile?: { watch?: string | null; rank?: string | null; station?: string | null } | null;
 }
 
 export interface Assignee {
@@ -17,8 +19,13 @@ export interface Assignee {
 export function assigneeList(people: AssignPerson[], watch: string): Assignee[] {
   const mine = watch.trim().toLowerCase();
   const rows = people
-    // Not someone who has left, and not the admin-only account (it isn't on a watch).
-    .filter((p) => !p.user.left_at && p.profile?.rank !== "Admin")
+    // Not someone who has left, not someone recorded at another station (no
+    // station counts as here, as on the server), and not the admin-only
+    // account (it isn't on a watch).
+    .filter((p) => {
+      const station = (p.profile?.station ?? "").trim();
+      return !p.user.left_at && p.profile?.rank !== "Admin" && (!station || station === HOME_STATION);
+    })
     .map((p) => {
       const w = (p.user.watch_unit || p.profile?.watch || "").trim();
       return {

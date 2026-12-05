@@ -18,12 +18,12 @@ export async function tellAssignee(task: Task, byUserId: string): Promise<void> 
       : "";
     await createNotification({
       user_id: to,
-      type: "general",
+      type: "task_assigned",
       title: `Task for you: ${task.title}`,
       message: `${by?.name ?? "Someone"} gave you this task.${due}`,
       entity_type: "task",
       entity_id: String(task.id),
-      link: "/tasks",
+      link: `/tasks?task=${task.id}`, // opens the card itself
     });
   } catch (err) {
     console.error("Failed to tell the assignee about a task:", err);

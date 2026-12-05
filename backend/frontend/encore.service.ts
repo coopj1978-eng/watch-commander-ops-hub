@@ -1,8 +1,9 @@
 import { api } from "encore.dev/api";
 import { Service } from "encore.dev/service";
 import { sentryMiddleware } from "../observability/sentry";
+import { keyScopeMiddleware } from "../auth/keyScope";
 
-export default new Service("frontend", { middlewares: [sentryMiddleware] });
+export default new Service("frontend", { middlewares: [keyScopeMiddleware, sentryMiddleware] });
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Security headers for the static frontend.

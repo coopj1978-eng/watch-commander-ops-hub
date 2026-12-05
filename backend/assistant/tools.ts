@@ -1,0 +1,600 @@
+// What the Station Assistant's tools do. Reading tools look at the hub's own
+// records for the person asking (WC/CC/admin); the propose_* tools only make a
+// card — nothing is added until the person presses Confirm (chat.ts).
+import db from "../db";
+import { eventVisibility, VISIBILITY_JOINS } from "../calendar/visibility";
+import { slotAt, watchForSlot } from "../lib/shiftRota";
+import {
+  ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkTrainingProposal,
+  missingWindow, partName, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
+} from "../lib/assistantRules";
+import { drivingLabel } from "../lib/driving";
+import { checkFormProposal } from "../lib/formProposal";
+import { PEOPLE_QUALIFICATIONS, skillDue, type PeopleQualification } from "../lib/peopleQualifications";
+import { OfficeError } from "../lib/office/zip";
+import { describeForm, openForm, scanForm } from "./forms";
+import { readNote, readPages, searchPassages, type Passage } from "./knowledge";
+
+export interface Viewer {
+  id: string;
+  name: string;
+  role: string;
+  isAdmin: boolean;
+  watch: string | null;
+}
+
+type SearchResultBlock = {
+  type: "search_result";
+  source: string;
+  title: string;
+  content: { type: "text"; text: string }[];
+  citations: { enabled: boolean };
+};
+export interface ToolOutcome {
+  content: string | SearchResultBlock[];
+  is_error?: boolean;
+}
+
+/** A tool's input was wrong: told back to the assistant so it can fix it. */
+class ToolInputError extends Error {}
+
+const json = (v: unknown) => JSON.stringify(v, null, 1);
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const int = (v: unknown, dflt: number, lo: number, hi: number) => {
+  const n = Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.trunc(Number(v)) : dflt;
+  return Math.min(hi, Math.max(lo, n));
+};
+
+function dateRange(input: Record<string, unknown>, maxDays = 400): { from: string; to: string } {
+  const from = str(input.from), to = str(input.to);
+  if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) throw new ToolInputError("from and to must be dates like 2026-12-01.");
+  if (to < from) throw new ToolInputError("to is before from.");
+  if ((ukLocal(to).getTime() - ukLocal(from).getTime()) / 86_400_000 > maxDays) throw new ToolInputError(`Ask for ${maxDays} days at most.`);
+  return { from, to };
+}
+
+/** "Blue (1st Day)" — the watch on duty at a moment, from the rota. */
+export function onDutyAt(at: Date | string): string | null {
+  const w = watchForSlot(slotAt(new Date(at)));
+  return w ? `${w.watch} (${w.label})` : null;
+}
+
+// ─── Knowledge ───────────────────────────────────────────────────────────────
+
+/** Each passage as a citable search result: "SOP title — page 4" (or "section 2" of a Word file, "sheet 1" of an Excel file). */
+export function asSearchResults(passages: Passage[]): SearchResultBlock[] {
+  return passages.map((p) => {
+    const part = partName(p.file_name);
+    return {
+      type: "search_result",
+      // Only a PDF can be opened at a page.
+      source: p.policy_id != null ? `hub:document/${p.policy_id}${p.page && part === "page" ? `#page=${p.page}` : ""}` : `hub:note/${p.note_id}`,
+      title: p.policy_id != null
+        ? `${p.title}${p.page ? ` — ${part} ${p.page}` : ""} (document ${p.policy_id})`
+        : `Note: ${p.title} (note ${p.note_id})`,
+      content: [{ type: "text", text: p.text }],
+      citations: { enabled: true },
+    };
+  });
+}
+
+async function searchKnowledge(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const query = str(input.query);
+  if (!query) throw new ToolInputError("Say what to search for.");
+  const found = await searchPassages(query.slice(0, 300), int(input.limit, 6, 1, 10));
+  if (!found.length) {
+    const n = await db.rawQueryRow<{ n: number }>(`SELECT COUNT(*)::int AS n FROM knowledge_chunks`);
+    return {
+      content: n?.n
+        ? `Nothing in the knowledge base matched "${query}". Try other words, or list_documents to see what's there.`
+        : "The knowledge base is empty: no SOPs have been uploaded to Policies (or read) yet, and no notes saved. Say so, and that a WC can upload the SOP PDFs in Policies.",
+    };
+  }
+  return { content: asSearchResults(found) };
+}
+
+async function readDocument(input: Record<string, unknown>): Promise<ToolOutcome> {
+  if (input.note_id != null) {
+    const note = await readNote(int(input.note_id, 0, 0, Number.MAX_SAFE_INTEGER));
+    if (!note) throw new ToolInputError("There's no note with that id.");
+    return { content: asSearchResults([note]) };
+  }
+  const id = int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER);
+  const doc = await db.rawQueryRow<{ title: string; file_name: string; pages: number | null; problem: string | null }>(
+    `SELECT title, file_name, COALESCE(index_pages, total_pages) AS pages, index_error AS problem FROM policy_docs WHERE id = $1`, id
+  );
+  if (!doc) throw new ToolInputError("There's no document with that id — use list_documents.");
+  if (doc.problem) return { content: `"${doc.title}" couldn't be read: ${doc.problem}` };
+  const part = partName(doc.file_name);
+  const from = int(input.from_page, 1, 1, 10_000);
+  const to = Math.min(int(input.to_page, from + 3, from, 10_000), from + 7);
+  const pages = await readPages(id, from, to);
+  if (!pages.length) return { content: `"${doc.title}" has no readable text in ${part}s ${from}–${to}${doc.pages ? ` (it has ${doc.pages} ${part}${doc.pages === 1 ? "" : "s"})` : ""}.` };
+  return { content: asSearchResults(pages) };
+}
+
+async function listDocuments(): Promise<ToolOutcome> {
+  const docs = await db.rawQueryAll<{ id: number; title: string; file_name: string; category: string | null; pages: number | null; read: boolean; problem: string | null; version: string | null }>(
+    `SELECT id::int AS id, title, file_name, category, version, COALESCE(index_pages, total_pages) AS pages, indexed_at IS NOT NULL AS read, index_error AS problem
+     FROM policy_docs ORDER BY lower(title)`
+  );
+  const fileKind = (name: string) => /\.(docx|docm)$/i.test(name) ? "Word (can be filled in)" : /\.(xlsx|xlsm)$/i.test(name) ? "Excel (can be filled in)"
+    : /\.doc$/i.test(name) ? "old Word .doc" : /\.xls$/i.test(name) ? "old Excel .xls" : "PDF";
+  const notes = await db.rawQueryAll<{ id: number; title: string; source: string | null; created_at: Date }>(
+    `SELECT id::int AS id, title, source, created_at FROM knowledge_notes ORDER BY created_at DESC LIMIT 200`
+  );
+  return {
+    content: json({
+      documents: docs.map((d) => ({
+        id: d.id, title: d.title, file: fileKind(d.file_name), category: d.category, version: d.version,
+        [`${partName(d.file_name)}s`]: d.pages,
+        status: d.problem ? `can't be read: ${d.problem}` : d.read ? "read" : "waiting to be read",
+      })),
+      notes: notes.map((n) => ({ id: n.id, title: n.title, source: n.source, saved: ukDayLabel(n.created_at) })),
+    }),
+  };
+}
+
+// ─── Kit and the J4 ──────────────────────────────────────────────────────────
+
+const CATEGORIES = ["BA", "Ladders", "Hose", "TIC", "PPE", "Tools", "Medical", "Other"];
+
+async function equipmentReport(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const appliance = str(input.appliance).toUpperCase() || null;
+  const category = CATEGORIES.find((c) => c.toLowerCase() === str(input.category).toLowerCase()) ?? null;
+  if (str(input.category) && !category) throw new ToolInputError(`category must be one of ${CATEGORIES.join(", ")}.`);
+  const since = str(input.since) || null;
+  if (since && !ISO_DATE.test(since)) throw new ToolInputError("since must be a date like 2026-11-01.");
+  const includeResolved = input.include_resolved === true;
+
+  const appliances = await db.rawQueryAll<{ id: number; call_sign: string; name: string }>(
+    `SELECT id::int AS id, call_sign, name FROM appliances WHERE active AND ($1::text IS NULL OR upper(call_sign) = $1) ORDER BY call_sign`,
+    appliance
+  );
+  if (appliance && !appliances.length) {
+    const all = await db.rawQueryAll<{ call_sign: string }>(`SELECT call_sign FROM appliances WHERE active ORDER BY call_sign`);
+    throw new ToolInputError(`No appliance ${appliance}. The appliances are ${all.map((a) => a.call_sign).join(", ")}.`);
+  }
+  const ids = appliances.map((a) => a.id);
+
+  const items = await db.rawQueryAll<{ appliance_id: number; name: string; category: string; serial_number: string | null; quantity: number; locker: string | null; shelf: string | null }>(
+    `SELECT appliance_id::int AS appliance_id, name, category, serial_number, quantity, locker, shelf
+     FROM equipment_items WHERE active AND appliance_id = ANY($1::int[]) AND ($2::text IS NULL OR category = $2)
+     ORDER BY appliance_id, sort_order, name`,
+    ids, category
+  );
+
+  const kit = appliances.map((a) => {
+    const mine = items.filter((i) => i.appliance_id === a.id);
+    if (category) {
+      return {
+        appliance: a.call_sign, name: a.name,
+        items: mine.map((i) => ({
+          item: i.name, serial: i.serial_number ?? undefined, quantity: i.quantity,
+          where: [i.locker, i.shelf].filter(Boolean).join(", ") || undefined,
+        })),
+      };
+    }
+    const counts: Record<string, number> = {};
+    for (const i of mine) counts[i.category] = (counts[i.category] ?? 0) + 1;
+    return {
+      appliance: a.call_sign, name: a.name, kit_lines_by_category: counts,
+      ba_sets: mine.filter((i) => i.category === "BA").map((i) => i.serial_number ? `${i.name} (serial ${i.serial_number})` : i.name),
+    };
+  });
+
+  const lines = await db.rawQueryAll<{
+    id: number; defect_type: string; title: string | null; description: string; status: string;
+    reported_at: Date; resolved_at: Date | null; watch: string | null; j7_raised: boolean; location: string | null;
+    item_id: number | null; item: string | null; category: string | null; serial_number: string | null;
+    call_sign: string | null; reported_by: string | null; resolved_by: string | null;
+  }>(
+    `SELECT d.id::int AS id, d.defect_type, d.title, d.description, d.status, d.reported_at, d.resolved_at, d.watch,
+            d.j7_raised, d.location, ei.id::int AS item_id, ei.name AS item, ei.category, ei.serial_number,
+            a.call_sign, u.name AS reported_by, ru.name AS resolved_by
+     FROM equipment_defects d
+     LEFT JOIN equipment_items ei ON ei.id = d.equipment_item_id
+     LEFT JOIN appliances a ON a.id = d.appliance_id
+     LEFT JOIN users u ON u.id = d.reported_by
+     LEFT JOIN users ru ON ru.id = d.resolved_by
+     WHERE ($1::text IS NULL OR upper(a.call_sign) = $1)
+       AND ($2::text IS NULL OR ei.category = $2)
+       AND ($3::boolean OR d.status <> 'Resolved')
+       AND ($4::date IS NULL OR d.reported_at >= $4::date)
+     ORDER BY d.reported_at DESC LIMIT 200`,
+    appliance, category, includeResolved, since
+  );
+
+  const itemIds = [...new Set(lines.map((l) => l.item_id).filter((x): x is number => x != null))];
+  const sightings = itemIds.length
+    ? await db.rawQueryAll<{ item_id: number; status: CheckSighting["status"]; at: Date; by: string | null; by_watch: string | null }>(
+      `SELECT ci.equipment_item_id::int AS item_id, ci.status, COALESCE(c.completed_at, c.started_at) AS at,
+              u.name AS by, u.watch_unit AS by_watch
+       FROM equipment_check_items ci
+       JOIN equipment_checks c ON c.id = ci.check_id
+       LEFT JOIN users u ON u.id = c.checked_by
+       WHERE ci.equipment_item_id = ANY($1::int[])
+       ORDER BY at`,
+      itemIds
+    )
+    : [];
+
+  const seen = (s: CheckSighting | null) => s && {
+    when: ukDateTimeLabel(s.at), checked_by: s.by ?? undefined, watch_on_duty: onDutyAt(s.at) ?? s.watch ?? undefined,
+  };
+
+  const j4 = lines.map((l) => {
+    const mine = sightings.filter((s) => s.item_id === l.item_id).map((s) => ({ at: s.at, status: s.status, watch: s.by_watch, by: s.by }));
+    const w = l.item_id != null ? missingWindow(mine, l.reported_at) : null;
+    return {
+      line: l.id,
+      kind: l.defect_type,
+      appliance: l.call_sign ?? undefined,
+      item: l.item ?? l.title ?? undefined,
+      category: l.category ?? undefined,
+      serial: l.serial_number ?? undefined,
+      problem: l.title && l.title !== l.item ? l.title : undefined,
+      notes: l.description || undefined,
+      where: l.location ?? undefined,
+      status: l.status,
+      j7_raised: l.j7_raised,
+      reported: ukDateTimeLabel(l.reported_at),
+      reported_by: l.reported_by ?? undefined,
+      watch_that_put_it_up: l.watch ?? undefined,
+      watch_on_duty_when_reported: onDutyAt(l.reported_at) ?? undefined,
+      ...(w ? {
+        last_found_ok: seen(w.last_ok) ?? "no earlier J4 check in the hub found it OK",
+        first_found_wrong: seen(w.first_found) ?? undefined,
+      } : {}),
+      resolved: l.resolved_at ? `${ukDateTimeLabel(l.resolved_at)}${l.resolved_by ? ` by ${l.resolved_by}` : ""}` : undefined,
+    };
+  });
+
+  return {
+    content: json({
+      filter: { appliance: appliance ?? "all", category: category ?? "all", lines: includeResolved ? "all J4 lines" : "open and ordered J4 lines", since: since ?? undefined },
+      kit,
+      kit_note: category ? undefined : "Counts only — ask with a category for the full list.",
+      j4_lines: j4,
+      how_to_read: "reported = when the line went on the J4 board. last_found_ok / first_found_wrong come from the J4 checks recorded in the hub: the item went missing or wrong between those two checks. watch_on_duty is from the station rota.",
+    }),
+  };
+}
+
+// ─── People, calendar, bookings, training, rota ──────────────────────────────
+
+// The crewing qualifications on a profile (driving is worked out separately:
+// lib/driving.ts), and the SQL each find_people qualification filter means.
+const QUALIFICATION_COLUMNS = [
+  ["oic", "OIC"], ["ba", "BA"], ["prps", "PRPS"], ["mass_decon", "Mass Decon"], ["hooklift_operator", "Hooklift / Prime Mover"],
+] as const;
+const QUALIFICATION_FILTERS: Record<PeopleQualification, string> = {
+  "Driver": "p.driver_lgv AND p.driver_erd",
+  "LGV": "p.driver_lgv",
+  "LGV only, not ERD": "p.driver_lgv AND NOT COALESCE(p.driver_erd, false)",
+  "On the driver pathway": "p.driver_pathway_status IS NOT NULL AND p.driver_pathway_status <> 'passed'",
+  "Hooklift / Prime Mover": "p.hooklift_operator",
+  "BA": "p.ba",
+  "OIC": "p.oic",
+  "PRPS": "p.prps",
+  "Mass Decon": "p.mass_decon",
+};
+
+const isPeopleQualification = (q: string): q is PeopleQualification => (PEOPLE_QUALIFICATIONS as readonly string[]).includes(q);
+
+async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const name = str(input.name);
+  const qualification = str(input.qualification);
+  const skill = str(input.skill);
+  if (qualification && !isPeopleQualification(qualification)) {
+    throw new ToolInputError(`qualification must be one of: ${PEOPLE_QUALIFICATIONS.join(", ")}.`);
+  }
+  // The filter is one of the fixed SQL snippets above, never the input itself.
+  const qualSql = isPeopleQualification(qualification) ? QUALIFICATION_FILTERS[qualification] : "true";
+  const rows = await db.rawQueryAll<{
+    name: string; rank: string | null; role: string; watch_unit: string | null; profile_id: number | null;
+    oic: boolean | null; ba: boolean | null; prps: boolean | null; mass_decon: boolean | null; hooklift_operator: boolean | null;
+    driver_lgv: boolean | null; driver_erd: boolean | null; driver_pathway_status: string | null;
+    lgv_passed: string | null; erd_passed: string | null;
+  }>(
+    `SELECT u.name, u.rank, u.role, u.watch_unit, p.id::int AS profile_id,
+            p.oic, p.ba, p.prps, p.mass_decon, p.hooklift_operator, p.driver_lgv, p.driver_erd, p.driver_pathway_status,
+            p.driver_pathway_lgv_passed_date::text AS lgv_passed, p.driver_pathway_erd_passed_date::text AS erd_passed
+     FROM users u
+     LEFT JOIN LATERAL (SELECT * FROM firefighter_profiles fp WHERE fp.user_id = u.id ORDER BY fp.id LIMIT 1) p ON true
+     WHERE u.is_active AND u.left_at IS NULL
+       AND ($1::text = '' OR u.name ILIKE '%' || $1 || '%')
+       AND ($2::text = '' OR lower(u.watch_unit) = lower($2))
+       AND ($3::text = '' OR u.role = $3)
+       AND ($4::text = '' OR EXISTS (SELECT 1 FROM skill_renewals r WHERE r.profile_id = p.id AND r.skill_name ILIKE '%' || $4 || '%'))
+       AND (${qualSql})
+     ORDER BY u.watch_unit NULLS LAST, CASE u.role WHEN 'WC' THEN 0 WHEN 'CC' THEN 1 ELSE 2 END, u.name
+     LIMIT 120`,
+    name, str(input.watch), str(input.role), skill
+  );
+  if (!rows.length) {
+    const what = [name && `named "${name}"`, qualification, skill && `with a "${skill}" skill`].filter(Boolean).join(", ");
+    return { content: what ? `No one at the station matches (${what}).` : "No one matches." };
+  }
+
+  const ids = rows.map((r) => r.profile_id).filter((id): id is number => id !== null);
+  const skills = ids.length
+    ? await db.rawQueryAll<{ profile_id: number; skill_name: string; acquired: string | null; expiry: string | null }>(
+        `SELECT profile_id::int AS profile_id, skill_name, acquired_date::text AS acquired, expiry_date::text AS expiry
+         FROM skill_renewals WHERE profile_id = ANY($1::bigint[]) ORDER BY skill_name`,
+        ids
+      )
+    : [];
+  const today = ukToday();
+  const allSkills = input.include_skills === true || (!!name && rows.length <= 3);
+  const skillMatch = skill.toLowerCase();
+
+  return {
+    content: json({
+      people: rows.map((r) => {
+        const own = skills.filter((s) => s.profile_id === r.profile_id);
+        const dated = (s: (typeof own)[number]) => ({
+          skill: s.skill_name, since: s.acquired ?? undefined, expires: s.expiry ?? undefined, status: skillDue(s.expiry, today, 100_000) ?? undefined,
+        });
+        return {
+          name: r.name,
+          rank: r.rank ?? undefined,
+          role: r.role,
+          watch: r.watch_unit ?? undefined,
+          ...(r.profile_id === null
+            ? { profile: "No profile in the hub, so no qualifications recorded." }
+            : {
+                driving: drivingLabel(r),
+                lgv_passed: r.driver_lgv ? r.lgv_passed ?? undefined : undefined,
+                erd_passed: r.driver_erd ? r.erd_passed ?? undefined : undefined,
+                qualifications: QUALIFICATION_COLUMNS.filter(([col]) => r[col]).map(([, label]) => label),
+                ...(allSkills
+                  ? { skills: own.map(dated) }
+                  : {
+                      expired_or_due: own.flatMap((s) => {
+                        const due = skillDue(s.expiry, today);
+                        return due ? [{ skill: s.skill_name, expires: s.expiry ?? undefined, status: due }] : [];
+                      }),
+                      ...(skill ? { matching_skills: own.filter((s) => s.skill_name.toLowerCase().includes(skillMatch)).map(dated) } : {}),
+                    }),
+              }),
+        };
+      }),
+      how_to_read:
+        "driving: a Driver has LGV and ERD (blue lights) and can take a pump's Driver seat; LGV alone can drive the prime mover but not on blue lights. " +
+        "Hooklift / Prime Mover means they've done the course and can work the hooklift. " +
+        (allSkills ? "skills lists every skill on their Skills tab with dates." : "expired_or_due lists skills that have expired or expire within 90 days; ask with include_skills for every skill.") +
+        ` Today is ${today}.`,
+    }),
+  };
+}
+
+async function calendarEntries(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
+  const { from, to } = dateRange(input, 120);
+  const watch = str(input.watch) || viewer.watch;
+  const vis = eventVisibility(viewer.id, watch, 1);
+  const p = vis.nextParam;
+  const rows = await db.rawQueryAll<{ title: string; event_type: string; calendar_visibility: string; start_time: Date; end_time: Date; all_day: boolean; location: string | null; watch: string | null; cancelled_at: Date | null }>(
+    `SELECT DISTINCT ce.id, ce.title, ce.event_type, ce.calendar_visibility, ce.start_time, ce.end_time, ce.all_day, ce.location, ce.watch, ce.cancelled_at
+     FROM calendar_events ce ${VISIBILITY_JOINS}
+     WHERE ${vis.conditions.join(" AND ")} AND ce.end_time >= $${p} AND ce.start_time < $${p + 1}
+     ORDER BY ce.start_time LIMIT 300`,
+    ...vis.params, ukLocal(from), new Date(ukLocal(to).getTime() + 86_400_000)
+  );
+  if (!rows.length) return { content: `Nothing in the calendar from ${ukDayLabel(ukLocal(from))} to ${ukDayLabel(ukLocal(to))}.` };
+  return {
+    content: json({
+      showing: `station-wide, ${watch ? `${watch} Watch` : "every watch"}, and ${viewer.name}'s personal entries`,
+      entries: rows.map((e) => ({
+        title: e.title,
+        when: e.all_day ? `${ukDayLabel(e.start_time)} (all day)` : `${ukDateTimeLabel(e.start_time)} – ${ukDateTimeLabel(e.end_time)}`,
+        calendar: e.calendar_visibility === "watch" ? `${e.watch ?? ""} Watch`.trim() : e.calendar_visibility,
+        kind: e.event_type,
+        where: e.location ?? undefined,
+        cancelled: e.cancelled_at ? true : undefined,
+      })),
+    }),
+  };
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  h4h: "Head for Head", flexi: "Flexi day", flexi_payback: "Flexi payback", toil: "TOIL",
+  orange_day: "Orange day", overtime: "Overtime", training: "Training",
+};
+
+async function shiftBookings(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const { from, to } = dateRange(input);
+  const person = str(input.person);
+  const requests = await db.rawQueryAll<{ id: number; type: string; status: string; user_name: string; watch: string; shift_date: string; shift_type: string; day_night: string; cover_name: string | null; cover_watch: string | null; payback_date: string | null; notes: string | null }>(
+    `SELECT id::int AS id, type, status, user_name, watch, shift_date::text AS shift_date, shift_type, day_night,
+            cover_name, cover_watch, payback_date::text AS payback_date, notes
+     FROM shift_requests
+     WHERE shift_date BETWEEN $1::date AND $2::date
+       AND ($3::text = '' OR user_name ILIKE '%' || $3 || '%' OR cover_name ILIKE '%' || $3 || '%')
+     ORDER BY shift_date, user_name LIMIT 300`,
+    from, to, person
+  );
+  const other = await db.rawQueryAll<{ type: string; name: string; watch_unit: string; start_date: string; end_date: string; shift_day_night: string | null; covering: string | null; covering_watch: string | null; toil_hours: string | null; overtime_hours: string | null; notes: string | null }>(
+    `SELECT sa.type, u.name, sa.watch_unit, sa.start_date::text AS start_date, sa.end_date::text AS end_date, sa.shift_day_night,
+            COALESCE(cu.name, sa.covering_name) AS covering, sa.covering_watch, sa.toil_hours::text AS toil_hours,
+            sa.overtime_hours::text AS overtime_hours, sa.notes
+     FROM shift_adjustments sa
+     JOIN users u ON u.id = sa.user_id
+     LEFT JOIN users cu ON cu.id = sa.covering_user_id
+     WHERE sa.type NOT IN ('h4h', 'flexi') AND sa.end_date >= $1::date AND sa.start_date <= $2::date
+       AND ($3::text = '' OR u.name ILIKE '%' || $3 || '%' OR COALESCE(cu.name, sa.covering_name, '') ILIKE '%' || $3 || '%')
+     ORDER BY sa.start_date, u.name LIMIT 300`,
+    from, to, person
+  );
+  if (!requests.length && !other.length) return { content: `No bookings from ${ukDayLabel(ukLocal(from))} to ${ukDayLabel(ukLocal(to))}${person ? ` for "${person}"` : ""}.` };
+  return {
+    content: json({
+      head_for_heads_and_flexi: requests.map((r) => ({
+        ref: r.id, what: TYPE_LABEL[r.type] ?? r.type, status: r.status, person: r.user_name, watch: r.watch,
+        shift: `${ukDayLabel(ukLocal(r.shift_date, "12:00"))} ${r.shift_type || r.day_night}`,
+        covered_by: r.cover_name ? `${r.cover_name}${r.cover_watch ? ` (${r.cover_watch})` : ""}` : undefined,
+        payback: r.payback_date ? ukDayLabel(ukLocal(r.payback_date, "12:00")) : undefined,
+        notes: r.notes ?? undefined,
+      })),
+      other_bookings: other.map((o) => ({
+        what: TYPE_LABEL[o.type] ?? o.type, person: o.name, watch: o.watch_unit,
+        dates: o.start_date === o.end_date ? ukDayLabel(ukLocal(o.start_date, "12:00")) : `${ukDayLabel(ukLocal(o.start_date, "12:00"))} – ${ukDayLabel(ukLocal(o.end_date, "12:00"))}`,
+        shift: o.shift_day_night ?? undefined,
+        covered_by: o.covering ?? undefined, with_watch: o.covering_watch ?? undefined,
+        hours: o.toil_hours ?? o.overtime_hours ?? undefined, notes: o.notes ?? undefined,
+      })),
+    }),
+  };
+}
+
+async function trainingSessions(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const { from, to } = dateRange(input);
+  const rows = await db.rawQueryAll<{ watch: string; training_date: string; shift_type: string | null; training_type: string; topic: string; status: string; duration_hours: string | null }>(
+    `SELECT watch, training_date::text AS training_date, shift_type, training_type, topic, status, duration_hours::text AS duration_hours
+     FROM training_records
+     WHERE training_date BETWEEN $1::date AND $2::date AND ($3::text = '' OR lower(watch) = lower($3))
+     ORDER BY training_date, watch LIMIT 300`,
+    from, to, str(input.watch)
+  );
+  if (!rows.length) return { content: "No training sessions in that time." };
+  return {
+    content: json(rows.map((r) => ({
+      watch: r.watch, date: ukDayLabel(ukLocal(r.training_date, "12:00")), shift: r.shift_type ?? undefined,
+      type: r.training_type, topic: r.topic, status: r.status, hours: r.duration_hours ?? undefined,
+    }))),
+  };
+}
+
+function watchOnDuty(input: Record<string, unknown>): ToolOutcome {
+  const date = str(input.date);
+  const time = str(input.time) || "12:00";
+  let at: Date;
+  try { at = ukLocal(date, time); } catch (e) { throw new ToolInputError((e as Error).message); }
+  const slot = slotAt(at);
+  const w = watchForSlot(slot);
+  return {
+    content: w
+      ? `${ukDateTimeLabel(at)}: ${w.watch} Watch on duty (${w.label}, the ${slot.type} shift ${slot.type === "day" ? "08:00–18:00" : "18:00–08:00"} dated ${ukDayLabel(ukLocal(slot.date, "12:00"))}).`
+      : `${ukDateTimeLabel(at)}: the rota doesn't show a watch on duty.`,
+  };
+}
+
+// ─── Forms ───────────────────────────────────────────────────────────────────
+
+async function readForm(input: Record<string, unknown>): Promise<ToolOutcome> {
+  const form = await openForm(int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER));
+  if (typeof form === "string") return { content: form };
+  try {
+    return { content: describeForm(form, scanForm(form)) };
+  } catch (e) {
+    if (e instanceof OfficeError) return { content: `"${form.title}" can't be read as a form: ${e.message}` };
+    throw e;
+  }
+}
+
+async function proposeFilledForm(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const form = await openForm(int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER));
+  if (typeof form === "string") throw new ToolInputError(form);
+  let p: CheckedProposal;
+  try {
+    p = checkFormProposal(input, form, { today: ukToday(), senderName: ctx.viewer.name });
+  } catch (e) {
+    if (e instanceof OfficeError || e instanceof Error) throw new ToolInputError(e.message);
+    throw e;
+  }
+  return saveProposal(ctx, p);
+}
+
+// ─── Suggestions ─────────────────────────────────────────────────────────────
+
+/** Finds one person at the station by name. Null when no one matches; throws when several do. */
+async function onePerson(name: string): Promise<PersonRef | null> {
+  const clean = name.replace(/\s+/g, " ").trim();
+  if (!clean) return null;
+  const active = `is_active AND left_at IS NULL`;
+  const exact = await db.rawQueryAll<PersonRef>(`SELECT id, name FROM users WHERE ${active} AND lower(name) = lower($1)`, clean);
+  if (exact.length === 1) return exact[0];
+  const words = clean.toLowerCase().split(" ").filter((w) => w.length > 1);
+  const like = await db.rawQueryAll<PersonRef>(
+    `SELECT id, name FROM users WHERE ${active} AND lower(name) LIKE ALL($1::text[]) ORDER BY name LIMIT 6`,
+    words.map((w) => `%${w}%`)
+  );
+  if (like.length === 1) return like[0];
+  if (like.length > 1) throw new ToolInputError(`More than one person matches "${clean}": ${like.map((p) => p.name).join(", ")}. Ask which one.`);
+  return null;
+}
+
+async function saveProposal(ctx: ToolContext, p: CheckedProposal): Promise<ToolOutcome> {
+  const { chatId, viewer, toolUseId } = ctx;
+  const row = await db.rawQueryRow<{ id: number }>(
+    `INSERT INTO assistant_proposals (chat_id, user_id, tool_use_id, kind, payload, summary)
+     VALUES ($1, $2, $3, $4, $5::text::jsonb, $6) RETURNING id::int AS id`,
+    chatId, viewer.id, toolUseId, p.kind, JSON.stringify(p.payload), p.summary
+  );
+  if (p.kind === "form") {
+    return {
+      content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It lists every box and its value. Nothing is filled until they check it and press Confirm; then they can download the filled form or email it from their own email with the card's buttons. Tell them it's ready to check, and mention any box you left empty and why.`,
+    };
+  }
+  return {
+    content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It has NOT been added — it's only added if they press Confirm on the card. Tell them it's ready to confirm.`,
+  };
+}
+
+async function propose(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const { viewer } = ctx;
+  const check = (fn: () => CheckedProposal) => {
+    try { return fn(); } catch (e) { throw new ToolInputError((e as Error).message); }
+  };
+  switch (name) {
+    case "propose_filled_form":
+      return proposeFilledForm(input, ctx);
+    case "propose_calendar_entry":
+      return saveProposal(ctx, check(() => checkCalendarProposal(input, { userId: viewer.id, watch: viewer.watch })));
+    case "propose_training_session":
+      return saveProposal(ctx, check(() => checkTrainingProposal(input, { watch: viewer.watch })));
+    case "save_to_knowledge_base":
+      return saveProposal(ctx, check(() => checkNoteProposal(input)));
+    case "propose_flexi_day":
+    case "propose_head_for_head": {
+      const personName = str(input.person);
+      const person = personName ? await onePerson(personName) : { id: viewer.id, name: viewer.name };
+      if (!person) throw new ToolInputError(`No one at the station is called "${personName}". Check the name with find_people.`);
+      if (name === "propose_flexi_day") {
+        return saveProposal(ctx, check(() => checkBookingProposal("flexi", input, { userId: viewer.id, person })));
+      }
+      const coverName = str(input.cover);
+      const cover = await onePerson(coverName);
+      return saveProposal(ctx, check(() => checkBookingProposal("h4h", input, { userId: viewer.id, person, cover, coverName })));
+    }
+  }
+  throw new ToolInputError(`There's no tool called ${name}.`);
+}
+
+// ─── Running a tool ──────────────────────────────────────────────────────────
+
+/** Runs one tool call. Never throws: a problem goes back to the assistant as an error result. */
+export interface ToolContext { chatId: number; viewer: Viewer; toolUseId: string }
+
+export async function runTool(name: string, rawInput: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  const input = rawInput && typeof rawInput === "object" && !Array.isArray(rawInput) ? (rawInput as Record<string, unknown>) : {};
+  try {
+    switch (name) {
+      case "search_knowledge": return await searchKnowledge(input);
+      case "read_document": return await readDocument(input);
+      case "list_documents": return await listDocuments();
+      case "equipment_report": return await equipmentReport(input);
+      case "find_people": return await findPeople(input);
+      case "calendar_entries": return await calendarEntries(input, ctx.viewer);
+      case "shift_bookings": return await shiftBookings(input);
+      case "training_sessions": return await trainingSessions(input);
+      case "watch_on_duty": return watchOnDuty(input);
+      case "read_form": return await readForm(input);
+      default: return await propose(name, input, ctx);
+    }
+  } catch (err) {
+    if (err instanceof ToolInputError) return { content: err.message, is_error: true };
+    console.error(`Assistant tool ${name} failed:`, err);
+    return { content: `The ${name} tool hit a problem in the hub and couldn't finish. Tell the person it didn't work rather than guessing.`, is_error: true };
+  }
+}

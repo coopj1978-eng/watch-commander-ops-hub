@@ -36,9 +36,9 @@ const DRIVER_PATHWAY_OPTIONS = [
   { value: "application_sent", label: "Application Sent" },
   { value: "awaiting_theory", label: "Awaiting Theory" },
   { value: "awaiting_course", label: "Awaiting Course" },
-  { value: "passed_LGV", label: "Passed LGV" },
+  { value: "passed_LGV", label: "Passed LGV (prime mover)" },
   { value: "awaiting_ERD", label: "Awaiting ERD" },
-  { value: "passed", label: "Passed" },
+  { value: "passed", label: "Driver (passed ERD)" },
 ];
 
 export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps) {

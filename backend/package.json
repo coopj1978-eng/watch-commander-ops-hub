@@ -8,11 +8,15 @@
     "test": "vitest"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@clerk/backend": "^1.27.0",
+    "@xmldom/xmldom": "^0.9.8",
     "bcrypt": "^5.1.1",
     "encore.dev": "^1.54.0",
+    "fflate": "^0.8.2",
     "jsonwebtoken": "^9.0.2",
-    "resend": "^6.9.4"
+    "resend": "^6.9.4",
+    "unpdf": "^2.2.3"
   },
   "devDependencies": {
     "@clerk/backend": "^1.27.0",

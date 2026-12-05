@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, Trash2, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { drivingSkill } from "@/lib/qualifications";
+import { ukDate } from "@/lib/ukDate";
 
 interface SkillsTabProps {
   profileId: number;
@@ -72,7 +74,8 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
     queryFn: async () => backend.dictionary.list({ type: "cert" }),
   });
 
-  const availableSkills = availableSkillsData?.items || [];
+  // LGV and ERD are set on the driver pathway, so they aren't offered here.
+  const availableSkills = (availableSkillsData?.items || []).filter((s) => !drivingSkill(s.value));
   const availableCerts = availableCertsData?.items || [];
   const allDictionaryItems = [...availableSkills, ...availableCerts];
   // A crewing qualification's skill also ticks it on Overview, and the People list shows skills.
@@ -300,15 +303,18 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
             <TableBody className="max-sm:block">
               {skills.map((skill) => (
                 <TableRow key={skill.id} className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto_auto] max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:px-4 max-sm:py-3">
-                  <TableCell className="font-medium max-sm:col-start-1 max-sm:row-start-1 max-sm:whitespace-normal max-sm:p-0">{skill.skill_name}</TableCell>
+                  <TableCell className="font-medium max-sm:col-start-1 max-sm:row-start-1 max-sm:whitespace-normal max-sm:p-0">
+                    {skill.skill_name}
+                    {drivingSkill(skill.skill_name) && <span className="block text-[11px] font-normal text-muted-foreground">Set on the driver pathway</span>}
+                  </TableCell>
                   <TableCell className={`max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Acquired_'] ${skill.acquired_date ? "" : "max-sm:hidden"}`}>
-                    {skill.acquired_date ? new Date(skill.acquired_date).toLocaleDateString() : "-"}
+                    {ukDate(skill.acquired_date, "-")}
                   </TableCell>
                   <TableCell className={`max-sm:col-span-2 max-sm:col-start-1 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground max-sm:before:content-['Expires_'] ${skill.expiry_date ? "" : "max-sm:hidden"}`}>
-                    {skill.expiry_date ? new Date(skill.expiry_date).toLocaleDateString() : "-"}
+                    {ukDate(skill.expiry_date, "-")}
                   </TableCell>
                   <TableCell className="max-sm:hidden">
-                    {skill.reminder_date ? new Date(skill.reminder_date).toLocaleDateString() : "-"}
+                    {ukDate(skill.reminder_date, "-")}
                   </TableCell>
                   <TableCell className="max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0">
                     {getStatusBadge(skill.status, skill.days_until_expiry)}
@@ -325,7 +331,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button
+                        {!drivingSkill(skill.skill_name) && <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => {
@@ -336,7 +342,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
                           aria-label={`Delete ${skill.skill_name}`}
                         >
                           <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
+                        </Button>}
                       </div>
                     </TableCell>
                   )}
@@ -480,7 +486,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
           <div className="space-y-4">
             <div>
               <Label>Skill / Certification</Label>
-              <Select value={selectedSkill} onValueChange={setSelectedSkill}>
+              <Select value={selectedSkill} onValueChange={setSelectedSkill} disabled={!!editingSkill && !!drivingSkill(editingSkill.skill_name)}>
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Select skill or certification" />
                 </SelectTrigger>

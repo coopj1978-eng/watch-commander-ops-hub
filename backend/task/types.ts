@@ -74,6 +74,8 @@ export interface TaskTemplate {
   /** Header: null = automatic (day + how often); a colour id, image URL or uploaded picture. */
   cover?: string | null;
   routine_position?: number;
+  /** Links put on every card it makes ("Name\nhttps://…" or just the address), as a card's own links. */
+  card_links?: string[];
   /** A reference duty card (1–5) — made by the reference rota, not shown under Other checks. */
   reference_no?: number | null;
   is_active: boolean;

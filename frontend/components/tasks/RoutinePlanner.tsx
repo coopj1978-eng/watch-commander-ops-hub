@@ -2,12 +2,13 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ArrowRight, Check, Copy, GripVertical, ImagePlus, Moon, MoreHorizontal, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { rewordLine, useIsPhone } from "@/lib/taskUi";
 import { CARD_COVERS } from "@/lib/taskLabels";
+import { formatTaskLink, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import { DAY_NAMES, RULE_OPTIONS, ruleLabel } from "@/lib/routineRules";
 import { RoutineHeader } from "@/components/tasks/RoutineHeader";
 import type { TaskTemplate } from "~backend/task/types";
@@ -45,6 +46,8 @@ interface PlanCard {
   items: string[];
   /** The web address a line's wording opens, for the lines that have one (lib/lineLinks.ts). */
   links?: LineLinks;
+  /** The card's own links, kept as a task card keeps them ("Name\nhttps://…" or the address). */
+  cardLinks?: string[];
 }
 type DragState = { slot: string; card: string; idx: number } | null;
 type OverState = { slot: string; card: string; idx: number | null } | null;
@@ -120,6 +123,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
         key: String(t.id), id: t.id, name: t.name, rule: t.routine_rule ?? "weekly", cover: t.cover ?? null,
         items: (t.checklist ?? []).map((i) => i.label),
         links: linksFromChecklist(t.checklist),
+        cardLinks: t.card_links ?? [],
       });
       m.set(t.routine_slot!, list);
     }
@@ -144,7 +148,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
       const latest = draftRef.current[slot] ?? [];
       try {
         const res = await backend.task.saveRoutine(slot, {
-          cards: latest.map((c) => ({ key: c.key, id: c.id, name: c.name, rule: c.rule, cover: c.cover, items: c.items, links: linksForSave(c.links, c.items) })),
+          cards: latest.map((c) => ({ key: c.key, id: c.id, name: c.name, rule: c.rule, cover: c.cover, items: c.items, links: linksForSave(c.links, c.items), card_links: c.cardLinks ?? [] })),
         });
         const ids = new Map(res.keys.map((k) => [k.key, k.id]));
         const withIds = (draftRef.current[slot] ?? []).map((c) => (c.id || !ids.has(c.key) ? c : { ...c, id: ids.get(c.key) }));
@@ -167,7 +171,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
   const addCard = (slot: string) => {
     const cards = cardsOf(slot);
-    save(slot, [...cards, { key: newKey(), name: defaultName(slot, cards), rule: cards.length && slot !== "every" ? "first" : "weekly", cover: null, items: [] }]);
+    save(slot, [...cards, { key: newKey(), name: defaultName(slot, cards), rule: cards.length && slot !== "every" ? "first" : "weekly", cover: null, items: [], cardLinks: [] }]);
   };
   const removeCard = (slot: string, key: string) => {
     const before = cardsOf(slot);
@@ -400,7 +404,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
               <p style={{ margin: 0, fontSize: 13, color: "var(--cal-muted)", maxWidth: 860 }}>
                 {canManage
-                  ? `Changes save as you go and reach today's cards straight away (ticks are kept). ${isPhone ? "" : "Drag an item to move it to another card. "}Use a card's ⋯ to set how often it comes round, change its header or copy it to another day. A weekly card stays with its watch until it's done or their 2nd Night ends, and an every-shift card until the shift ends. Anything not done by then is marked missed and shows on the WC dashboard.`
+                  ? `Changes save as you go and reach today's cards straight away (ticks are kept). ${isPhone ? "" : "Drag an item to move it to another card. "}Use a card's ⋯ to set how often it comes round, change its header or copy it to another day. "Add link" puts a link on the card every time it comes round. A weekly card stays with its watch until it's done or their 2nd Night ends, and an every-shift card until the shift ends. Anything not done by then is marked missed and shows on the WC dashboard.`
                   : "Only Watch and Crew Commanders can change the routine."}
               </p>
             </>
@@ -456,7 +460,9 @@ function SlotCell(p: CellProps) {
     <section
       aria-label={p.slot === "every" ? "Every shift" : p.slot}
       style={{
-        display: "flex", flexDirection: "column", gap: 8, padding: 8, borderRadius: 16, minHeight: p.minHeight,
+        // flexShrink 0: in the phone sheet's scrolling column, a minHeight
+        // would otherwise let the box squash and its cards spill over the next.
+        display: "flex", flexDirection: "column", gap: 8, padding: 8, borderRadius: 16, minHeight: p.minHeight, flexShrink: 0,
         background: "var(--cal-surface-2)", border: "1px solid var(--cal-line)",
         boxShadow: p.isNow ? "0 0 0 2px var(--cal-brand)" : undefined,
       }}
@@ -507,6 +513,21 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
     const res = readTypedLink(typed);
     if ("bad" in res) { onUploadError("That isn't a web address — paste the full address, like https://…"); return; }
     onPatch(card.key, { links: setLineLink(card.links, label, "url" in res ? res.url : null) });
+  };
+  // The card's own links (John, Nov 2026): on the card every time it comes
+  // round, like a task card's links. The one being added ("new") or changed.
+  const [cardLinkForm, setCardLinkForm] = useState<"new" | number | null>(null);
+  const cardLinks = card.cardLinks ?? [];
+  const shownLinks = taskLinks(cardLinks);
+  const saveCardLink = (url: string, linkName: string) => {
+    const stored = formatTaskLink(url, linkName);
+    const at = cardLinkForm === "new" ? -1 : cardLinkForm ?? -1;
+    if (cardLinks.some((l, i) => i !== at && taskLinks([l])[0]?.url === url)) {
+      onUploadError("That link is already on this card.");
+      return;
+    }
+    onPatch(card.key, { cardLinks: at < 0 ? [...cardLinks, stored] : cardLinks.map((l, i) => (i === at ? stored : l)) });
+    setCardLinkForm(null);
   };
   const [name, setName] = useState(card.name);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -633,6 +654,54 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
         />
       </div>
 
+      {(shownLinks.length > 0 || cardLinkForm !== null) && (
+        <ul aria-label="Links" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          {shownLinks.map((l) => cardLinkForm === l.index ? (
+            <li key={`edit-${l.index}`}>
+              <CardLinkForm
+                initialUrl={l.url}
+                initialName={l.named ? l.label : ""}
+                onSave={saveCardLink}
+                onRemove={() => { onPatch(card.key, { cardLinks: cardLinks.filter((_, i) => i !== l.index) }); setCardLinkForm(null); }}
+                onCancel={() => setCardLinkForm(null)}
+              />
+            </li>
+          ) : (
+            <li key={`${l.index}-${l.url}`} className="rp-item" style={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <a
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={l.url}
+                className="cal-focus"
+                style={{
+                  flex: 1, minWidth: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: isPhone ? 38 : 26, padding: "0 6px",
+                  borderRadius: 8, background: "var(--cal-surface-2)", color: "var(--cal-brand-text)", fontSize: 12.5, fontWeight: 600, textDecoration: "none",
+                }}
+              >
+                <Link2 className="h-3.5 w-3.5" style={{ flex: "none" }} aria-hidden />
+                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.label}</span>
+              </a>
+              {canManage && (
+                <button
+                  type="button"
+                  aria-label={`Change or remove the link ${l.label}`}
+                  title="Change link"
+                  onClick={() => setCardLinkForm(l.index)}
+                  className="rp-del cal-focus"
+                  style={{ width: isPhone ? 34 : 22, height: isPhone ? 34 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
+              )}
+            </li>
+          ))}
+          {cardLinkForm === "new" && (
+            <li><CardLinkForm onSave={saveCardLink} onCancel={() => setCardLinkForm(null)} /></li>
+          )}
+        </ul>
+      )}
+
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 1 }}>
         {card.items.map((label, idx) => {
           const dragging = drag?.slot === slot && drag.card === card.key && drag.idx === idx;
@@ -726,16 +795,98 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
           style={{ height: 32, width: "100%", fontSize: 12.5 }}
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="cal-focus"
-          style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 4, height: isPhone ? 38 : 26, padding: "0 6px", borderRadius: 8, border: "none", background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: 12, fontWeight: 500, cursor: "pointer" }}
-        >
-          <Plus className="h-3 w-3" /> Add check
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+          <button type="button" onClick={() => setAdding(true)} className="cal-focus" style={footBtn(isPhone)}>
+            <Plus className="h-3 w-3" /> Add check
+          </button>
+          {cardLinkForm === null && (
+            <button type="button" onClick={() => setCardLinkForm("new")} className="cal-focus" style={footBtn(isPhone)}>
+              <Link2 className="h-3 w-3" /> Add link
+            </button>
+          )}
+        </div>
       ))}
     </article>
+  );
+}
+
+const footBtn = (isPhone: boolean): React.CSSProperties => ({
+  display: "inline-flex", alignItems: "center", gap: 4, height: isPhone ? 38 : 26, padding: "0 6px", borderRadius: 8, border: "none",
+  background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: 12, fontWeight: 500, cursor: "pointer",
+});
+
+/**
+ * Putting a link on a routine card: the address ("https://" added if it's
+ * left off) and an optional name. Enter saves, Escape puts it back.
+ */
+function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onCancel }: {
+  initialUrl?: string;
+  initialName?: string;
+  onSave: (url: string, name: string) => void;
+  onRemove?: () => void;
+  onCancel: () => void;
+}) {
+  const isPhone = useIsPhone();
+  const [url, setUrl] = useState(initialUrl);
+  const [name, setName] = useState(initialName);
+  const [problem, setProblem] = useState<string | null>(null);
+  const submit = () => {
+    const tidy = tidyUrl(url);
+    if (!tidy) { setProblem("That doesn't look like a link — paste the full web address, e.g. https://…"); return; }
+    onSave(tidy, name.replace(/\s+/g, " ").trim());
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") { e.preventDefault(); submit(); }
+    // Escape only closes this; it mustn't also close the routine behind.
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); }
+  };
+  const btn: React.CSSProperties = { height: isPhone ? 38 : 28, padding: "0 10px", borderRadius: 9, fontSize: 12.5 };
+  const field: React.CSSProperties = { height: isPhone ? 40 : 30, width: "100%", fontSize: 12.5, background: "var(--cal-surface)" };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 6, borderRadius: 10, background: "var(--cal-surface-2)", border: "1px solid var(--cal-line)" }}>
+      <input
+        autoFocus
+        type="url"
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-label="Link address"
+        placeholder="Paste a link"
+        value={url}
+        onChange={(e) => { setUrl(e.target.value); setProblem(null); }}
+        onKeyDown={keys}
+        className="cal-field"
+        style={field}
+      />
+      <input
+        aria-label="Name for the link (optional)"
+        placeholder="Name (optional)"
+        value={name}
+        maxLength={80}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={keys}
+        className="cal-field"
+        style={field}
+      />
+      {problem && <span role="alert" style={{ fontSize: 12, color: "var(--cal-danger-fg)" }}>{problem}</span>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <button type="button" onClick={submit} className="cal-focus" style={{ ...btn, border: "none", background: "var(--cal-brand)", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+          Save
+        </button>
+        {onRemove && (
+          <button type="button" onClick={onRemove} className="cal-btn" style={{ ...btn, color: "var(--cal-danger-fg)" }}>
+            <Trash2 className="h-3.5 w-3.5" /> Remove link
+          </button>
+        )}
+        <button type="button" onClick={onCancel} className="cal-btn" style={btn}>Cancel</button>
+        {initialUrl && (
+          <a href={initialUrl} target="_blank" rel="noopener noreferrer" className="cal-btn" style={{ ...btn, textDecoration: "none", color: "var(--cal-brand-text)" }}>
+            <ExternalLink className="h-3.5 w-3.5" /> Open
+          </a>
+        )}
+      </div>
+    </div>
   );
 }
 

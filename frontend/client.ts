@@ -36,6 +36,7 @@ export default class Client {
     public readonly activity: activity.ServiceClient
     public readonly admin: admin.ServiceClient
     public readonly appliance: appliance.ServiceClient
+    public readonly assistant: assistant.ServiceClient
     public readonly bulletin: bulletin.ServiceClient
     public readonly calendar: calendar.ServiceClient
     public readonly crew: crew.ServiceClient
@@ -85,6 +86,7 @@ export default class Client {
         this.activity = new activity.ServiceClient(base)
         this.admin = new admin.ServiceClient(base)
         this.appliance = new appliance.ServiceClient(base)
+        this.assistant = new assistant.ServiceClient(base)
         this.bulletin = new bulletin.ServiceClient(base)
         this.calendar = new calendar.ServiceClient(base)
         this.crew = new crew.ServiceClient(base)
@@ -1192,6 +1194,160 @@ export namespace auth {
     }
 }
 
+// Station Assistant (backend/assistant): the chat for WCs and CCs.
+export namespace assistant {
+    export interface ChatSummary {
+        id: number
+        title: string
+        status: "idle" | "working" | "failed" | string
+        "updated_at": string
+    }
+
+    export interface ProposalView {
+        id: number
+        kind: "calendar" | "h4h" | "flexi" | "training" | "note" | "form" | string
+        summary: string
+        status: "pending" | "done" | "skipped" | "failed" | string
+        result?: string | null
+        payload: Record<string, any>
+        "tool_use_id"?: string | null
+    }
+
+    export interface SourceView {
+        n: number
+        title: string
+        /** hub:document/12#page=4 or hub:note/3 */
+        source: string
+        quote: string
+    }
+
+    export interface ChatItem {
+        role: "user" | "assistant"
+        text: string
+        images?: number
+        sources?: SourceView[]
+        activity?: string[]
+        proposals?: ProposalView[]
+        "backup_model"?: boolean
+    }
+
+    export interface ChatView {
+        chat: ChatSummary & { error?: string | null }
+        items: ChatItem[]
+    }
+
+    export interface ImageInput {
+        "media_type": string
+        /** base64, no data: prefix */
+        data: string
+    }
+
+    export interface KnowledgeDocument {
+        id: number
+        title: string
+        category?: string | null
+        /** Pages (PDF), sections (Word) or sheets (Excel). */
+        pages?: number | null
+        /** "page", "section" or "sheet". */
+        "part_name": string
+        "read_at"?: string | null
+        problem?: string | null
+    }
+
+    export interface KnowledgeNote {
+        id: number
+        title: string
+        body: string
+        source?: string | null
+        tags: string[]
+        "created_at": string
+        "created_by_name"?: string | null
+    }
+
+    /** The filled copy of a confirmed form card. */
+    export interface FilledForm {
+        "file_name": string
+        "mime_type": string
+        /** The file, base64-encoded. */
+        data: string
+    }
+
+    export interface ReadResult {
+        id: number
+        title: string
+        pages: number
+        error?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+        }
+
+        public async status(): Promise<{ "switched_on": boolean }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/status`)
+            return await resp.json() as { "switched_on": boolean }
+        }
+
+        public async listChats(): Promise<{ chats: ChatSummary[] }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/chats`)
+            return await resp.json() as { chats: ChatSummary[] }
+        }
+
+        public async getChat(id: number): Promise<ChatView> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/chats/${encodeURIComponent(id)}`)
+            return await resp.json() as ChatView
+        }
+
+        public async send(params: { "chat_id"?: number, text: string, images?: ImageInput[] }): Promise<ChatView> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/send`, JSON.stringify(params))
+            return await resp.json() as ChatView
+        }
+
+        public async retry(id: number): Promise<ChatView> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/${encodeURIComponent(id)}/retry`)
+            return await resp.json() as ChatView
+        }
+
+        public async deleteChat(id: number): Promise<{ deleted: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/chats/${encodeURIComponent(id)}`)
+            return await resp.json() as { deleted: boolean }
+        }
+
+        public async decideProposal(id: number, params: { action: "confirm" | "done" | "failed" | "skip", result?: string }): Promise<ProposalView> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/proposals/${encodeURIComponent(id)}/decide`, JSON.stringify(params))
+            return await resp.json() as ProposalView
+        }
+
+        public async getFilledForm(id: number): Promise<FilledForm> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/proposals/${encodeURIComponent(id)}/file`)
+            return await resp.json() as FilledForm
+        }
+
+        public async getKnowledge(): Promise<{ documents: KnowledgeDocument[], notes: KnowledgeNote[], waiting: number }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/knowledge`)
+            return await resp.json() as { documents: KnowledgeDocument[], notes: KnowledgeNote[], waiting: number }
+        }
+
+        public async readNewDocuments(): Promise<{ read: ReadResult[], remaining: number }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/knowledge/read-new`)
+            return await resp.json() as { read: ReadResult[], remaining: number }
+        }
+
+        public async rereadDocument(id: number): Promise<ReadResult> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/knowledge/documents/${encodeURIComponent(id)}/read`)
+            return await resp.json() as ReadResult
+        }
+
+        public async deleteNote(id: number): Promise<{ deleted: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/knowledge/notes/${encodeURIComponent(id)}`)
+            return await resp.json() as { deleted: boolean }
+        }
+    }
+}
+
 export namespace bulletin {
     export type BulletinScope = "watch" | "station"
     export type BulletinPriority = "routine" | "important" | "urgent"
@@ -1334,6 +1490,23 @@ export namespace calendar {
         "change_note"?: string
         "changed_by"?: string
         "changed_by_name"?: string
+        /** A bell alert for whoever made it: "day" (07:00 on the day), "day_before" or "hour". */
+        reminder?: string | null
+        "reminded_at"?: string | null
+    }
+
+    /** A helper key (Settings): works like your login, but only in the areas ticked, until it runs out. */
+    export interface CalendarKeyInfo {
+        id: number
+        name: string
+        /** The key's last four characters. */
+        hint: string
+        "created_at": string
+        "last_used_at"?: string | null
+        /** What it may do: "calendar", "bookings". */
+        scopes: string[]
+        /** When it stops working. */
+        "expires_at"?: string | null
     }
 
     export type CalendarVisibility = "station" | "watch" | "personal"
@@ -1355,6 +1528,8 @@ export namespace calendar {
         "source_type"?: string
         "source_id"?: number
         "created_by": string
+        /** "day" | "day_before" | "hour"; left out for none. */
+        reminder?: string
     }
 
     export interface CreateInspectionEventRequest {
@@ -1428,6 +1603,8 @@ export namespace calendar {
         attendees?: string[]
         color?: string
         "change_note"?: string
+        /** "day" | "day_before" | "hour"; "" for none. */
+        reminder?: string
     }
 
     export class ServiceClient {
@@ -1436,6 +1613,10 @@ export namespace calendar {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.create = this.create.bind(this)
+            this.createKey = this.createKey.bind(this)
+            this.listKeys = this.listKeys.bind(this)
+            this.revokeKey = this.revokeKey.bind(this)
+            this.updateKey = this.updateKey.bind(this)
             this.createInspectionEvent = this.createInspectionEvent.bind(this)
             this.deleteEvent = this.deleteEvent.bind(this)
             this.exportICS = this.exportICS.bind(this)
@@ -1447,6 +1628,28 @@ export namespace calendar {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/calendar/events`, JSON.stringify(params))
             return await resp.json() as CalendarEvent
+        }
+
+        /** Makes a calendar key; `secret` is the key itself, shown this once. */
+        public async createKey(params: { name?: string; scopes?: string[]; days?: number }): Promise<{ key: CalendarKeyInfo; secret: string }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar/keys`, JSON.stringify(params))
+            return await resp.json() as { key: CalendarKeyInfo; secret: string }
+        }
+
+        public async listKeys(): Promise<{ keys: CalendarKeyInfo[] }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/calendar/keys`)
+            return await resp.json() as { keys: CalendarKeyInfo[] }
+        }
+
+        /** Change what a key may do ("calendar", "bookings", "full"), or start it again for 7, 30 or 90 days. */
+        public async updateKey(id: number, params: { scopes?: string[]; days?: number }): Promise<CalendarKeyInfo> {
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/calendar/keys/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as CalendarKeyInfo
+        }
+
+        public async revokeKey(id: number): Promise<{ revoked: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar/keys/${encodeURIComponent(id)}/revoke`)
+            return await resp.json() as { revoked: boolean }
         }
 
         public async createInspectionEvent(params: CreateInspectionEventRequest): Promise<CreateInspectionEventResponse> {
@@ -3356,7 +3559,7 @@ export namespace notification {
         "created_at": string
     }
 
-    export type NotificationType = "sick_booking" | "cert_expiry" | "task_overdue" | "crewing_gap" | "bulletin_posted" | "general"
+    export type NotificationType = "sick_booking" | "cert_expiry" | "task_overdue" | "crewing_gap" | "bulletin_posted" | "task_assigned" | "calendar_reminder" | "general"
 
     export interface RefreshResponse {
         generated: number
@@ -3631,14 +3834,15 @@ export namespace policy {
         }
 
         /**
-         * Stores a policy PDF (raw endpoint: the file is the body). Save the record with upload() after.
+         * Stores a policy document — PDF, Word or Excel (raw endpoint: the file is the body).
+         * Save the record with upload() after, using the file_name it gives back.
          */
-        public async uploadFile(file: Blob, filename: string): Promise<{ file_path: string; file_size: number }> {
+        public async uploadFile(file: Blob, filename: string): Promise<{ file_path: string; file_size: number; file_name: string; kind: string }> {
             const resp = await this.baseClient.callAPI("POST", `/policies/files`, file, {
                 query: { filename },
-                headers: { "Content-Type": "application/pdf" },
+                headers: { "Content-Type": file.type || "application/octet-stream" },
             })
-            return await resp.json() as { file_path: string; file_size: number }
+            return await resp.json() as { file_path: string; file_size: number; file_name: string; kind: string }
         }
     }
 }
@@ -3693,6 +3897,8 @@ export namespace profile {
     export interface DriverPathway {
         status: DriverPathwayStatus
         lgvPassedDate?: string
+        /** When ERD (blue lights) was passed: the ERD refresher is worked out from it. */
+        erdPassedDate?: string
     }
 
     export type DriverPathwayStatus = "medical_due" | "application_sent" | "awaiting_theory" | "awaiting_course" | "passed_LGV" | "awaiting_ERD" | "passed"
@@ -4949,6 +5155,8 @@ export namespace task {
         /** Header: null = automatic; a colour id, image URL or uploaded picture. */
         cover?: string | null
         "routine_position"?: number
+        /** Links put on every card it makes ("Name\nhttps://…" or just the address). */
+        "card_links"?: string[]
         "reference_no"?: number | null
         "is_active": boolean
         "created_by": string
@@ -4985,6 +5193,8 @@ export namespace task {
         items: string[]
         /** The web address a line's wording opens, for the lines that have one. */
         links?: { label: string; url: string }[]
+        /** Links on the card itself ("Name\nhttps://…" or the address). Left out: kept as they were. */
+        "card_links"?: string[]
     }
 
     export interface ShiftInfo {

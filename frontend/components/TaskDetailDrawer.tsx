@@ -529,7 +529,11 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     const who = assignees.find((p) => p.id === id);
     toast({ title: id ? `Given to ${who?.name ?? "them"}` : "No longer given to anyone", description: id && id !== user?.id ? "They've been sent a notification." : undefined });
   };
-  const assignees = assigneeList(people ?? [], watchUnit || user?.watch_unit || "");
+  // A WC/CC (or the admin) can give it to anyone; anyone else can take it
+  // themselves or hand it back — the same rule as the server.
+  const canAssignOthers = userRole === "WC" || userRole === "CC" || !!user?.is_admin;
+  const assignees = assigneeList(people ?? [], watchUnit || user?.watch_unit || "")
+    .filter((p) => canAssignOthers || p.id === user?.id || p.id === assignedTo);
   const assigneeSelect = (id: string) => (
     <Select value={assignedTo || "__none__"} onValueChange={handleAssignChange} disabled={!canEdit}>
       <SelectTrigger id={id} className="tdd-field cal-focus"><SelectValue placeholder="Nobody in particular" /></SelectTrigger>

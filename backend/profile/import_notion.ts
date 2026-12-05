@@ -3,6 +3,7 @@ import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { requireAdmin } from "../auth/admin";
 import { logActivity } from "../logging/logger";
+import { syncDriving } from "../lib/driving";
 
 /**
  * One-time import endpoint for Notion Personnel data.
@@ -230,7 +231,7 @@ export const importNotionPersonnel = api<ImportRequest, ImportResult>(
         const prps = hasPRPS(skills);
 
         // Create profile
-        await db.exec`
+        const created = await db.queryRow<{ id: number }>`
           INSERT INTO firefighter_profiles (
             user_id, service_number, rank, phone, watch, station,
             driver_lgv, driver_erd,
@@ -259,7 +260,9 @@ export const importNotionPersonnel = api<ImportRequest, ImportResult>(
             'None',
             ${null}
           )
+          RETURNING id
         `;
+        if (created) await syncDriving(created.id);
 
         result.created++;
         result.details.push({ name: cleanName, status: "created", user_id: userId });

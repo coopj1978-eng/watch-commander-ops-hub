@@ -21,6 +21,11 @@ export const update = api<UpdateUserParams, User>(
     if ((updates.role !== undefined || updates.email !== undefined) && !auth.isAdmin) {
       throw APIError.permissionDenied("Only the admin can change someone's role or email");
     }
+    // Never with a helper key, even full access: a new email plus the public
+    // "forgot password" would hand someone's account to whoever holds the key.
+    if (updates.email !== undefined && auth.keyId) {
+      throw APIError.permissionDenied("A helper key can't change anyone's email — do it signed in.");
+    }
     if (updates.role !== undefined && isSelf) {
       throw APIError.permissionDenied("You can't change your own role");
     }

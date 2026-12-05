@@ -6,6 +6,7 @@ import { syncSkillsToDictionary } from "../dictionary/sync_skills";
 import { syncSkillsFromQualifications } from "../lib/qualifications";
 import type { UpdateProfileRequest, FirefighterProfile } from "./types";
 import { ADMIN_RANK, atHomeStation } from "../lib/station";
+import { isPathwayStep, pathwayFromTicks, pathwayView, syncDriving, ticksFromPathway } from "../lib/driving";
 
 interface UpdateProfileParams {
   id: number;
@@ -29,6 +30,7 @@ interface DBProfile {
   driver_erd: boolean;
   driver_pathway_status?: string;
   driver_pathway_lgv_passed_date?: Date;
+  driver_pathway_erd_passed_date?: Date | null;
   prps?: boolean;
   ba?: boolean;
   oic?: boolean;
@@ -68,17 +70,8 @@ function transformProfile(dbProfile: DBProfile): FirefighterProfile {
     trigger_stage: rest.trigger_stage as any,
   };
 
-  if (driver_pathway_status) {
-    profile.driverPathway = {
-      status: driver_pathway_status as any,
-      lgvPassedDate: driver_pathway_lgv_passed_date
-        ? (driver_pathway_lgv_passed_date instanceof Date
-            ? driver_pathway_lgv_passed_date.toISOString()
-            : String(driver_pathway_lgv_passed_date)
-          ).split("T")[0]
-        : undefined,
-    };
-  }
+  const pathway = pathwayView(driver_pathway_status, driver_pathway_lgv_passed_date, dbProfile.driver_pathway_erd_passed_date);
+  if (pathway) profile.driverPathway = pathway;
 
   if (last_conversation_date && last_conversation_text) {
     profile.lastConversation = {
@@ -191,11 +184,18 @@ export const update = api(
       setClauses.push(`skills = $${paramIndex++}`);
       queryParams.push(updates.skills);
     }
-    if (updates.driver !== undefined) {
-      setClauses.push(`driver_lgv = $${paramIndex++}`);
-      queryParams.push(updates.driver.lgv);
-      setClauses.push(`driver_erd = $${paramIndex++}`);
-      queryParams.push(updates.driver.erd);
+    // Driving follows the driver pathway (lib/driving.ts): the LGV/ERD ticks
+    // are set from it after saving. Ticks sent on their own move the pathway.
+    let drivingChanged = false;
+    if (updates.driver !== undefined && updates.driverPathway === undefined) {
+      const cur = await db.queryRow<{ s: string | null }>`SELECT driver_pathway_status AS s FROM firefighter_profiles WHERE id = ${id}`;
+      const next = pathwayFromTicks(cur?.s, !!updates.driver.lgv, !!updates.driver.erd);
+      setClauses.push(`driver_pathway_status = $${paramIndex++}`);
+      queryParams.push(next);
+      // Dates only stand while the step they belong to does.
+      if (next !== "passed") setClauses.push(`driver_pathway_erd_passed_date = NULL`);
+      if (!ticksFromPathway(next).lgv) setClauses.push(`driver_pathway_lgv_passed_date = NULL`);
+      drivingChanged = true;
     }
     if (updates.prps !== undefined) {
       setClauses.push(`prps = $${paramIndex++}`);
@@ -226,10 +226,21 @@ export const update = api(
       queryParams.push(updates.next_one_to_one_date);
     }
     if (updates.driverPathway !== undefined) {
+      const status = updates.driverPathway?.status || null;
+      if (status && !isPathwayStep(status)) throw APIError.invalidArgument("That isn't a step on the driver pathway.");
       setClauses.push(`driver_pathway_status = $${paramIndex++}`);
-      queryParams.push(updates.driverPathway.status);
+      queryParams.push(status);
       setClauses.push(`driver_pathway_lgv_passed_date = $${paramIndex++}`);
-      queryParams.push(updates.driverPathway.lgvPassedDate ? new Date(updates.driverPathway.lgvPassedDate) : null);
+      queryParams.push(updates.driverPathway?.lgvPassedDate ? new Date(updates.driverPathway.lgvPassedDate) : null);
+      // The ERD date: kept if not sent, and only while they've passed ERD.
+      const erdDate = updates.driverPathway?.erdPassedDate;
+      if (status !== "passed") {
+        setClauses.push(`driver_pathway_erd_passed_date = NULL`);
+      } else if (erdDate !== undefined) {
+        setClauses.push(`driver_pathway_erd_passed_date = $${paramIndex++}`);
+        queryParams.push(erdDate ? new Date(erdDate) : null);
+      }
+      drivingChanged = true;
     }
     // `notes` / `lastConversation` are ignored: they had no author, and
     // notes now live in Notes & 1:1s, private to whoever wrote them.
@@ -252,16 +263,20 @@ export const update = api(
       RETURNING *
     `;
 
-    const dbProfile = await db.rawQueryRow<DBProfile>(query, ...queryParams);
+    let dbProfile = await db.rawQueryRow<DBProfile>(query, ...queryParams);
 
     if (!dbProfile) {
       throw APIError.notFound("profile not found");
+    }
+    if (drivingChanged) {
+      await syncDriving(dbProfile.id);
+      dbProfile = (await db.rawQueryRow<DBProfile>(`SELECT * FROM firefighter_profiles WHERE id = $1`, dbProfile.id)) ?? dbProfile;
     }
 
     // A ticked / unticked qualification adds / removes the skill on their Skills tab.
     await syncSkillsFromQualifications(dbProfile.id, {
       ba: updates.ba, prps: updates.prps, oic: updates.oic, mass_decon: updates.mass_decon,
-      hooklift_operator: updates.hooklift_operator, driver_lgv: updates.driver?.lgv,
+      hooklift_operator: updates.hooklift_operator,
     });
 
     // Keep users.watch_unit in sync — it is the operational source of truth

@@ -1,8 +1,9 @@
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { logActivity } from "../logging/logger";
 import type { CreateEventRequest, CalendarEvent } from "./types";
+import { cleanReminder } from "../lib/calendarReminders";
 import { callerWatch, createLinkedTask, isManager, notifyIfOtherWatch, ukDay } from "./watchEvents";
 
 // Event source types that come from shift adjustments — never auto-create tasks for these
@@ -12,6 +13,9 @@ export const create = api<CreateEventRequest, CalendarEvent>(
   { auth: true, expose: true, method: "POST", path: "/calendar/events" },
   async (req) => {
     const auth = getAuthData()!;
+    let reminder: string | null;
+    try { reminder = cleanReminder(req.reminder) ?? null; }
+    catch (e) { throw APIError.invalidArgument((e as Error).message); }
 
     // Watch events belong to a watch so calendar/list can scope them: the
     // creator's own, or — for a WC/CC — whichever watch's calendar they're
@@ -24,14 +28,14 @@ export const create = api<CreateEventRequest, CalendarEvent>(
     const event = await db.queryRow<CalendarEvent>`
       INSERT INTO calendar_events (
         title, description, event_type, calendar_visibility, start_time, end_time, all_day,
-        user_id, is_watch_event, location, attendees, color, created_by, watch
+        user_id, is_watch_event, location, attendees, color, created_by, watch, reminder
       )
       VALUES (
         ${req.title}, ${req.description}, ${req.event_type},
         ${req.calendar_visibility || 'station'}, ${req.start_time},
         ${req.end_time}, ${req.all_day || false}, ${req.user_id},
         ${req.is_watch_event || false}, ${req.location}, ${req.attendees},
-        ${req.color}, ${auth.userID}, ${watch}
+        ${req.color}, ${auth.userID}, ${watch}, ${reminder}
       )
       RETURNING *
     `;

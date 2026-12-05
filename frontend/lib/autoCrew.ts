@@ -1,7 +1,7 @@
 // Auto-crew: propose who rides in each empty seat on the crewing board.
 //
 // Fills seats with qualified, available people only — OIC needs OIC, Driver
-// needs LGV, BA and BA Entry Control need BA. Scarce seats go first (OIC,
+// needs LGV + ERD, BA and BA Entry Control need BA. Scarce seats go first (OIC,
 // then Driver, then BA), required before optional, 1st pump before 2nd, and
 // each seat takes the person whose other qualifications are least needed
 // elsewhere — so a WC or an LGV driver isn't spent on a BA seat while an OIC
@@ -26,8 +26,13 @@ export interface Candidate {
   rank?: string;
   ba: boolean;
   driver_lgv: boolean;
+  /** ERD (blue lights). A Driver seat needs LGV and ERD. */
+  driver_erd: boolean;
   oic: boolean;
 }
+
+/** A Driver: LGV and ERD — LGV alone is the prime mover only. */
+export const isDriver = (c: { driver_lgv: boolean; driver_erd?: boolean }) => c.driver_lgv && !!c.driver_erd;
 
 export function officerLevel(c: { system_role?: string; rank?: string }): number {
   const r = `${c.system_role ?? ""} ${c.rank ?? ""}`.toLowerCase();
@@ -43,7 +48,7 @@ export function canTakeCharge(c: { oic: boolean; system_role?: string; rank?: st
 }
 
 export function qualifiesFor(c: Candidate, role: SeatRole): boolean {
-  return role === "oic" ? canTakeCharge(c) : role === "driver" ? c.driver_lgv : c.ba;
+  return role === "oic" ? canTakeCharge(c) : role === "driver" ? isDriver(c) : c.ba;
 }
 
 const ROLE_ORDER: Record<SeatRole, number> = { oic: 0, driver: 1, ba: 2, baeco: 3 };
@@ -54,13 +59,13 @@ export function seatCost(c: Candidate, seat: Seat): number {
     // 1st pump: WC, then CC; 2nd pump: CC first (the WC usually rides the 1st).
     const lvl = officerLevel(c);
     const pref = seat.appliance === "b10p1" ? lvl : lvl === 1 ? 0 : lvl === 0 ? 1 : 2;
-    return pref * 10 + (c.driver_lgv ? 1 : 0);
+    return pref * 10 + (isDriver(c) ? 1 : 0);
   }
   // Keep officers and spare qualifications for the seats that need them.
   let cost = 0;
   if (canTakeCharge(c)) cost += 4;
   if (officerLevel(c) < 2) cost += 4;
-  if (seat.role !== "driver" && c.driver_lgv) cost += 2;
+  if (seat.role !== "driver" && isDriver(c)) cost += 2;
   if (seat.role === "driver" && !c.ba) cost -= 1; // a non-BA driver frees a BA wearer
   return cost;
 }
