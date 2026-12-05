@@ -19613,12 +19613,23 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2w = [
+const __iconNode$2x = [
   ["path", { d: "M15 12H3", key: "6jk70r" }],
   ["path", { d: "M17 18H3", key: "1amg6g" }],
   ["path", { d: "M21 6H3", key: "1jwq7v" }]
 ];
-const AlignLeft = createLucideIcon("align-left", __iconNode$2w);
+const AlignLeft = createLucideIcon("align-left", __iconNode$2x);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2w = [
+  ["path", { d: "M12 5v14", key: "s699le" }],
+  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+];
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19626,10 +19637,12 @@ const AlignLeft = createLucideIcon("align-left", __iconNode$2w);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2v = [
-  ["path", { d: "M12 5v14", key: "s699le" }],
-  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+  ["path", { d: "M4 7h16", key: "6tx8e3" }],
+  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+  ["path", { d: "M20 17H4", key: "h6l3hr" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$2v);
+const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2v);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19637,12 +19650,10 @@ const ArrowDown = createLucideIcon("arrow-down", __iconNode$2v);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2u = [
-  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
-  ["path", { d: "M4 7h16", key: "6tx8e3" }],
-  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
-  ["path", { d: "M20 17H4", key: "h6l3hr" }]
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2u);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19650,10 +19661,12 @@ const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2u);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2t = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
+  ["path", { d: "M20 7H4", key: "zbl0bi" }],
+  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
+  ["path", { d: "M4 17h16", key: "g4d7ey" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2t);
+const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19661,12 +19674,10 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2t);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2s = [
-  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
-  ["path", { d: "M20 7H4", key: "zbl0bi" }],
-  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
-  ["path", { d: "M4 17h16", key: "g4d7ey" }]
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2s);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$2s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19674,10 +19685,10 @@ const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2s);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2r = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
 ];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$2r);
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19685,10 +19696,10 @@ const ArrowRight = createLucideIcon("arrow-right", __iconNode$2r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2q = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2q);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$2q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19696,17 +19707,6 @@ const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2p = [
-  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
-  ["path", { d: "M12 19V5", key: "x0mq9r" }]
-];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$2p);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2o = [
   [
     "path",
     {
@@ -19716,7 +19716,18 @@ const __iconNode$2o = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$2o);
+const Award = createLucideIcon("award", __iconNode$2p);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2o = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
+];
+const Ban = createLucideIcon("ban", __iconNode$2o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19724,10 +19735,12 @@ const Award = createLucideIcon("award", __iconNode$2o);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2n = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
+  ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
+  ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
+  ["path", { d: "M12 4v6", key: "1dcgq2" }],
+  ["path", { d: "M2 18h20", key: "ajqnye" }]
 ];
-const Ban = createLucideIcon("ban", __iconNode$2n);
+const BedDouble = createLucideIcon("bed-double", __iconNode$2n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19735,19 +19748,6 @@ const Ban = createLucideIcon("ban", __iconNode$2n);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2m = [
-  ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
-  ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
-  ["path", { d: "M12 4v6", key: "1dcgq2" }],
-  ["path", { d: "M2 18h20", key: "ajqnye" }]
-];
-const BedDouble = createLucideIcon("bed-double", __iconNode$2m);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2l = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -19759,14 +19759,14 @@ const __iconNode$2l = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$2l);
+const BellRing = createLucideIcon("bell-ring", __iconNode$2m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2k = [
+const __iconNode$2l = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -19776,14 +19776,14 @@ const __iconNode$2k = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$2k);
+const Bell = createLucideIcon("bell", __iconNode$2l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2j = [
+const __iconNode$2k = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -19793,14 +19793,14 @@ const __iconNode$2j = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$2j);
+const BookMarked = createLucideIcon("book-marked", __iconNode$2k);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2i = [
+const __iconNode$2j = [
   ["path", { d: "M12 7v14", key: "1akyts" }],
   [
     "path",
@@ -19810,7 +19810,19 @@ const __iconNode$2i = [
     }
   ]
 ];
-const BookOpen = createLucideIcon("book-open", __iconNode$2i);
+const BookOpen = createLucideIcon("book-open", __iconNode$2j);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2i = [
+  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
+  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
+  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
+];
+const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$2i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19818,18 +19830,6 @@ const BookOpen = createLucideIcon("book-open", __iconNode$2i);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2h = [
-  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
-  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
-  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
-];
-const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$2h);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2g = [
   ["path", { d: "M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z", key: "1b4qmf" }],
   ["path", { d: "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", key: "i71pzd" }],
   ["path", { d: "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", key: "10jefs" }],
@@ -19838,7 +19838,21 @@ const __iconNode$2g = [
   ["path", { d: "M10 14h4", key: "kelpxr" }],
   ["path", { d: "M10 18h4", key: "1ulq68" }]
 ];
-const Building2 = createLucideIcon("building-2", __iconNode$2g);
+const Building2 = createLucideIcon("building-2", __iconNode$2h);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2g = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }],
+  ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
+];
+const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2g);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19846,20 +19860,6 @@ const Building2 = createLucideIcon("building-2", __iconNode$2g);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2f = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }],
-  ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
-];
-const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2f);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2e = [
   ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }],
@@ -19867,14 +19867,14 @@ const __iconNode$2e = [
   ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
   ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
 ];
-const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2e);
+const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2d = [
+const __iconNode$2e = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
@@ -19886,14 +19886,14 @@ const __iconNode$2d = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M16 18h.01", key: "kzsmim" }]
 ];
-const CalendarDays = createLucideIcon("calendar-days", __iconNode$2d);
+const CalendarDays = createLucideIcon("calendar-days", __iconNode$2e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2c = [
+const __iconNode$2d = [
   ["path", { d: "M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18", key: "16swn3" }],
   ["path", { d: "M21 15.5V6a2 2 0 0 0-2-2H9.5", key: "yhw86o" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
@@ -19901,14 +19901,14 @@ const __iconNode$2c = [
   ["path", { d: "M21 10h-5.5", key: "quycpq" }],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const CalendarOff = createLucideIcon("calendar-off", __iconNode$2c);
+const CalendarOff = createLucideIcon("calendar-off", __iconNode$2d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2b = [
+const __iconNode$2c = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8", key: "3spt84" }],
@@ -19916,14 +19916,14 @@ const __iconNode$2b = [
   ["path", { d: "M16 19h6", key: "xwg31i" }],
   ["path", { d: "M19 16v6", key: "tddt3s" }]
 ];
-const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$2b);
+const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$2c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2a = [
+const __iconNode$2b = [
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M3 10h18", key: "8toen8" }],
@@ -19933,7 +19933,20 @@ const __iconNode$2a = [
   ["path", { d: "M7 14h.01", key: "1qa3f1" }],
   ["path", { d: "M17 18h.01", key: "1bdyru" }]
 ];
-const CalendarRange = createLucideIcon("calendar-range", __iconNode$2a);
+const CalendarRange = createLucideIcon("calendar-range", __iconNode$2b);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2a = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }]
+];
+const Calendar = createLucideIcon("calendar", __iconNode$2a);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19941,19 +19954,6 @@ const CalendarRange = createLucideIcon("calendar-range", __iconNode$2a);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$29 = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }]
-];
-const Calendar = createLucideIcon("calendar", __iconNode$29);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$28 = [
   [
     "path",
     {
@@ -19963,7 +19963,20 @@ const __iconNode$28 = [
   ],
   ["circle", { cx: "12", cy: "13", r: "3", key: "1vg3eu" }]
 ];
-const Camera = createLucideIcon("camera", __iconNode$28);
+const Camera = createLucideIcon("camera", __iconNode$29);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$28 = [
+  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
+  ["path", { d: "M18 17V9", key: "2bz60n" }],
+  ["path", { d: "M13 17V5", key: "1frdt8" }],
+  ["path", { d: "M8 17v-3", key: "17ska0" }]
+];
+const ChartColumn = createLucideIcon("chart-column", __iconNode$28);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19971,12 +19984,11 @@ const Camera = createLucideIcon("camera", __iconNode$28);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$27 = [
-  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
-  ["path", { d: "M18 17V9", key: "2bz60n" }],
-  ["path", { d: "M13 17V5", key: "1frdt8" }],
-  ["path", { d: "M8 17v-3", key: "17ska0" }]
+  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
+  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
+  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
 ];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$27);
+const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$27);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19984,11 +19996,10 @@ const ChartColumn = createLucideIcon("chart-column", __iconNode$27);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$26 = [
-  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
-  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
-  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
+  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
+  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
 ];
-const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$26);
+const CheckCheck = createLucideIcon("check-check", __iconNode$26);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19996,17 +20007,6 @@ const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$26
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$25 = [
-  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
-  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
-];
-const CheckCheck = createLucideIcon("check-check", __iconNode$25);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$24 = [
   [
     "path",
     {
@@ -20016,47 +20016,58 @@ const __iconNode$24 = [
   ],
   ["path", { d: "M6 17h12", key: "1jwigz" }]
 ];
-const ChefHat = createLucideIcon("chef-hat", __iconNode$24);
+const ChefHat = createLucideIcon("chef-hat", __iconNode$25);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$23 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$23);
+const __iconNode$24 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$24);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$22 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$22);
+const __iconNode$23 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$23);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$21 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-const ChevronLeft = createLucideIcon("chevron-left", __iconNode$21);
+const __iconNode$22 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+const ChevronLeft = createLucideIcon("chevron-left", __iconNode$22);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$20 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$20);
+const __iconNode$21 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$21);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1$ = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon("chevron-up", __iconNode$1$);
+const __iconNode$20 = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon("chevron-up", __iconNode$20);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1$ = [
+  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
+  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
+];
+const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1$);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20064,10 +20075,10 @@ const ChevronUp = createLucideIcon("chevron-up", __iconNode$1$);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1_ = [
-  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
-  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
+  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
+  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
 ];
-const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1_);
+const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1_);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20075,10 +20086,10 @@ const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1_);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1Z = [
-  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
-  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
+  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
+  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
 ];
-const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1Z);
+const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1Z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20086,10 +20097,11 @@ const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1Z);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1Y = [
-  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
-  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
 ];
-const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1Y);
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$1Y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20098,10 +20110,9 @@ const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1Y);
  */
 const __iconNode$1X = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$1X);
+const CircleCheck = createLucideIcon("circle-check", __iconNode$1X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20109,10 +20120,10 @@ const CircleAlert = createLucideIcon("circle-alert", __iconNode$1X);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1W = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
 ];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$1W);
+const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20120,17 +20131,6 @@ const CircleCheck = createLucideIcon("circle-check", __iconNode$1W);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1V = [
-  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
-];
-const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$1V);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1U = [
   ["path", { d: "M10.1 2.182a10 10 0 0 1 3.8 0", key: "5ilxe3" }],
   ["path", { d: "M13.9 21.818a10 10 0 0 1-3.8 0", key: "11zvb9" }],
   ["path", { d: "M17.609 3.721a10 10 0 0 1 2.69 2.7", key: "1iw5b2" }],
@@ -20140,7 +20140,19 @@ const __iconNode$1U = [
   ["path", { d: "M3.721 6.391a10 10 0 0 1 2.7-2.69", key: "1mcia2" }],
   ["path", { d: "M6.391 20.279a10 10 0 0 1-2.69-2.7", key: "1fvljs" }]
 ];
-const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1U);
+const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1V);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1U = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
+  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
+];
+const CircleUser = createLucideIcon("circle-user", __iconNode$1U);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20149,30 +20161,36 @@ const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1U);
  */
 const __iconNode$1T = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
-  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
-];
-const CircleUser = createLucideIcon("circle-user", __iconNode$1T);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1S = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
   ["path", { d: "m9 9 6 6", key: "z0biqf" }]
 ];
-const CircleX = createLucideIcon("circle-x", __iconNode$1S);
+const CircleX = createLucideIcon("circle-x", __iconNode$1T);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1R = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon("circle", __iconNode$1R);
+const __iconNode$1S = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon("circle", __iconNode$1S);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1R = [
+  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
+  [
+    "path",
+    {
+      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+      key: "116196"
+    }
+  ],
+  ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
+];
+const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1R);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20188,9 +20206,12 @@ const __iconNode$1Q = [
       key: "116196"
     }
   ],
-  ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
+  ["path", { d: "M12 11h4", key: "1jrz19" }],
+  ["path", { d: "M12 16h4", key: "n85exb" }],
+  ["path", { d: "M8 11h.01", key: "1dfujw" }],
+  ["path", { d: "M8 16h.01", key: "18s6g9" }]
 ];
-const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1Q);
+const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1Q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20206,12 +20227,10 @@ const __iconNode$1P = [
       key: "116196"
     }
   ],
-  ["path", { d: "M12 11h4", key: "1jrz19" }],
-  ["path", { d: "M12 16h4", key: "n85exb" }],
-  ["path", { d: "M8 11h.01", key: "1dfujw" }],
-  ["path", { d: "M8 16h.01", key: "18s6g9" }]
+  ["path", { d: "M9 14h6", key: "159ibu" }],
+  ["path", { d: "M12 17v-6", key: "1y8rbf" }]
 ];
-const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1P);
+const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1P);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20219,18 +20238,10 @@ const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1P);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1O = [
-  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
-  [
-    "path",
-    {
-      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-      key: "116196"
-    }
-  ],
-  ["path", { d: "M9 14h6", key: "159ibu" }],
-  ["path", { d: "M12 17v-6", key: "1y8rbf" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
 ];
-const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1O);
+const Clock3 = createLucideIcon("clock-3", __iconNode$1O);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20239,9 +20250,9 @@ const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1O);
  */
 const __iconNode$1N = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
+  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
 ];
-const Clock3 = createLucideIcon("clock-3", __iconNode$1N);
+const Clock = createLucideIcon("clock", __iconNode$1N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20249,17 +20260,6 @@ const Clock3 = createLucideIcon("clock-3", __iconNode$1N);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1M = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
-];
-const Clock = createLucideIcon("clock", __iconNode$1M);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1L = [
   ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
   ["path", { d: "M8 19v1", key: "1dk2by" }],
   ["path", { d: "M8 14v1", key: "84yxot" }],
@@ -20268,7 +20268,19 @@ const __iconNode$1L = [
   ["path", { d: "M12 21v1", key: "q8vafk" }],
   ["path", { d: "M12 16v1", key: "1mx6rx" }]
 ];
-const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1L);
+const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1M);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1L = [
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 17H7", key: "pygtm1" }],
+  ["path", { d: "M17 21H9", key: "1u2q02" }]
+];
+const CloudFog = createLucideIcon("cloud-fog", __iconNode$1L);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20276,11 +20288,10 @@ const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1L);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1K = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 17H7", key: "pygtm1" }],
-  ["path", { d: "M17 21H9", key: "1u2q02" }]
+  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
+  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
 ];
-const CloudFog = createLucideIcon("cloud-fog", __iconNode$1K);
+const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1K);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20288,10 +20299,10 @@ const CloudFog = createLucideIcon("cloud-fog", __iconNode$1K);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1J = [
-  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
-  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
+  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
+  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
 ];
-const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1J);
+const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1J);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20299,10 +20310,12 @@ const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1I = [
-  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
-  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 14v6", key: "1j4efv" }],
+  ["path", { d: "M8 14v6", key: "17c4r9" }],
+  ["path", { d: "M12 16v6", key: "c8a4gj" }]
 ];
-const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1I);
+const CloudRain = createLucideIcon("cloud-rain", __iconNode$1I);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20310,19 +20323,6 @@ const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1I);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1H = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 14v6", key: "1j4efv" }],
-  ["path", { d: "M8 14v6", key: "17c4r9" }],
-  ["path", { d: "M12 16v6", key: "c8a4gj" }]
-];
-const CloudRain = createLucideIcon("cloud-rain", __iconNode$1H);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1G = [
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "m4.93 4.93 1.41 1.41", key: "149t6j" }],
   ["path", { d: "M20 12h2", key: "1q8mjw" }],
@@ -20330,7 +20330,17 @@ const __iconNode$1G = [
   ["path", { d: "M15.947 12.65a4 4 0 0 0-5.925-4.128", key: "dpwdj0" }],
   ["path", { d: "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z", key: "s09mg5" }]
 ];
-const CloudSun = createLucideIcon("cloud-sun", __iconNode$1G);
+const CloudSun = createLucideIcon("cloud-sun", __iconNode$1H);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1G = [
+  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+];
+const Cloud = createLucideIcon("cloud", __iconNode$1G);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20338,9 +20348,10 @@ const CloudSun = createLucideIcon("cloud-sun", __iconNode$1G);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1F = [
-  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const Cloud = createLucideIcon("cloud", __iconNode$1F);
+const Copy = createLucideIcon("copy", __iconNode$1F);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20348,10 +20359,10 @@ const Cloud = createLucideIcon("cloud", __iconNode$1F);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1E = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
+  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
 ];
-const Copy = createLucideIcon("copy", __iconNode$1E);
+const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1E);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20359,10 +20370,11 @@ const Copy = createLucideIcon("copy", __iconNode$1E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1D = [
-  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
-  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
+  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
 ];
-const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1D);
+const Download = createLucideIcon("download", __iconNode$1D);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20370,18 +20382,6 @@ const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1D);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1C = [
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
-  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
-];
-const Download = createLucideIcon("download", __iconNode$1C);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1B = [
   [
     "path",
     {
@@ -20397,7 +20397,19 @@ const __iconNode$1B = [
     }
   ]
 ];
-const Droplets = createLucideIcon("droplets", __iconNode$1B);
+const Droplets = createLucideIcon("droplets", __iconNode$1C);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1B = [
+  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
+  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
+  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
+];
+const Ellipsis = createLucideIcon("ellipsis", __iconNode$1B);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20405,11 +20417,11 @@ const Droplets = createLucideIcon("droplets", __iconNode$1B);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1A = [
-  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
-  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
-  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
+  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
 ];
-const Ellipsis = createLucideIcon("ellipsis", __iconNode$1A);
+const ExternalLink = createLucideIcon("external-link", __iconNode$1A);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20417,18 +20429,6 @@ const Ellipsis = createLucideIcon("ellipsis", __iconNode$1A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1z = [
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
-  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
-];
-const ExternalLink = createLucideIcon("external-link", __iconNode$1z);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1y = [
   [
     "path",
     {
@@ -20446,14 +20446,14 @@ const __iconNode$1y = [
   ],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const EyeOff = createLucideIcon("eye-off", __iconNode$1y);
+const EyeOff = createLucideIcon("eye-off", __iconNode$1z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1x = [
+const __iconNode$1y = [
   [
     "path",
     {
@@ -20463,7 +20463,19 @@ const __iconNode$1x = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon("eye", __iconNode$1x);
+const Eye = createLucideIcon("eye", __iconNode$1y);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1x = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
+];
+const FileCheck = createLucideIcon("file-check", __iconNode$1x);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20471,18 +20483,6 @@ const Eye = createLucideIcon("eye", __iconNode$1x);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1w = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
-];
-const FileCheck = createLucideIcon("file-check", __iconNode$1w);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1v = [
   ["path", { d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2", key: "17k7jt" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
@@ -20493,7 +20493,20 @@ const __iconNode$1v = [
     }
   ]
 ];
-const FileHeart = createLucideIcon("file-heart", __iconNode$1v);
+const FileHeart = createLucideIcon("file-heart", __iconNode$1w);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1v = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
+  ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
+];
+const FileImage = createLucideIcon("file-image", __iconNode$1v);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20501,19 +20514,6 @@ const FileHeart = createLucideIcon("file-heart", __iconNode$1v);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1u = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
-  ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
-];
-const FileImage = createLucideIcon("file-image", __iconNode$1u);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1t = [
   ["path", { d: "M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5", key: "1couwa" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
@@ -20524,7 +20524,22 @@ const __iconNode$1t = [
     }
   ]
 ];
-const FilePen = createLucideIcon("file-pen", __iconNode$1t);
+const FilePen = createLucideIcon("file-pen", __iconNode$1u);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1t = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M8 13h2", key: "yr2amv" }],
+  ["path", { d: "M14 13h2", key: "un5t4a" }],
+  ["path", { d: "M8 17h2", key: "2yhykz" }],
+  ["path", { d: "M14 17h2", key: "10kma7" }]
+];
+const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20534,12 +20549,11 @@ const FilePen = createLucideIcon("file-pen", __iconNode$1t);
 const __iconNode$1s = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M8 13h2", key: "yr2amv" }],
-  ["path", { d: "M14 13h2", key: "un5t4a" }],
-  ["path", { d: "M8 17h2", key: "2yhykz" }],
-  ["path", { d: "M14 17h2", key: "10kma7" }]
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1s);
+const FileText = createLucideIcon("file-text", __iconNode$1s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20547,20 +20561,6 @@ const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1s);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1r = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
-];
-const FileText = createLucideIcon("file-text", __iconNode$1r);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1q = [
   [
     "path",
     {
@@ -20569,14 +20569,14 @@ const __iconNode$1q = [
     }
   ]
 ];
-const Flame = createLucideIcon("flame", __iconNode$1q);
+const Flame = createLucideIcon("flame", __iconNode$1r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1p = [
+const __iconNode$1q = [
   ["path", { d: "M12 10v6", key: "1bos4e" }],
   ["path", { d: "M9 13h6", key: "1uhe8q" }],
   [
@@ -20587,7 +20587,23 @@ const __iconNode$1p = [
     }
   ]
 ];
-const FolderPlus = createLucideIcon("folder-plus", __iconNode$1p);
+const FolderPlus = createLucideIcon("folder-plus", __iconNode$1q);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1p = [
+  [
+    "path",
+    {
+      d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
+      key: "sc7q7i"
+    }
+  ]
+];
+const Funnel = createLucideIcon("funnel", __iconNode$1p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20598,22 +20614,6 @@ const __iconNode$1o = [
   [
     "path",
     {
-      d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
-      key: "sc7q7i"
-    }
-  ]
-];
-const Funnel = createLucideIcon("funnel", __iconNode$1o);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1n = [
-  [
-    "path",
-    {
       d: "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z",
       key: "j76jl0"
     }
@@ -20621,7 +20621,21 @@ const __iconNode$1n = [
   ["path", { d: "M22 10v6", key: "1lu8f3" }],
   ["path", { d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5", key: "1r8lef" }]
 ];
-const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1n);
+const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1o);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1n = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M3 9h18", key: "1pudct" }],
+  ["path", { d: "M3 15h18", key: "5xshup" }],
+  ["path", { d: "M9 3v18", key: "fh3hqa" }],
+  ["path", { d: "M15 3v18", key: "14nvp0" }]
+];
+const Grid3x3 = createLucideIcon("grid-3x3", __iconNode$1n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20629,20 +20643,6 @@ const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1n);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1m = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M3 9h18", key: "1pudct" }],
-  ["path", { d: "M3 15h18", key: "5xshup" }],
-  ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "M15 3v18", key: "14nvp0" }]
-];
-const Grid3x3 = createLucideIcon("grid-3x3", __iconNode$1m);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1l = [
   ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
   ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
   ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
@@ -20650,7 +20650,24 @@ const __iconNode$1l = [
   ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
   ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
 ];
-const GripVertical = createLucideIcon("grip-vertical", __iconNode$1l);
+const GripVertical = createLucideIcon("grip-vertical", __iconNode$1m);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1l = [
+  [
+    "path",
+    {
+      d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+      key: "c3ymky"
+    }
+  ],
+  ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27", key: "1uw2ng" }]
+];
+const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20664,10 +20681,9 @@ const __iconNode$1k = [
       d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
       key: "c3ymky"
     }
-  ],
-  ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27", key: "1uw2ng" }]
+  ]
 ];
-const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1k);
+const Heart = createLucideIcon("heart", __iconNode$1k);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20675,15 +20691,11 @@ const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1k);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1j = [
-  [
-    "path",
-    {
-      d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
-      key: "c3ymky"
-    }
-  ]
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
+  ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
 ];
-const Heart = createLucideIcon("heart", __iconNode$1j);
+const History = createLucideIcon("history", __iconNode$1j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20691,18 +20703,6 @@ const Heart = createLucideIcon("heart", __iconNode$1j);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1i = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
-  ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
-];
-const History = createLucideIcon("history", __iconNode$1i);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1h = [
   ["path", { d: "M5 22h14", key: "ehvnwv" }],
   ["path", { d: "M5 2h14", key: "pdyrp9" }],
   [
@@ -20717,14 +20717,14 @@ const __iconNode$1h = [
     { d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", key: "1vvvr6" }
   ]
 ];
-const Hourglass = createLucideIcon("hourglass", __iconNode$1h);
+const Hourglass = createLucideIcon("hourglass", __iconNode$1i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1g = [
+const __iconNode$1h = [
   ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", key: "5wwlr5" }],
   [
     "path",
@@ -20734,7 +20734,21 @@ const __iconNode$1g = [
     }
   ]
 ];
-const House = createLucideIcon("house", __iconNode$1g);
+const House = createLucideIcon("house", __iconNode$1h);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1g = [
+  ["path", { d: "M16 5h6", key: "1vod17" }],
+  ["path", { d: "M19 2v6", key: "4bpg5p" }],
+  ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
+];
+const ImagePlus = createLucideIcon("image-plus", __iconNode$1g);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20742,13 +20756,11 @@ const House = createLucideIcon("house", __iconNode$1g);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1f = [
-  ["path", { d: "M16 5h6", key: "1vod17" }],
-  ["path", { d: "M19 2v6", key: "4bpg5p" }],
-  ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
 ];
-const ImagePlus = createLucideIcon("image-plus", __iconNode$1f);
+const Image$1 = createLucideIcon("image", __iconNode$1f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20756,11 +20768,11 @@ const ImagePlus = createLucideIcon("image-plus", __iconNode$1f);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1e = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M12 16v-4", key: "1dtifu" }],
+  ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Image$1 = createLucideIcon("image", __iconNode$1e);
+const Info = createLucideIcon("info", __iconNode$1e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20768,18 +20780,6 @@ const Image$1 = createLucideIcon("image", __iconNode$1e);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1d = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 16v-4", key: "1dtifu" }],
-  ["path", { d: "M12 8h.01", key: "e9boi3" }]
-];
-const Info = createLucideIcon("info", __iconNode$1d);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1c = [
   [
     "path",
     {
@@ -20789,14 +20789,14 @@ const __iconNode$1c = [
   ],
   ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
 ];
-const KeyRound = createLucideIcon("key-round", __iconNode$1c);
+const KeyRound = createLucideIcon("key-round", __iconNode$1d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1b = [
+const __iconNode$1c = [
   ["path", { d: "M10 8h.01", key: "1r9ogq" }],
   ["path", { d: "M12 12h.01", key: "1mp3jc" }],
   ["path", { d: "M14 8h.01", key: "1primd" }],
@@ -20807,7 +20807,20 @@ const __iconNode$1b = [
   ["path", { d: "M8 12h.01", key: "czm47f" }],
   ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }]
 ];
-const Keyboard = createLucideIcon("keyboard", __iconNode$1b);
+const Keyboard = createLucideIcon("keyboard", __iconNode$1c);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1b = [
+  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
+  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+];
+const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1b);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20815,12 +20828,12 @@ const Keyboard = createLucideIcon("keyboard", __iconNode$1b);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1a = [
-  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
-  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
-  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
-  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+  ["path", { d: "m16 6 4 14", key: "ji33uf" }],
+  ["path", { d: "M12 6v14", key: "1n7gus" }],
+  ["path", { d: "M8 8v12", key: "1gg7y9" }],
+  ["path", { d: "M4 4v16", key: "6qkkli" }]
 ];
-const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1a);
+const Library = createLucideIcon("library", __iconNode$1a);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20828,12 +20841,11 @@ const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1a);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$19 = [
-  ["path", { d: "m16 6 4 14", key: "ji33uf" }],
-  ["path", { d: "M12 6v14", key: "1n7gus" }],
-  ["path", { d: "M8 8v12", key: "1gg7y9" }],
-  ["path", { d: "M4 4v16", key: "6qkkli" }]
+  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
+  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
+  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
 ];
-const Library = createLucideIcon("library", __iconNode$19);
+const Link2 = createLucideIcon("link-2", __iconNode$19);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20841,11 +20853,13 @@ const Library = createLucideIcon("library", __iconNode$19);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$18 = [
-  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
-  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
-  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ];
-const Link2 = createLucideIcon("link-2", __iconNode$18);
+const ListChecks = createLucideIcon("list-checks", __iconNode$18);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20853,13 +20867,13 @@ const Link2 = createLucideIcon("link-2", __iconNode$18);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$17 = [
+  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
   ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
   ["path", { d: "M13 6h8", key: "15sg57" }],
   ["path", { d: "M13 12h8", key: "h98zly" }],
   ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ];
-const ListChecks = createLucideIcon("list-checks", __iconNode$17);
+const ListTodo = createLucideIcon("list-todo", __iconNode$17);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20867,20 +20881,6 @@ const ListChecks = createLucideIcon("list-checks", __iconNode$17);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$16 = [
-  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
-];
-const ListTodo = createLucideIcon("list-todo", __iconNode$16);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$15 = [
   ["path", { d: "M3 12h.01", key: "nlz23k" }],
   ["path", { d: "M3 18h.01", key: "1tta3j" }],
   ["path", { d: "M3 6h.01", key: "1rqtza" }],
@@ -20888,15 +20888,26 @@ const __iconNode$15 = [
   ["path", { d: "M8 18h13", key: "1lx6n3" }],
   ["path", { d: "M8 6h13", key: "ik3vkj" }]
 ];
-const List$1 = createLucideIcon("list", __iconNode$15);
+const List$1 = createLucideIcon("list", __iconNode$16);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$14 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon("loader-circle", __iconNode$14);
+const __iconNode$15 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon("loader-circle", __iconNode$15);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$14 = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+];
+const Lock = createLucideIcon("lock", __iconNode$14);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20904,10 +20915,11 @@ const LoaderCircle = createLucideIcon("loader-circle", __iconNode$14);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$13 = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }],
+  ["polyline", { points: "16 17 21 12 16 7", key: "1gabdz" }],
+  ["line", { x1: "21", x2: "9", y1: "12", y2: "12", key: "1uyos4" }]
 ];
-const Lock = createLucideIcon("lock", __iconNode$13);
+const LogOut = createLucideIcon("log-out", __iconNode$13);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20915,11 +20927,10 @@ const Lock = createLucideIcon("lock", __iconNode$13);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$12 = [
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }],
-  ["polyline", { points: "16 17 21 12 16 7", key: "1gabdz" }],
-  ["line", { x1: "21", x2: "9", y1: "12", y2: "12", key: "1uyos4" }]
+  ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }],
+  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }]
 ];
-const LogOut = createLucideIcon("log-out", __iconNode$12);
+const Mail = createLucideIcon("mail", __iconNode$12);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20927,17 +20938,6 @@ const LogOut = createLucideIcon("log-out", __iconNode$12);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$11 = [
-  ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }],
-  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }]
-];
-const Mail = createLucideIcon("mail", __iconNode$11);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$10 = [
   [
     "path",
     {
@@ -20947,7 +20947,18 @@ const __iconNode$10 = [
   ],
   ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
 ];
-const MapPin = createLucideIcon("map-pin", __iconNode$10);
+const MapPin = createLucideIcon("map-pin", __iconNode$11);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$10 = [
+  ["path", { d: "m3 11 18-5v12L3 14v-3z", key: "n962bs" }],
+  ["path", { d: "M11.6 16.8a3 3 0 1 1-5.8-1.6", key: "1yl0tm" }]
+];
+const Megaphone = createLucideIcon("megaphone", __iconNode$10);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20955,10 +20966,11 @@ const MapPin = createLucideIcon("map-pin", __iconNode$10);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$$ = [
-  ["path", { d: "m3 11 18-5v12L3 14v-3z", key: "n962bs" }],
-  ["path", { d: "M11.6 16.8a3 3 0 1 1-5.8-1.6", key: "1yl0tm" }]
+  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
+  ["path", { d: "M13 8H7", key: "14i4kc" }],
+  ["path", { d: "M17 12H7", key: "16if0g" }]
 ];
-const Megaphone = createLucideIcon("megaphone", __iconNode$$);
+const MessageSquareText = createLucideIcon("message-square-text", __iconNode$$);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20966,29 +20978,27 @@ const Megaphone = createLucideIcon("megaphone", __iconNode$$);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$_ = [
-  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
-  ["path", { d: "M13 8H7", key: "14i4kc" }],
-  ["path", { d: "M17 12H7", key: "16if0g" }]
-];
-const MessageSquareText = createLucideIcon("message-square-text", __iconNode$_);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Z = [
   ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
 ];
-const MessageSquare = createLucideIcon("message-square", __iconNode$Z);
+const MessageSquare = createLucideIcon("message-square", __iconNode$_);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$Y = [["path", { d: "M5 12h14", key: "1ays0h" }]];
-const Minus = createLucideIcon("minus", __iconNode$Y);
+const __iconNode$Z = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+const Minus = createLucideIcon("minus", __iconNode$Z);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Y = [
+  ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
+];
+const Moon = createLucideIcon("moon", __iconNode$Y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20996,16 +21006,6 @@ const Minus = createLucideIcon("minus", __iconNode$Y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$X = [
-  ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
-];
-const Moon = createLucideIcon("moon", __iconNode$X);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$W = [
   ["path", { d: "M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4", key: "re6nr2" }],
   ["path", { d: "M2 6h4", key: "aawbzj" }],
   ["path", { d: "M2 10h4", key: "l0bgd4" }],
@@ -21019,14 +21019,14 @@ const __iconNode$W = [
     }
   ]
 ];
-const NotebookPen = createLucideIcon("notebook-pen", __iconNode$W);
+const NotebookPen = createLucideIcon("notebook-pen", __iconNode$X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$V = [
+const __iconNode$W = [
   ["path", { d: "M2 6h4", key: "aawbzj" }],
   ["path", { d: "M2 10h4", key: "l0bgd4" }],
   ["path", { d: "M2 14h4", key: "1gsvsf" }],
@@ -21036,14 +21036,14 @@ const __iconNode$V = [
   ["path", { d: "M9.5 12H16", key: "ktog6x" }],
   ["path", { d: "M9.5 16H14", key: "p1seyn" }]
 ];
-const NotebookText = createLucideIcon("notebook-text", __iconNode$V);
+const NotebookText = createLucideIcon("notebook-text", __iconNode$W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$U = [
+const __iconNode$V = [
   [
     "path",
     {
@@ -21055,7 +21055,19 @@ const __iconNode$U = [
   ["polyline", { points: "3.29 7 12 12 20.71 7", key: "ousv84" }],
   ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
 ];
-const Package = createLucideIcon("package", __iconNode$U);
+const Package = createLucideIcon("package", __iconNode$V);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$U = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M9 3v18", key: "fh3hqa" }],
+  ["path", { d: "m16 15-3-3 3-3", key: "14y99z" }]
+];
+const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$U);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21065,9 +21077,9 @@ const Package = createLucideIcon("package", __iconNode$U);
 const __iconNode$T = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "m16 15-3-3 3-3", key: "14y99z" }]
+  ["path", { d: "m14 9 3 3-3 3", key: "8010ee" }]
 ];
-const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$T);
+const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$T);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21076,10 +21088,10 @@ const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$T);
  */
 const __iconNode$S = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "m14 9 3 3-3 3", key: "8010ee" }]
+  ["path", { d: "M15 3v18", key: "14nvp0" }],
+  ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
 ];
-const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$S);
+const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$S);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21089,9 +21101,9 @@ const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$S);
 const __iconNode$R = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M15 3v18", key: "14nvp0" }],
-  ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
+  ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
 ];
-const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$R);
+const PanelRightOpen = createLucideIcon("panel-right-open", __iconNode$R);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21099,18 +21111,6 @@ const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$R);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$Q = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M15 3v18", key: "14nvp0" }],
-  ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
-];
-const PanelRightOpen = createLucideIcon("panel-right-open", __iconNode$Q);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$P = [
   ["path", { d: "M13.234 20.252 21 12.3", key: "1cbrk9" }],
   [
     "path",
@@ -21120,7 +21120,24 @@ const __iconNode$P = [
     }
   ]
 ];
-const Paperclip = createLucideIcon("paperclip", __iconNode$P);
+const Paperclip = createLucideIcon("paperclip", __iconNode$Q);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$P = [
+  [
+    "path",
+    {
+      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      key: "1a8usu"
+    }
+  ],
+  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+];
+const Pencil = createLucideIcon("pencil", __iconNode$P);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21131,13 +21148,12 @@ const __iconNode$O = [
   [
     "path",
     {
-      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
-      key: "1a8usu"
+      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
+      key: "foiqr5"
     }
-  ],
-  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+  ]
 ];
-const Pencil = createLucideIcon("pencil", __iconNode$O);
+const Phone = createLucideIcon("phone", __iconNode$O);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21145,22 +21161,6 @@ const Pencil = createLucideIcon("pencil", __iconNode$O);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$N = [
-  [
-    "path",
-    {
-      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
-      key: "foiqr5"
-    }
-  ]
-];
-const Phone = createLucideIcon("phone", __iconNode$N);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$M = [
   ["path", { d: "M12 17v5", key: "bb1du9" }],
   [
     "path",
@@ -21170,15 +21170,26 @@ const __iconNode$M = [
     }
   ]
 ];
-const Pin = createLucideIcon("pin", __iconNode$M);
+const Pin = createLucideIcon("pin", __iconNode$N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$L = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
-const Play = createLucideIcon("play", __iconNode$L);
+const __iconNode$M = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
+const Play = createLucideIcon("play", __iconNode$M);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$L = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+];
+const Plus = createLucideIcon("plus", __iconNode$L);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21186,17 +21197,6 @@ const Play = createLucideIcon("play", __iconNode$L);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$K = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
-];
-const Plus = createLucideIcon("plus", __iconNode$K);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$J = [
   [
     "path",
     {
@@ -21207,7 +21207,20 @@ const __iconNode$J = [
   ["path", { d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6", key: "1itne7" }],
   ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
 ];
-const Printer = createLucideIcon("printer", __iconNode$J);
+const Printer = createLucideIcon("printer", __iconNode$K);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$J = [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+];
+const RefreshCw = createLucideIcon("refresh-cw", __iconNode$J);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21215,12 +21228,12 @@ const Printer = createLucideIcon("printer", __iconNode$J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$I = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+  ["path", { d: "m2 9 3-3 3 3", key: "1ltn5i" }],
+  ["path", { d: "M13 18H7a2 2 0 0 1-2-2V6", key: "1r6tfw" }],
+  ["path", { d: "m22 15-3 3-3-3", key: "4rnwn2" }],
+  ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
 ];
-const RefreshCw = createLucideIcon("refresh-cw", __iconNode$I);
+const Repeat2 = createLucideIcon("repeat-2", __iconNode$I);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21228,12 +21241,12 @@ const RefreshCw = createLucideIcon("refresh-cw", __iconNode$I);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$H = [
-  ["path", { d: "m2 9 3-3 3 3", key: "1ltn5i" }],
-  ["path", { d: "M13 18H7a2 2 0 0 1-2-2V6", key: "1r6tfw" }],
-  ["path", { d: "m22 15-3 3-3-3", key: "4rnwn2" }],
-  ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
+  ["path", { d: "m17 2 4 4-4 4", key: "nntrym" }],
+  ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14", key: "84bu3i" }],
+  ["path", { d: "m7 22-4-4 4-4", key: "1wqhfi" }],
+  ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3", key: "1rx37r" }]
 ];
-const Repeat2 = createLucideIcon("repeat-2", __iconNode$H);
+const Repeat = createLucideIcon("repeat", __iconNode$H);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21241,12 +21254,10 @@ const Repeat2 = createLucideIcon("repeat-2", __iconNode$H);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$G = [
-  ["path", { d: "m17 2 4 4-4 4", key: "nntrym" }],
-  ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14", key: "84bu3i" }],
-  ["path", { d: "m7 22-4-4 4-4", key: "1wqhfi" }],
-  ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3", key: "1rx37r" }]
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ];
-const Repeat = createLucideIcon("repeat", __iconNode$G);
+const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$G);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21254,17 +21265,6 @@ const Repeat = createLucideIcon("repeat", __iconNode$G);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$F = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-];
-const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$F);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$E = [
   [
     "path",
     {
@@ -21275,7 +21275,18 @@ const __iconNode$E = [
   ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
   ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
 ];
-const Save = createLucideIcon("save", __iconNode$E);
+const Save = createLucideIcon("save", __iconNode$F);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$E = [
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
+  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
+];
+const Search = createLucideIcon("search", __iconNode$E);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21283,17 +21294,6 @@ const Save = createLucideIcon("save", __iconNode$E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$D = [
-  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
-  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
-];
-const Search = createLucideIcon("search", __iconNode$D);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$C = [
   [
     "path",
     {
@@ -21303,7 +21303,20 @@ const __iconNode$C = [
   ],
   ["path", { d: "m21.854 2.147-10.94 10.939", key: "12cjpa" }]
 ];
-const Send = createLucideIcon("send", __iconNode$C);
+const Send = createLucideIcon("send", __iconNode$D);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$C = [
+  ["path", { d: "M20 7h-9", key: "3s1dr2" }],
+  ["path", { d: "M14 17H5", key: "gfn3mx" }],
+  ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
+  ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
+];
+const Settings2 = createLucideIcon("settings-2", __iconNode$C);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21311,19 +21324,6 @@ const Send = createLucideIcon("send", __iconNode$C);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$B = [
-  ["path", { d: "M20 7h-9", key: "3s1dr2" }],
-  ["path", { d: "M14 17H5", key: "gfn3mx" }],
-  ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
-  ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
-];
-const Settings2 = createLucideIcon("settings-2", __iconNode$B);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$A = [
   [
     "path",
     {
@@ -21333,7 +21333,19 @@ const __iconNode$A = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Settings$1 = createLucideIcon("settings", __iconNode$A);
+const Settings$1 = createLucideIcon("settings", __iconNode$B);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$A = [
+  ["path", { d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", key: "1b2hhj" }],
+  ["polyline", { points: "16 6 12 2 8 6", key: "m901s6" }],
+  ["line", { x1: "12", x2: "12", y1: "2", y2: "15", key: "1p0rca" }]
+];
+const Share = createLucideIcon("share", __iconNode$A);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21341,11 +21353,17 @@ const Settings$1 = createLucideIcon("settings", __iconNode$A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$z = [
-  ["path", { d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", key: "1b2hhj" }],
-  ["polyline", { points: "16 6 12 2 8 6", key: "m901s6" }],
-  ["line", { x1: "12", x2: "12", y1: "2", y2: "15", key: "1p0rca" }]
+  [
+    "path",
+    {
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      key: "oel41y"
+    }
+  ],
+  ["path", { d: "M12 8v4", key: "1got3b" }],
+  ["path", { d: "M12 16h.01", key: "1drbdi" }]
 ];
-const Share = createLucideIcon("share", __iconNode$z);
+const ShieldAlert = createLucideIcon("shield-alert", __iconNode$z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21360,10 +21378,9 @@ const __iconNode$y = [
       key: "oel41y"
     }
   ],
-  ["path", { d: "M12 8v4", key: "1got3b" }],
-  ["path", { d: "M12 16h.01", key: "1drbdi" }]
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const ShieldAlert = createLucideIcon("shield-alert", __iconNode$y);
+const ShieldCheck = createLucideIcon("shield-check", __iconNode$y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21371,23 +21388,6 @@ const ShieldAlert = createLucideIcon("shield-alert", __iconNode$y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$x = [
-  [
-    "path",
-    {
-      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-      key: "oel41y"
-    }
-  ],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-];
-const ShieldCheck = createLucideIcon("shield-check", __iconNode$x);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$w = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   [
     "path",
@@ -21404,14 +21404,14 @@ const __iconNode$w = [
     }
   ]
 ];
-const ShieldOff = createLucideIcon("shield-off", __iconNode$w);
+const ShieldOff = createLucideIcon("shield-off", __iconNode$x);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$v = [
+const __iconNode$w = [
   [
     "path",
     {
@@ -21420,14 +21420,14 @@ const __iconNode$v = [
     }
   ]
 ];
-const Shield = createLucideIcon("shield", __iconNode$v);
+const Shield = createLucideIcon("shield", __iconNode$w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$u = [
+const __iconNode$v = [
   ["line", { x1: "21", x2: "14", y1: "4", y2: "4", key: "obuewd" }],
   ["line", { x1: "10", x2: "3", y1: "4", y2: "4", key: "1q6298" }],
   ["line", { x1: "21", x2: "12", y1: "12", y2: "12", key: "1iu8h1" }],
@@ -21438,7 +21438,18 @@ const __iconNode$u = [
   ["line", { x1: "8", x2: "8", y1: "10", y2: "14", key: "1i6ji0" }],
   ["line", { x1: "16", x2: "16", y1: "18", y2: "22", key: "1lctlv" }]
 ];
-const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$u);
+const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$v);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$u = [
+  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
+  ["path", { d: "M12 18h.01", key: "mhygvu" }]
+];
+const Smartphone = createLucideIcon("smartphone", __iconNode$u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21446,17 +21457,6 @@ const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$u);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$t = [
-  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
-  ["path", { d: "M12 18h.01", key: "mhygvu" }]
-];
-const Smartphone = createLucideIcon("smartphone", __iconNode$t);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$s = [
   ["path", { d: "m10 20-1.25-2.5L6 18", key: "18frcb" }],
   ["path", { d: "M10 4 8.75 6.5 6 6", key: "7mghy3" }],
   ["path", { d: "m14 20 1.25-2.5L18 18", key: "1chtki" }],
@@ -21470,14 +21470,14 @@ const __iconNode$s = [
   ["path", { d: "m7 21 3-6-1.5-3", key: "j8hb9u" }],
   ["path", { d: "m7 3 3 6h4", key: "1otusx" }]
 ];
-const Snowflake = createLucideIcon("snowflake", __iconNode$s);
+const Snowflake = createLucideIcon("snowflake", __iconNode$t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$r = [
+const __iconNode$s = [
   [
     "path",
     {
@@ -21490,7 +21490,18 @@ const __iconNode$r = [
   ["path", { d: "M4 17v2", key: "vumght" }],
   ["path", { d: "M5 18H3", key: "zchphs" }]
 ];
-const Sparkles = createLucideIcon("sparkles", __iconNode$r);
+const Sparkles = createLucideIcon("sparkles", __iconNode$s);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$r = [
+  ["path", { d: "M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5", key: "1uzm8b" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+];
+const SquareCheckBig = createLucideIcon("square-check-big", __iconNode$r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21498,10 +21509,12 @@ const Sparkles = createLucideIcon("sparkles", __iconNode$r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$q = [
-  ["path", { d: "M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5", key: "1uzm8b" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M8 7v7", key: "1x2jlm" }],
+  ["path", { d: "M12 7v4", key: "xawao1" }],
+  ["path", { d: "M16 7v9", key: "1hp2iy" }]
 ];
-const SquareCheckBig = createLucideIcon("square-check-big", __iconNode$q);
+const SquareKanban = createLucideIcon("square-kanban", __iconNode$q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21509,19 +21522,6 @@ const SquareCheckBig = createLucideIcon("square-check-big", __iconNode$q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$p = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M8 7v7", key: "1x2jlm" }],
-  ["path", { d: "M12 7v4", key: "xawao1" }],
-  ["path", { d: "M16 7v9", key: "1hp2iy" }]
-];
-const SquareKanban = createLucideIcon("square-kanban", __iconNode$p);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$o = [
   ["path", { d: "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7", key: "1m0v6g" }],
   [
     "path",
@@ -21531,7 +21531,17 @@ const __iconNode$o = [
     }
   ]
 ];
-const SquarePen = createLucideIcon("square-pen", __iconNode$o);
+const SquarePen = createLucideIcon("square-pen", __iconNode$p);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$o = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
+];
+const Square = createLucideIcon("square", __iconNode$o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21539,9 +21549,13 @@ const SquarePen = createLucideIcon("square-pen", __iconNode$o);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$n = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
+  ["path", { d: "M11 2v2", key: "1539x4" }],
+  ["path", { d: "M5 2v2", key: "1yf1q8" }],
+  ["path", { d: "M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1", key: "rb5t3r" }],
+  ["path", { d: "M8 15a6 6 0 0 0 12 0v-3", key: "x18d4x" }],
+  ["circle", { cx: "20", cy: "10", r: "2", key: "ts1r5v" }]
 ];
-const Square = createLucideIcon("square", __iconNode$n);
+const Stethoscope = createLucideIcon("stethoscope", __iconNode$n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21549,20 +21563,6 @@ const Square = createLucideIcon("square", __iconNode$n);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$m = [
-  ["path", { d: "M11 2v2", key: "1539x4" }],
-  ["path", { d: "M5 2v2", key: "1yf1q8" }],
-  ["path", { d: "M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1", key: "rb5t3r" }],
-  ["path", { d: "M8 15a6 6 0 0 0 12 0v-3", key: "x18d4x" }],
-  ["circle", { cx: "20", cy: "10", r: "2", key: "ts1r5v" }]
-];
-const Stethoscope = createLucideIcon("stethoscope", __iconNode$m);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$l = [
   ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "M12 20v2", key: "1lh1kg" }],
@@ -21573,7 +21573,20 @@ const __iconNode$l = [
   ["path", { d: "m6.34 17.66-1.41 1.41", key: "1m8zz5" }],
   ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
 ];
-const Sun = createLucideIcon("sun", __iconNode$l);
+const Sun = createLucideIcon("sun", __iconNode$m);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$l = [
+  ["path", { d: "M12 3v18", key: "108xh3" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M3 9h18", key: "1pudct" }],
+  ["path", { d: "M3 15h18", key: "5xshup" }]
+];
+const Table$1 = createLucideIcon("table", __iconNode$l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21581,12 +21594,11 @@ const Sun = createLucideIcon("sun", __iconNode$l);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$k = [
-  ["path", { d: "M12 3v18", key: "108xh3" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M3 9h18", key: "1pudct" }],
-  ["path", { d: "M3 15h18", key: "5xshup" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
 ];
-const Table$1 = createLucideIcon("table", __iconNode$k);
+const Target = createLucideIcon("target", __iconNode$k);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21594,11 +21606,9 @@ const Table$1 = createLucideIcon("table", __iconNode$k);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$j = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
-  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+  ["path", { d: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z", key: "17jzev" }]
 ];
-const Target = createLucideIcon("target", __iconNode$j);
+const Thermometer = createLucideIcon("thermometer", __iconNode$j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21606,9 +21616,11 @@ const Target = createLucideIcon("target", __iconNode$j);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$i = [
-  ["path", { d: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z", key: "17jzev" }]
+  ["line", { x1: "10", x2: "14", y1: "2", y2: "2", key: "14vaq8" }],
+  ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "17fdiu" }],
+  ["circle", { cx: "12", cy: "14", r: "8", key: "1e1u0o" }]
 ];
-const Thermometer = createLucideIcon("thermometer", __iconNode$i);
+const Timer = createLucideIcon("timer", __iconNode$i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21616,11 +21628,13 @@ const Thermometer = createLucideIcon("thermometer", __iconNode$i);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$h = [
-  ["line", { x1: "10", x2: "14", y1: "2", y2: "2", key: "14vaq8" }],
-  ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "17fdiu" }],
-  ["circle", { cx: "12", cy: "14", r: "8", key: "1e1u0o" }]
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
+  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
+  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
+  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
 ];
-const Timer = createLucideIcon("timer", __iconNode$h);
+const Trash2 = createLucideIcon("trash-2", __iconNode$h);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21628,20 +21642,6 @@ const Timer = createLucideIcon("timer", __iconNode$h);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$g = [
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
-  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
-  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
-  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-];
-const Trash2 = createLucideIcon("trash-2", __iconNode$g);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$f = [
   ["path", { d: "M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4", key: "foxbe7" }],
   [
     "path",
@@ -21656,7 +21656,18 @@ const __iconNode$f = [
   ],
   ["path", { d: "M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14", key: "ft0feo" }]
 ];
-const TreePalm = createLucideIcon("tree-palm", __iconNode$f);
+const TreePalm = createLucideIcon("tree-palm", __iconNode$g);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$f = [
+  ["polyline", { points: "22 17 13.5 8.5 8.5 13.5 2 7", key: "1r2t7k" }],
+  ["polyline", { points: "16 17 22 17 22 11", key: "11uiuu" }]
+];
+const TrendingDown = createLucideIcon("trending-down", __iconNode$f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21664,17 +21675,6 @@ const TreePalm = createLucideIcon("tree-palm", __iconNode$f);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$e = [
-  ["polyline", { points: "22 17 13.5 8.5 8.5 13.5 2 7", key: "1r2t7k" }],
-  ["polyline", { points: "16 17 22 17 22 11", key: "11uiuu" }]
-];
-const TrendingDown = createLucideIcon("trending-down", __iconNode$e);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$d = [
   [
     "path",
     {
@@ -21685,7 +21685,18 @@ const __iconNode$d = [
   ["path", { d: "M12 9v4", key: "juzpu7" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
 ];
-const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$d);
+const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$e);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$d = [
+  ["polyline", { points: "22 7 13.5 15.5 8.5 10.5 2 17", key: "126l90" }],
+  ["polyline", { points: "16 7 22 7 22 13", key: "kwv8wd" }]
+];
+const TrendingUp = createLucideIcon("trending-up", __iconNode$d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21693,17 +21704,6 @@ const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$d);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$c = [
-  ["polyline", { points: "22 7 13.5 15.5 8.5 10.5 2 17", key: "126l90" }],
-  ["polyline", { points: "16 7 22 7 22 13", key: "kwv8wd" }]
-];
-const TrendingUp = createLucideIcon("trending-up", __iconNode$c);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$b = [
   ["path", { d: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6", key: "17hqa7" }],
   ["path", { d: "M18 9h1.5a2.5 2.5 0 0 0 0-5H18", key: "lmptdp" }],
   ["path", { d: "M4 22h16", key: "57wxv0" }],
@@ -21711,14 +21711,14 @@ const __iconNode$b = [
   ["path", { d: "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22", key: "1np0yb" }],
   ["path", { d: "M18 2H6v7a6 6 0 0 0 12 0V2Z", key: "u46fv3" }]
 ];
-const Trophy = createLucideIcon("trophy", __iconNode$b);
+const Trophy = createLucideIcon("trophy", __iconNode$c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$a = [
+const __iconNode$b = [
   ["path", { d: "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2", key: "wrbu53" }],
   ["path", { d: "M15 18H9", key: "1lyqi6" }],
   [
@@ -21731,7 +21731,19 @@ const __iconNode$a = [
   ["circle", { cx: "17", cy: "18", r: "2", key: "332jqn" }],
   ["circle", { cx: "7", cy: "18", r: "2", key: "19iecd" }]
 ];
-const Truck = createLucideIcon("truck", __iconNode$a);
+const Truck = createLucideIcon("truck", __iconNode$b);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$a = [
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["polyline", { points: "17 8 12 3 7 8", key: "t8dd8p" }],
+  ["line", { x1: "12", x2: "12", y1: "3", y2: "15", key: "widbto" }]
+];
+const Upload = createLucideIcon("upload", __iconNode$a);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21739,11 +21751,11 @@ const Truck = createLucideIcon("truck", __iconNode$a);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$9 = [
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["polyline", { points: "17 8 12 3 7 8", key: "t8dd8p" }],
-  ["line", { x1: "12", x2: "12", y1: "3", y2: "15", key: "widbto" }]
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
+  ["polyline", { points: "16 11 18 13 22 9", key: "1pwet4" }]
 ];
-const Upload = createLucideIcon("upload", __iconNode$9);
+const UserCheck = createLucideIcon("user-check", __iconNode$9);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21753,9 +21765,10 @@ const Upload = createLucideIcon("upload", __iconNode$9);
 const __iconNode$8 = [
   ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
   ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["polyline", { points: "16 11 18 13 22 9", key: "1pwet4" }]
+  ["line", { x1: "19", x2: "19", y1: "8", y2: "14", key: "1bvyxn" }],
+  ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
 ];
-const UserCheck = createLucideIcon("user-check", __iconNode$8);
+const UserPlus = createLucideIcon("user-plus", __iconNode$8);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21763,12 +21776,10 @@ const UserCheck = createLucideIcon("user-check", __iconNode$8);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$7 = [
-  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["line", { x1: "19", x2: "19", y1: "8", y2: "14", key: "1bvyxn" }],
-  ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
+  ["circle", { cx: "12", cy: "8", r: "5", key: "1hypcn" }],
+  ["path", { d: "M20 21a8 8 0 0 0-16 0", key: "rfgkzh" }]
 ];
-const UserPlus = createLucideIcon("user-plus", __iconNode$7);
+const UserRound = createLucideIcon("user-round", __iconNode$7);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21776,10 +21787,12 @@ const UserPlus = createLucideIcon("user-plus", __iconNode$7);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$6 = [
-  ["circle", { cx: "12", cy: "8", r: "5", key: "1hypcn" }],
-  ["path", { d: "M20 21a8 8 0 0 0-16 0", key: "rfgkzh" }]
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
+  ["line", { x1: "17", x2: "22", y1: "8", y2: "13", key: "3nzzx3" }],
+  ["line", { x1: "22", x2: "17", y1: "8", y2: "13", key: "1swrse" }]
 ];
-const UserRound = createLucideIcon("user-round", __iconNode$6);
+const UserX = createLucideIcon("user-x", __iconNode$6);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21787,12 +21800,10 @@ const UserRound = createLucideIcon("user-round", __iconNode$6);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$5 = [
-  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["line", { x1: "17", x2: "22", y1: "8", y2: "13", key: "3nzzx3" }],
-  ["line", { x1: "22", x2: "17", y1: "8", y2: "13", key: "1swrse" }]
+  ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
+  ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
 ];
-const UserX = createLucideIcon("user-x", __iconNode$5);
+const User = createLucideIcon("user", __iconNode$5);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21800,10 +21811,12 @@ const UserX = createLucideIcon("user-x", __iconNode$5);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$4 = [
-  ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
-  ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
+  ["path", { d: "M22 21v-2a4 4 0 0 0-3-3.87", key: "kshegd" }],
+  ["path", { d: "M16 3.13a4 4 0 0 1 0 7.75", key: "1da9ce" }]
 ];
-const User = createLucideIcon("user", __iconNode$4);
+const Users = createLucideIcon("users", __iconNode$4);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -21811,12 +21824,15 @@ const User = createLucideIcon("user", __iconNode$4);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$3 = [
-  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["path", { d: "M22 21v-2a4 4 0 0 0-3-3.87", key: "kshegd" }],
-  ["path", { d: "M16 3.13a4 4 0 0 1 0 7.75", key: "1da9ce" }]
+  ["path", { d: "M12 20h.01", key: "zekei9" }],
+  ["path", { d: "M8.5 16.429a5 5 0 0 1 7 0", key: "1bycff" }],
+  ["path", { d: "M5 12.859a10 10 0 0 1 5.17-2.69", key: "1dl1wf" }],
+  ["path", { d: "M19 12.859a10 10 0 0 0-2.007-1.523", key: "4k23kn" }],
+  ["path", { d: "M2 8.82a15 15 0 0 1 4.177-2.643", key: "1grhjp" }],
+  ["path", { d: "M22 8.82a15 15 0 0 0-11.288-3.764", key: "z3jwby" }],
+  ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const Users = createLucideIcon("users", __iconNode$3);
+const WifiOff = createLucideIcon("wifi-off", __iconNode$3);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -24880,7 +24896,7 @@ const ToastViewport = reactExports.forwardRef(({ className, ...props }, ref) => 
 ));
 ToastViewport.displayName = Viewport$1.displayName;
 const toastVariants = cva(
-  "group pointer-events-auto relative flex w-full items-center justify-between space-x-2 overflow-hidden rounded-md border p-4 pr-6 shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
+  "group pointer-events-auto relative flex w-full items-center justify-between space-x-2 overflow-hidden rounded-md border p-4 pr-6 shadow-lg transition data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
   {
     variants: {
       variant: {
@@ -32536,7 +32552,8 @@ function SidebarNav({
     "aside",
     {
       className: cn(
-        "fixed left-0 top-0 z-40 hidden h-screen flex-col md:flex print:hidden",
+        // web-design-ok: desktop sidebar (md and up); the phone uses the bottom bar
+        "fixed left-0 top-0 z-40 hidden h-dvh flex-col md:flex print:hidden",
         "bg-neutral-900 dark:bg-neutral-950 border-r border-white/5",
         "transition-[width,box-shadow] duration-200 ease-out",
         open ? "w-56" : "w-20",
@@ -32840,7 +32857,7 @@ function getElementRef(element) {
   return element.props.ref || element.ref;
 }
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -33617,13 +33634,13 @@ function currentDayNight(watch, now = /* @__PURE__ */ new Date()) {
 function NotificationIcon({ type }) {
   switch (type) {
     case "sick_booking":
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(Stethoscope, { className: "h-4 w-4 text-red-500 shrink-0" });
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(Stethoscope, { className: "h-4 w-4 text-destructive shrink-0" });
     case "cert_expiry":
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-4 w-4 text-amber-500 shrink-0" });
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-4 w-4 text-warning shrink-0" });
     case "task_overdue":
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardList, { className: "h-4 w-4 text-orange-500 shrink-0" });
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardList, { className: "h-4 w-4 text-warning shrink-0" });
     case "crewing_gap":
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: "h-4 w-4 text-red-500 shrink-0" });
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: "h-4 w-4 text-destructive shrink-0" });
     case "bulletin_posted":
       return /* @__PURE__ */ jsxRuntimeExports.jsx(Megaphone, { className: "h-4 w-4 text-brand shrink-0" });
     case "task_assigned":
@@ -33747,7 +33764,7 @@ function TopBar({ onSearch }) {
             type: "button",
             onClick: onMobileClose,
             "aria-label": "Close notifications",
-            className: "h-7 w-7 -ml-1 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0",
+            className: "h-7 w-7 -ml-1 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
           }
         ),
@@ -33906,7 +33923,7 @@ function TopBar({ onSearch }) {
   ] });
 }
 function PageContainer({ children, className = "", title, sidebarExpanded = false }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: `${sidebarExpanded ? "md:ml-56" : "md:ml-20"} print:ml-0 min-h-screen bg-gradient-to-br from-gray-50 via-indigo-50/30 to-purple-50/20 dark:from-slate-900 dark:via-slate-900/80 dark:to-indigo-950/20 transition-all duration-300 ease-in-out ${className}`, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-8 space-y-6", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: `${sidebarExpanded ? "md:ml-56" : "md:ml-20"} print:ml-0 min-h-dvh bg-muted/40 dark:bg-background transition duration-300 ease-in-out ${className}`, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-8 space-y-6", children: [
     title && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "text-2xl md:text-3xl font-bold text-foreground", children: title }) }),
     children
   ] }) });
@@ -34158,7 +34175,7 @@ function TabIcon({ icon: Icon2, active, badge }) {
     "span",
     {
       className: cn(
-        "relative grid h-8 w-14 place-items-center rounded-full transition-all duration-200",
+        "relative grid h-8 w-14 place-items-center rounded-full transition duration-200",
         active ? "bg-brand/10 text-brand dark:bg-brand-bright/15 dark:text-brand-bright" : "text-muted-foreground"
       ),
       children: [
@@ -34290,6 +34307,30 @@ function Row$2({ icon: Icon2, label: label2, onClick, chevron }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 text-[15px]", children: label2 }),
     chevron && /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 text-muted-foreground", "aria-hidden": "true" })
   ] });
+}
+const fmt$1 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+function OfflineBar() {
+  const [offlineSince, setOfflineSince] = reactExports.useState(
+    () => typeof navigator !== "undefined" && navigator.onLine === false ? /* @__PURE__ */ new Date() : null
+  );
+  reactExports.useEffect(() => {
+    const goOffline = () => setOfflineSince((d) => d ?? /* @__PURE__ */ new Date());
+    const goOnline = () => setOfflineSince(null);
+    window.addEventListener("offline", goOffline);
+    window.addEventListener("online", goOnline);
+    return () => {
+      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", goOnline);
+    };
+  }, []);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "status", className: "print:hidden", children: offlineSince && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 md:px-6 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-4 w-4 shrink-0", "aria-hidden": "true" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+      "Offline since ",
+      fmt$1(offlineSince),
+      ". Showing what was loaded before then; changes will not save until you are back online."
+    ] })
+  ] }) });
 }
 function useScrollingDown() {
   const [down, setDown] = reactExports.useState(false);
@@ -34488,7 +34529,7 @@ function PWAInstallPrompt() {
       className: "fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:inset-x-auto md:right-6 md:bottom-6 md:w-[380px]",
       children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-card border border-border rounded-2xl shadow-xl p-4 space-y-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "h-5 w-5" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "h-5 w-5" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-semibold leading-tight", children: "Install The Station Hub" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground mt-0.5", children: variant === "ios" ? "Add to your home screen for one-tap access and a full-screen app experience." : "Get a full-screen app with one-tap access from your home screen." })
@@ -34498,7 +34539,7 @@ function PWAInstallPrompt() {
             {
               type: "button",
               onClick: dismiss,
-              className: "shrink-0 h-8 w-8 rounded-lg hover:bg-muted flex items-center justify-center",
+              className: "shrink-0 h-8 w-8 rounded-lg hover:bg-muted flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               "aria-label": "Dismiss",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4 text-muted-foreground" })
             }
@@ -34725,6 +34766,7 @@ function CommandPalette({ open, onOpenChange, onShowShortcuts }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "input",
               {
+                "aria-label": "Search",
                 autoFocus: true,
                 value: query,
                 onChange: (e) => setQuery(e.target.value),
@@ -35108,7 +35150,7 @@ function Layout() {
   const openSearch = reactExports.useCallback(() => setSearchOpen(true), []);
   const showShortcuts = reactExports.useCallback(() => setShowHelp(true), [setShowHelp]);
   const changePassword = reactExports.useCallback(() => setChangePasswordOpen(true), []);
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-screen", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-dvh", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       SidebarNav,
       {
@@ -35121,6 +35163,7 @@ function Layout() {
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(PageContainer, { sidebarExpanded, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(TopBar, { onSearch: openSearch }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(OfflineBar, {}),
       /* @__PURE__ */ jsxRuntimeExports.jsx(PageGate, {})
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(MobileBottomNav, { onSearch: openSearch, onChangePassword: changePassword }),
@@ -35333,7 +35376,8 @@ function ShiftWeather({
             "% ",
             shiftWord
           ] }),
-          wind && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium", wind.severe ? "text-red-300" : "text-amber-300"), children: [
+          wind && /* web-design-ok: inside the dark shift hero */
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium", wind.severe ? "text-red-300" : "text-amber-300"), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Wind, { className: "h-3 w-3" }),
             " ",
             wind.text
@@ -35693,7 +35737,7 @@ function ShiftIcon({ line }) {
       "aria-hidden": true,
       className: cn(
         "h-3.5 w-3.5 shrink-0",
-        line.tone === "off" ? "text-muted-foreground/60" : line.tone === "extra" ? "text-brand dark:text-brand-bright" : line.tone === "detached" ? "text-sky-600 dark:text-sky-400" : line.night ? "text-indigo-500" : "text-amber-500"
+        line.tone === "off" ? "text-muted-foreground/60" : line.tone === "extra" ? "text-brand dark:text-brand-bright" : line.tone === "detached" ? "text-sky-600 dark:text-sky-400" : line.night ? "text-indigo-500" : "text-warning"
       )
     }
   );
@@ -35866,7 +35910,7 @@ function ShiftTimeline({ shift: shift2, now }) {
           style: { left: `${pct}%` },
           "aria-hidden": true,
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inset-0 -m-1.5 rounded-full bg-[var(--hero-accent)] opacity-40 animate-ping" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inset-0 -m-1.5 rounded-full bg-[var(--hero-accent)] opacity-40 animate-ping motion-reduce:animate-none" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "relative block h-3.5 w-3.5 rounded-full bg-white ring-4 ring-[var(--hero-accent)]/40" })
           ]
         }
@@ -35905,6 +35949,7 @@ function RidingBoard({
           {
             className: cn(
               "text-[10px] font-medium",
+              // web-design-ok: light status colours on the dark hero
               loading ? "text-white/40" : short2 === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300"
             ),
             children: loading ? "…" : short2 === 0 ? "Crewed" : seats.length === 0 ? "Not set" : `${short2} short`
@@ -36027,7 +36072,8 @@ function ShiftHero() {
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-3 gap-y-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/80 ring-1 ring-white/10", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "relative flex h-2 w-2", children: [
-                  state === "on" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75", style: { background: accent } }),
+                  state === "on" && /* web-design-ok: on-shift-now marker, driven by the clock */
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full opacity-75", style: { background: accent } }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "relative inline-flex h-2 w-2 rounded-full", style: { background: accent } })
                 ] }),
                 state === "on" ? "On duty" : state === "off" ? "Off now" : state === "leave" ? "On leave" : "Rest day"
@@ -38390,7 +38436,6 @@ function Card({ className, ...props }) {
       "data-slot": "card",
       className: cn(
         "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
-        "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
         className
       ),
       ...props
@@ -38494,7 +38539,7 @@ function BulletinsTile() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 ${borderClass}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-        needsAck ? /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 text-red-500" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Megaphone, { className: "h-4 w-4 text-brand" }),
+        needsAck ? /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 text-destructive" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Megaphone, { className: "h-4 w-4 text-brand" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Bulletins to read" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Badge,
@@ -38589,7 +38634,7 @@ function PolicyAcksTile() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-t-2 border-t-red-500 bg-red-50/40 dark:bg-red-950/15", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 text-red-500" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 text-destructive" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Policies awaiting acknowledgement" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "text-[10px] bg-red-500 text-white", children: unackedCount })
       ] }),
@@ -38612,7 +38657,7 @@ function PolicyAcksTile() {
           to: "/policies",
           className: "flex items-center gap-2 py-2 -mx-1 px-1 rounded hover:bg-background/60 transition-colors",
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-3.5 w-3.5 text-red-500 shrink-0" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-3.5 w-3.5 text-destructive shrink-0" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 min-w-0 truncate text-sm font-medium", children: p.title }),
             p.category && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground shrink-0", children: p.category }),
             p.version && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[10px] font-mono text-muted-foreground shrink-0", children: [
@@ -38669,7 +38714,10 @@ function ComingUp() {
       /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "Coming up · next 7 days" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/calendar", className: "tap text-xs text-muted-foreground hover:text-foreground", children: "Calendar →" })
     ] }),
-    q.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 space-y-2", children: [0, 1].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-9 animate-pulse rounded-lg bg-muted/60" }, i)) }) : days.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-sm text-muted-foreground", children: "Nothing on the calendar this week." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 divide-y divide-border/50", children: days.slice(0, 6).map(([day2, events2]) => {
+    q.isLoading ? (
+      /* web-design-ok: loading placeholder */
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 space-y-2", children: [0, 1].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-9 animate-pulse rounded-lg bg-muted/60" }, i)) })
+    ) : days.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-sm text-muted-foreground", children: "Nothing on the calendar this week." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 divide-y divide-border/50", children: days.slice(0, 6).map(([day2, events2]) => {
       const d = /* @__PURE__ */ new Date(`${day2}T12:00:00`);
       const s = watch ? getShiftForDate(watch, d) : null;
       return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-4 py-2.5", children: [
@@ -38901,12 +38949,12 @@ function ReferenceHolder({ refNo, className }) {
   );
 }
 const RING_COLOUR = {
-  done: "text-emerald-500",
+  done: "text-success",
   ahead: "text-foreground",
   on: "text-foreground",
-  behind: "text-amber-500",
-  late: "text-red-500",
-  missed: "text-red-500",
+  behind: "text-warning",
+  late: "text-destructive",
+  missed: "text-destructive",
   upcoming: "text-muted-foreground/40",
   none: "text-muted-foreground/40"
 };
@@ -40568,7 +40616,7 @@ function LogSickDialog({ open, onOpenChange, person }) {
   const formIsValid = !!person && !!startDate && !!endDate && eformConfirmed;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Stethoscope, { className: "h-5 w-5 text-red-500" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Stethoscope, { className: "h-5 w-5 text-destructive" }),
       "Log Sick Booking"
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 py-2", children: [
@@ -40647,7 +40695,7 @@ function LogSickDialog({ open, onOpenChange, person }) {
           Textarea,
           {
             id: "log-sick-reason",
-            placeholder: "Any additional notes about this sick booking...",
+            placeholder: "Any additional notes about this sick booking…",
             className: "mt-1.5 resize-none",
             rows: 3,
             value: reason,
@@ -40696,7 +40744,7 @@ function LogSickDialog({ open, onOpenChange, person }) {
           onClick: () => {
             if (person) mutation.mutate({ userId: person.id });
           },
-          children: mutation.isPending ? "Logging..." : daysOff > 1 ? `Confirm Sick Booking (${daysOff} days)` : "Confirm Sick Booking"
+          children: mutation.isPending ? "Logging…" : daysOff > 1 ? `Confirm Sick Booking (${daysOff} days)` : "Confirm Sick Booking"
         }
       )
     ] })
@@ -41096,7 +41144,7 @@ function WCSkillsExpiryWidget() {
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         TriangleAlert,
         {
-          className: `h-4 w-4 flex-shrink-0 ${expiredCount > 0 ? "text-red-500" : warningCount > 0 ? "text-yellow-500" : "text-muted-foreground"}`
+          className: `h-4 w-4 flex-shrink-0 ${expiredCount > 0 ? "text-destructive" : warningCount > 0 ? "text-warning" : "text-muted-foreground"}`
         }
       )
     ] }),
@@ -41197,7 +41245,7 @@ function BackToWorkDueCard() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-t-2 border-t-amber-500", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Back to work interviews" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-4 w-4 text-amber-500" })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-4 w-4 text-warning" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-1", children: due.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: `/people/${i.user_id}`, className: "flex items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted/60 hover:text-primary transition-colors", children: [
@@ -41372,7 +41420,7 @@ function Progress({
         Indicator,
         {
           "data-slot": "progress-indicator",
-          className: "bg-primary h-full w-full flex-1 transition-all duration-700 ease-out",
+          className: "bg-primary h-full w-full flex-1 transition duration-700 ease-out",
           style: { transform: `translateX(-${100 - (value || 0)}%)` }
         }
       )
@@ -41432,7 +41480,7 @@ function CCTasksWidget() {
           completion_rate,
           "% complete"
         ] }),
-        overdue_tasks > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-red-500 font-medium", children: [
+        overdue_tasks > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-destructive font-medium", children: [
           overdue_tasks,
           " overdue"
         ] })
@@ -41490,7 +41538,7 @@ function CCSicknessWidget() {
   const stage3 = profiles.filter((p) => p.trigger_stage === "Stage3").length;
   const totalAlerts = stage1 + stage2 + stage3;
   const borderColor = stage3 > 0 ? "border-t-red-500" : stage2 > 0 ? "border-t-orange-500" : stage1 > 0 ? "border-t-amber-500" : "border-t-green-500";
-  const alertColor = stage3 > 0 ? "text-red-500" : stage2 > 0 ? "text-orange-500" : stage1 > 0 ? "text-yellow-500" : "";
+  const alertColor = stage3 > 0 ? "text-destructive" : stage2 > 0 ? "text-warning" : stage1 > 0 ? "text-warning" : "";
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 ${borderColor}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Sickness Triggers" }),
@@ -42952,7 +43000,7 @@ function ToilWidget() {
               {
                 onClick: () => approveMutation.mutate({ id: e.id, action: "approved" }),
                 disabled: approveMutation.isPending,
-                className: "shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400",
+                className: "shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                 title: "Approve",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-4 w-4" })
               }
@@ -42962,7 +43010,7 @@ function ToilWidget() {
               {
                 onClick: () => approveMutation.mutate({ id: e.id, action: "rejected" }),
                 disabled: approveMutation.isPending,
-                className: "shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-red-100 text-red-500 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400",
+                className: "shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-red-100 text-red-500 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                 title: "Reject",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
               }
@@ -42993,7 +43041,7 @@ function ToilWidget() {
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-muted-foreground uppercase tracking-wide", children: "Recent" }),
           recentEntries.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs px-1 py-0.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 min-w-0", children: [
-              e.type === "earned" ? /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingUp, { className: "h-3 w-3 text-emerald-500 shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingDown, { className: "h-3 w-3 text-blue-500 shrink-0" }),
+              e.type === "earned" ? /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingUp, { className: "h-3 w-3 text-success shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingDown, { className: "h-3 w-3 text-blue-500 shrink-0" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground truncate", children: e.reason || (e.type === "spent" ? "Shift off" : "Hours earned") })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 shrink-0", children: [
@@ -43018,7 +43066,7 @@ function ToilWidget() {
       if (!o) setEarnOpen(false);
     }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-sm", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2 text-base", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-emerald-500" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-success" }),
         " Log TOIL Hours"
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-2", children: [
@@ -43027,6 +43075,7 @@ function ToilWidget() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Hours worked",
               type: "number",
               min: "0.5",
               max: "24",
@@ -43042,6 +43091,7 @@ function ToilWidget() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Date",
               type: "date",
               value: earnDate,
               onChange: (e) => setEarnDate(e.target.value),
@@ -43054,6 +43104,7 @@ function ToilWidget() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Job number",
               placeholder: "e.g. INC-2026-04821",
               value: earnJobNumber,
               onChange: (e) => setEarnJobNumber(e.target.value),
@@ -43066,6 +43117,7 @@ function ToilWidget() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Reason",
               placeholder: "e.g. Held up at incident — Maryhill Rd fire",
               value: earnReason,
               onChange: (e) => setEarnReason(e.target.value),
@@ -43159,7 +43211,7 @@ function FFH4HBalanceWidget() {
         (data == null ? void 0 : data.i_owe) && data.i_owe.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
           data.i_owe.slice(0, 3).map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs text-muted-foreground px-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: e.creditor_name }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 ml-2 text-amber-500 font-medium", children: "owes you back" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 ml-2 text-warning font-medium", children: "owes you back" })
           ] }, e.id)),
           data.i_owe.length > 3 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground pl-1", children: [
             "+",
@@ -43521,7 +43573,7 @@ function AddPersonModal({ isOpen, onClose }) {
       console.error("Failed to create person:", error);
       toast2({
         title: "Failed to add person",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -43561,7 +43613,7 @@ function AddPersonModal({ isOpen, onClose }) {
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "name", children: [
             "Name ",
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive", children: "*" })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
@@ -43577,11 +43629,12 @@ function AddPersonModal({ isOpen, onClose }) {
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "email", children: [
             "Email ",
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive", children: "*" })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              autoComplete: "off",
               id: "email",
               type: "email",
               value: email,
@@ -43607,7 +43660,7 @@ function AddPersonModal({ isOpen, onClose }) {
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "rank", children: [
             "Rank ",
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive", children: "*" })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: rank2, onValueChange: setRank, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select rank" }) }),
@@ -43620,7 +43673,7 @@ function AddPersonModal({ isOpen, onClose }) {
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { htmlFor: "serviceNumber", children: [
             "Staff Number ",
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-500", children: "*" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive", children: "*" })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
@@ -43638,6 +43691,7 @@ function AddPersonModal({ isOpen, onClose }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              autoComplete: "off",
               id: "phone",
               type: "tel",
               value: phone,
@@ -43697,7 +43751,7 @@ function AddPersonModal({ isOpen, onClose }) {
             type: "submit",
             className: "bg-indigo-600 hover:bg-indigo-700",
             disabled: createPersonMutation.isPending,
-            children: createPersonMutation.isPending ? "Adding..." : "Add Person"
+            children: createPersonMutation.isPending ? "Adding…" : "Add person"
           }
         )
       ] })
@@ -44037,13 +44091,13 @@ const DRIVER_PATHWAY_STATUS_LABELS = {
   passed: "Driver (LGV + ERD)"
 };
 const DRIVER_PATHWAY_COLORS = {
-  medical_due: "bg-yellow-500/10 text-yellow-500",
+  medical_due: "bg-yellow-500/10 text-warning",
   application_sent: "bg-blue-500/10 text-blue-500",
   awaiting_theory: "bg-purple-500/10 text-purple-500",
-  awaiting_course: "bg-orange-500/10 text-orange-500",
-  passed_LGV: "bg-green-500/10 text-green-500",
-  awaiting_ERD: "bg-teal-500/10 text-teal-500",
-  passed: "bg-emerald-500/10 text-emerald-500"
+  awaiting_course: "bg-orange-500/10 text-warning",
+  passed_LGV: "bg-green-500/10 text-success",
+  awaiting_ERD: "bg-teal-500/10 text-success",
+  passed: "bg-emerald-500/10 text-success"
 };
 function People() {
   const backend = useBackend();
@@ -44336,7 +44390,9 @@ function People() {
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         Input,
         {
-          placeholder: "Search by name, email, staff number, skills, notes, or conversations...",
+          autoComplete: "off",
+          "aria-label": "Search people",
+          placeholder: "Search by name, email, staff number, skills, notes, or conversations…",
           value: searchTerm,
           onChange: (e) => setSearchTerm(e.target.value),
           className: "pl-10"
@@ -44532,7 +44588,7 @@ function People() {
               onClick: () => navigate(profileHref(user2.id)),
               className: "flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-11 w-11 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white font-bold shrink-0", children: initials2 }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-11 w-11 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold shrink-0", children: initials2 }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold truncate", children: user2.name }),
@@ -44865,7 +44921,7 @@ function SkillsTab({ profileId, userId }) {
       console.error("Failed to create skill:", error);
       toast2({
         title: "Failed to add skill",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -44884,7 +44940,7 @@ function SkillsTab({ profileId, userId }) {
       console.error("Failed to update skill:", error);
       toast2({
         title: "Failed to update skill",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -44901,7 +44957,7 @@ function SkillsTab({ profileId, userId }) {
       console.error("Failed to delete skill:", error);
       toast2({
         title: "Failed to delete skill",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -44969,19 +45025,19 @@ function SkillsTab({ profileId, userId }) {
   const getStatusBadge = (status, daysUntilExpiry) => {
     if (!status) return null;
     if (status === "expired") {
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-red-500/10 text-red-500", children: [
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-red-500/10 text-destructive", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-3 w-3 mr-1" }),
         "Expired"
       ] });
     } else if (status === "warning") {
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-yellow-500/10 text-yellow-500", children: [
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-yellow-500/10 text-warning", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3 w-3 mr-1" }),
         "Expires in ",
         daysUntilExpiry,
         " days"
       ] });
     } else {
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-green-500/10 text-green-500", children: [
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-green-500/10 text-success", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3 w-3 mr-1" }),
         "Valid"
       ] });
@@ -44995,7 +45051,7 @@ function SkillsTab({ profileId, userId }) {
         "Add Skill / Cert"
       ] })
     ] }),
-    isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: "Loading skills..." }) : skills.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: "py-12 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground", children: "No skills recorded" }) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Table, { className: "max-sm:block", children: [
+    isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: "Loading skills…" }) : skills.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: "py-12 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground", children: "No skills recorded" }) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Table, { className: "max-sm:block", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(TableHeader, { className: "max-sm:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Skill" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Acquired" }),
@@ -45037,7 +45093,7 @@ function SkillsTab({ profileId, userId }) {
                 }
               },
               "aria-label": `Delete ${skill2.skill_name}`,
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4 text-red-500" })
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4 text-destructive" })
             }
           )
         ] }) })
@@ -45073,6 +45129,7 @@ function SkillsTab({ profileId, userId }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Skill or certification name",
               value: customSkillName,
               onChange: (e) => setCustomSkillName(e.target.value),
               placeholder: "Enter skill or certification name",
@@ -45086,6 +45143,7 @@ function SkillsTab({ profileId, userId }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Date acquired",
                 type: "date",
                 value: acquiredDate,
                 onChange: (e) => setAcquiredDate(e.target.value),
@@ -45098,6 +45156,7 @@ function SkillsTab({ profileId, userId }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Expiry date",
                 type: "date",
                 value: expiryDate,
                 onChange: (e) => {
@@ -45121,6 +45180,7 @@ function SkillsTab({ profileId, userId }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Reminder date",
                 type: "date",
                 value: reminderDate,
                 onChange: (e) => setReminderDate(e.target.value),
@@ -45134,6 +45194,7 @@ function SkillsTab({ profileId, userId }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Textarea,
             {
+              "aria-label": "Notes",
               value: notes,
               onChange: (e) => setNotes(e.target.value),
               placeholder: "Optional notes",
@@ -45144,7 +45205,7 @@ function SkillsTab({ profileId, userId }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: handleCloseAddDialog, children: "Cancel" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { onClick: handleAddSkill, disabled: createSkillMutation.isPending, children: createSkillMutation.isPending ? "Adding..." : "Add" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { onClick: handleAddSkill, disabled: createSkillMutation.isPending, children: createSkillMutation.isPending ? "Adding…" : "Add" })
       ] })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: showEditDialog, onOpenChange: handleCloseEditDialog, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { children: [
@@ -45176,6 +45237,7 @@ function SkillsTab({ profileId, userId }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Skill or certification name",
               value: customSkillName,
               onChange: (e) => setCustomSkillName(e.target.value),
               placeholder: "Enter skill or certification name",
@@ -45189,6 +45251,7 @@ function SkillsTab({ profileId, userId }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Date acquired",
                 type: "date",
                 value: acquiredDate,
                 onChange: (e) => setAcquiredDate(e.target.value),
@@ -45201,6 +45264,7 @@ function SkillsTab({ profileId, userId }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Expiry date",
                 type: "date",
                 value: expiryDate,
                 onChange: (e) => {
@@ -45224,6 +45288,7 @@ function SkillsTab({ profileId, userId }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Reminder date",
                 type: "date",
                 value: reminderDate,
                 onChange: (e) => setReminderDate(e.target.value),
@@ -45237,6 +45302,7 @@ function SkillsTab({ profileId, userId }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Textarea,
             {
+              "aria-label": "Notes",
               value: notes,
               onChange: (e) => setNotes(e.target.value),
               placeholder: "Optional notes",
@@ -45247,7 +45313,7 @@ function SkillsTab({ profileId, userId }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: handleCloseEditDialog, children: "Cancel" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { onClick: handleEditSkill, disabled: updateSkillMutation.isPending, children: updateSkillMutation.isPending ? "Saving..." : "Save Changes" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { onClick: handleEditSkill, disabled: updateSkillMutation.isPending, children: updateSkillMutation.isPending ? "Saving…" : "Save changes" })
       ] })
     ] }) })
   ] });
@@ -45297,12 +45363,12 @@ function H4HLedgerSection({ userId, canSettle = false }) {
       ] })
     ] }),
     total === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center py-8 text-muted-foreground gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-8 w-8 text-green-500 opacity-60" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-8 w-8 text-success opacity-60" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-medium", children: "All square — no outstanding H4H shifts" })
     ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       owedToMe.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-green-500" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-success" }),
           "Owed to ",
           canSettle ? "you" : "them",
           " (",
@@ -45342,7 +45408,7 @@ function H4HLedgerSection({ userId, canSettle = false }) {
       ] }),
       iOwe.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5 text-amber-500" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5 text-warning" }),
           canSettle ? "You owe" : "They owe",
           " (",
           iOwe.length,
@@ -45505,7 +45571,7 @@ function ProfileToilSection({
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between gap-2 space-y-0 pb-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-emerald-500" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-success" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "TOIL" })
         ] }),
         canAdd && /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -45584,7 +45650,7 @@ function ProfileToilSection({
                         action: "approved"
                       }),
                       disabled: approveMutation.isPending,
-                      className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400",
+                      className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                       title: "Approve",
                       children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" })
                     }
@@ -45597,7 +45663,7 @@ function ProfileToilSection({
                         action: "rejected"
                       }),
                       disabled: approveMutation.isPending,
-                      className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400",
+                      className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                       title: "Reject",
                       children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
                     }
@@ -45707,6 +45773,7 @@ function LedgerRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top whitespace-nowrap", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         "input",
         {
+          "aria-label": "Date",
           type: "date",
           value: editDate,
           onChange: (e) => setEditDate(e.target.value),
@@ -45716,6 +45783,7 @@ function LedgerRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         "input",
         {
+          "aria-label": "Reason",
           type: "text",
           value: editReason,
           onChange: (e) => setEditReason(e.target.value),
@@ -45726,6 +45794,7 @@ function LedgerRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-right whitespace-nowrap", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         "input",
         {
+          "aria-label": "Hours",
           type: "number",
           min: "0.5",
           step: "0.5",
@@ -45737,6 +45806,7 @@ function LedgerRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         "input",
         {
+          "aria-label": "Job number",
           type: "text",
           value: editJob,
           onChange: (e) => setEditJob(e.target.value),
@@ -45750,7 +45820,7 @@ function LedgerRow({
           "button",
           {
             onClick: () => setEditing(false),
-            className: "h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted",
+            className: "h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11",
             title: "Cancel",
             disabled: saving,
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
@@ -45760,7 +45830,7 @@ function LedgerRow({
           "button",
           {
             onClick: saveEdit,
-            className: "h-6 w-6 rounded flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400",
+            className: "h-6 w-6 rounded flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
             title: "Save",
             disabled: saving,
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(Save, { className: "h-3.5 w-3.5" })
@@ -45794,7 +45864,7 @@ function LedgerRow({
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-muted-foreground whitespace-nowrap", children: entry.job_number || "—" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-muted-foreground whitespace-nowrap", children: entry.approved_by_name ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-3 w-3 text-emerald-500" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-3 w-3 text-success" }),
       entry.approved_by_name
     ] }) : "—" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-muted-foreground whitespace-nowrap font-mono tabular-nums", children: authDateStr }),
@@ -45823,7 +45893,7 @@ function LedgerRow({
           {
             onClick: onDelete,
             disabled: saving,
-            className: "h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30",
+            className: "h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
             title: "Delete",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3 w-3" })
           }
@@ -45883,7 +45953,7 @@ function AddHoursDialog({
   const valid2 = Number(hours) > 0 && reason.trim().length > 0 && incidentDate.length > 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2 text-base", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-emerald-500" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-success" }),
       "Log TOIL hours"
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 pt-2", children: [
@@ -46758,7 +46828,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 type: "button",
                 onClick: () => key2 === "flexi" || key2 === "h4h" ? setRequestType(key2) : setType(key2),
                 className: `
-                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-center
+                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center
                       ${selected ? `${cfg.border} ${cfg.bg} ${cfg.color}` : "border-border text-muted-foreground hover:border-indigo-300 hover:bg-muted/40"}
                     `,
                 children: [
@@ -46780,7 +46850,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 type: "button",
                 onClick: () => setType(key2),
                 className: `
-                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-center
+                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center
                       ${selected ? `${cfg.border} ${cfg.bg} ${cfg.color}` : "border-border text-muted-foreground hover:border-indigo-300 hover:bg-muted/40"}
                     `,
                 children: [
@@ -46800,6 +46870,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "input",
                 {
+                  "aria-label": type === "overtime" ? "Date worked" : "First day",
                   type: "date",
                   value: startDate,
                   onChange: (e) => {
@@ -46815,6 +46886,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "input",
                 {
+                  "aria-label": "Last day",
                   type: "date",
                   value: endDate,
                   min: startDate,
@@ -46839,7 +46911,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               {
                 type: "button",
                 onClick: () => setOutboundShift(s),
-                className: `flex-1 h-11 text-sm rounded-lg border transition-all ${outboundShift === s ? "border-blue-400 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-semibold" : "border-border text-muted-foreground"}`,
+                className: `flex-1 h-11 text-sm rounded-lg border transition ${outboundShift === s ? "border-blue-400 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-semibold" : "border-border text-muted-foreground"}`,
                 children: [
                   s,
                   " Shift"
@@ -46859,7 +46931,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 {
                   type: "button",
                   onClick: () => setCoverMode("roster"),
-                  className: `flex-1 h-11 text-sm rounded-lg border transition-all ${coverMode === "roster" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`,
+                  className: `flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "roster" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`,
                   children: "From roster"
                 }
               ),
@@ -46868,7 +46940,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 {
                   type: "button",
                   onClick: () => setCoverMode("freetext"),
-                  className: `flex-1 h-11 text-sm rounded-lg border transition-all ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 text-purple-700 font-semibold" : "border-border text-muted-foreground"}`,
+                  className: `flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 text-purple-700 font-semibold" : "border-border text-muted-foreground"}`,
                   children: "Type name"
                 }
               )
@@ -46898,6 +46970,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Covered by",
                 placeholder: "e.g. FF Smith (Red Watch)",
                 value: coverName,
                 onChange: (e) => setCoverName(e.target.value),
@@ -46907,7 +46980,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           ] }),
           type === "flexi_payback" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-teal-500" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-success" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: "Which watch are you covering?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: inboundWatch, onValueChange: setInboundWatch, children: [
@@ -46924,7 +46997,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 {
                   type: "button",
                   onClick: () => setInboundShift(s),
-                  className: `flex-1 h-11 text-sm rounded-lg border transition-all ${inboundShift === s ? "border-teal-400 bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 font-semibold" : "border-border text-muted-foreground"}`,
+                  className: `flex-1 h-11 text-sm rounded-lg border transition ${inboundShift === s ? "border-teal-400 bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 font-semibold" : "border-border text-muted-foreground"}`,
                   children: [
                     s,
                     " Shift"
@@ -46936,7 +47009,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           ] }),
           type === "orange_day" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/40 dark:bg-orange-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-4 w-4 text-orange-500" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-4 w-4 text-warning" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-orange-700 dark:text-orange-300", children: "Which shift?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", children: ["Day", "Night"].map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -46944,7 +47017,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               {
                 type: "button",
                 onClick: () => setOrangeShift(s),
-                className: `flex-1 h-11 text-sm rounded-lg border transition-all ${orangeShift === s ? "border-orange-400 bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 font-semibold" : "border-border text-muted-foreground"}`,
+                className: `flex-1 h-11 text-sm rounded-lg border transition ${orangeShift === s ? "border-orange-400 bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 font-semibold" : "border-border text-muted-foreground"}`,
                 children: [
                   s,
                   " Shift"
@@ -46955,7 +47028,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           ] }),
           type === "overtime" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/40 dark:bg-sky-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Timer, { className: "h-4 w-4 text-sky-500" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Timer, { className: "h-4 w-4 text-info" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-sky-700 dark:text-sky-300", children: "Which watch was it with?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: overtimeWatch, onValueChange: setOvertimeWatch, children: [
@@ -46973,7 +47046,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 {
                   type: "button",
                   onClick: () => pickOvertimeShift(s),
-                  className: `flex-1 h-11 text-sm rounded-lg border transition-all ${overtimeShift === s ? "border-sky-400 bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-semibold" : "border-border text-muted-foreground"}`,
+                  className: `flex-1 h-11 text-sm rounded-lg border transition ${overtimeShift === s ? "border-sky-400 bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-semibold" : "border-border text-muted-foreground"}`,
                   children: [
                     s,
                     " Shift"
@@ -47045,7 +47118,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           ] }),
           type === "toil" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-emerald-500" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-success" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-emerald-700 dark:text-emerald-300", children: "How many TOIL hours?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
@@ -47114,6 +47187,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                "aria-label": "Notes",
                 placeholder: "e.g. Course at Training Centre",
                 value: notes,
                 onChange: (e) => setNotes(e.target.value),
@@ -47203,7 +47277,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 "button",
                 {
                   onClick: () => startEditing(a),
-                  className: "shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-indigo-500",
+                  className: "shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-indigo-500 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   title: "Edit",
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3 w-3" })
                 }
@@ -47213,7 +47287,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 {
                   onClick: () => confirmDelete(a),
                   disabled: deleteMutation.isPending,
-                  className: "shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-500",
+                  className: "shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-500 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   title: "Delete",
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
                 }
@@ -47378,7 +47452,7 @@ function ProfileShiftAdjustmentsSection({
         overtimeMonths.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-xs text-muted-foreground", children: "None logged. Add it from the calendar: New, Log shift, Overtime." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-500" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 shrink-0 mt-0.5 text-warning" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "leading-snug", children: "Editing an adjustment updates its calendar entry and any TOIL hours to match. Deleting removes its calendar events and refunds any TOIL hours spent on it. Saving a legacy night-shift entry (one showing on two calendar dates) with a Day/Night choice fixes it." })
       ] }),
       adjustmentsQ.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: [...Array(2)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-14 w-full" }, i)) }) : visible.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground italic text-center py-4", children: [
@@ -47438,7 +47512,7 @@ function ProfileShiftAdjustmentsSection({
                 "button",
                 {
                   onClick: () => setEditing(a),
-                  className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors",
+                  className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   title: "Edit adjustment",
                   "aria-label": `Edit ${cfg.label} on ${dateStr}`,
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" })
@@ -47455,7 +47529,7 @@ function ProfileShiftAdjustmentsSection({
                     }
                   },
                   disabled: deleteMutation.isPending,
-                  className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors",
+                  className: "shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   title: "Delete adjustment",
                   "aria-label": `Delete ${cfg.label} on ${dateStr}`,
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
@@ -47716,7 +47790,7 @@ function AbsenceHistorySection({
               "button",
               {
                 type: "button",
-                className: "mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline",
+                className: "mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                 onClick: () => setSickLine({
                   src: absence2.sick_line_document,
                   // Still off: the end date is only a guess, so don't quote it.
@@ -48447,7 +48521,7 @@ function OffboardingWizard({ user: user2, open, onClose, onComplete }) {
             id: "reason",
             value: reason,
             onChange: (e) => setReason(e.target.value),
-            placeholder: "E.g., Resignation, Retirement, Transfer...",
+            placeholder: "E.g., Resignation, Retirement, Transfer…",
             className: "mt-1",
             rows: 3
           }
@@ -48887,7 +48961,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
       setUploadingFiles([]);
     },
     onError: (error) => {
-      toast2({ title: "Couldn't add the note", description: (error == null ? void 0 : error.message) || "An error occurred", variant: "destructive" });
+      toast2({ title: "Couldn't add the note", description: (error == null ? void 0 : error.message) || "Check your connection and try again.", variant: "destructive" });
     }
   });
   const updateNote = useMutation({
@@ -48903,7 +48977,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
       toast2({ title: "Note saved" });
     },
     onError: (error) => {
-      toast2({ title: "Couldn't save the note", description: (error == null ? void 0 : error.message) || "An error occurred", variant: "destructive" });
+      toast2({ title: "Couldn't save the note", description: (error == null ? void 0 : error.message) || "Check your connection and try again.", variant: "destructive" });
     }
   });
   const deleteNote = useMutation({
@@ -48915,7 +48989,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
       toast2({ title: "Note deleted" });
     },
     onError: (error) => {
-      toast2({ title: "Couldn't delete the note", description: (error == null ? void 0 : error.message) || "An error occurred", variant: "destructive" });
+      toast2({ title: "Couldn't delete the note", description: (error == null ? void 0 : error.message) || "Check your connection and try again.", variant: "destructive" });
     }
   });
   const removeFile = useMutation({
@@ -48926,7 +49000,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
       toast2({ title: "File removed" });
     },
     onError: (error) => {
-      toast2({ title: "Couldn't remove the file", description: (error == null ? void 0 : error.message) || "An error occurred", variant: "destructive" });
+      toast2({ title: "Couldn't remove the file", description: (error == null ? void 0 : error.message) || "Check your connection and try again.", variant: "destructive" });
     }
   });
   const startEdit = (note2) => {
@@ -48972,7 +49046,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
             type: "button",
             "aria-label": `Take ${file.name} off this note`,
             onClick: () => setUploadingFiles((prev) => prev.filter((f) => fileKey(f) !== fileKey(file))),
-            className: "grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground",
+            className: "grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
           }
         )
@@ -49028,7 +49102,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
                 {
                   type: "button",
                   "aria-label": "Note options",
-                  className: "-mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground",
+                  className: "-mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, { className: "h-4 w-4" })
                 }
               ) }),
@@ -49101,7 +49175,7 @@ function ProfileNotes({ profileId, firstName, notes, canWrite }) {
                   type: "button",
                   "aria-label": `Remove ${attachment.filename}`,
                   onClick: () => setRemovingFile({ note: note2, key: attachment.key, filename: attachment.filename }),
-                  className: "grid h-7 w-7 shrink-0 place-items-center rounded-r-lg border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  className: "grid h-7 w-7 shrink-0 place-items-center rounded-r-lg border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
                 }
               )
@@ -49315,7 +49389,7 @@ function ProfileDetail() {
     onError: (error) => {
       toast2({
         title: "Couldn't save",
-        description: (error == null ? void 0 : error.message) || ((error == null ? void 0 : error.details) ? JSON.stringify(error.details) : "An error occurred"),
+        description: (error == null ? void 0 : error.message) || ((error == null ? void 0 : error.details) ? JSON.stringify(error.details) : "Check your connection and try again."),
         variant: "destructive"
       });
     }
@@ -49711,7 +49785,7 @@ function ProfileDetail() {
               " watch: off the crewing boards, the rotas and the staffing count. Their record is kept."
             ] });
           })(),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Service number", children: editableValue("details", "service_number", /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: profile2.service_number || "—" }), /* @__PURE__ */ jsxRuntimeExports.jsx("input", { className: cn(inputCls, "font-mono"), value: getDisplayValue("service_number") || "", onChange: (e) => set({ service_number: e.target.value }) })) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Service number", children: editableValue("details", "service_number", /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: profile2.service_number || "—" }), /* @__PURE__ */ jsxRuntimeExports.jsx("input", { "aria-label": "Service number", className: cn(inputCls, "font-mono"), value: getDisplayValue("service_number") || "", onChange: (e) => set({ service_number: e.target.value }) })) }),
           profile2.hire_date && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Started", children: shortDate$2(profile2.hire_date) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -49720,7 +49794,7 @@ function ProfileDetail() {
             title: "Contact",
             ...sectionProps("contact", (canEdit || isViewingOwnProfile) && ["phone", "emergency_contact_name", "emergency_contact_phone"].some(canEditField)),
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Phone", children: editableValue("contact", "phone", profile2.phone ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `tel:${profile2.phone.replace(/[^\d+]/g, "")}`, className: "tap font-mono hover:underline", children: profile2.phone }) : "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { className: cn(inputCls, "font-mono"), type: "tel", inputMode: "tel", value: getDisplayValue("phone") || "", onChange: (e) => set({ phone: e.target.value }) })) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Phone", children: editableValue("contact", "phone", profile2.phone ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `tel:${profile2.phone.replace(/[^\d+]/g, "")}`, className: "tap font-mono hover:underline", children: profile2.phone }) : "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { autoComplete: "off", "aria-label": "Phone", className: cn(inputCls, "font-mono"), type: "tel", inputMode: "tel", value: getDisplayValue("phone") || "", onChange: (e) => set({ phone: e.target.value }) })) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Email", children: (user2 == null ? void 0 : user2.email) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex max-w-full items-center gap-1", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `mailto:${user2.email}`, className: "truncate hover:underline", children: user2.email }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -49737,8 +49811,8 @@ function ProfileDetail() {
                   }
                 )
               ] }) : "—" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Emergency contact", children: editableValue("contact", "emergency_contact_name", profile2.emergency_contact_name || "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { className: inputCls, placeholder: "Name", value: getDisplayValue("emergency_contact_name") || "", onChange: (e) => set({ emergency_contact_name: e.target.value }) })) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Their number", children: editableValue("contact", "emergency_contact_phone", profile2.emergency_contact_phone ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `tel:${profile2.emergency_contact_phone.replace(/[^\d+]/g, "")}`, className: "tap font-mono hover:underline", children: profile2.emergency_contact_phone }) : "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { className: cn(inputCls, "font-mono"), type: "tel", inputMode: "tel", placeholder: "Phone", value: getDisplayValue("emergency_contact_phone") || "", onChange: (e) => set({ emergency_contact_phone: e.target.value }) })) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Emergency contact", children: editableValue("contact", "emergency_contact_name", profile2.emergency_contact_name || "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { "aria-label": "Emergency contact name", className: inputCls, placeholder: "Name", value: getDisplayValue("emergency_contact_name") || "", onChange: (e) => set({ emergency_contact_name: e.target.value }) })) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Their number", children: editableValue("contact", "emergency_contact_phone", profile2.emergency_contact_phone ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `tel:${profile2.emergency_contact_phone.replace(/[^\d+]/g, "")}`, className: "tap font-mono hover:underline", children: profile2.emergency_contact_phone }) : "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { autoComplete: "off", "aria-label": "Emergency contact number", className: cn(inputCls, "font-mono"), type: "tel", inputMode: "tel", placeholder: "Phone", value: getDisplayValue("emergency_contact_phone") || "", onChange: (e) => set({ emergency_contact_phone: e.target.value }) })) })
             ]
           }
         )
@@ -49819,7 +49893,7 @@ function ProfileDetail() {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { readOnly: true, value: inviteLink, className: "flex-1 font-mono text-xs" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Invite link", readOnly: true, value: inviteLink, className: "flex-1 font-mono text-xs" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
@@ -49865,7 +49939,7 @@ function ProfileDetail() {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { readOnly: true, value: resetLink, className: "flex-1 font-mono text-xs" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Reset link", readOnly: true, value: resetLink, className: "flex-1 font-mono text-xs" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
@@ -49941,7 +50015,7 @@ function ShiftChip({ shift: shift2, onBrand }) {
         padding: "3px 8px",
         borderRadius: 999,
         minHeight: 14,
-        ...onBrand ? { background: "rgba(255,255,255,.2)", color: "#fff" } : k ? { background: tok(k, "bg"), color: tok(k, "fg") } : { background: "transparent", color: "var(--cal-muted)" }
+        ...onBrand ? { background: "var(--cal-on-brand-soft)", color: "var(--cal-on-brand)" } : k ? { background: tok(k, "bg"), color: tok(k, "fg") } : { background: "transparent", color: "var(--cal-muted)" }
       },
       children: shiftLabel(shift2)
     }
@@ -50002,7 +50076,7 @@ function RidingCount({ day: day2, onBrand, label: label2 }) {
     font: "inherit",
     lineHeight: 1,
     ...RIDING_STYLE[level],
-    ...onBrand && level === "ok" ? { background: "rgba(255,255,255,.2)", color: "#fff", boxShadow: "none" } : {}
+    ...onBrand && level === "ok" ? { background: "var(--cal-on-brand-soft)", color: "var(--cal-on-brand)", boxShadow: "none" } : {}
   };
   const body = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3 w-3", "aria-hidden": true }),
@@ -50489,69 +50563,72 @@ function DayColumn({
     at.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
     onSlotClick == null ? void 0 : onSlotClick(at, anchorOf(e));
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-    "div",
-    {
-      onClick: handleClick,
-      style: {
-        position: "relative",
-        height: DAY_PX,
-        borderRadius: 12,
-        cursor: "pointer",
-        backgroundImage: "repeating-linear-gradient(to bottom, var(--cal-line) 0 1px, transparent 1px 48px)"
-      },
-      children: [
-        shades.map((s, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "div",
-          {
-            "aria-hidden": true,
-            style: {
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: s.from * HOUR_PX,
-              height: (s.to - s.from) * HOUR_PX,
-              background: tok(s.k, "shade"),
-              borderRadius: 8
-            }
-          },
-          i
-        )),
-        placed.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(EventBlock, { placed: p, onClick: (e) => onEventClick == null ? void 0 : onEventClick(p.item, anchorOf(e)) }, `${p.item.type}-${p.item.id}`)),
-        isToday && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { position: "absolute", left: -4, right: 0, top: nowTop, height: 2, background: "var(--cal-now)", zIndex: 3 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { position: "absolute", left: -4, top: -4, width: 10, height: 10, borderRadius: "50%", background: "var(--cal-now)" } }) }),
-        pendingSlot && sameDay$2(pendingSlot, day2) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "div",
-          {
-            style: {
-              position: "absolute",
-              left: 4,
-              right: 4,
-              top: (pendingSlot.getHours() + pendingSlot.getMinutes() / 60) * HOUR_PX,
-              height: HOUR_PX - 2,
-              borderRadius: 10,
-              border: "2px dashed var(--cal-brand)",
-              background: "var(--cal-brand-soft)",
-              color: "var(--cal-brand-text)",
-              boxSizing: "border-box",
-              padding: "6px 8px",
-              zIndex: 2,
-              display: "flex",
-              flexDirection: "column",
-              gap: 2,
-              pointerEvents: "none"
+  return (
+    // web-design-ok: a mouse/touch shortcut to start an event at the time tapped; the toolbar's New button is the keyboard route
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        onClick: handleClick,
+        style: {
+          position: "relative",
+          height: DAY_PX,
+          borderRadius: 12,
+          cursor: "pointer",
+          backgroundImage: "repeating-linear-gradient(to bottom, var(--cal-line) 0 1px, transparent 1px 48px)"
+        },
+        children: [
+          shades.map((s, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "div",
+            {
+              "aria-hidden": true,
+              style: {
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: s.from * HOUR_PX,
+                height: (s.to - s.from) * HOUR_PX,
+                background: tok(s.k, "shade"),
+                borderRadius: 8
+              }
             },
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 600 }, children: "New event" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11 }, children: [
-                hhmm$4(pendingSlot),
-                " – ",
-                hhmm$4(new Date(pendingSlot.getTime() + 36e5))
-              ] })
-            ]
-          }
-        )
-      ]
-    }
+            i
+          )),
+          placed.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(EventBlock, { placed: p, onClick: (e) => onEventClick == null ? void 0 : onEventClick(p.item, anchorOf(e)) }, `${p.item.type}-${p.item.id}`)),
+          isToday && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { position: "absolute", left: -4, right: 0, top: nowTop, height: 2, background: "var(--cal-now)", zIndex: 3 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { position: "absolute", left: -4, top: -4, width: 10, height: 10, borderRadius: "50%", background: "var(--cal-now)" } }) }),
+          pendingSlot && sameDay$2(pendingSlot, day2) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              style: {
+                position: "absolute",
+                left: 4,
+                right: 4,
+                top: (pendingSlot.getHours() + pendingSlot.getMinutes() / 60) * HOUR_PX,
+                height: HOUR_PX - 2,
+                borderRadius: 10,
+                border: "2px dashed var(--cal-brand)",
+                background: "var(--cal-brand-soft)",
+                color: "var(--cal-brand-text)",
+                boxSizing: "border-box",
+                padding: "6px 8px",
+                zIndex: 2,
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
+                pointerEvents: "none"
+              },
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 600 }, children: "New event" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11 }, children: [
+                  hhmm$4(pendingSlot),
+                  " – ",
+                  hhmm$4(new Date(pendingSlot.getTime() + 36e5))
+                ] })
+              ]
+            }
+          )
+        ]
+      }
+    )
   );
 }
 function DayTile({ day: day2, shift: shift2, showShift, onClick }) {
@@ -50575,7 +50652,7 @@ function DayTile({ day: day2, shift: shift2, showShift, onClick }) {
         font: "inherit",
         cursor: "pointer",
         minWidth: 0,
-        ...today ? { background: "var(--cal-brand)", color: "#fff", boxShadow: "0 8px 20px rgba(67,56,202,.35)" } : { background: "var(--cal-surface-2)", color: "var(--cal-ink)" }
+        ...today ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)", boxShadow: "var(--cal-pop)" } : { background: "var(--cal-surface-2)", color: "var(--cal-ink)" }
       },
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 500, opacity: 0.85 }, children: name }),
@@ -50765,7 +50842,7 @@ function MonthView({
                     padding: outside && day2.getDate() === 1 ? "0 4px" : 0,
                     display: "grid",
                     placeItems: "center",
-                    ...isToday ? { background: "var(--cal-brand)", color: "#fff" } : { color: "var(--cal-ink)" }
+                    ...isToday ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)" } : { color: "var(--cal-ink)" }
                   },
                   children: [
                     day2.getDate(),
@@ -50967,7 +51044,7 @@ function YearView({
                       font: "inherit",
                       fontSize: 11,
                       fontWeight: isToday ? 700 : 500,
-                      ...isToday ? { background: "var(--cal-brand)", color: "#fff" } : orange ? { background: tok(orange, "bg"), color: tok(orange, "fg") } : k ? { background: tok(k, "bg"), color: tok(k, "fg") } : { background: "transparent", color: "var(--cal-ink-2)" }
+                      ...isToday ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)" } : orange ? { background: tok(orange, "bg"), color: tok(orange, "fg") } : k ? { background: tok(k, "bg"), color: tok(k, "fg") } : { background: "transparent", color: "var(--cal-ink-2)" }
                     },
                     children: [
                       day2.getDate(),
@@ -50983,7 +51060,7 @@ function YearView({
                             height: 4,
                             marginLeft: -2,
                             borderRadius: "50%",
-                            background: isToday ? "#fff" : "currentColor"
+                            background: isToday ? "var(--cal-on-brand)" : "currentColor"
                           }
                         }
                       )
@@ -51217,15 +51294,15 @@ function MobileMonth({
             justifyContent: "center",
             gap: 3,
             background: selected ? "var(--cal-brand)" : orange ? `var(--cal-${orange}-cell)` : tinted && !barOff ? `var(--cal-${k}-cell)` : "transparent",
-            color: selected ? "#fff" : orange ? tok(orange, "fg") : tinted && !barOff ? tok(k, "fg") : isToday ? "var(--cal-brand)" : "var(--cal-ink)",
+            color: selected ? "var(--cal-on-brand)" : orange ? tok(orange, "fg") : tinted && !barOff ? tok(k, "fg") : isToday ? "var(--cal-brand)" : "var(--cal-ink)",
             boxShadow: isToday && !selected ? "inset 0 0 0 2px var(--cal-brand)" : purple ? "inset 0 0 0 2px var(--cal-purple-dot)" : tinted && barOff ? `inset 0 0 0 1.5px var(--cal-${k}-cell)` : void 0,
             opacity: outside && !selected ? 0.4 : 1
           },
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(ShortMark, { day: day2 }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 14, fontWeight: isToday || selected ? 700 : 500 }, children: day2.getDate() }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 14, height: 3, borderRadius: 2, background: (k || (note2 == null ? void 0 : note2.tone)) && selected ? "#fff" : "transparent" } }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { display: "flex", gap: 3, height: 5 }, children: dots.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 5, height: 5, borderRadius: "50%", background: selected ? "#fff" : tok(c, "dot") } }, c)) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 14, height: 3, borderRadius: 2, background: (k || (note2 == null ? void 0 : note2.tone)) && selected ? "var(--cal-on-brand)" : "transparent" } }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { display: "flex", gap: 3, height: 5 }, children: dots.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 5, height: 5, borderRadius: "50%", background: selected ? "var(--cal-on-brand)" : tok(c, "dot") } }, c)) })
           ]
         },
         i
@@ -51765,7 +51842,7 @@ function CalendarNewButton({ onPick, isManager = true }) {
           borderRadius: 12,
           border: "none",
           background: "var(--cal-brand)",
-          color: "#fff",
+          color: "var(--cal-on-brand)",
           font: "inherit",
           fontSize: 14,
           fontWeight: 600,
@@ -52026,7 +52103,7 @@ function EventForm({
               onClick: () => setAllDay((v) => !v),
               className: "cal-focus tap",
               style: { width: 44, height: 26, borderRadius: 999, border: "none", background: allDay ? "var(--cal-brand)" : "var(--cal-surface-3)", position: "relative", cursor: "pointer", padding: 0, transition: "background .15s" },
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { position: "absolute", left: allDay ? 21 : 3, top: 3, width: 20, height: 20, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .15s" } })
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { position: "absolute", left: 3, transform: `translateX(${allDay ? 18 : 0}px)`, top: 3, width: 20, height: 20, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" } })
             }
           )
         ] }),
@@ -52177,7 +52254,7 @@ function EventForm({
                 disabled: !strikeReason.trim(),
                 onClick: () => onStrike == null ? void 0 : onStrike(strikeReason.trim()),
                 className: "cal-focus",
-                style: { height: 36, padding: "0 14px", borderRadius: 12, border: "none", background: "var(--cal-danger-dot)", color: "#fff", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: strikeReason.trim() ? 1 : 0.5 },
+                style: { height: 36, padding: "0 14px", borderRadius: 12, border: "none", background: "var(--cal-danger-solid)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: strikeReason.trim() ? 1 : 0.5 },
                 children: "Strike through"
               }
             )
@@ -52196,7 +52273,7 @@ function EventForm({
                 type: "submit",
                 disabled: !title.trim(),
                 className: "cal-focus",
-                style: { height: 44, padding: "0 20px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", opacity: title.trim() ? 1 : 0.5 },
+                style: { height: 44, padding: "0 20px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", opacity: title.trim() ? 1 : 0.5 },
                 children: isEditing ? "Save" : "Add Event"
               }
             )
@@ -52332,7 +52409,7 @@ function CalendarEventPeek({
           borderRadius: 12,
           border: "none",
           background: "var(--cal-brand)",
-          color: "#fff",
+          color: "var(--cal-on-brand)",
           font: "inherit",
           fontSize: 14,
           fontWeight: 600,
@@ -52445,7 +52522,7 @@ function CalendarRidingPeek({
           borderRadius: 12,
           border: "none",
           background: "var(--cal-brand)",
-          color: "#fff",
+          color: "var(--cal-on-brand)",
           font: "inherit",
           fontSize: 14,
           fontWeight: 600,
@@ -52830,7 +52907,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-4 w-4 text-indigo-500" }),
         " Edit Inspection Event"
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarPlus, { className: "h-4 w-4 text-orange-500" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarPlus, { className: "h-4 w-4 text-warning" }),
         " New Inspection Event"
       ] }),
       template && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: `ml-auto text-xs ${template.color}`, children: template.label })
@@ -52844,7 +52921,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
             setTemplate(t);
             setStep(2);
           },
-          className: `flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-all hover:shadow-sm hover:scale-[1.01] ${t.color} ${t.accent}`,
+          className: `flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-colors hover:shadow-sm ${t.color} ${t.accent}`,
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(t.icon, { className: "h-4 w-4 mt-0.5 shrink-0" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
@@ -52874,7 +52951,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
             "/",
             fy + 1
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-orange-500 mt-0.5", children: "Address is saved back to this HFSV record" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-warning mt-0.5", children: "Address is saved back to this HFSV record" })
         ] })
       ) : (
         /* Create mode: show next available slot */
@@ -52950,6 +53027,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": "Event title",
             value: customTitle,
             onChange: (e) => setCustomTitle(e.target.value),
             placeholder: "e.g. Community engagement – Ruchill Park"
@@ -52965,6 +53043,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": "Address or location",
             value: address,
             onChange: (e) => setAddress(e.target.value),
             placeholder: "e.g. 42 Springburn Road, Glasgow",
@@ -52975,15 +53054,15 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "col-span-1 space-y-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Date" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: date2, onChange: (e) => setDate(e.target.value), className: "text-sm" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Date", type: "date", value: date2, onChange: (e) => setDate(e.target.value), className: "text-sm" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "Start" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "time", value: startTime, onChange: (e) => setStartTime(e.target.value), className: "text-sm" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Start time", type: "time", value: startTime, onChange: (e) => setStartTime(e.target.value), className: "text-sm" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs", children: "End" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "time", value: endTime, onChange: (e) => setEndTime(e.target.value), className: "text-sm" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "End time", type: "time", value: endTime, onChange: (e) => setEndTime(e.target.value), className: "text-sm" })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
@@ -53009,7 +53088,7 @@ function InspectionEventModal({ open, onClose, defaultDate, editingEvent }) {
         {
           variant: "ghost",
           size: "sm",
-          className: "mr-auto text-red-500 hover:text-red-600 hover:bg-red-50",
+          className: "mr-auto text-destructive hover:text-red-600 hover:bg-red-50",
           disabled: deleteMutation.isPending,
           onClick: () => deleteMutation.mutate(),
           children: deleteMutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -53428,7 +53507,7 @@ function ScheduleTrainingDialog({
   const valid2 = !!watch && !!form.training_date && !!form.training_type && !!form.topic;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-lg", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "h-5 w-5 text-teal-500" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "h-5 w-5 text-success" }),
       "Schedule Training"
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-2", children: [
@@ -53495,7 +53574,7 @@ function ScheduleTrainingDialog({
             onClick: () => createMutation.mutate(form),
             children: createMutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 mr-2 animate-spin" }),
-              "Saving..."
+              "Saving…"
             ] }) : "Schedule"
           }
         )
@@ -53970,7 +54049,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
           "div",
           {
             onClick: closeForm,
-            style: { position: "absolute", inset: 0, background: isPhone || !formAnchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.06)" }
+            style: { position: "absolute", inset: 0, background: isPhone || !formAnchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "dialog", "aria-modal": "true", "aria-label": editingEvent ? "Edit event" : "New event", style: panelStyle, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -53998,7 +54077,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
           "div",
           {
             onClick: () => setPeek(null),
-            style: { position: "absolute", inset: 0, background: isPhone || !peek.anchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.04)" }
+            style: { position: "absolute", inset: 0, background: isPhone || !peek.anchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -54020,7 +54099,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
           "div",
           {
             onClick: () => setDayPeek(null),
-            style: { position: "absolute", inset: 0, background: isPhone || !dayPeek.anchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.04)" }
+            style: { position: "absolute", inset: 0, background: isPhone || !dayPeek.anchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -54067,7 +54146,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
           "div",
           {
             onClick: () => setRidingPeek(null),
-            style: { position: "absolute", inset: 0, background: isPhone || !ridingPeek.anchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.04)" }
+            style: { position: "absolute", inset: 0, background: isPhone || !ridingPeek.anchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -58267,7 +58346,7 @@ function Initials({ userId, initials: initials2, size: size2 = 26 }) {
         flex: "none",
         display: "grid",
         placeItems: "center",
-        fontSize: 10.5,
+        fontSize: 11,
         fontWeight: 600,
         background: `var(--pp-${k}-bg)`,
         color: `var(--pp-${k}-fg)`
@@ -58352,7 +58431,7 @@ function CardActionSheet({ task: task2, columns, columnCounts, onOpen, onMove, o
   return reactDomExports.createPortal(
     // Portal content still bubbles React events to the card — stop them here.
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-ui", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => e.stopPropagation(), style: { position: "fixed", inset: 0, zIndex: 50 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, style: { position: "absolute", inset: 0, background: "rgba(10,12,24,.45)" } }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, style: { position: "absolute", inset: 0, background: "var(--cal-scrim)" } }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "section",
         {
@@ -58685,7 +58764,7 @@ function CardChecklist({ task: task2, onToggle }) {
                     transition: "background-color .12s",
                     ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
                   },
-                  children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "#fff" })
+                  children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "var(--cal-on-brand)" })
                 }
               )
             }
@@ -58730,7 +58809,7 @@ function CardChecklist({ task: task2, onToggle }) {
                   transition: "background-color .12s",
                   ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
                 },
-                children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "#fff" })
+                children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "var(--cal-on-brand)" })
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, overflowWrap: "anywhere", ...item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {} }, children: item.label }),
@@ -58771,7 +58850,7 @@ function CardChecklist({ task: task2, onToggle }) {
         {
           type: "button",
           onClick: () => setAll(!all),
-          className: "cal-focus tap-chip h-7",
+          className: "cal-focus tap-chip h-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
           style: { alignSelf: "flex-start", padding: "0 6px", border: "none", background: "transparent", borderRadius: 8, font: "inherit", fontSize: 12, fontWeight: 600, color: "var(--cal-brand-text)", cursor: "pointer" },
           children: all ? "Show fewer" : `${items.length - CHECKLIST_SHOWN} more…`
         }
@@ -59886,7 +59965,7 @@ function TaskBoard({
             type: "button",
             onClick: handleAddColumn,
             className: "cal-focus",
-            style: { height: 36, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" },
+            style: { height: 36, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" },
             children: "Add column"
           }
         ),
@@ -60910,7 +60989,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
   return reactDomExports.createPortal(
     /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("style", { children: CSS$1 }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-40", style: { background: "rgba(10,12,24,.45)" }, onClick: onClose, "aria-hidden": "true" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-40", style: { background: "var(--cal-scrim)" }, onClick: onClose, "aria-hidden": "true" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "cal-ui vv-fit fixed inset-0 z-50 flex items-end sm:items-start justify-center overflow-y-auto sm:py-10 sm:px-4", onClick: (e) => {
         if (e.target === e.currentTarget) onClose();
       }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -61082,7 +61161,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                     ] }),
                     checklist.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressBar, { pct: checklistPct, className: "hidden sm:block" }),
                     checklist.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col", children: checklist.map((item, idx) => editingIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 min-h-11 sm:min-h-10 px-1 sm:px-2", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, "aria-hidden": "true", children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, "aria-hidden": "true", children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "var(--cal-on-brand)" }) }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx(
                         LineEditInput,
                         {
@@ -61094,7 +61173,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                         }
                       )
                     ] }, idx) : linkIdx === idx ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 min-h-11 sm:min-h-10 px-1 sm:px-2", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, "aria-hidden": "true", children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, "aria-hidden": "true", children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "var(--cal-on-brand)" }) }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx(
                         LineEditInput,
                         {
@@ -61123,7 +61202,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                             className: "cal-focus grid flex-none place-items-center min-h-11 min-w-11 sm:min-h-10 sm:min-w-10",
                             style: { border: "none", background: "transparent", borderRadius: 10, cursor: canWork ? "pointer" : "default" },
                             onClick: () => handleChecklistToggle(idx),
-                            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) })
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "var(--cal-on-brand)" }) })
                           }
                         ),
                         /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: item.label, url: item.url, done: item.done, className: "text-[15px] sm:text-sm py-2" }),
@@ -61150,7 +61229,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                           style: { border: "none", background: "transparent", borderRadius: 10, color: "var(--cal-ink)", cursor: canWork ? "pointer" : "default" },
                           onClick: () => handleChecklistToggle(idx),
                           children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "#ffffff" }) }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]", "data-on": item.done ? "" : void 0, children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-[13px] w-[13px]", strokeWidth: 3.4, color: "var(--cal-on-brand)" }) }),
                             /* @__PURE__ */ jsxRuntimeExports.jsx(
                               "span",
                               {
@@ -61285,7 +61364,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                           {
                             type: "button",
                             className: "cal-focus",
-                            style: { height: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" },
+                            style: { height: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" },
                             onClick: handleLinkAdd,
                             children: "Add link"
                           }
@@ -61461,7 +61540,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                                   type: "button",
                                   "aria-label": "Remove uploaded cover",
                                   className: "cal-focus absolute grid place-items-center",
-                                  style: { top: 6, right: 6, width: 28, height: 28, borderRadius: 8, border: "none", background: "rgba(0,0,0,.55)", color: "#ffffff", cursor: "pointer" },
+                                  style: { top: 6, right: 6, width: 28, height: 28, borderRadius: 8, border: "none", background: "var(--cal-scrim)", color: "var(--cal-on-brand)", cursor: "pointer" },
                                   onClick: () => handleCoverChange(""),
                                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
                                 }
@@ -62163,6 +62242,30 @@ function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }) {
                           ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                             /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "ttm-cl-label ttm-cl-btn cal-focus", title: "Reword", onClick: () => setEditingIdx(idx), children: item.label }),
                             /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkButton, { label: item.label, url: item.url, onClick: () => setLinkIdx(idx), size: 28 }),
+                            form.checklist.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                "button",
+                                {
+                                  type: "button",
+                                  className: "ttm-icon-btn cal-focus disabled:opacity-30",
+                                  "aria-label": `Move ${item.label} up`,
+                                  disabled: idx === 0,
+                                  onClick: () => moveChecklistItem(idx, idx - 1),
+                                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { size: 13, strokeWidth: 2, "aria-hidden": "true" })
+                                }
+                              ),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                "button",
+                                {
+                                  type: "button",
+                                  className: "ttm-icon-btn cal-focus disabled:opacity-30",
+                                  "aria-label": `Move ${item.label} down`,
+                                  disabled: idx === form.checklist.length - 1,
+                                  onClick: () => moveChecklistItem(idx, idx + 1),
+                                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { size: 13, strokeWidth: 2, "aria-hidden": "true" })
+                                }
+                              )
+                            ] }),
                             /* @__PURE__ */ jsxRuntimeExports.jsx(
                               "button",
                               {
@@ -62844,6 +62947,14 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
     const card = cardsOf(slot).find((c) => c.key === key2);
     if (card) patchCard(slot, key2, { items: card.items.filter((_, i) => i !== idx) });
   };
+  const moveItem2 = (slot, key2, from, to) => {
+    const card = cardsOf(slot).find((c) => c.key === key2);
+    if (!card || to < 0 || to >= card.items.length || from === to) return;
+    const items = [...card.items];
+    const [label2] = items.splice(from, 1);
+    items.splice(to, 0, label2);
+    patchCard(slot, key2, { items });
+  };
   const [drag, setDrag] = reactExports.useState(null);
   const [over, setOver] = reactExports.useState(null);
   const drop = (slot, cardKey, beforeIdx) => {
@@ -62912,6 +63023,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
       onAddItem: (key2, label2) => addItem(slot, key2, label2),
       onRenameItem: (key2, idx, label2) => renameItem(slot, key2, idx, label2),
       onRemoveItem: (key2, idx) => removeItem(slot, key2, idx),
+      onMoveItem: (key2, from, to) => moveItem2(slot, key2, from, to),
       onUploadError: (msg) => toast2({ title: msg, variant: "destructive" }),
       drag,
       over,
@@ -62927,7 +63039,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
   );
   return reactDomExports.createPortal(
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-ui", style: { position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: isPhone ? "end stretch" : "center", padding: isPhone ? 0 : 20 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, style: { position: "absolute", inset: 0, background: "rgba(10,12,24,.5)" } }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, style: { position: "absolute", inset: 0, background: "var(--cal-scrim)" } }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "div",
         {
@@ -63020,7 +63132,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
                   const today = now.startsWith(d.key);
                   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "0 4px 2px" }, children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, fontWeight: 700, color: today ? "var(--cal-brand-text)" : "var(--cal-ink)" }, children: d.long }),
-                    today && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 11, fontWeight: 600, padding: "2px 6px", borderRadius: 6, background: "var(--cal-brand)", color: "#fff" }, children: "TODAY" })
+                    today && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 11, fontWeight: 600, padding: "2px 6px", borderRadius: 6, background: "var(--cal-brand)", color: "var(--cal-on-brand)" }, children: "TODAY" })
                   ] }, d.key);
                 }),
                 SHIFTS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
@@ -63110,7 +63222,7 @@ function SlotCell(p) {
     }
   );
 }
-function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }) {
+function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }) {
   const isPhone = useIsPhone();
   const [adding, setAdding] = reactExports.useState(false);
   const [text2, setText] = reactExports.useState("");
@@ -63410,6 +63522,32 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
                     }
                   ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0" }, children: label2 }),
                   canManage && editingIdx !== idx && linkIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkButton, { label: label2, url: linkOf(card.links, label2), onClick: () => setLinkIdx(idx), size: isPhone ? 30 : 22 }),
+                  canManage && editingIdx !== idx && linkIdx !== idx && card.items.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        "aria-label": `Move "${label2}" up`,
+                        disabled: idx === 0,
+                        onClick: () => onMoveItem(card.key, idx, idx - 1),
+                        className: "rp-del cal-focus disabled:opacity-30",
+                        style: { width: isPhone ? 30 : 22, height: isPhone ? 30 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" },
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-3 w-3", "aria-hidden": "true" })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        "aria-label": `Move "${label2}" down`,
+                        disabled: idx === card.items.length - 1,
+                        onClick: () => onMoveItem(card.key, idx, idx + 1),
+                        className: "rp-del cal-focus disabled:opacity-30",
+                        style: { width: isPhone ? 30 : 22, height: isPhone ? 30 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" },
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-3 w-3", "aria-hidden": "true" })
+                      }
+                    )
+                  ] }),
                   canManage && editingIdx !== idx && linkIdx !== idx && /* @__PURE__ */ jsxRuntimeExports.jsx(
                     "button",
                     {
@@ -63543,7 +63681,7 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
     ),
     problem && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { role: "alert", style: { fontSize: 12, color: "var(--cal-danger-fg)" }, children: problem }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: submit, className: "cal-focus", style: { ...btn, border: "none", background: "var(--cal-brand)", color: "#fff", fontWeight: 600, cursor: "pointer" }, children: "Save" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: submit, className: "cal-focus", style: { ...btn, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontWeight: 600, cursor: "pointer" }, children: "Save" }),
       onRemove && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onRemove, className: "cal-btn", style: { ...btn, color: "var(--cal-danger-fg)" }, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
         " Remove link"
@@ -64035,7 +64173,7 @@ function Tasks() {
           onClick: () => setFilterOverdue(!filterOverdue),
           className: "cal-focus",
           style: { width: 52, height: 32, borderRadius: 999, border: "none", position: "relative", padding: 0, cursor: "pointer", flex: "none", background: filterOverdue ? "var(--cal-brand)" : "var(--cal-surface-3)", transition: "background .15s" },
-          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { position: "absolute", top: 3, left: filterOverdue ? 23 : 3, width: 26, height: 26, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .15s" } })
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { position: "absolute", top: 3, left: 3, transform: `translateX(${filterOverdue ? 20 : 0}px)`, width: 26, height: 26, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" } })
         }
       )
     ] })
@@ -64052,7 +64190,7 @@ function Tasks() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "div",
     {
-      className: "cal-ui min-h-screen -m-4 md:-m-8 p-4 md:p-6",
+      className: "cal-ui min-h-dvh -m-4 md:-m-8 p-4 md:p-6",
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("main", { style: { flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: isPhone ? 72 : 0 }, children: [
@@ -64073,7 +64211,7 @@ function Tasks() {
               isPhone ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", gap: 6, position: "relative" }, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setShowFilterSheet(true), "aria-label": `Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`, className: "cal-btn", style: iconBtn2, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Funnel, { className: "h-[18px] w-[18px]" }),
-                  activeFilterCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "#fff", fontSize: 10, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }, children: activeFilterCount })
+                  activeFilterCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }, children: activeFilterCount })
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => setViewMode(viewMode === "board" ? "list" : "board"), "aria-label": viewMode === "board" ? "Switch to list" : "Switch to board", className: "cal-btn", style: iconBtn2, children: viewMode === "board" ? /* @__PURE__ */ jsxRuntimeExports.jsx(List$1, { className: "h-[18px] w-[18px]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(LayoutGrid, { className: "h-[18px] w-[18px]" }) }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => setShowRoutines(true), "aria-label": "Weekly routine", className: "cal-btn", style: iconBtn2, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarRange, { className: "h-[18px] w-[18px]" }) })
@@ -64134,7 +64272,7 @@ function Tasks() {
                       borderRadius: 999,
                       border: "none",
                       background: "var(--cal-brand)",
-                      color: "#fff",
+                      color: "var(--cal-on-brand)",
                       font: "inherit",
                       fontSize: 14,
                       fontWeight: 600,
@@ -64146,7 +64284,7 @@ function Tasks() {
                     },
                     children: [
                       "Create Task",
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 30, height: 30, borderRadius: "50%", background: "rgba(255,255,255,.22)", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4", strokeWidth: 2.6 }) })
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 30, height: 30, borderRadius: "50%", background: "var(--cal-on-brand-soft)", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4", strokeWidth: 2.6 }) })
                     ]
                   }
                 )
@@ -64294,7 +64432,7 @@ function Tasks() {
               borderRadius: 999,
               border: "none",
               background: "var(--cal-brand)",
-              color: "#fff",
+              color: "var(--cal-on-brand)",
               font: "inherit",
               fontSize: 15,
               fontWeight: 600,
@@ -64306,7 +64444,7 @@ function Tasks() {
             },
             children: [
               "Create Task",
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,.22)", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-[18px] w-[18px]", strokeWidth: 2.6 }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 36, height: 36, borderRadius: "50%", background: "var(--cal-on-brand-soft)", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-[18px] w-[18px]", strokeWidth: 2.6 }) })
             ]
           }
         ),
@@ -64384,7 +64522,7 @@ function FilterSheet({ onClose, onClear, children }) {
   }, [onClose]);
   return reactDomExports.createPortal(
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-ui", style: { position: "fixed", inset: 0, zIndex: 50 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, style: { position: "absolute", inset: 0, background: "rgba(10,12,24,.45)" } }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, style: { position: "absolute", inset: 0, background: "var(--cal-scrim)" } }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "section",
         {
@@ -64419,7 +64557,7 @@ function FilterSheet({ onClose, onClear, children }) {
                 type: "button",
                 onClick: onClose,
                 className: "cal-focus",
-                style: { height: 52, borderRadius: 14, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 16, fontWeight: 600, marginTop: 4, cursor: "pointer" },
+                style: { height: 52, borderRadius: 14, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 16, fontWeight: 600, marginTop: 4, cursor: "pointer" },
                 children: "Done"
               }
             )
@@ -64802,7 +64940,7 @@ function QuarterStrip({
           onClick: () => onSelect(q),
           "aria-pressed": isSel,
           className: cn(
-            "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition-all sm:min-w-0",
+            "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
             isSel ? "border-foreground shadow-md ring-1 ring-foreground" : "border-border/70 hover:border-foreground/30 hover:shadow-sm"
           ),
           children: [
@@ -64938,6 +65076,7 @@ function ActivityDrawer({
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         Input,
         {
+          "aria-label": "Address",
           placeholder: "Address (optional)",
           className: "h-9 text-base sm:h-7 sm:text-xs",
           defaultValue: item.address ?? "",
@@ -64955,6 +65094,7 @@ function ActivityDrawer({
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Engagement name",
               placeholder: "Engagement name",
               className: "h-7 text-sm",
               defaultValue: item.title ?? "",
@@ -64978,6 +65118,7 @@ function ActivityDrawer({
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Engagement date",
               type: "date",
               className: "h-7 text-sm",
               "data-no-hint": true,
@@ -64993,7 +65134,8 @@ function ActivityDrawer({
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Textarea,
             {
-              placeholder: "Additional details...",
+              "aria-label": "Additional details",
+              placeholder: "Additional details…",
               className: "text-xs resize-none",
               rows: 2,
               defaultValue: item.details ?? "",
@@ -65132,6 +65274,7 @@ function HfsvCard({ watch, fq, canEdit }) {
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   Input,
                   {
+                    "aria-label": "Address",
                     autoFocus: true,
                     value: address,
                     onChange: (e) => setAddress(e.target.value),
@@ -66808,7 +66951,7 @@ function HydrantRow({
             shortDate(i.inspected_at)
           ] }),
           isManager && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { className: "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted", "aria-label": `More for hydrant ${h.seq}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, { className: "h-4 w-4" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { className: "grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted", "aria-label": `More for hydrant ${h.seq}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, { className: "h-4 w-4" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuContent, { align: "end", children: /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuItem, { onSelect: () => onInUse(!h.in_use), children: h.in_use ? "Mark not in use (abandoned / removed)" : "Mark back in use" }) })
           ] })
         ] }),
@@ -68345,7 +68488,7 @@ function PolicyUpload({ open, onOpenChange }) {
       console.error("Failed to upload policy:", error);
       toast2({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     },
@@ -68417,7 +68560,7 @@ function PolicyUpload({ open, onOpenChange }) {
             className: "flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted/80 transition-colors",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col items-center justify-center pt-5 pb-6", children: selectedFile ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "w-10 h-10 mb-3 text-green-500" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "w-10 h-10 mb-3 text-success" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "max-w-full truncate px-3 text-sm font-medium text-foreground", children: many ? `${selectedFiles.length} files selected` : selectedFile.name }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
                   (selectedFiles.reduce((n, f) => n + f.size, 0) / 1024 / 1024).toFixed(2),
@@ -68525,7 +68668,7 @@ function PolicyUpload({ open, onOpenChange }) {
           className: "bg-indigo-600 hover:bg-indigo-700",
           children: isUploading ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 mr-2 animate-spin" }),
-            progress ?? "Uploading..."
+            progress ?? "Uploading…"
           ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "h-4 w-4 mr-2" }),
             many ? `Upload ${selectedFiles.length} documents` : "Upload Document"
@@ -68676,7 +68819,7 @@ function PolicyAckReceipts({ id }) {
         {
           className: "flex items-center gap-3 px-3 py-1.5 text-xs",
           children: [
-            acked ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-green-500 shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleDashed, { className: "h-3.5 w-3.5 text-muted-foreground/60 shrink-0" }),
+            acked ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-success shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleDashed, { className: "h-3.5 w-3.5 text-muted-foreground/60 shrink-0" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 min-w-0 truncate font-medium", children: a.name }),
             a.rank && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground shrink-0", children: a.rank }),
             a.watch_unit && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground shrink-0", children: a.watch_unit }),
@@ -68757,9 +68900,9 @@ function Policies() {
   };
   const getStatusBadge = (policy2) => {
     if (policy2.vector_id) {
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "bg-green-500/10 text-green-500", children: "Indexed" });
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "bg-green-500/10 text-success", children: "Indexed" });
     }
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "bg-yellow-500/10 text-yellow-500", children: "Processing" });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "bg-yellow-500/10 text-warning", children: "Processing" });
   };
   const activeFiltersCount = [categoryFilter !== "all" ? categoryFilter : ""].filter(Boolean).length;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
@@ -68830,7 +68973,8 @@ function Policies() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
-            placeholder: "Search by title or filename...",
+            "aria-label": "Search policies",
+            placeholder: "Search by title or filename…",
             value: searchTerm,
             onChange: (e) => setSearchTerm(e.target.value),
             className: "pl-10"
@@ -69686,7 +69830,7 @@ function NewReportDialog({
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Watch Commander Name" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: wcName, onChange: (e) => setWcName(e.target.value) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Watch commander name", value: wcName, onChange: (e) => setWcName(e.target.value) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
@@ -69706,6 +69850,7 @@ function NewReportDialog({
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Financial year start",
               type: "number",
               value: fy,
               onChange: (e) => setFy(e.target.value),
@@ -69735,13 +69880,12 @@ function NewReportDialog({
   ] }) });
 }
 function ReportCard({ report: report2 }) {
-  const navigate = useNavigate();
   const pct = report2.items_total > 0 ? Math.round(report2.items_met / report2.items_total * 100) : 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-    "div",
+    Link,
     {
-      className: "flex items-center justify-between gap-4 p-4 rounded-lg border bg-card hover:bg-accent/50 cursor-pointer transition-colors",
-      onClick: () => navigate(`/reports/quarterly/${report2.id}`),
+      to: `/reports/quarterly/${report2.id}`,
+      className: "flex items-center justify-between gap-4 p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors",
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -69925,7 +70069,7 @@ function Reports() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-5 w-5 text-red-500" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-5 w-5 text-destructive" }),
             "Export Data"
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Download data as CSV" })
@@ -69955,7 +70099,7 @@ function Reports() {
       isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "h-5 w-5 text-red-500" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "h-5 w-5 text-destructive" }),
             "Import Staff"
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Upload staff data from CSV" })
@@ -70037,6 +70181,7 @@ function KpiRow({
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-44 flex-shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              "aria-label": "Target",
               value: localTarget,
               onChange: (e) => setLocalTarget(e.target.value),
               onBlur: () => {
@@ -70053,7 +70198,7 @@ function KpiRow({
               onClick: () => setShowRationale((s) => !s),
               className: "flex-shrink-0 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 text-orange-500" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 text-warning" }),
                 showRationale ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-3 w-3" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-3 w-3" })
               ]
             }
@@ -70062,6 +70207,7 @@ function KpiRow({
         showRationale && !item.met && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "px-4 pb-3 pt-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
+            "aria-label": "Reason for not meeting this target",
             placeholder: "Reason for not meeting this target…",
             value: localRationale,
             onChange: (e) => setLocalRationale(e.target.value),
@@ -70100,6 +70246,7 @@ function CustomRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         Input,
         {
+          "aria-label": "Description",
           value: localDesc,
           onChange: (e) => setLocalDesc(e.target.value),
           onBlur: () => {
@@ -70112,6 +70259,7 @@ function CustomRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         Input,
         {
+          "aria-label": "Target",
           value: localTarget,
           onChange: (e) => setLocalTarget(e.target.value),
           onBlur: () => {
@@ -70129,7 +70277,7 @@ function CustomRow({
           "aria-expanded": showRationale,
           onClick: () => setShowRationale((s) => !s),
           className: "flex-shrink-0 text-xs text-gray-500 hover:text-gray-700",
-          children: /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 text-orange-500" })
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 text-warning" })
         }
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -70137,7 +70285,7 @@ function CustomRow({
         {
           "aria-label": "Delete target",
           onClick: () => onDelete(item.id),
-          className: "flex-shrink-0 text-gray-400 hover:text-red-500",
+          className: "flex-shrink-0 text-muted-foreground hover:text-red-500",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
         }
       )
@@ -70145,6 +70293,7 @@ function CustomRow({
     showRationale && !item.met && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "px-4 pb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
       Textarea,
       {
+        "aria-label": "Reason for not meeting this target",
         value: localRationale,
         onChange: (e) => setLocalRationale(e.target.value),
         onBlur: () => {
@@ -70367,6 +70516,7 @@ function QuarterlyReportPage() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
+            "aria-label": "General notes",
             value: notes,
             onChange: (e) => setNotesValue(e.target.value),
             placeholder: "General notes, rationale for missed targets, additional context…",
@@ -70418,10 +70568,10 @@ function QuarterlyReportPrint() {
     enabled: !!reportId
   });
   if (isLoading) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center min-h-screen", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-gray-500", children: "Loading report…" }) });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center min-h-dvh", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-gray-500", children: "Loading report…" }) });
   }
   if (isError || !(data == null ? void 0 : data.report)) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center min-h-screen", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-red-600", children: "Failed to load report." }) });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center min-h-dvh", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-red-600", children: "Failed to load report." }) });
   }
   const report2 = data.report;
   const metCount = report2.items.filter((i) => i.met).length + report2.custom_items.filter((i) => i.met).length;
@@ -70548,7 +70698,7 @@ function QuarterlyReportPrint() {
         /* @__PURE__ */ jsxRuntimeExports.jsx("tr", { style: { backgroundColor: "#BFBFBF" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("td", { style: { fontWeight: "bold" }, children: "NOTES:" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("tr", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("td", { style: { height: 120, verticalAlign: "top" }, children: report2.notes ?? "" }) })
       ] }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "no-print mt-6 text-xs text-gray-400 text-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "no-print mt-6 text-xs text-muted-foreground text-center", children: [
         metCount,
         "/",
         totalCount,
@@ -70865,7 +71015,7 @@ function InviteUserDialog({ open, onClose, onSuccess }) {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { readOnly: true, value: inviteLink, className: "flex-1 text-xs font-mono" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Invite link", readOnly: true, value: inviteLink, className: "flex-1 text-xs font-mono" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Button,
           {
@@ -70888,7 +71038,7 @@ function InviteUserDialog({ open, onClose, onSuccess }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "iu-email", children: "Email" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "iu-email", type: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { autoComplete: "off", id: "iu-email", type: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
@@ -71232,7 +71382,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
       console.error("Failed to create dictionary entry:", error);
       toast2({
         title: "Failed to add entry",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -71268,7 +71418,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
       console.error("Failed to update dictionary entry:", error);
       toast2({
         title: "Failed to update entry",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -71302,7 +71452,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
       console.error("Failed to delete dictionary entry:", error);
       toast2({
         title: "Failed to delete entry",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive"
       });
     }
@@ -71336,6 +71486,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         Input,
         {
+          "aria-label": type === "skill" ? "New skill" : "New certification",
           placeholder: `Add new ${type === "skill" ? "skill" : "certification"}...`,
           value: newValue,
           onChange: (e) => setNewValue(e.target.value),
@@ -71378,6 +71529,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: editingId === item.id ? /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": "Name",
             value: editValue,
             onChange: (e) => setEditValue(e.target.value),
             onKeyDown: (e) => {
@@ -71915,7 +72067,7 @@ function MoveButtons({
         type: "button",
         onClick: onUp,
         disabled: isFirst || isPending,
-        className: "h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors",
+        className: "h-6 w-6 pointer-coarse:h-10 pointer-coarse:w-10 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors",
         title: "Move up",
         children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-3 w-3" })
       }
@@ -71926,7 +72078,7 @@ function MoveButtons({
         type: "button",
         onClick: onDown,
         disabled: isLast || isPending,
-        className: "h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors",
+        className: "h-6 w-6 pointer-coarse:h-10 pointer-coarse:w-10 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors",
         title: "Move down",
         children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-3 w-3" })
       }
@@ -72121,7 +72273,7 @@ function MultistorySection({ canEdit }) {
         ),
         canEdit && adding && /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-t border-border bg-green-500/5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-2" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", placeholder: "Enter address…", value: newAddr, onChange: (e) => setNewAddr(e.target.value), autoFocus: true }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Address", className: "h-8 text-xs", placeholder: "Enter address…", value: newAddr, onChange: (e) => setNewAddr(e.target.value), autoFocus: true }) }),
           [newQ1, newQ2, newQ3, newQ4].map((val, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchSelect, { value: val, onChange: (v) => [setNewQ1, setNewQ2, setNewQ3, setNewQ4][i](v), placeholder: `Q${i + 1}` }) }, i)),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Add address", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newAddr.trim() && createMutation.mutate(), disabled: !newAddr.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
@@ -72226,7 +72378,7 @@ function CareHomeSection({ canEdit }) {
         items.map(
           (item, index2) => editId === item.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border bg-blue-500/5", children: [
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-2" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", value: editAddr, onChange: (e) => setEditAddr(e.target.value), autoFocus: true }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Address", className: "h-8 text-xs", value: editAddr, onChange: (e) => setEditAddr(e.target.value), autoFocus: true }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Save changes", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel editing", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
@@ -72248,7 +72400,7 @@ function CareHomeSection({ canEdit }) {
         ),
         canEdit && adding && /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-t border-border bg-green-500/5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-2" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", placeholder: "Enter address…", value: newAddr, onChange: (e) => setNewAddr(e.target.value), autoFocus: true }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Address", className: "h-8 text-xs", placeholder: "Enter address…", value: newAddr, onChange: (e) => setNewAddr(e.target.value), autoFocus: true }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Add address", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newAddr.trim() && createMutation.mutate(), disabled: !newAddr.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel adding", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
@@ -72761,7 +72913,7 @@ function ActivityLogTab() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Activity Log" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: total === 0 && !hasFilters ? "Recent system activity and audit trail" : `${total.toLocaleString()} ${total === 1 ? "event" : "events"}${hasFilters ? total === 1 ? " matches your filters" : " match your filters" : ""}` })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: total === 0 && !hasFilters ? "Recent system activity and audit trail" : `${total.toLocaleString("en-GB")} ${total === 1 ? "event" : "events"}${hasFilters ? total === 1 ? " matches your filters" : " match your filters" : ""}` })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 md:grid-cols-5 mb-4", children: [
@@ -72892,12 +73044,12 @@ function ActivityLogTab() {
       total > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 mt-4 text-sm text-muted-foreground", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           "Showing ",
-          showingFrom.toLocaleString(),
+          showingFrom.toLocaleString("en-GB"),
           "–",
-          showingTo.toLocaleString(),
+          showingTo.toLocaleString("en-GB"),
           " of",
           " ",
-          total.toLocaleString()
+          total.toLocaleString("en-GB")
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -73658,6 +73810,7 @@ function CheckForm({
                       (item.status === "Defective" || item.status === "Missing") && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
                         Input,
                         {
+                          "aria-label": item.status === "Defective" ? "Defect details" : "Issue details",
                           placeholder: `Describe the ${item.status === "Defective" ? "defect" : "issue"}...`,
                           value: item.notes,
                           onChange: (e) => updateItem(globalIdx, { notes: e.target.value })
@@ -73678,7 +73831,7 @@ function CheckForm({
           Textarea,
           {
             id: "check-notes",
-            placeholder: "Any general notes about this check...",
+            placeholder: "Any general notes about this check…",
             value: notes,
             onChange: (e) => setNotes(e.target.value),
             rows: 3
@@ -74487,7 +74640,7 @@ function AddApplianceModal({
           onClick: () => createMutation.mutate(),
           disabled: !formData.call_sign.trim() || !formData.name.trim() || createMutation.isPending,
           className: "bg-indigo-600 hover:bg-indigo-700",
-          children: createMutation.isPending ? "Adding..." : "Add Appliance"
+          children: createMutation.isPending ? "Adding…" : "Add appliance"
         }
       )
     ] })
@@ -74668,6 +74821,7 @@ function ReportDefectDialog({
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": "Location",
             placeholder: "e.g. Appliance Bay 2, Ops Office, Mess Kitchen",
             value: location,
             onChange: (e) => setLocation(e.target.value)
@@ -74679,6 +74833,7 @@ function ReportDefectDialog({
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": defectType === "equipment" ? "What's wrong" : "Item",
             placeholder: defectType === "equipment" ? "e.g. Missing, test expired" : defectType === "appliance" ? "e.g. Tool box, pager, warning light" : "e.g. Bay door",
             value: title,
             onChange: (e) => setTitle(e.target.value),
@@ -74691,6 +74846,7 @@ function ReportDefectDialog({
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
           {
+            "aria-label": "Details",
             rows: 3,
             placeholder: "e.g. Missing, test expired, away for repair, replacement ordered",
             value: description,
@@ -75095,7 +75251,7 @@ function SickAbsenceRow({
         {
           type: "button",
           onClick: () => setPreviewOpen(false),
-          className: "absolute top-2 right-2 z-10 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80",
+          className: "absolute top-2 right-2 z-10 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 before:absolute before:-inset-2.5 before:content-['']",
           "aria-label": "Close preview",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
         }
@@ -75196,9 +75352,9 @@ function CrewKPIs() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Overdue Tasks" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-4 w-4 text-red-500" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-4 w-4 text-destructive" })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold text-red-500", children: stats.overdue_tasks }) })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold text-destructive", children: stats.overdue_tasks }) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
@@ -75213,9 +75369,9 @@ function CrewKPIs() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Overdue 1:1s" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-orange-500" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-warning" })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold text-orange-500", children: stats.overdue_one_to_ones }) })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold text-warning", children: stats.overdue_one_to_ones }) })
     ] })
   ] }) });
 }
@@ -75388,7 +75544,7 @@ function QuickAssignTasks() {
             id: "description",
             value: formData.description,
             onChange: (e) => setFormData({ ...formData, description: e.target.value }),
-            placeholder: "Add task details...",
+            placeholder: "Add task details…",
             rows: 3
           }
         )
@@ -75581,11 +75737,11 @@ function CrewUpcomingInspections() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: inspection2.address })
                 ] })
               ] }),
-              overdue && /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-5 w-5 text-red-500 flex-shrink-0" })
+              overdue && /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-5 w-5 text-destructive flex-shrink-0" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: overdue ? "text-red-500 font-medium" : "", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: overdue ? "text-destructive font-medium" : "", children: [
                 format(new Date(inspection2.scheduled_for), "MMM d, yyyy"),
                 overdue && " (Overdue)"
               ] })
@@ -75709,12 +75865,12 @@ function CrewOneToOnes() {
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: user22.name }),
                 user22.rank && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-xs", children: user22.rank })
               ] }),
-              isOverdue && /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5 text-red-500 flex-shrink-0" })
+              isOverdue && /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5 text-destructive flex-shrink-0" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: isOverdue ? "text-red-500 font-medium" : "", children: format(new Date(profile2.next_one_to_one_date), "MMM d, yyyy") })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: isOverdue ? "text-destructive font-medium" : "", children: format(new Date(profile2.next_one_to_one_date), "MMM d, yyyy") })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: status.variant, children: status.label })
             ] }),
@@ -75873,7 +76029,7 @@ function PersonPicker({
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative px-5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-8 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search the watch", className: "h-10 pl-9" })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Search the watch", value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search the watch", className: "h-10 pl-9" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-2", children: [
       qualified.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
@@ -75911,7 +76067,7 @@ function PersonPicker({
         },
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "h-4 w-4 shrink-0 text-muted-foreground" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: ext, onChange: (e) => setExt(e.target.value), placeholder: "External / change of shift name", className: "h-9 flex-1" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "External or change-of-shift name", value: ext, onChange: (e) => setExt(e.target.value), placeholder: "External / change of shift name", className: "h-9 flex-1" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", size: "sm", variant: "outline", disabled: !ext.trim() || busy, children: "Add" })
         ]
       }
@@ -76367,7 +76523,7 @@ function CanteenCard({
           {
             onClick: () => remove.mutate(d.id),
             disabled: busy,
-            className: "grid h-6 w-6 place-items-center rounded-full hover:bg-amber-200/70 dark:hover:bg-amber-800/50",
+            className: "grid h-6 w-6 place-items-center rounded-full hover:bg-amber-200/70 dark:hover:bg-amber-800/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
             "aria-label": `Take ${d.user_name ?? "them"} off canteen`,
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
           }
@@ -76634,7 +76790,7 @@ function SkillBadges({ member, size: size2 = "normal" }) {
     member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" }
   ].filter(Boolean);
   if (!skills.length) return null;
-  const textCls2 = size2 === "small" ? "text-[8px]" : "text-[9px]";
+  const textCls2 = size2 === "small" ? "text-[9px]" : "text-[10px]";
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-0.5", children: skills.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${textCls2} font-bold px-1 py-px rounded text-white leading-tight ${s.cls}`, children: s.label }, s.label)) });
 }
 const OUTBOUND_ADJ_TYPES = ["flexi", "training", "h4h", "toil"];
@@ -76662,7 +76818,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `
           h-8 w-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0
-          ${isAbsent ? "bg-muted-foreground/30" : isAssigned ? "bg-gradient-to-br from-teal-400 to-blue-500" : "bg-gradient-to-br from-indigo-400 to-purple-500"}
+          ${isAbsent ? "bg-muted-foreground/30" : isAssigned ? "bg-teal-700" : "bg-indigo-600"}
         `, children: initials(member.name) }),
           !isAssigned && !isAbsent && !isOverlay && /* @__PURE__ */ jsxRuntimeExports.jsx(GripVertical, { className: "h-3.5 w-3.5 text-muted-foreground/40 shrink-0" }),
           onCanteen && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-auto grid h-5 w-5 place-items-center rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300", title: "On canteen", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-3 w-3" }) })
@@ -76673,7 +76829,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
           member.system_role
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(SkillBadges, { member }),
-        adjustment ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[9px] font-bold uppercase tracking-wide ${ADJ_BADGE[adjustment].cls}`, children: ADJ_BADGE[adjustment].label }) : isAbsent ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] font-bold text-red-500 uppercase tracking-wide", children: sickIds.has(member.id) ? "Off sick" : "Absent" }) : isAssigned ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[assignedEntry.crew_role]}`, children: assignedEntry.appliance.toUpperCase() }) : null
+        adjustment ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[9px] font-bold uppercase tracking-wide ${ADJ_BADGE[adjustment].cls}`, children: ADJ_BADGE[adjustment].label }) : isAbsent ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] font-bold text-destructive uppercase tracking-wide", children: sickIds.has(member.id) ? "Off sick" : "Absent" }) : isAssigned ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[assignedEntry.crew_role]}`, children: assignedEntry.appliance.toUpperCase() }) : null
       ]
     }
   );
@@ -76744,12 +76900,12 @@ function ExternalRosterTile({
             onPointerDown: (e) => e.stopPropagation(),
             onClick: () => onDismiss(pending.tempId),
             "aria-label": `Take ${pending.name} off the list`,
-            className: "absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30",
+            className: "absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3 w-3 text-muted-foreground" })
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 mb-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0", children: pending.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 rounded-full bg-amber-700 flex items-center justify-center text-white text-[9px] font-bold shrink-0", children: pending.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold leading-tight truncate", children: pending.name })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] font-semibold text-amber-700 dark:text-amber-400", children: pending.isCoS ? "Change of Shift" : "External" })
@@ -76783,7 +76939,7 @@ function CoverNameTile({
       "aria-label": placed ? `${name}, H4H cover, on the board` : `${name}, H4H cover. Tap, then tap a seat`,
       className: `rounded-xl border w-[120px] p-2.5 space-y-1.5 select-none ${placed ? "border-border bg-muted/40 opacity-60" : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`} ${isTapSelected ? "ring-2 ring-indigo-500" : ""} ${isDragging ? "opacity-40" : ""}`,
       children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-8 w-8 rounded-full bg-gradient-to-br from-purple-400 to-indigo-500 flex items-center justify-center text-white text-[10px] font-bold", children: name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase() }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold", children: name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase() }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold leading-tight truncate", children: name }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[9px] font-bold text-purple-600 uppercase tracking-wide", children: "H4H Cover" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[9px] text-muted-foreground leading-tight", children: placed ? "On the board" : usable ? "Drag or tap, then pick a seat" : "Not in the app" })
@@ -76844,7 +77000,7 @@ function SlotDropZone({
 function SlotDragOverlay({ entry }) {
   const name = entry.user_name ?? entry.external_name ?? "Unknown";
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl border border-indigo-400 ring-2 ring-indigo-400 shadow-xl bg-white dark:bg-gray-900 rotate-1 scale-105 px-3 py-2 min-w-[160px] select-none", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-[10px] font-bold shrink-0", children: initials(name) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0", children: initials(name) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold truncate leading-tight", children: name }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[entry.crew_role]}`, children: entry.crew_role.toUpperCase() })
@@ -76887,7 +77043,7 @@ function DraggableFilledSlot({
         ${isDragging ? "opacity-40 ring-2 ring-indigo-300" : ""}
       `,
       children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0", children: initials(name) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[9px] font-bold shrink-0", children: initials(name) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-sm font-medium leading-tight", children: [
             openQuals ? /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -77000,6 +77156,7 @@ function InlinePicker({
     ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
       Input,
       {
+        "aria-label": "External name",
         className: "h-8 text-xs w-48 min-w-0",
         placeholder: "e.g. FF Jones (Blue Watch)",
         value: extName,
@@ -77459,8 +77616,8 @@ function RosterPanel({
         ] })
       ] }),
       roster.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 border-t border-border/40", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] text-muted-foreground flex flex-wrap gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-orange-500", children: "BA" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-green-500", children: "PRPS" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-warning", children: "BA" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-success", children: "PRPS" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-blue-500", children: "Driver = LGV + ERD" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-slate-500", children: "LGV = prime mover only" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-amber-600", children: "Hooklift" })
@@ -77596,6 +77753,7 @@ function ExternalDialog({
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": "Name",
             placeholder: "e.g. FF Jones (Blue Watch)",
             value: name,
             onChange: (e) => setName(e.target.value),
@@ -77646,7 +77804,7 @@ function DetachmentModal({
     if (!v) onCancel();
   }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "h-4 w-4 text-amber-500" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "h-4 w-4 text-warning" }),
       "Record Detachment"
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 pt-1", children: [
@@ -77663,6 +77821,7 @@ function DetachmentModal({
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            "aria-label": "Detached to (station)",
             placeholder: "e.g. Stn 08 — Tollcross",
             value: toStation,
             onChange: (e) => setToStation(e.target.value),
@@ -77686,7 +77845,8 @@ function DetachmentModal({
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
-            placeholder: "Any additional context...",
+            "aria-label": "Notes",
+            placeholder: "Any additional context…",
             value: notes,
             onChange: (e) => setNotes(e.target.value)
           }
@@ -78684,7 +78844,7 @@ function HandoverItemsEditor({ items, onChange }) {
             onClick: add2,
             disabled: !text2.trim(),
             className: "cal-focus",
-            style: { height: 40, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, opacity: text2.trim() ? 1 : 0.5 },
+            style: { height: 40, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, opacity: text2.trim() ? 1 : 0.5 },
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
               " Add"
@@ -78869,7 +79029,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
             className: `flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors ${isNext ? "bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-700" : "bg-background border-border/50 hover:bg-muted/30"}`,
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isNext ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}`, children: idx + 1 }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-8 w-8 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white text-xs font-bold shrink-0", children: m.firefighter_name.split(" ").map((n) => n[0]).slice(0, 2).join("") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0", children: m.firefighter_name.split(" ").map((n) => n[0]).slice(0, 2).join("") }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm font-medium truncate", children: m.firefighter_name }),
@@ -79340,7 +79500,7 @@ function Handover() {
               {
                 onClick: () => createMutation.mutate(form),
                 disabled: !form.watch || !form.shift_date || form.items.length === 0 && !form.general_notes.trim() || createMutation.isPending,
-                children: createMutation.isPending ? "Saving..." : "Save Handover"
+                children: createMutation.isPending ? "Saving…" : "Save handover"
               }
             )
           ] })
@@ -79365,7 +79525,7 @@ function Handover() {
             parseISO(h.updated_at).getTime() - parseISO(h.created_at).getTime()
           ) > 6e4;
           const editedAt = wasEdited ? format(parseISO(h.updated_at), "HH:mm d MMM") : null;
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "transition-all", children: [
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "transition", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               CardHeader,
               {
@@ -79594,6 +79754,7 @@ function EditField({ label: label2, value, colour, onChange }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       Textarea,
       {
+        "aria-label": label2,
         rows: 3,
         value,
         onChange: (e) => onChange(e.target.value),
@@ -79874,7 +80035,7 @@ function Training() {
       }
     }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-xl max-h-[85vh] overflow-y-auto", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-5 w-5 text-green-500" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-5 w-5 text-success" }),
         "Log Training"
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 pt-2", children: [
@@ -79898,14 +80059,14 @@ function Training() {
             Textarea,
             {
               rows: 3,
-              placeholder: "Summary of the session, key observations...",
+              placeholder: "Summary of the session, key observations…",
               value: logForm.notes,
               onChange: (e) => setLogForm((f) => ({ ...f, notes: e.target.value }))
             }
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Competencies Covered" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium", children: "Competencies covered" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: COMPETENCIES.map((comp) => {
             const checked = logForm.competencies.includes(comp);
             return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -79927,7 +80088,7 @@ function Training() {
           }) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-sm font-medium flex items-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3.5 w-3.5" }),
             "Attendees",
             logForm.selectedUserIds.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { variant: "secondary", className: "text-[10px] py-0 px-1.5", children: [
@@ -79978,7 +80139,7 @@ function Training() {
                   className: `w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${checked ? "bg-teal-50 dark:bg-teal-950/20" : "hover:bg-muted/50"}`,
                   children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked, className: "pointer-events-none" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0", children: ((_a4 = member.name) == null ? void 0 : _a4.split(" ").map((n) => n[0]).slice(0, 2).join("")) ?? "?" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0", children: ((_a4 = member.name) == null ? void 0 : _a4.split(" ").map((n) => n[0]).slice(0, 2).join("")) ?? "?" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 text-left min-w-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium truncate block", children: member.name }) }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-[10px] py-0 shrink-0", children: member.system_role ?? member.role })
                   ]
@@ -79989,7 +80150,7 @@ function Training() {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Label, { className: "text-sm font-medium flex items-center justify-between gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3.5 w-3.5" }),
               "External Attendees",
@@ -80094,7 +80255,7 @@ function Training() {
               onClick: handleLogSubmit,
               children: isSubmitting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 mr-2 animate-spin" }),
-                "Saving..."
+                "Saving…"
               ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4 mr-2" }),
                 "Complete Training"
@@ -80130,7 +80291,7 @@ function UpcomingPanel({
   const today = localTodayIso();
   const ahead = records.filter((r2) => r2.training_date >= today).sort((a, b) => a.training_date.localeCompare(b.training_date));
   const past = canEdit ? records.filter((r2) => r2.training_date < today) : [];
-  const card = (r2, late) => /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { className: `border-t-2 transition-all hover:shadow-md max-sm:py-0 ${late ? "border-t-amber-500" : "border-t-teal-500"}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: "py-4 max-sm:px-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3", children: [
+  const card = (r2, late) => /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { className: `border-t-2 transition hover:shadow-md max-sm:py-0 ${late ? "border-t-amber-500" : "border-t-teal-500"}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: "py-4 max-sm:px-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 min-w-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-foreground", children: format(parseISO(r2.training_date), "EEE dd MMM yyyy") }),
@@ -80193,7 +80354,7 @@ function UpcomingPanel({
       ] }),
       past.map((r2) => card(r2, true))
     ] }),
-    hasMore && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: isFetching, onClick: onLoadMore, children: isFetching ? "Loading..." : `Load more (${total - records.length} remaining)` }) })
+    hasMore && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: isFetching, onClick: onLoadMore, children: isFetching ? "Loading…" : `Load more (${total - records.length} remaining)` }) })
   ] });
 }
 function HistoryPanel({
@@ -80234,7 +80395,7 @@ function HistoryPanel({
         r2.id
       );
     }),
-    hasMore && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: isFetching, onClick: onLoadMore, children: isFetching ? "Loading..." : `Load more` }) })
+    hasMore && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: isFetching, onClick: onLoadMore, children: isFetching ? "Loading…" : `Load more` }) })
   ] });
 }
 function HistoryCard({ record: r2, isExpanded, onToggle }) {
@@ -80245,7 +80406,7 @@ function HistoryCard({ record: r2, isExpanded, onToggle }) {
     enabled: isExpanded
   });
   const attendees = ((_a3 = detailQuery.data) == null ? void 0 : _a3.attendees) ?? [];
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 transition-all ${r2.status === "cancelled" ? "border-t-red-400 opacity-70" : "border-t-teal-500"}`, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 transition ${r2.status === "cancelled" ? "border-t-red-400 opacity-70" : "border-t-teal-500"}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       CardHeader,
       {
@@ -80286,7 +80447,7 @@ function HistoryCard({ record: r2, isExpanded, onToggle }) {
         detailQuery.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-1.5", children: [...Array(3)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-8 w-48" }, i)) }) : attendees.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "No attendance recorded" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-1.5", children: attendees.map((a, idx) => {
           var _a4, _b3;
           return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `h-6 w-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold shrink-0 ${a.is_external ? "bg-gradient-to-br from-amber-400 to-orange-500" : "bg-gradient-to-br from-indigo-400 to-purple-600"}`, children: ((_a4 = a.user_name) == null ? void 0 : _a4.split(" ").map((n) => n[0]).slice(0, 2).join("")) ?? "?" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `h-6 w-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold shrink-0 ${a.is_external ? "bg-amber-700" : "bg-indigo-600"}`, children: ((_a4 = a.user_name) == null ? void 0 : _a4.split(" ").map((n) => n[0]).slice(0, 2).join("")) ?? "?" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-sm font-medium", children: [
               a.external_rank ? `${a.external_rank} ` : "",
               a.user_name
@@ -81373,7 +81534,7 @@ function AssistantPage() {
       ] }),
       ((_d2 = chat.data) == null ? void 0 : _d2.chat.status) === "failed" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "alert", className: "flex flex-wrap items-center gap-3 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 shrink-0" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1", children: chat.data.chat.error || "Something went wrong." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1", children: chat.data.chat.error || "The assistant couldn't answer. Try again." }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", disabled: retry.isPending, onClick: () => retry.mutate(), children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "mr-1.5 h-4 w-4" }),
           "Try again"
@@ -81438,7 +81599,7 @@ function AssistantPage() {
               {
                 type: "button",
                 onClick: () => setImages((cur) => cur.filter((_, j) => j !== i)),
-                className: "absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-foreground text-background",
+                className: "absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-foreground text-background before:absolute before:-inset-2.5 before:content-['']",
                 "aria-label": `Remove ${img.name}`,
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3 w-3" })
               }
@@ -81841,7 +82002,7 @@ function BulletinReadReceipts({ id }) {
         {
           className: "flex items-center gap-3 px-3 py-1.5 text-xs",
           children: [
-            ackRow ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-green-500 shrink-0" }) : readRow ? /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "h-3.5 w-3.5 text-amber-500 shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleDashed, { className: "h-3.5 w-3.5 text-muted-foreground/60 shrink-0" }),
+            ackRow ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-success shrink-0" }) : readRow ? /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "h-3.5 w-3.5 text-warning shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleDashed, { className: "h-3.5 w-3.5 text-muted-foreground/60 shrink-0" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 min-w-0 truncate font-medium", children: a.name }),
             a.rank && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground shrink-0", children: a.rank }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground shrink-0 min-w-[110px] text-right font-mono tabular-nums", children: ackRow ? `Acked ${format(parseISO(a.acknowledged_at), "d MMM HH:mm")}` : readRow ? `Read ${format(parseISO(a.read_at), "d MMM HH:mm")}` : "Unread" })
@@ -82102,7 +82263,7 @@ function BrandPanel() {
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 text-base text-white/60", children: now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }),
         onDuty && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 inline-flex items-center gap-2.5 rounded-full bg-white/10 px-3 py-1.5 text-sm ring-1 ring-white/10", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "relative flex h-2 w-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75", style: { background: accent } }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full opacity-75", style: { background: accent } }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "relative inline-flex h-2 w-2 rounded-full", style: { background: accent } })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-white/70", children: "On duty now" }),
@@ -82168,7 +82329,7 @@ function SignIn() {
       setLoading(false);
     }
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid min-h-dvh bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(BrandPanel, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-start justify-center px-6 py-10 sm:items-center sm:px-10", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-sm", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-8 space-y-1.5", children: [
@@ -82182,6 +82343,7 @@ function SignIn() {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                autoComplete: "email",
                 id: "email",
                 type: "email",
                 placeholder: "you@firescotland.gov.uk",
@@ -82214,6 +82376,7 @@ function SignIn() {
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Input,
                 {
+                  autoComplete: "current-password",
                   id: "password",
                   type: showPassword ? "text" : "password",
                   placeholder: "••••••••",
@@ -82252,6 +82415,7 @@ function SignIn() {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
+                autoComplete: "email",
                 id: "forgot-email",
                 type: "email",
                 placeholder: "your.email@example.com",
@@ -82366,9 +82530,9 @@ function SignUp() {
       setLoading(false);
     }
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "w-full max-w-md shadow-xl", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "w-full max-w-md shadow-xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "space-y-1 text-center pb-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-9 w-9 text-white" }) }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-16 w-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-9 w-9 text-white" }) }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-2xl font-bold", children: isInviteFlow ? "Set up your account" : "Create Account" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: isInviteFlow ? "You've been invited to The Station Hub. Set a password to get started." : "Sign up to access the Operations Hub" })
     ] }),
@@ -82378,6 +82542,7 @@ function SignUp() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            autoComplete: "name",
             id: "name",
             type: "text",
             placeholder: "Your full name",
@@ -82395,6 +82560,7 @@ function SignUp() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              autoComplete: "email",
               id: "email",
               type: "email",
               placeholder: "your.email@example.com",
@@ -82414,6 +82580,7 @@ function SignUp() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            autoComplete: "new-password",
             id: "password",
             type: "password",
             placeholder: "••••••••",
@@ -82432,6 +82599,7 @@ function SignUp() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Input,
           {
+            autoComplete: "new-password",
             id: "confirm-password",
             type: "password",
             placeholder: "••••••••",
@@ -82513,9 +82681,9 @@ function ResetPassword() {
       setLoading(false);
     }
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "w-full max-w-md shadow-xl", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "w-full max-w-md shadow-xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "space-y-1 text-center pb-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-9 w-9 text-white" }) }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-16 w-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-9 w-9 text-white" }) }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-2xl font-bold", children: done ? isInvite ? "You're all set" : "Password updated" : error ? "Link problem" : isInvite ? "Set up your account" : "Set new password" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: done ? "You can now sign in with your new password." : error ? "There was a problem with your link." : isInvite ? "Your Watch Commander has added you. Choose a password to sign in." : "Choose a strong password for your account." })
     ] }),
@@ -82533,7 +82701,7 @@ function ResetPassword() {
         )
       ] }),
       !done && error && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 text-center py-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-14 w-14 rounded-full bg-red-100 flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-8 w-8 text-red-500" }) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-14 w-14 rounded-full bg-red-100 flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-8 w-8 text-destructive" }) }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: error }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Button,
@@ -82551,6 +82719,7 @@ function ResetPassword() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              autoComplete: "new-password",
               id: "password",
               type: "password",
               placeholder: "••••••••",
@@ -82569,6 +82738,7 @@ function ResetPassword() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Input,
             {
+              autoComplete: "new-password",
               id: "confirm",
               type: "password",
               placeholder: "••••••••",
@@ -82662,7 +82832,7 @@ function AppInner() {
     user: authState.user
   });
   if (!authState.isLoaded) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground", children: "Loading..." }) });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-dvh flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-muted-foreground", children: "Loading…" }) });
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     AuthContext.Provider,

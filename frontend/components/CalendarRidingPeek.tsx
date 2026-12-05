@@ -107,7 +107,7 @@ export default function CalendarRidingPeek({
           onClick={onOpenBoard}
           className="cal-focus"
           style={{
-            height: 40, padding: "0 16px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "#fff",
+            height: 40, padding: "0 16px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)",
             font: "inherit", fontSize: 14, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
           }}
         >

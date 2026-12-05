@@ -144,7 +144,7 @@ export function ActivityDrawer({
                   <span className={`text-sm font-medium w-14 shrink-0 ${item.completed ? "line-through text-muted-foreground" : ""}`}>
                     HFSV #{item.item_number}
                   </span>
-                  <Input
+                  <Input aria-label="Address"
                     placeholder="Address (optional)" className="h-9 text-base sm:h-7 sm:text-xs" defaultValue={item.address ?? ""} disabled={!canLogHfsv}
                     onBlur={e => { if (e.target.value !== (item.address ?? "")) updateMut.mutate({ id: item.id, address: e.target.value }); }}
                   />
@@ -166,7 +166,7 @@ export function ActivityDrawer({
                     <div className="flex items-start gap-2">
                       <Checkbox checked={item.completed} disabled={toggleMut.isPending || !isWCOrCC} onCheckedChange={() => toggleMut.mutate(item.id)} className="mt-0.5" />
                       <div className="flex-1 space-y-2">
-                        <Input placeholder="Engagement name" className="h-7 text-sm" defaultValue={item.title ?? ""} disabled={!isWCOrCC}
+                        <Input aria-label="Engagement name" placeholder="Engagement name" className="h-7 text-sm" defaultValue={item.title ?? ""} disabled={!isWCOrCC}
                           onBlur={e => { if (e.target.value !== (item.title ?? "")) updateMut.mutate({ id: item.id, title: e.target.value }); }} />
                         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer w-fit">
                           <Checkbox
@@ -176,14 +176,14 @@ export function ActivityDrawer({
                           />
                           TAP engagement
                         </label>
-                        <Input type="date" className="h-7 text-sm" data-no-hint
+                        <Input aria-label="Engagement date" type="date" className="h-7 text-sm" data-no-hint
                           defaultValue={item.engagement_date ? new Date(item.engagement_date).toISOString().split("T")[0] : ""} disabled={!isWCOrCC}
                           onBlur={e => {
                             const val = e.target.value;
                             const existing = item.engagement_date ? new Date(item.engagement_date).toISOString().split("T")[0] : "";
                             if (val !== existing) updateMut.mutate({ id: item.id, engagement_date: val || undefined });
                           }} />
-                        <Textarea placeholder="Additional details..." className="text-xs resize-none" rows={2} defaultValue={item.details ?? ""} disabled={!isWCOrCC}
+                        <Textarea aria-label="Additional details" placeholder="Additional details…" className="text-xs resize-none" rows={2} defaultValue={item.details ?? ""} disabled={!isWCOrCC}
                           onBlur={e => { if (e.target.value !== (item.details ?? "")) updateMut.mutate({ id: item.id, details: e.target.value }); }} />
                       </div>
                       {isWCOrCC && (

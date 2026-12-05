@@ -196,7 +196,7 @@ export function QuickAssignTasks() {
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Add task details..."
+              placeholder="Add task details…"
               rows={3}
             />
           </div>

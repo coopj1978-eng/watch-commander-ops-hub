@@ -64,7 +64,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
 
       {total === 0 ? (
         <div className="flex flex-col items-center py-8 text-muted-foreground gap-2">
-          <CheckCircle2 className="h-8 w-8 text-green-500 opacity-60" />
+          <CheckCircle2 className="h-8 w-8 text-success opacity-60" />
           <p className="text-sm font-medium">All square — no outstanding H4H shifts</p>
         </div>
       ) : (
@@ -74,7 +74,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
           {owedToMe.length > 0 && (
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                 Owed to {canSettle ? "you" : "them"} ({owedToMe.length})
               </p>
               <div className="space-y-2">
@@ -113,7 +113,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
           {iOwe.length > 0 && (
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-amber-500" />
+                <Clock className="h-3.5 w-3.5 text-warning" />
                 {canSettle ? "You owe" : "They owe"} ({iOwe.length})
               </p>
               <div className="space-y-2">

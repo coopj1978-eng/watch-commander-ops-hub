@@ -66,11 +66,11 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4">
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="space-y-1 text-center pb-4">
           <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-lg">
+            <div className="h-16 w-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <Shield className="h-9 w-9 text-white" />
             </div>
           </div>
@@ -114,7 +114,7 @@ export default function ResetPassword() {
             <div className="space-y-5 text-center py-2">
               <div className="flex justify-center">
                 <div className="h-14 w-14 rounded-full bg-red-100 flex items-center justify-center">
-                  <XCircle className="h-8 w-8 text-red-500" />
+                  <XCircle className="h-8 w-8 text-destructive" />
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">{error}</p>
@@ -133,7 +133,7 @@ export default function ResetPassword() {
             <form onSubmit={handleReset} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="password">New password</Label>
-                <Input
+                <Input autoComplete="new-password"
                   id="password"
                   type="password"
                   placeholder="••••••••"
@@ -148,7 +148,7 @@ export default function ResetPassword() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirm">Confirm new password</Label>
-                <Input
+                <Input autoComplete="new-password"
                   id="confirm"
                   type="password"
                   placeholder="••••••••"

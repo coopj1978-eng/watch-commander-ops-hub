@@ -247,7 +247,7 @@ export default function ReportDefectDialog({
           {defectType === "station" && (
             <div className="space-y-1.5">
               <Label>Location</Label>
-              <Input
+              <Input aria-label="Location"
                 placeholder="e.g. Appliance Bay 2, Ops Office, Mess Kitchen"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -258,7 +258,7 @@ export default function ReportDefectDialog({
           {/* Item (typed in) — or, for kit from the list, what's wrong with it */}
           <div className="space-y-1.5">
             <Label>{defectType === "equipment" ? "What's wrong *" : "Item *"}</Label>
-            <Input
+            <Input aria-label={defectType === "equipment" ? "What's wrong" : "Item"}
               placeholder={
                 defectType === "equipment" ? "e.g. Missing, test expired" :
                 defectType === "appliance" ? "e.g. Tool box, pager, warning light" :
@@ -273,7 +273,7 @@ export default function ReportDefectDialog({
           {/* Description */}
           <div className="space-y-1.5">
             <Label>{defectType === "equipment" ? "Remarks" : "Remarks *"}</Label>
-            <Textarea
+            <Textarea aria-label="Details"
               rows={3}
               placeholder="e.g. Missing, test expired, away for repair, replacement ordered"
               value={description}

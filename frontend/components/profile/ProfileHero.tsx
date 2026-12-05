@@ -9,6 +9,7 @@ import { shiftDisplay, getWatchShiftStatus } from "@/lib/shiftRota";
 // the tab it comes from. Neutral throughout; amber and red only for things
 // that need attention ("colour only for problems").
 
+// web-design-palette: the five watch colours
 const WATCH_RING: Record<string, string> = {
   Green: "#16a34a",
   Red: "#dc2626",
@@ -84,6 +85,7 @@ export function ProfileHero({
               )}
               {shift && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                  {/* web-design-ok: on shift right now, driven by the clock */}
                   {onShift && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground motion-reduce:animate-none" />}
                   <span className="font-medium text-foreground">{onShift ? `On shift · ${shift.main}` : shift.main}</span>
                   {shift.sub && <span className="hidden sm:inline">· {shift.sub}</span>}

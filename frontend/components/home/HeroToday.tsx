@@ -138,6 +138,7 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
       </div>
       {boardQ.isLoading ? (
         <div className="space-y-1.5 px-3.5 pb-3.5 pt-1" aria-hidden>
+          {/* web-design-ok: loading placeholder */}
           {[0, 1, 2].map((i) => <div key={i} className="h-8 animate-pulse rounded-md bg-white/[0.06]" />)}
         </div>
       ) : !shift ? (

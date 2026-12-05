@@ -59,7 +59,7 @@ export default function FFH4HBalanceWidget() {
                 {data.i_owe.slice(0, 3).map((e) => (
                   <div key={e.id} className="flex items-center justify-between text-xs text-muted-foreground px-1">
                     <span className="truncate">{e.creditor_name}</span>
-                    <span className="shrink-0 ml-2 text-amber-500 font-medium">owes you back</span>
+                    <span className="shrink-0 ml-2 text-warning font-medium">owes you back</span>
                   </div>
                 ))}
                 {data.i_owe.length > 3 && (

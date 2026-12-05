@@ -481,9 +481,9 @@ function BulletinReadReceipts({ id }: { id: number }) {
               className="flex items-center gap-3 px-3 py-1.5 text-xs"
             >
               {ackRow ? (
-                <CircleCheck className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                <CircleCheck className="h-3.5 w-3.5 text-success shrink-0" />
               ) : readRow ? (
-                <Eye className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                <Eye className="h-3.5 w-3.5 text-warning shrink-0" />
               ) : (
                 <CircleDashed className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
               )}

@@ -290,6 +290,10 @@ const RULES = {
     level: 'CHECK',
     why: 'A font size typed by hand (text-[13px], font-size in a component). Sizes belong in the type scale.',
   },
+  'small-desk-text': {
+    level: 'CHECK',
+    why: 'Text under 11 px on a desktop. A global rule already lifts this size to 11 px on phones, so this is a desk-only decision: fine for compact labels, not for anything a person reads.',
+  },
   'tiny-text': {
     level: 'FAIL',
     why: 'Text under 11 px. Unreadable on a phone at arm\'s length, and for anyone over 40 in a cab.',
@@ -405,7 +409,16 @@ function auditFile(abs, rel, opts, project) {
     if (opts.only.length && !opts.only.includes(rule)) return;
     if (opts.skip.includes(rule)) return;
     const line = lineOf(src, index);
-    const accepted = /web-design-ok/.test(`${rawLines[line - 2] ?? ''}\n${rawLines[line - 1] ?? ''}`);
+    let accepted = /web-design-ok/.test(`${rawLines[line - 2] ?? ''}\n${rawLines[line - 1] ?? ''}`);
+    // A deliberate palette (watch colours, label colours …) is data, not drift: a
+    // `web-design-palette: <reason>` comment accepts raw-colour for the lines that follow it,
+    // up to the next blank line; `web-design-palette-file: <reason>` for the whole file.
+    // `web-design-drag-alternative: <what to tap instead>` anywhere in a file accepts its drag-only hits.
+    if (!accepted && rule === 'drag-only' && /web-design-drag-alternative:/.test(raw)) accepted = true;
+    if (!accepted && rule === 'raw-colour') {
+      if (/web-design-palette-file:/.test(raw)) accepted = true;
+      else for (let i = line - 1; i >= 0 && (rawLines[i] ?? '').trim() !== ''; i--) if (/web-design-palette:/.test(rawLines[i])) { accepted = true; break; }
+    }
     let level = RULES[rule].level;
     if (rule === 'focus-removed' && project.globalFocus) level = 'CHECK';
     if (rule === 'input-zooms' && project.globalInputs) level = 'CHECK';
@@ -430,7 +443,13 @@ function auditFile(abs, rel, opts, project) {
     const vh = /\b100vh\b/g;
     while ((m = vh.exec(src))) add('viewport-height', m.index, '100vh');
     const fsz = /font-size\s*:\s*(\d+(?:\.\d+)?)px/g;
-    while ((m = fsz.exec(src))) if (Number(m[1]) < 11) add('tiny-text', m.index, `font-size ${m[1]}px`);
+    while ((m = fsz.exec(src))) {
+      if (Number(m[1]) >= 11) continue;
+      const open = src.lastIndexOf('{', m.index);
+      const selector = src.slice(src.lastIndexOf('}', open) + 1, open).trim();
+      const lifted = selector.split(',').every((one) => project.phoneSelectors.has(one.trim()));
+      add(lifted ? 'small-desk-text' : 'tiny-text', m.index, `font-size ${m[1]}px (${selector.slice(0, 40)})`);
+    }
     return findings;
   }
 
@@ -445,7 +464,7 @@ function auditFile(abs, rel, opts, project) {
     const arbSize = /\btext-\[(\d+(?:\.\d+)?)(px|rem)\]/g;
     while ((m = arbSize.exec(src))) {
       const px = m[2] === 'rem' ? Number(m[1]) * 16 : Number(m[1]);
-      if (px < 11) add('tiny-text', m.index, `${m[0]} = ${px}px`);
+      if (px < 11) add(project.phoneText.has(px) ? 'small-desk-text' : 'tiny-text', m.index, `${m[0]} = ${px}px`);
       else add('arbitrary-size', m.index, m[0]);
     }
     const inlineFs = /\bfontSize\s*:\s*['"]?(\d+(?:\.\d+)?)(px)?['"]?/g;
@@ -464,7 +483,8 @@ function auditFile(abs, rel, opts, project) {
     if (/\bbg-clip-text\b/.test(s) && /\btext-transparent\b/.test(s)) add('gradient-text', at, 'bg-clip-text + text-transparent');
     if (/\bfrom-(purple|violet|indigo|fuchsia)-\d+/.test(s) && /\bto-(purple|violet|indigo|blue|cyan|pink|fuchsia)-\d+/.test(s)) add('ai-gradient', at, s.match(/\bfrom-(?:purple|violet|indigo|fuchsia)-\d+/)[0] + ' … ' + s.match(/\bto-(?:purple|violet|indigo|blue|cyan|pink|fuchsia)-\d+/)[0]);
     if (/\b(?:shadow|drop-shadow)-\[0_0_[^\]]*(?:#|rgb|oklch|hsl)/.test(s) && !/rgba?\(0,\s*0,\s*0/.test(s)) add('glow-shadow', at, s.match(/\b(?:shadow|drop-shadow)-\[[^\]]*\]/)[0]);
-    if (/\buppercase\b/.test(s) && /\btracking-(wide|wider|widest|\[0?\.\d+em\])\b/.test(s) && /\btext-(xs|\[1[01]px\]|\[0?\.[67]\d*rem\])\b/.test(s)) add('eyebrow-label', at, 'uppercase + wide tracking + small');
+    const ownTag = (src.slice(src.lastIndexOf('<', at), at).match(/^<([\w.]+)/) || [])[1] || '';
+    if (!/^(th|TableHead|DropdownMenuLabel|legend|SelectLabel|kbd)$/.test(ownTag) && /\buppercase\b/.test(s) && /\btracking-(wide|wider|widest|\[0?\.\d+em\])\b/.test(s) && /\btext-(xs|\[1[01]px\]|\[0?\.[67]\d*rem\])\b/.test(s)) add('eyebrow-label', at, 'uppercase + wide tracking + small');
     if (/\bborder-[lrse]-(?:[2-8]|\[\d+px\])\b/.test(s) && /\brounded(?:-(?:md|lg|xl|2xl|3xl))?\b/.test(s)) add('side-stripe-card', at, (s.match(/\bborder-[lrse]-\S+/) || [''])[0] + ' on a rounded box');
     if (/(?<![\w:-])transition-all\b/.test(s)) add('transition-all', at, 'transition-all');
     if (/(?<![\w-])(?:min-)?h-screen\b/.test(s) || /\b(?:min-|max-)?h-\[100vh\]/.test(s)) add('viewport-height', at, (s.match(/(?:min-)?h-(?:screen|\[100vh\])/) || ['h-screen'])[0]);
@@ -576,7 +596,7 @@ function auditFile(abs, rel, opts, project) {
     const type = (tag.match(/\btype\s*=\s*["'](\w+)["']/) || [])[1] || 'text';
     if (['hidden', 'checkbox', 'radio', 'file', 'submit', 'button', 'range', 'color'].includes(type)) continue;
     const spreads = /\{\s*\.\.\./.test(tag);
-    if (!spreads && !/\bid\s*=|aria-label(?:ledby)?\s*=/.test(tag)) {
+    if (!spreads && !/\bid\s*=|aria-label(?:ledby)?\s*=|aria-hidden/.test(tag)) {
       const before = src.slice(Math.max(0, m.index - 400), m.index);
       const openLabel = before.lastIndexOf('<label');
       const closeLabel = before.lastIndexOf('</label>');
@@ -612,7 +632,7 @@ function auditFile(abs, rel, opts, project) {
     if (px === null || px <= 1) continue;
     if (/(?:^|\s)(?:p|px|py)-([2-9]|1\d)\b|before:|after:|-m-\d|pointer-coarse:/.test(cls)) continue;
     if (px < 24) add('tiny-target', m.index, `<${m[1]}> ${what} = ${px}px`);
-    else if (px <= 32) add('small-target', m.index, `<${m[1]}> ${what} = ${px}px`);
+    else if (px <= 32 && !(project.coarseButtons && /^(Button|IconButton)$/.test(m[1])) && !(/^[A-Z]/.test(m[1]) && project.coarseSlots.has(m[1].replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())) && !/(?:^|\s)tap(?:\s|$)/.test(cls)) add('small-target', m.index, `<${m[1]}> ${what} = ${px}px`);
   }
 
   // Fixed / sticky bars and safe areas.
@@ -727,7 +747,43 @@ function main() {
   // screens" rule (marked `web-design: inputs-16px`) does the same for input-zooms.
   const project = {
     globalFocus: loadedCss.some((css) => /(^|[\s,}])(\*|:root|html|body)?:focus-visible\s*\{[^}]*outline\s*:\s*\d/.test(css)),
-    globalInputs: loadedCss.some((css) => /web-design:\s*inputs-16px/.test(css) && /font-size\s*:\s*(?:16px|1rem)/.test(css)),
+    globalInputs: loadedCss.some((css) => (/web-design:\s*inputs-16px/.test(css) && /font-size\s*:\s*(?:16px|1rem)/.test(css))
+      || /@media[^{]*(?:pointer\s*:\s*coarse|hover\s*:\s*none)[^{]*\{[^@]*?\btextarea\b[^{]*\{[^}]*font-size\s*:\s*16px/.test(css)),
+    // A touch-screen rule that makes the shared Button 44 px (e.g. `[data-slot="button"] { min-height: 44px }`).
+    coarseButtons: loadedCss.some((css) => /@media[^{]*pointer\s*:\s*coarse[^{]*\{[^@]*?\[data-slot=["']?button["']?\][^{]*\{[^}]*min-height\s*:\s*44px/.test(css)),
+    // Every shadcn data-slot a touch-screen rule makes 44 px tall (button, input, select-trigger …).
+    coarseSlots: (() => {
+      const slots = new Set();
+      for (const css of loadedCss) {
+        for (const media of css.matchAll(/@media[^{]*pointer\s*:\s*coarse[^{]*\{([^@]*)/g)) {
+          for (const rule of media[1].matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+            if (!/min-height\s*:\s*(4[4-9]|[5-9]\d)px/.test(rule[2])) continue;
+            for (const sl of rule[1].matchAll(/\[data-slot=["']?([\w-]+)["']?\]/g)) slots.add(sl[1]);
+          }
+        }
+      }
+      return slots;
+    })(),
+    // Arbitrary text sizes a phone-width rule lifts to 11 px or more (e.g. `.text-\[10px\] { font-size: 11px }`).
+    phoneText: (() => {
+      const sizes = new Set();
+      for (const css of loadedCss) {
+        const blk = /@media[^{]*max-width\s*:\s*\d+px[^{]*\{([^@]*?)\{\s*font-size\s*:\s*(1[1-9]|[2-9]\d)px/g;
+        let b;
+        while ((b = blk.exec(css))) for (const t of b[1].matchAll(/\.text-\\\[(\d+(?:\\\.\d+)?)px\\\]/g)) sizes.add(Number(t[1].replace('\\', '')));
+      }
+      return sizes;
+    })(),
+    // CSS selectors the same phone-width rule lifts to 11 px (.eyebrow, .cal .ev …).
+    phoneSelectors: (() => {
+      const sel = new Set();
+      for (const css of loadedCss) {
+        for (const b of css.matchAll(/@media[^{]*max-width\s*:\s*\d+px[^{]*\{([^@{]*?)\{\s*font-size\s*:\s*(1[1-9]|[2-9]\d)px/g)) {
+          for (const one of b[1].split(',')) sel.add(one.replace(/\/\*[\s\S]*?\*\//g, '').trim());
+        }
+      }
+      return sel;
+    })(),
     unloadedCss,
   };
 
@@ -788,7 +844,7 @@ function main() {
 
   if (opts.json) {
     const since = base ? { written: base.written ?? null, new: fails + checks, stillThere: base.known, gone: base.gone } : undefined;
-    console.log(JSON.stringify({ filesScanned: kept.length, linesScanned: lines, driftPer100Lines: drift, globalFocusRing: project.globalFocus, globalInputs16px: project.globalInputs, unloadedCss: project.unloadedCss, fails, checks, accepted, baseline: since, findings }, null, 2));
+    console.log(JSON.stringify({ filesScanned: kept.length, linesScanned: lines, driftPer100Lines: drift, globalFocusRing: project.globalFocus, globalInputs16px: project.globalInputs, coarseButtons: project.coarseButtons, phoneText: [...project.phoneText], coarseSlots: [...project.coarseSlots], unloadedCss: project.unloadedCss, fails, checks, accepted, baseline: since, findings }, null, 2));
     // exitCode, not exit(): exit() can cut a long report off before a pipe has read it all.
     process.exitCode = fails ? 1 : 0;
     return;
@@ -797,6 +853,8 @@ function main() {
   console.log(`web-design audit — ${kept.length} files scanned in ${opts.root}`);
   if (project.globalFocus) console.log('(A global :focus-visible outline was found, so focus-removed is reported as CHECK.)');
   if (project.globalInputs) console.log('(A global 16 px rule for fields on touch screens was found, so input-zooms is reported as CHECK.)');
+  if (project.coarseButtons) console.log('(The shared Button grows to 44 px on touch screens, so small <Button>s are not reported as small-target.)');
+  if (project.phoneText.size) console.log(`(Phones lift ${[...project.phoneText].map((n) => n + 'px').join(', ')} text to 11 px, so those sizes are small-desk-text, not tiny-text.)`);
   if (project.unloadedCss.length) console.log(`(Not loaded by anything, so ignored: ${project.unloadedCss.join(', ')})`);
   const levelOf = (rule) => ((rule === 'focus-removed' && project.globalFocus) || (rule === 'input-zooms' && project.globalInputs) ? 'CHECK' : RULES[rule].level);
   for (const [rule, meta] of Object.entries(RULES)) {

@@ -88,7 +88,14 @@ node .claude/skills/web-design/scripts/contrast.cjs --theme frontend/index.css -
 - A finding from source is a **lead**: open the code (and the screen) and confirm it before it
   goes on the list. Say how each finding was confirmed: code, screenshot, or phone.
 - A deliberate exception gets a `web-design-ok: <reason>` comment on the line; it then counts
-  as accepted, with its reason next to the code.
+  as accepted, with its reason next to the code. A deliberate palette (watch colours, label
+  colours) gets `web-design-palette: <reason>` above it (to the next blank line) or
+  `web-design-palette-file: <reason>` at the top; a drag area with a tap alternative gets
+  `web-design-drag-alternative: <what to tap>` at the top of the file.
+- **Read the app's global CSS before believing a finding.** Phone rules often live there, not
+  on the component (the Station Hub's Nov 2026 phone pass makes fields 16 px, buttons 44 px and
+  small text 11 px on phones). The script now reads them, but only from CSS the app actually
+  loads; check its opening lines, which say what it found and what it ignored.
 - `--write-baseline` after a review; `--baseline` next time lists only what is new.
 - DRIFT (hand-typed colours and sizes per 100 lines): under 0.5 healthy, 0.5-2 drifting,
   over 2 systemic.

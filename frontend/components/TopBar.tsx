@@ -38,13 +38,13 @@ interface TopBarProps {
 function NotificationIcon({ type }: { type: notification.NotificationType }) {
   switch (type) {
     case "sick_booking":
-      return <Stethoscope className="h-4 w-4 text-red-500 shrink-0" />;
+      return <Stethoscope className="h-4 w-4 text-destructive shrink-0" />;
     case "cert_expiry":
-      return <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />;
+      return <AlertCircle className="h-4 w-4 text-warning shrink-0" />;
     case "task_overdue":
-      return <ClipboardList className="h-4 w-4 text-orange-500 shrink-0" />;
+      return <ClipboardList className="h-4 w-4 text-warning shrink-0" />;
     case "crewing_gap":
-      return <ShieldAlert className="h-4 w-4 text-red-500 shrink-0" />;
+      return <ShieldAlert className="h-4 w-4 text-destructive shrink-0" />;
     case "bulletin_posted":
       return <Megaphone className="h-4 w-4 text-brand shrink-0" />;
     case "task_assigned":
@@ -211,7 +211,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
               type="button"
               onClick={onMobileClose}
               aria-label="Close notifications"
-              className="h-7 w-7 -ml-1 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+              className="h-7 w-7 -ml-1 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               <XIcon className="h-4 w-4" />
             </button>

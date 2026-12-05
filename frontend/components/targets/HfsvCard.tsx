@@ -116,7 +116,7 @@ export function HfsvCard({ watch, fq, canEdit }: { watch: string; fq: FyQuarter;
                 className="flex w-full flex-wrap items-center gap-2"
                 onSubmit={(e) => { e.preventDefault(); logVisit(); }}
               >
-                <Input
+                <Input aria-label="Address"
                   autoFocus
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}

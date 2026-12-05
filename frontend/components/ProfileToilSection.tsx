@@ -245,7 +245,7 @@ export function ProfileToilSection({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-emerald-500" />
+            <Clock className="h-4 w-4 text-success" />
             <CardTitle className="text-sm font-medium">
               TOIL
             </CardTitle>
@@ -338,7 +338,7 @@ export function ProfileToilSection({
                           })
                         }
                         disabled={approveMutation.isPending}
-                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400"
+                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         title="Approve"
                       >
                         <Check className="h-3.5 w-3.5" />
@@ -351,7 +351,7 @@ export function ProfileToilSection({
                           })
                         }
                         disabled={approveMutation.isPending}
-                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400"
+                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         title="Reject"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -537,7 +537,7 @@ function LedgerRow({
     return (
       <tr className="bg-amber-50/40 dark:bg-amber-950/20">
         <td className="px-3 py-2 align-top whitespace-nowrap">
-          <input
+          <input aria-label="Date"
             type="date"
             value={editDate}
             onChange={(e) => setEditDate(e.target.value)}
@@ -545,7 +545,7 @@ function LedgerRow({
           />
         </td>
         <td className="px-3 py-2 align-top">
-          <input
+          <input aria-label="Reason"
             type="text"
             value={editReason}
             onChange={(e) => setEditReason(e.target.value)}
@@ -554,7 +554,7 @@ function LedgerRow({
           />
         </td>
         <td className="px-3 py-2 align-top text-right whitespace-nowrap">
-          <input
+          <input aria-label="Hours"
             type="number"
             min="0.5"
             step="0.5"
@@ -564,7 +564,7 @@ function LedgerRow({
           />
         </td>
         <td className="px-3 py-2 align-top">
-          <input
+          <input aria-label="Job number"
             type="text"
             value={editJob}
             onChange={(e) => setEditJob(e.target.value)}
@@ -579,7 +579,7 @@ function LedgerRow({
           <div className="inline-flex gap-1">
             <button
               onClick={() => setEditing(false)}
-              className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted"
+              className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               title="Cancel"
               disabled={saving}
             >
@@ -587,7 +587,7 @@ function LedgerRow({
             </button>
             <button
               onClick={saveEdit}
-              className="h-6 w-6 rounded flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400"
+              className="h-6 w-6 rounded flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               title="Save"
               disabled={saving}
             >
@@ -635,7 +635,7 @@ function LedgerRow({
       <td className="px-3 py-2 align-top text-muted-foreground whitespace-nowrap">
         {entry.approved_by_name ? (
           <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="h-3 w-3 text-emerald-500" />
+            <ShieldCheck className="h-3 w-3 text-success" />
             {entry.approved_by_name}
           </span>
         ) : (
@@ -670,7 +670,7 @@ function LedgerRow({
               <button
                 onClick={onDelete}
                 disabled={saving}
-                className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 title="Delete"
               >
                 <Trash2 className="h-3 w-3" />
@@ -756,7 +756,7 @@ function AddHoursDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <Clock className="h-4 w-4 text-emerald-500" />
+            <Clock className="h-4 w-4 text-success" />
             Log TOIL hours
           </DialogTitle>
         </DialogHeader>

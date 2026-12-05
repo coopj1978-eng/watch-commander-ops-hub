@@ -56,7 +56,7 @@ function ShiftIcon({ line }: { line: ShiftLine }) {
         line.tone === "off" ? "text-muted-foreground/60"
           : line.tone === "extra" ? "text-brand dark:text-brand-bright"
           : line.tone === "detached" ? "text-sky-600 dark:text-sky-400"
-          : line.night ? "text-indigo-500" : "text-amber-500",
+          : line.night ? "text-indigo-500" : "text-warning",
       )}
     />
   );
@@ -112,6 +112,7 @@ export function MyNextShifts() {
 
       {q.isLoading ? (
         <div className="mt-3 space-y-2">
+          {/* web-design-ok: loading placeholder */}
           {[0, 1, 2].map((i) => <div key={i} className="h-11 animate-pulse rounded-lg bg-muted/60" />)}
         </div>
       ) : q.isError ? (

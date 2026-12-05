@@ -140,7 +140,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
       console.error("Failed to upload policy:", error);
       toast({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -226,7 +226,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
                   {selectedFile ? (
                     <>
-                      <FileText className="w-10 h-10 mb-3 text-green-500" />
+                      <FileText className="w-10 h-10 mb-3 text-success" />
                       <p className="max-w-full truncate px-3 text-sm font-medium text-foreground">
                         {many ? `${selectedFiles.length} files selected` : selectedFile.name}
                       </p>
@@ -334,7 +334,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
             {isUploading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                {progress ?? "Uploading..."}
+                {progress ?? "Uploading…"}
               </>
             ) : (
               <>

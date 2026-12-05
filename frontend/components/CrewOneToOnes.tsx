@@ -157,14 +157,14 @@ export function CrewOneToOnes() {
                       )}
                     </div>
                     {isOverdue && (
-                      <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                      <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Calendar className="h-4 w-4" />
-                      <span className={isOverdue ? "text-red-500 font-medium" : ""}>
+                      <span className={isOverdue ? "text-destructive font-medium" : ""}>
                         {format(new Date(profile.next_one_to_one_date), "MMM d, yyyy")}
                       </span>
                     </div>

@@ -80,7 +80,7 @@ function KpiRow({
 
         {/* Target (editable for "Set by SC") */}
         <div className="w-44 flex-shrink-0">
-          <Input
+          <Input aria-label="Target"
             value={localTarget}
             onChange={(e) => setLocalTarget(e.target.value)}
             onBlur={() => {
@@ -98,7 +98,7 @@ function KpiRow({
             onClick={() => setShowRationale((s) => !s)}
             className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1"
           >
-            <AlertTriangle className="h-3.5 w-3.5 text-orange-500" />
+            <AlertTriangle className="h-3.5 w-3.5 text-warning" />
             {showRationale ? (
               <ChevronUp className="h-3 w-3" />
             ) : (
@@ -111,7 +111,7 @@ function KpiRow({
       {/* Rationale textarea */}
       {showRationale && !item.met && (
         <div className="px-4 pb-3 pt-0">
-          <Textarea
+          <Textarea aria-label="Reason for not meeting this target"
             placeholder="Reason for not meeting this target…"
             value={localRationale}
             onChange={(e) => setLocalRationale(e.target.value)}
@@ -160,7 +160,7 @@ function CustomRow({
           )}
         </button>
 
-        <Input
+        <Input aria-label="Description"
           value={localDesc}
           onChange={(e) => setLocalDesc(e.target.value)}
           onBlur={() => {
@@ -170,7 +170,7 @@ function CustomRow({
           className="flex-1 h-7 text-xs"
         />
 
-        <Input
+        <Input aria-label="Target"
           value={localTarget}
           onChange={(e) => setLocalTarget(e.target.value)}
           onBlur={() => {
@@ -186,13 +186,13 @@ function CustomRow({
             onClick={() => setShowRationale((s) => !s)}
             className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-700"
           >
-            <AlertTriangle className="h-3.5 w-3.5 text-orange-500" />
+            <AlertTriangle className="h-3.5 w-3.5 text-warning" />
           </button>
         )}
 
         <button aria-label="Delete target"
           onClick={() => onDelete(item.id)}
-          className="flex-shrink-0 text-gray-400 hover:text-red-500"
+          className="flex-shrink-0 text-muted-foreground hover:text-red-500"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -200,7 +200,7 @@ function CustomRow({
 
       {showRationale && !item.met && (
         <div className="px-4 pb-3">
-          <Textarea
+          <Textarea aria-label="Reason for not meeting this target"
             value={localRationale}
             onChange={(e) => setLocalRationale(e.target.value)}
             onBlur={() => {
@@ -422,6 +422,7 @@ export default function QuarterlyReportPage() {
           {/* Column headers */}
           <div
             className="flex items-center gap-3 px-4 py-2 border-b border-gray-300"
+            // web-design-ok: the printed form's header grey; its text is a fixed dark grey, readable in both modes
             style={{ backgroundColor: "#BFBFBF" }}
           >
             <span className="w-5 flex-shrink-0" />
@@ -485,7 +486,7 @@ export default function QuarterlyReportPage() {
           <CardTitle className="text-sm font-medium">Notes</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Textarea
+          <Textarea aria-label="General notes"
             value={notes}
             onChange={(e) => setNotesValue(e.target.value)}
             placeholder="General notes, rationale for missed targets, additional context…"

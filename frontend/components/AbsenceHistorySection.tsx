@@ -293,7 +293,7 @@ export function AbsenceHistorySection({
                           absence.sick_line_document ? (
                             <button
                               type="button"
-                              className="mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline"
+                              className="mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                               onClick={() =>
                                 setSickLine({
                                   src: absence.sick_line_document!,

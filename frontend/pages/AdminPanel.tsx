@@ -379,7 +379,7 @@ function ActivityLogTab() {
         <CardDescription>
           {total === 0 && !hasFilters
             ? "Recent system activity and audit trail"
-            : `${total.toLocaleString()} ${total === 1 ? "event" : "events"}${
+            : `${total.toLocaleString("en-GB")} ${total === 1 ? "event" : "events"}${
                 hasFilters ? (total === 1 ? " matches your filters" : " match your filters") : ""
               }`}
         </CardDescription>
@@ -538,8 +538,8 @@ function ActivityLogTab() {
         {total > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 mt-4 text-sm text-muted-foreground">
             <span>
-              Showing {showingFrom.toLocaleString()}–{showingTo.toLocaleString()} of{" "}
-              {total.toLocaleString()}
+              Showing {showingFrom.toLocaleString("en-GB")}–{showingTo.toLocaleString("en-GB")} of{" "}
+              {total.toLocaleString("en-GB")}
             </span>
             <div className="flex gap-2">
               <Button

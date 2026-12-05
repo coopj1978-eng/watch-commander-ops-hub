@@ -368,7 +368,7 @@ export default function Training() {
         <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
+              <CheckCircle2 className="h-5 w-5 text-success" />
               Log Training
             </DialogTitle>
           </DialogHeader>
@@ -391,7 +391,7 @@ export default function Training() {
               <Label>Notes / Debrief</Label>
               <Textarea
                 rows={3}
-                placeholder="Summary of the session, key observations..."
+                placeholder="Summary of the session, key observations…"
                 value={logForm.notes}
                 onChange={(e) => setLogForm((f) => ({ ...f, notes: e.target.value }))}
               />
@@ -399,8 +399,8 @@ export default function Training() {
 
             {/* Competencies */}
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Competencies Covered
+              <Label className="text-sm font-medium">
+                Competencies covered
               </Label>
               <div className="flex flex-wrap gap-2">
                 {COMPETENCIES.map((comp) => {
@@ -433,7 +433,7 @@ export default function Training() {
 
             {/* Attendees */}
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2">
+              <Label className="text-sm font-medium flex items-center gap-2">
                 <Users className="h-3.5 w-3.5" />
                 Attendees
                 {logForm.selectedUserIds.length > 0 && (
@@ -492,7 +492,7 @@ export default function Training() {
                         }`}
                       >
                         <Checkbox checked={checked} className="pointer-events-none" />
-                        <div className="h-7 w-7 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                        <div className="h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
                           {member.name?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") ?? "?"}
                         </div>
                         <div className="flex-1 text-left min-w-0">
@@ -510,7 +510,7 @@ export default function Training() {
 
             {/* External Attendees — firefighters from other watches/stations */}
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center justify-between gap-2">
+              <Label className="text-sm font-medium flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   <Users className="h-3.5 w-3.5" />
                   External Attendees
@@ -615,7 +615,7 @@ export default function Training() {
                 onClick={handleLogSubmit}
               >
                 {isSubmitting ? (
-                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</>
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving…</>
                 ) : (
                   <><CheckCircle2 className="h-4 w-4 mr-2" />Complete Training</>
                 )}
@@ -672,7 +672,7 @@ function UpcomingPanel({
   const past = canEdit ? records.filter((r) => r.training_date < today) : [];
 
   const card = (r: any, late: boolean) => (
-    <Card key={r.id} className={`border-t-2 transition-all hover:shadow-md max-sm:py-0 ${late ? "border-t-amber-500" : "border-t-teal-500"}`}>
+    <Card key={r.id} className={`border-t-2 transition hover:shadow-md max-sm:py-0 ${late ? "border-t-amber-500" : "border-t-teal-500"}`}>
       <CardContent className="py-4 max-sm:px-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1.5 min-w-0">
@@ -744,7 +744,7 @@ function UpcomingPanel({
       {hasMore && (
         <div className="pt-2 text-center">
           <Button variant="outline" size="sm" disabled={isFetching} onClick={onLoadMore}>
-            {isFetching ? "Loading..." : `Load more (${total - records.length} remaining)`}
+            {isFetching ? "Loading…" : `Load more (${total - records.length} remaining)`}
           </Button>
         </div>
       )}
@@ -804,7 +804,7 @@ function HistoryPanel({
       {hasMore && (
         <div className="pt-2 text-center">
           <Button variant="outline" size="sm" disabled={isFetching} onClick={onLoadMore}>
-            {isFetching ? "Loading..." : `Load more`}
+            {isFetching ? "Loading…" : `Load more`}
           </Button>
         </div>
       )}
@@ -826,7 +826,7 @@ function HistoryCard({ record: r, isExpanded, onToggle }: {
   const attendees = detailQuery.data?.attendees ?? [];
 
   return (
-    <Card className={`border-t-2 transition-all ${r.status === "cancelled" ? "border-t-red-400 opacity-70" : "border-t-teal-500"}`}>
+    <Card className={`border-t-2 transition ${r.status === "cancelled" ? "border-t-red-400 opacity-70" : "border-t-teal-500"}`}>
       <CardHeader
         className="pb-3 cursor-pointer select-none"
         onClick={onToggle}
@@ -890,8 +890,8 @@ function HistoryCard({ record: r, isExpanded, onToggle }: {
                     <div key={a.user_id ?? `ext-${idx}`} className="flex items-center gap-2 flex-wrap">
                       <div className={`h-6 w-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold shrink-0 ${
                         a.is_external
-                          ? "bg-gradient-to-br from-amber-400 to-orange-500"
-                          : "bg-gradient-to-br from-indigo-400 to-purple-600"
+                          ? "bg-amber-700"
+                          : "bg-indigo-600"
                       }`}>
                         {a.user_name?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") ?? "?"}
                       </div>

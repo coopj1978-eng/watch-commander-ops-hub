@@ -132,6 +132,7 @@ function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: st
 function ProgressBar({ pct, className }: { pct: number; className?: string }) {
   return (
     <div className={className} aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "var(--cal-surface-3)", overflow: "hidden" }}>
+      {/* web-design-ok: a thin progress bar growing as checks are ticked */}
       <div style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: pct === 100 ? "var(--cal-leave-dot)" : "var(--cal-brand)", transition: "width .3s" }} />
     </div>
   );
@@ -556,7 +557,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
       <style>{CSS}</style>
 
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40" style={{ background: "rgba(10,12,24,.45)" }} onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 z-40" style={{ background: "var(--cal-scrim)" }} onClick={onClose} aria-hidden="true" />
 
       {/* Panel — centred on desktop, a bottom sheet on phones (v2 design). */}
       <div className="cal-ui vv-fit fixed inset-0 z-50 flex items-end sm:items-start justify-center overflow-y-auto sm:py-10 sm:px-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -573,6 +574,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
           {coverStyle ? (
             <div className="relative flex-none h-16 sm:h-24 sm:rounded-t-[25px]" style={coverStyle}>
               <div className="sm:hidden flex justify-center pt-2" aria-hidden="true">
+                {/* web-design-ok: the sheet's grab handle, drawn over the cover picture */}
                 <span style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(255,255,255,.6)" }} />
               </div>
               {canEdit && (
@@ -760,7 +762,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                             {checklist.map((item, idx) => editingIdx === idx ? (
                               <div key={idx} className="flex items-center gap-3 min-h-11 sm:min-h-10 px-1 sm:px-2">
                                 <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined} aria-hidden="true">
-                                  {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
+                                  {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                 </span>
                                 <LineEditInput
                                   value={item.label}
@@ -773,7 +775,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                             ) : linkIdx === idx ? (
                               <div key={idx} className="flex items-center gap-3 min-h-11 sm:min-h-10 px-1 sm:px-2">
                                 <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined} aria-hidden="true">
-                                  {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
+                                  {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                 </span>
                                 <LineEditInput
                                   value={item.url ?? ""}
@@ -801,7 +803,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   onClick={() => handleChecklistToggle(idx)}
                                 >
                                   <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined}>
-                                    {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
+                                    {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                   </span>
                                 </button>
                                 <LineLinkText label={item.label} url={item.url} done={item.done} className="text-[15px] sm:text-sm py-2" />
@@ -834,7 +836,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   onClick={() => handleChecklistToggle(idx)}
                                 >
                                   <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined}>
-                                    {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="#ffffff" />}
+                                    {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                   </span>
                                   <span
                                     className="text-[15px] sm:text-sm"
@@ -956,7 +958,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                           <button
                             type="button"
                             className="cal-focus"
-                            style={{ height: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+                            style={{ height: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
                             onClick={handleLinkAdd}
                           >
                             Add link
@@ -1119,7 +1121,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                 type="button"
                                 aria-label="Remove uploaded cover"
                                 className="cal-focus absolute grid place-items-center"
-                                style={{ top: 6, right: 6, width: 28, height: 28, borderRadius: 8, border: "none", background: "rgba(0,0,0,.55)", color: "#ffffff", cursor: "pointer" }}
+                                style={{ top: 6, right: 6, width: 28, height: 28, borderRadius: 8, border: "none", background: "var(--cal-scrim)", color: "var(--cal-on-brand)", cursor: "pointer" }}
                                 onClick={() => handleCoverChange("")}
                               >
                                 <X className="h-3.5 w-3.5" />

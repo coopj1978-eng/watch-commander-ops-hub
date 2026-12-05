@@ -140,7 +140,7 @@ export function Initials({ userId, initials, size = 26 }: { userId: string; init
       className="cal-mono"
       style={{
         width: size, height: size, borderRadius: 8, flex: "none", display: "grid", placeItems: "center",
-        fontSize: 10.5, fontWeight: 600, background: `var(--pp-${k}-bg)`, color: `var(--pp-${k}-fg)`,
+        fontSize: 11, fontWeight: 600, background: `var(--pp-${k}-bg)`, color: `var(--pp-${k}-fg)`,
       }}
     >
       {initials}

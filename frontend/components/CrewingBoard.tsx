@@ -1,3 +1,4 @@
+// web-design-drag-alternative: tap a seat to choose someone in the person picker (crewing/PersonPicker)
 /**
  * CrewingBoard — Drag-and-drop shift crewing board
  *
@@ -302,7 +303,7 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
 
   if (!skills.length) return null;
 
-  const textCls = size === "small" ? "text-[8px]" : "text-[9px]";
+  const textCls = size === "small" ? "text-[9px]" : "text-[10px]";
 
   return (
     <div className="flex flex-wrap gap-0.5">
@@ -371,7 +372,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
       <div className="flex items-center gap-1.5">
         <div className={`
           h-8 w-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0
-          ${isAbsent ? "bg-muted-foreground/30" : isAssigned ? "bg-gradient-to-br from-teal-400 to-blue-500" : "bg-gradient-to-br from-indigo-400 to-purple-500"}
+          ${isAbsent ? "bg-muted-foreground/30" : isAssigned ? "bg-teal-700" : "bg-indigo-600"}
         `}>
           {initials(member.name)}
         </div>
@@ -404,7 +405,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
           {ADJ_BADGE[adjustment].label}
         </span>
       ) : isAbsent ? (
-        <span className="text-[9px] font-bold text-red-500 uppercase tracking-wide">
+        <span className="text-[9px] font-bold text-destructive uppercase tracking-wide">
           {sickIds.has(member.id) ? "Off sick" : "Absent"}
         </span>
       ) : isAssigned ? (
@@ -521,12 +522,12 @@ function ExternalRosterTile({
         onPointerDown={e => e.stopPropagation()}
         onClick={() => onDismiss(pending.tempId)}
         aria-label={`Take ${pending.name} off the list`}
-        className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30"
+        className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
       >
         <X className="h-3 w-3 text-muted-foreground" />
       </button>
       <div className="flex items-center gap-1.5 mb-1">
-        <div className="h-6 w-6 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+        <div className="h-6 w-6 rounded-full bg-amber-700 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
           {pending.name.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase()}
         </div>
         <p className="text-xs font-semibold leading-tight truncate">{pending.name}</p>
@@ -580,7 +581,7 @@ function CoverNameTile({
           : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-indigo-500" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
-      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-purple-400 to-indigo-500 flex items-center justify-center text-white text-[10px] font-bold">
+      <div className="h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold">
         {name.split(" ").map((p: string) => p[0]).slice(0, 2).join("").toUpperCase()}
       </div>
       <p className="text-xs font-semibold leading-tight truncate">{name}</p>
@@ -661,6 +662,7 @@ function SlotDropZone({
               : unqualForDrag
               ? "border-red-300/70 bg-red-50/40 dark:bg-red-950/20 text-red-500/80"
               : isDragActive
+              // web-design-ok: seats pulse only while someone is being dragged: it answers the drag
               ? "border-brand/40 bg-brand/10 text-brand animate-pulse"
               : slot.required
               ? "border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/10 text-amber-600/70 dark:text-amber-400/60 hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/20 hover:text-amber-700 dark:hover:text-amber-400"
@@ -705,7 +707,7 @@ function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
   return (
     <div className="rounded-xl border border-indigo-400 ring-2 ring-indigo-400 shadow-xl bg-white dark:bg-gray-900 rotate-1 scale-105 px-3 py-2 min-w-[160px] select-none">
       <div className="flex items-center gap-2">
-        <div className="h-7 w-7 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+        <div className="h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
           {initials(name)}
         </div>
         <div className="flex-1 min-w-0">
@@ -776,7 +778,7 @@ function DraggableFilledSlot({
         ${isDragging ? "opacity-40 ring-2 ring-indigo-300" : ""}
       `}
     >
-      <div className="h-6 w-6 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+      <div className="h-6 w-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
         {initials(name)}
       </div>
       <div className="flex-1 min-w-0">
@@ -935,7 +937,7 @@ function InlinePicker({
           </SelectContent>
         </Select>
       ) : (
-        <Input
+        <Input aria-label="External name"
           className="h-8 text-xs w-48 min-w-0"
           placeholder="e.g. FF Jones (Blue Watch)"
           value={extName}
@@ -1585,8 +1587,8 @@ function RosterPanel({
         {roster.length > 0 && (
           <div className="pt-2 border-t border-border/40">
             <p className="text-[10px] text-muted-foreground flex flex-wrap gap-2">
-              <span className="font-semibold text-orange-500">BA</span>
-              <span className="font-semibold text-green-500">PRPS</span>
+              <span className="font-semibold text-warning">BA</span>
+              <span className="font-semibold text-success">PRPS</span>
               <span className="font-semibold text-blue-500">Driver = LGV + ERD</span>
               <span className="font-semibold text-slate-500">LGV = prime mover only</span>
               <span className="font-semibold text-amber-600">Hooklift</span>
@@ -1758,7 +1760,7 @@ function ExternalDialog({
           {mode === "freetext" && (
             <div className="space-y-1.5">
               <Label className="text-xs">Name</Label>
-              <Input
+              <Input aria-label="Name"
                 placeholder="e.g. FF Jones (Blue Watch)"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -1828,7 +1830,7 @@ function DetachmentModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-amber-500" />
+            <MapPin className="h-4 w-4 text-warning" />
             Record Detachment
           </DialogTitle>
         </DialogHeader>
@@ -1840,7 +1842,7 @@ function DetachmentModal({
 
           <div className="space-y-1.5">
             <Label className="text-xs">Detached to (station)</Label>
-            <Input
+            <Input aria-label="Detached to (station)"
               placeholder="e.g. Stn 08 — Tollcross"
               value={toStation}
               onChange={e => setToStation(e.target.value)}
@@ -1861,8 +1863,8 @@ function DetachmentModal({
 
           <div className="space-y-1.5">
             <Label className="text-xs">Notes <span className="text-muted-foreground/60">(optional)</span></Label>
-            <Input
-              placeholder="Any additional context..."
+            <Input aria-label="Notes"
+              placeholder="Any additional context…"
               value={notes}
               onChange={e => setNotes(e.target.value)}
             />

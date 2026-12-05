@@ -154,12 +154,12 @@ export function CrewUpcomingInspections() {
                       </div>
                     </div>
                     {overdue && (
-                      <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                      <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4" />
-                    <span className={overdue ? "text-red-500 font-medium" : ""}>
+                    <span className={overdue ? "text-destructive font-medium" : ""}>
                       {format(new Date(inspection.scheduled_for), "MMM d, yyyy")}
                       {overdue && " (Overdue)"}
                     </span>

@@ -80,7 +80,7 @@ export function CCTasksWidget() {
         <div className="flex justify-between mt-2 text-xs">
           <span className="text-muted-foreground">{completion_rate}% complete</span>
           {overdue_tasks > 0 && (
-            <span className="text-red-500 font-medium">{overdue_tasks} overdue</span>
+            <span className="text-destructive font-medium">{overdue_tasks} overdue</span>
           )}
         </div>
       </CardContent>
@@ -163,11 +163,11 @@ export function CCSicknessWidget() {
 
   const alertColor =
     stage3 > 0
-      ? "text-red-500"
+      ? "text-destructive"
       : stage2 > 0
-      ? "text-orange-500"
+      ? "text-warning"
       : stage1 > 0
-      ? "text-yellow-500"
+      ? "text-warning"
       : "";
 
   return (

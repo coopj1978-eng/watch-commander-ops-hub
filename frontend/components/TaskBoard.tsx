@@ -1,3 +1,4 @@
+// web-design-drag-alternative: each card's menu moves it to another column (onMove)
 import { isTaskOverdue } from "@/lib/taskDue";
 import { useEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent, type Modifier } from "@dnd-kit/core";
@@ -824,7 +825,7 @@ export default function TaskBoard({
                   type="button"
                   onClick={handleAddColumn}
                   className="cal-focus"
-                  style={{ height: 36, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                  style={{ height: 36, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
                 >
                   Add column
                 </button>

@@ -122,7 +122,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
       console.error("Failed to create skill:", error);
       toast({
         title: "Failed to add skill",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -142,7 +142,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
       console.error("Failed to update skill:", error);
       toast({
         title: "Failed to update skill",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -160,7 +160,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
       console.error("Failed to delete skill:", error);
       toast({
         title: "Failed to delete skill",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -240,21 +240,21 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
 
     if (status === "expired") {
       return (
-        <Badge className="bg-red-500/10 text-red-500">
+        <Badge className="bg-red-500/10 text-destructive">
           <XCircle className="h-3 w-3 mr-1" />
           Expired
         </Badge>
       );
     } else if (status === "warning") {
       return (
-        <Badge className="bg-yellow-500/10 text-yellow-500">
+        <Badge className="bg-yellow-500/10 text-warning">
           <AlertTriangle className="h-3 w-3 mr-1" />
           Expires in {daysUntilExpiry} days
         </Badge>
       );
     } else {
       return (
-        <Badge className="bg-green-500/10 text-green-500">
+        <Badge className="bg-green-500/10 text-success">
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Valid
         </Badge>
@@ -275,7 +275,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
       </div>
 
       {isLoading ? (
-        <div>Loading skills...</div>
+        <div>Loading skills…</div>
       ) : skills.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
@@ -341,7 +341,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
                           }}
                           aria-label={`Delete ${skill.skill_name}`}
                         >
-                          <Trash2 className="h-4 w-4 text-red-500" />
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>}
                       </div>
                     </TableCell>
@@ -406,7 +406,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
             {selectedSkill === "custom" && (
               <div>
                 <Label>Custom Name</Label>
-                <Input
+                <Input aria-label="Skill or certification name"
                   value={customSkillName}
                   onChange={(e) => setCustomSkillName(e.target.value)}
                   placeholder="Enter skill or certification name"
@@ -418,7 +418,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Acquired Date</Label>
-                <Input
+                <Input aria-label="Date acquired"
                   type="date"
                   value={acquiredDate}
                   onChange={(e) => setAcquiredDate(e.target.value)}
@@ -427,7 +427,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
               </div>
               <div>
                 <Label>Expiry Date</Label>
-                <Input
+                <Input aria-label="Expiry date"
                   type="date"
                   value={expiryDate}
                   onChange={(e) => {
@@ -447,7 +447,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
               </div>
               <div>
                 <Label>Reminder Date (auto: 30 days before expiry)</Label>
-                <Input
+                <Input aria-label="Reminder date"
                   type="date"
                   value={reminderDate}
                   onChange={(e) => setReminderDate(e.target.value)}
@@ -458,7 +458,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
 
             <div>
               <Label>Notes</Label>
-              <Textarea
+              <Textarea aria-label="Notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional notes"
@@ -471,7 +471,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
               Cancel
             </Button>
             <Button onClick={handleAddSkill} disabled={createSkillMutation.isPending}>
-              {createSkillMutation.isPending ? "Adding..." : "Add"}
+              {createSkillMutation.isPending ? "Adding…" : "Add"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -524,7 +524,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
             {selectedSkill === "custom" && (
               <div>
                 <Label>Custom Name</Label>
-                <Input
+                <Input aria-label="Skill or certification name"
                   value={customSkillName}
                   onChange={(e) => setCustomSkillName(e.target.value)}
                   placeholder="Enter skill or certification name"
@@ -536,7 +536,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Acquired Date</Label>
-                <Input
+                <Input aria-label="Date acquired"
                   type="date"
                   value={acquiredDate}
                   onChange={(e) => setAcquiredDate(e.target.value)}
@@ -545,7 +545,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
               </div>
               <div>
                 <Label>Expiry Date</Label>
-                <Input
+                <Input aria-label="Expiry date"
                   type="date"
                   value={expiryDate}
                   onChange={(e) => {
@@ -565,7 +565,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
               </div>
               <div>
                 <Label>Reminder Date (auto: 30 days before expiry)</Label>
-                <Input
+                <Input aria-label="Reminder date"
                   type="date"
                   value={reminderDate}
                   onChange={(e) => setReminderDate(e.target.value)}
@@ -576,7 +576,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
 
             <div>
               <Label>Notes</Label>
-              <Textarea
+              <Textarea aria-label="Notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional notes"
@@ -589,7 +589,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
               Cancel
             </Button>
             <Button onClick={handleEditSkill} disabled={updateSkillMutation.isPending}>
-              {updateSkillMutation.isPending ? "Saving..." : "Save Changes"}
+              {updateSkillMutation.isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>
         </DialogContent>

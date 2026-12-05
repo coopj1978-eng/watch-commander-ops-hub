@@ -66,11 +66,11 @@ export default function SignUp() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4">
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="space-y-1 text-center pb-4">
           <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-lg">
+            <div className="h-16 w-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <Shield className="h-9 w-9 text-white" />
             </div>
           </div>
@@ -89,7 +89,7 @@ export default function SignUp() {
 
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
-              <Input
+              <Input autoComplete="name"
                 id="name"
                 type="text"
                 placeholder="Your full name"
@@ -104,7 +104,7 @@ export default function SignUp() {
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <div className="relative">
-                <Input
+                <Input autoComplete="email"
                   id="email"
                   type="email"
                   placeholder="your.email@example.com"
@@ -127,7 +127,7 @@ export default function SignUp() {
 
             <div className="space-y-2">
               <Label htmlFor="password">{isInviteFlow ? "Choose a Password" : "Password"}</Label>
-              <Input
+              <Input autoComplete="new-password"
                 id="password"
                 type="password"
                 placeholder="••••••••"
@@ -143,7 +143,7 @@ export default function SignUp() {
 
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirm Password</Label>
-              <Input
+              <Input autoComplete="new-password"
                 id="confirm-password"
                 type="password"
                 placeholder="••••••••"

@@ -580,7 +580,7 @@ export default function UnifiedCalendar() {
         <div className="vv-fit" style={{ position: "fixed", inset: 0, zIndex: 60 }}>
           <div
             onClick={closeForm}
-            style={{ position: "absolute", inset: 0, background: isPhone || !formAnchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.06)" }}
+            style={{ position: "absolute", inset: 0, background: isPhone || !formAnchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
           />
           <div role="dialog" aria-modal="true" aria-label={editingEvent ? "Edit event" : "New event"} style={panelStyle}>
             <EventForm
@@ -606,7 +606,7 @@ export default function UnifiedCalendar() {
         <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 60 }}>
           <div
             onClick={() => setPeek(null)}
-            style={{ position: "absolute", inset: 0, background: isPhone || !peek.anchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.04)" }}
+            style={{ position: "absolute", inset: 0, background: isPhone || !peek.anchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
           />
           <CalendarEventPeek
             item={peek.item}
@@ -624,7 +624,7 @@ export default function UnifiedCalendar() {
         <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 60 }}>
           <div
             onClick={() => setDayPeek(null)}
-            style={{ position: "absolute", inset: 0, background: isPhone || !dayPeek.anchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.04)" }}
+            style={{ position: "absolute", inset: 0, background: isPhone || !dayPeek.anchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
           />
           <CalendarDayPeek
             day={dayPeek}
@@ -650,7 +650,7 @@ export default function UnifiedCalendar() {
         <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 60 }}>
           <div
             onClick={() => setRidingPeek(null)}
-            style={{ position: "absolute", inset: 0, background: isPhone || !ridingPeek.anchor ? "rgba(0,0,0,.4)" : "rgba(17,20,39,.04)" }}
+            style={{ position: "absolute", inset: 0, background: isPhone || !ridingPeek.anchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
           />
           <CalendarRidingPeek
             shift={ridingPeek.shift}

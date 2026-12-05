@@ -248,7 +248,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
 
           <div className="flex items-center gap-3 border-b border-border/70 px-4">
             <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-            <input
+            <input aria-label="Search"
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}

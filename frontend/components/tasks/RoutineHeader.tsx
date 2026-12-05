@@ -2,6 +2,7 @@ import { Moon } from "lucide-react";
 import { DAY_NAMES, ruleLabel } from "@/lib/routineRules";
 import { getCoverStyle } from "@/lib/taskLabels";
 
+// web-design-palette-file: each day's header colours and patterns are a fixed palette, drawn on purpose
 // The header on a routine card (Nov 2026). John's Trello cards carry picture
 // headers — "Monday" in big letters on a coloured background — so the crew
 // can tell the days and the weekly / monthly cards apart at a glance. The app

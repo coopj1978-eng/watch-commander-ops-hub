@@ -109,7 +109,7 @@ function MoveButtons({
         type="button"
         onClick={onUp}
         disabled={isFirst || isPending}
-        className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+        className="h-6 w-6 pointer-coarse:h-10 pointer-coarse:w-10 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
         title="Move up"
       >
         <ChevronUpIcon className="h-3 w-3" />
@@ -118,7 +118,7 @@ function MoveButtons({
         type="button"
         onClick={onDown}
         disabled={isLast || isPending}
-        className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+        className="h-6 w-6 pointer-coarse:h-10 pointer-coarse:w-10 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
         title="Move down"
       >
         <ChevronDownIcon className="h-3 w-3" />
@@ -375,7 +375,7 @@ function MultistorySection({ canEdit }: { canEdit: boolean }) {
               <tr className="border-t border-border bg-green-500/5">
                 <td className="px-2 py-2" />
                 <td className="px-4 py-2">
-                  <Input className="h-8 text-xs" placeholder="Enter address…" value={newAddr} onChange={(e) => setNewAddr(e.target.value)} autoFocus />
+                  <Input aria-label="Address" className="h-8 text-xs" placeholder="Enter address…" value={newAddr} onChange={(e) => setNewAddr(e.target.value)} autoFocus />
                 </td>
                 {([newQ1, newQ2, newQ3, newQ4] as const).map((val, i) => (
                   <td key={i} className="px-3 py-2 text-center">
@@ -505,7 +505,7 @@ function CareHomeSection({ canEdit }: { canEdit: boolean }) {
                 <tr key={item.id} className="border-b border-border bg-blue-500/5">
                   {canEdit && <td className="px-2 py-2" />}
                   <td className="px-4 py-2">
-                    <Input className="h-8 text-xs" value={editAddr} onChange={(e) => setEditAddr(e.target.value)} autoFocus />
+                    <Input aria-label="Address" className="h-8 text-xs" value={editAddr} onChange={(e) => setEditAddr(e.target.value)} autoFocus />
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex gap-1 justify-end">
@@ -556,7 +556,7 @@ function CareHomeSection({ canEdit }: { canEdit: boolean }) {
               <tr className="border-t border-border bg-green-500/5">
                 <td className="px-2 py-2" />
                 <td className="px-4 py-2">
-                  <Input className="h-8 text-xs" placeholder="Enter address…" value={newAddr} onChange={(e) => setNewAddr(e.target.value)} autoFocus />
+                  <Input aria-label="Address" className="h-8 text-xs" placeholder="Enter address…" value={newAddr} onChange={(e) => setNewAddr(e.target.value)} autoFocus />
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">

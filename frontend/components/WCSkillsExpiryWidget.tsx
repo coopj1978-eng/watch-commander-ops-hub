@@ -72,9 +72,9 @@ export function WCSkillsExpiryWidget() {
         <AlertTriangle
           className={`h-4 w-4 flex-shrink-0 ${
             expiredCount > 0
-              ? "text-red-500"
+              ? "text-destructive"
               : warningCount > 0
-              ? "text-yellow-500"
+              ? "text-warning"
               : "text-muted-foreground"
           }`}
         />

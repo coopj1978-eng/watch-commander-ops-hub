@@ -144,7 +144,7 @@ export function CanteenCard({
               <button
                 onClick={() => remove.mutate(d.id)}
                 disabled={busy}
-                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-200/70 dark:hover:bg-amber-800/50"
+                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-200/70 dark:hover:bg-amber-800/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 aria-label={`Take ${d.user_name ?? "them"} off canteen`}
               >
                 <X className="h-3.5 w-3.5" />

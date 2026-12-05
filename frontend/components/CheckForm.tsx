@@ -410,7 +410,7 @@ export default function CheckForm({
                       {(item.status === "Defective" ||
                         item.status === "Missing") && (
                         <div className="mt-2">
-                          <Input
+                          <Input aria-label={item.status === "Defective" ? "Defect details" : "Issue details"}
                             placeholder={`Describe the ${item.status === "Defective" ? "defect" : "issue"}...`}
                             value={item.notes}
                             onChange={(e) =>
@@ -437,7 +437,7 @@ export default function CheckForm({
             <Label htmlFor="check-notes">Check Notes (optional)</Label>
             <Textarea
               id="check-notes"
-              placeholder="Any general notes about this check..."
+              placeholder="Any general notes about this check…"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}

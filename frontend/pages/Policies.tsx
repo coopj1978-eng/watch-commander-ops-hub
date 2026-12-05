@@ -122,9 +122,9 @@ export default function Policies() {
 
   const getStatusBadge = (policy: PolicyDoc) => {
     if (policy.vector_id) {
-      return <Badge className="bg-green-500/10 text-green-500">Indexed</Badge>;
+      return <Badge className="bg-green-500/10 text-success">Indexed</Badge>;
     }
-    return <Badge className="bg-yellow-500/10 text-yellow-500">Processing</Badge>;
+    return <Badge className="bg-yellow-500/10 text-warning">Processing</Badge>;
   };
 
   const activeFiltersCount = [categoryFilter !== "all" ? categoryFilter : ""].filter(Boolean).length;
@@ -184,8 +184,8 @@ export default function Policies() {
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by title or filename..."
+          <Input aria-label="Search policies"
+            placeholder="Search by title or filename…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"

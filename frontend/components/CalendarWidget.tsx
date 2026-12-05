@@ -142,7 +142,7 @@ function ShiftChip({ shift, onBrand }: { shift?: ShiftDay; onBrand?: boolean }) 
         borderRadius: 999,
         minHeight: 14,
         ...(onBrand
-          ? { background: "rgba(255,255,255,.2)", color: "#fff" }
+          ? { background: "var(--cal-on-brand-soft)", color: "var(--cal-on-brand)" }
           : k
           ? { background: tok(k, "bg"), color: tok(k, "fg") }
           : { background: "transparent", color: "var(--cal-muted)" }),
@@ -216,7 +216,7 @@ function RidingCount({ day, onBrand, label }: { day: Date; onBrand?: boolean; la
     display: "inline-flex", alignItems: "center", gap: 4, height: 22, padding: "0 7px", borderRadius: 999,
     fontSize: 11.5, fontWeight: 650, whiteSpace: "nowrap", border: "none", font: "inherit", lineHeight: 1,
     ...RIDING_STYLE[level],
-    ...(onBrand && level === "ok" ? { background: "rgba(255,255,255,.2)", color: "#fff", boxShadow: "none" } : {}),
+    ...(onBrand && level === "ok" ? { background: "var(--cal-on-brand-soft)", color: "var(--cal-on-brand)", boxShadow: "none" } : {}),
   };
   const body = (
     <>
@@ -692,6 +692,7 @@ function DayColumn({
   };
 
   return (
+    // web-design-ok: a mouse/touch shortcut to start an event at the time tapped; the toolbar's New button is the keyboard route
     <div
       onClick={handleClick}
       style={{
@@ -749,7 +750,7 @@ function DayTile({ day, shift, showShift, onClick }: { day: Date; shift?: ShiftD
         display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "12px 6px 10px",
         borderRadius: 16, border: "none", font: "inherit", cursor: "pointer", minWidth: 0,
         ...(today
-          ? { background: "var(--cal-brand)", color: "#fff", boxShadow: "0 8px 20px rgba(67,56,202,.35)" }
+          ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)", boxShadow: "var(--cal-pop)" }
           : { background: "var(--cal-surface-2)", color: "var(--cal-ink)" }),
       }}
     >
@@ -942,7 +943,7 @@ function MonthView({
                     fontSize: 13, fontWeight: isToday ? 700 : 500, width: outside && day.getDate() === 1 ? "auto" : 26, height: 26, borderRadius: 8,
                     padding: outside && day.getDate() === 1 ? "0 4px" : 0,
                     display: "grid", placeItems: "center",
-                    ...(isToday ? { background: "var(--cal-brand)", color: "#fff" } : { color: "var(--cal-ink)" }),
+                    ...(isToday ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)" } : { color: "var(--cal-ink)" }),
                   }}
                 >
                   {day.getDate()}{day.getDate() === 1 && (outside || date.getMonth() !== day.getMonth()) ? ` ${MONTH_NAMES[day.getMonth()].slice(0, 3)}` : ""}
@@ -1120,7 +1121,7 @@ function YearView({
                         boxShadow: note?.tone === "purple" && !isToday ? "inset 0 0 0 2px var(--cal-purple-dot)" : undefined,
                         font: "inherit", fontSize: 11, fontWeight: isToday ? 700 : 500,
                         ...(isToday
-                          ? { background: "var(--cal-brand)", color: "#fff" }
+                          ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)" }
                           : orange
                           ? { background: tok(orange, "bg"), color: tok(orange, "fg") }
                           : k
@@ -1134,7 +1135,7 @@ function YearView({
                         <span
                           style={{
                             position: "absolute", left: "50%", bottom: 2, width: 4, height: 4, marginLeft: -2, borderRadius: "50%",
-                            background: isToday ? "#fff" : "currentColor",
+                            background: isToday ? "var(--cal-on-brand)" : "currentColor",
                           }}
                         />
                       )}
@@ -1360,7 +1361,7 @@ function MobileMonth({
                 border: orange === "maybe" ? "1.5px dashed var(--cal-orange-dot)" : "none",
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3,
                 background: selected ? "var(--cal-brand)" : orange ? `var(--cal-${orange}-cell)` : tinted && !barOff ? `var(--cal-${k}-cell)` : "transparent",
-                color: selected ? "#fff" : orange ? tok(orange, "fg") : tinted && !barOff ? tok(k!, "fg") : isToday ? "var(--cal-brand)" : "var(--cal-ink)",
+                color: selected ? "var(--cal-on-brand)" : orange ? tok(orange, "fg") : tinted && !barOff ? tok(k!, "fg") : isToday ? "var(--cal-brand)" : "var(--cal-ink)",
                 boxShadow: isToday && !selected
                   ? "inset 0 0 0 2px var(--cal-brand)"
                   : purple ? "inset 0 0 0 2px var(--cal-purple-dot)"
@@ -1371,10 +1372,10 @@ function MobileMonth({
               <ShortMark day={day} />
               <span className="cal-mono" style={{ fontSize: 14, fontWeight: isToday || selected ? 700 : 500 }}>{day.getDate()}</span>
               {/* The picked day is solid brand, so it keeps a small bar to say which shift it is. */}
-              <span style={{ width: 14, height: 3, borderRadius: 2, background: (k || note?.tone) && selected ? "#fff" : "transparent" }} />
+              <span style={{ width: 14, height: 3, borderRadius: 2, background: (k || note?.tone) && selected ? "var(--cal-on-brand)" : "transparent" }} />
               <span style={{ display: "flex", gap: 3, height: 5 }}>
                 {dots.map((c) => (
-                  <span key={c} style={{ width: 5, height: 5, borderRadius: "50%", background: selected ? "#fff" : tok(c, "dot") }} />
+                  <span key={c} style={{ width: 5, height: 5, borderRadius: "50%", background: selected ? "var(--cal-on-brand)" : tok(c, "dot") }} />
                 ))}
               </span>
             </button>

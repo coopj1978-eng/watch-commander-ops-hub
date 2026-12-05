@@ -151,7 +151,7 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Stethoscope className="h-5 w-5 text-red-500" />
+            <Stethoscope className="h-5 w-5 text-destructive" />
             Log Sick Booking
           </DialogTitle>
         </DialogHeader>
@@ -233,7 +233,7 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
             </Label>
             <Textarea
               id="log-sick-reason"
-              placeholder="Any additional notes about this sick booking..."
+              placeholder="Any additional notes about this sick booking…"
               className="mt-1.5 resize-none"
               rows={3}
               value={reason}
@@ -291,7 +291,7 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
             }}
           >
             {mutation.isPending
-              ? "Logging..."
+              ? "Logging…"
               : daysOff > 1
               ? `Confirm Sick Booking (${daysOff} days)`
               : "Confirm Sick Booking"}

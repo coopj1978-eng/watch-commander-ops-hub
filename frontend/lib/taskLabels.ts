@@ -1,3 +1,4 @@
+// web-design-palette-file: the label and cover swatches crews pick from are data, not styling
 // Predefined task labels (colour tags)
 export const TASK_LABELS = [
   { id: "urgent",      name: "Urgent",      colour: "#ef4444" },

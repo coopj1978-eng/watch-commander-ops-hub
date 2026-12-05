@@ -123,7 +123,7 @@ export default function ScheduleTrainingDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <GraduationCap className="h-5 w-5 text-teal-500" />
+            <GraduationCap className="h-5 w-5 text-success" />
             Schedule Training
           </DialogTitle>
         </DialogHeader>
@@ -192,7 +192,7 @@ export default function ScheduleTrainingDialog({
               onClick={() => createMutation.mutate(form)}
             >
               {createMutation.isPending ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</>
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving…</>
               ) : (
                 "Schedule"
               )}

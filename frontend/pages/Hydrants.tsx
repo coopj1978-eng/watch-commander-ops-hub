@@ -455,7 +455,7 @@ function HydrantRow({
         )}
         {isManager && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label={`More for hydrant ${h.seq}`}>
+            <DropdownMenuTrigger className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label={`More for hydrant ${h.seq}`}>
               <MoreHorizontal className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

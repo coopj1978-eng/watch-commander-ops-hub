@@ -240,7 +240,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                     <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                       isNext ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"
                     }`}>{idx + 1}</span>
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                    <div className="h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
                       {m.firefighter_name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -775,7 +775,7 @@ export default function Handover() {
                     onClick={() => createMutation.mutate(form)}
                     disabled={!form.watch || !form.shift_date || (form.items.length === 0 && !form.general_notes.trim()) || createMutation.isPending}
                   >
-                    {createMutation.isPending ? "Saving..." : "Save Handover"}
+                    {createMutation.isPending ? "Saving…" : "Save handover"}
                   </Button>
                 </div>
               </CardContent>
@@ -822,7 +822,7 @@ export default function Handover() {
                   : null;
 
                 return (
-                  <Card key={h.id} className="transition-all">
+                  <Card key={h.id} className="transition">
                     <CardHeader
                       className="pb-3 cursor-pointer select-none"
                       onClick={() => setExpandedId(isExpanded ? null : h.id)}
@@ -1065,7 +1065,7 @@ function EditField({ label, value, colour, onChange }: {
   return (
     <div className={`pl-3 border-l-2 ${borderClass}`}>
       <p className={`text-xs font-semibold uppercase tracking-wide mb-1.5 ${labelClass}`}>{label}</p>
-      <Textarea
+      <Textarea aria-label={label}
         rows={3}
         value={value}
         onChange={(e) => onChange(e.target.value)}
