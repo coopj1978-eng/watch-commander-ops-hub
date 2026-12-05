@@ -144,7 +144,7 @@ export default function Policies() {
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="flex border rounded-md">
-            <Button
+            <Button aria-label="Show as cards" aria-pressed={viewMode === "grid"}
               variant={viewMode === "grid" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setViewMode("grid")}
@@ -152,7 +152,7 @@ export default function Policies() {
             >
               <Grid3x3 className="h-4 w-4" />
             </Button>
-            <Button
+            <Button aria-label="Show as table" aria-pressed={viewMode === "table"}
               variant={viewMode === "table" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setViewMode("table")}

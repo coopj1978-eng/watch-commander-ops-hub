@@ -253,6 +253,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isManager ? "Search people, pages and actions…" : "Search pages and actions…"}
+              /* web-design-ok: the palette's only field, focused the whole time it is open */
               className="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
               role="combobox"
               aria-expanded="true"

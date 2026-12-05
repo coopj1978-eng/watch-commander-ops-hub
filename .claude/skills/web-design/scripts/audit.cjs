@@ -408,6 +408,7 @@ function auditFile(abs, rel, opts, project) {
     const accepted = /web-design-ok/.test(`${rawLines[line - 2] ?? ''}\n${rawLines[line - 1] ?? ''}`);
     let level = RULES[rule].level;
     if (rule === 'focus-removed' && project.globalFocus) level = 'CHECK';
+    if (rule === 'input-zooms' && project.globalInputs) level = 'CHECK';
     const text = (rawLines[line - 1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
     findings.push({ rule, level: accepted ? 'ACCEPTED' : level, file: slash(rel), line, message, text });
   };
@@ -468,8 +469,8 @@ function auditFile(abs, rel, opts, project) {
     if (/(?<![\w:-])transition-all\b/.test(s)) add('transition-all', at, 'transition-all');
     if (/(?<![\w-])(?:min-)?h-screen\b/.test(s) || /\b(?:min-|max-)?h-\[100vh\]/.test(s)) add('viewport-height', at, (s.match(/(?:min-)?h-(?:screen|\[100vh\])/) || ['h-screen'])[0]);
     if (/(?<![\w:-])animate-(ping|pulse|bounce)\b/.test(s) && !/\bskeleton\b/i.test(s)) add('fake-liveness', at, s.match(/animate-(ping|pulse|bounce)/)[0]);
-    if (/(?<![\w:-])outline-none\b/.test(s) && !/focus-visible:|focus:ring|focus:outline-|focus-within:|data-\[focus|ring-offset/.test(s) && !/\bfixed\b/.test(s)) add('focus-removed', at, 'outline-none with no focus-visible style in the same class list');
-    if (/\b(?:opacity-0|invisible)\b/.test(s) && /\bgroup-hover(?:\/\w+)?:(?:opacity-100|visible)\b/.test(s) && !/(?:focus-within|focus-visible|group-focus|pointer-coarse|max-md|sm:opacity|md:opacity)/.test(s)) add('hover-only', at, 'shown only on group-hover');
+    if (/(?<![\w:-])outline-none\b/.test(s) && !/focus-visible:|focus:ring|focus:outline-|focus-within:|data-\[focus|ring-offset/.test(s) && !/\bfixed\b/.test(s) && !/^\s*,?\s*(?:\/\/[^\n]*\n\s*)*["'`][^"'`]*focus-visible:/.test(src.slice(at + m[0].length, at + m[0].length + 600))) add('focus-removed', at, 'outline-none with no focus-visible style in the same class list');
+    if (/\b(?:opacity-0|invisible)\b/.test(s) && /\bgroup-hover(?:\/\w+)?:(?:opacity-100|visible)\b/.test(s) && !/(?:focus-within|focus-visible|focus:opacity|group-focus|pointer-coarse|max-md|sm:opacity|md:opacity)/.test(s)) add('hover-only', at, 'shown only on group-hover');
     // light / dark text shades
     for (const t of s.split(/\s+/)) {
       const plain = t.match(/^text-(gray|slate|zinc|neutral|stone)-(300|400)$|^text-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky)-(300|400|500)$/);
@@ -708,9 +709,27 @@ function main() {
     .map((abs) => ({ abs, rel: path.relative(opts.root, abs) }))
     .filter((f) => !opts.ignore.some((t) => slash(f.rel).includes(t)));
 
-  // A global `:focus-visible { outline: … }` rule (unlayered) puts a ring back on everything,
-  // so a stray outline-none is a CHECK rather than a FAIL there.
-  const project = { globalFocus: kept.some((f) => f.abs.endsWith('.css') && /(^|[\s,}])(\*|:root|html|body)?:focus-visible\s*\{[^}]*outline\s*:\s*\d/.test(fs.readFileSync(f.abs, 'utf8'))) };
+  // Project-wide CSS only counts if the app actually LOADS it: a stylesheet that nothing imports
+  // (or links from index.html) changes nothing on screen. Learned on the Station Hub, Dec 2026:
+  // its a11y.css held a global focus ring that no file imported.
+  const htmlFile = path.join(opts.root, 'index.html');
+  const sources = kept.map((f) => fs.readFileSync(f.abs, 'utf8'));
+  if (fs.existsSync(htmlFile)) sources.push(fs.readFileSync(htmlFile, 'utf8'));
+  const isLoaded = (f) => {
+    const name = path.basename(f.abs).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const ref = new RegExp(`(?:import\\s*(?:\\(\\s*)?|@import\\s+(?:url\\()?|href=)['"][^'"]*\\b${name}['"]`);
+    return sources.some((src) => ref.test(src));
+  };
+  const loadedCss = kept.filter((f) => f.abs.endsWith('.css') && isLoaded(f)).map((f) => fs.readFileSync(f.abs, 'utf8'));
+  const unloadedCss = kept.filter((f) => f.abs.endsWith('.css') && !isLoaded(f)).map((f) => slash(f.rel));
+  // A global `:focus-visible { outline: … }` rule puts a ring back on everything, so a stray
+  // outline-none is a CHECK rather than a FAIL there. A global "fields are 16 px on touch
+  // screens" rule (marked `web-design: inputs-16px`) does the same for input-zooms.
+  const project = {
+    globalFocus: loadedCss.some((css) => /(^|[\s,}])(\*|:root|html|body)?:focus-visible\s*\{[^}]*outline\s*:\s*\d/.test(css)),
+    globalInputs: loadedCss.some((css) => /web-design:\s*inputs-16px/.test(css) && /font-size\s*:\s*(?:16px|1rem)/.test(css)),
+    unloadedCss,
+  };
 
   const findings = [];
   let lines = 0;
@@ -769,7 +788,7 @@ function main() {
 
   if (opts.json) {
     const since = base ? { written: base.written ?? null, new: fails + checks, stillThere: base.known, gone: base.gone } : undefined;
-    console.log(JSON.stringify({ filesScanned: kept.length, linesScanned: lines, driftPer100Lines: drift, globalFocusRing: project.globalFocus, fails, checks, accepted, baseline: since, findings }, null, 2));
+    console.log(JSON.stringify({ filesScanned: kept.length, linesScanned: lines, driftPer100Lines: drift, globalFocusRing: project.globalFocus, globalInputs16px: project.globalInputs, unloadedCss: project.unloadedCss, fails, checks, accepted, baseline: since, findings }, null, 2));
     // exitCode, not exit(): exit() can cut a long report off before a pipe has read it all.
     process.exitCode = fails ? 1 : 0;
     return;
@@ -777,7 +796,9 @@ function main() {
 
   console.log(`web-design audit — ${kept.length} files scanned in ${opts.root}`);
   if (project.globalFocus) console.log('(A global :focus-visible outline was found, so focus-removed is reported as CHECK.)');
-  const levelOf = (rule) => (rule === 'focus-removed' && project.globalFocus ? 'CHECK' : RULES[rule].level);
+  if (project.globalInputs) console.log('(A global 16 px rule for fields on touch screens was found, so input-zooms is reported as CHECK.)');
+  if (project.unloadedCss.length) console.log(`(Not loaded by anything, so ignored: ${project.unloadedCss.join(', ')})`);
+  const levelOf = (rule) => ((rule === 'focus-removed' && project.globalFocus) || (rule === 'input-zooms' && project.globalInputs) ? 'CHECK' : RULES[rule].level);
   for (const [rule, meta] of Object.entries(RULES)) {
     const hits = findings.filter((f) => f.rule === rule && counted(f));
     if (!hits.length) continue;

@@ -733,7 +733,7 @@ export default function ProfileDetail() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Input readOnly value={inviteLink} className="flex-1 font-mono text-xs" />
-              <Button
+              <Button aria-label="Copy invite link"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(inviteLink);
@@ -779,7 +779,7 @@ export default function ProfileDetail() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Input readOnly value={resetLink} className="flex-1 font-mono text-xs" />
-              <Button
+              <Button aria-label="Copy reset link"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(resetLink);

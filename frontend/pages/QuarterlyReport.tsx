@@ -182,7 +182,7 @@ function CustomRow({
         />
 
         {!item.met && (
-          <button
+          <button aria-label="Show why the target was missed" aria-expanded={showRationale}
             onClick={() => setShowRationale((s) => !s)}
             className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-700"
           >
@@ -190,7 +190,7 @@ function CustomRow({
           </button>
         )}
 
-        <button
+        <button aria-label="Delete target"
           onClick={() => onDelete(item.id)}
           className="flex-shrink-0 text-gray-400 hover:text-red-500"
         >

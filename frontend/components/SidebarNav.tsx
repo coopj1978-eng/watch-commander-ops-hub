@@ -230,7 +230,7 @@ function SidebarLink({ item, open, active, badge }: {
           {badge ? (
             <NavCount badge={badge} on="dark" />
           ) : item.shortcut ? (
-            <kbd className="font-mono text-[10px] text-white/30 opacity-0 transition-opacity group-hover:opacity-100">
+            <kbd /* web-design-ok: keyboard-shortcut hint, desktop sidebar only */ className="font-mono text-[10px] text-white/30 opacity-0 transition-opacity group-hover:opacity-100">
               {item.shortcut}
             </kbd>
           ) : null}

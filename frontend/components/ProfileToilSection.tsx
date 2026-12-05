@@ -653,13 +653,13 @@ function LedgerRow({
             <span className="text-muted-foreground/50">—</span>
           )}
           {canManage && (
-            <span className="inline-flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <span className="inline-flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
               {/* Title on a wrapper: disabled buttons don't show tooltips in every browser. */}
               <span
                 className="inline-flex"
                 title={isBooking ? "Booked TOIL shift — edit it from the Shift Adjustments tab" : "Edit"}
               >
-                <button
+                <button aria-label="Edit TOIL entry"
                   onClick={startEdit}
                   disabled={saving || isBooking}
                   className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"

@@ -24849,7 +24849,7 @@ const ToastClose = reactExports.forwardRef(({ className, ...props }, ref) => /* 
   {
     ref,
     className: cn(
-      "absolute right-1 top-1 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-1 group-hover:opacity-100 group-[.destructive]:text-red-300 group-[.destructive]:hover:text-red-50 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600",
+      "absolute right-1 top-1 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 pointer-coarse:opacity-100 focus:outline-none focus:ring-1 group-hover:opacity-100 group-[.destructive]:text-red-300 group-[.destructive]:hover:text-red-50 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600",
       className
     ),
     "toast-close": "",
@@ -32686,7 +32686,7 @@ function getElementRef(element) {
   return element.props.ref || element.ref;
 }
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -33172,7 +33172,7 @@ function DialogDescription({
   );
 }
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
@@ -34663,7 +34663,7 @@ function Input({ className, type, ...props }) {
       "data-slot": "input",
       className: cn(
         "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
+        "focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2",
         "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
         className
       ),
@@ -40018,7 +40018,7 @@ function Textarea({ className, ...props }) {
     {
       "data-slot": "textarea",
       className: cn(
-        "border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        "border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
         className
       ),
       ...props
@@ -40291,7 +40291,7 @@ function Checkbox({
     {
       "data-slot": "checkbox",
       className: cn(
-        "peer border-input dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        "peer border-input dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
         className
       ),
       ...props,
@@ -42507,7 +42507,7 @@ function SelectTrigger({
       "data-slot": "select-trigger",
       "data-size": size2,
       className: cn(
-        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       ),
       ...props,
@@ -45497,7 +45497,7 @@ function LedgerRow({
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-muted-foreground whitespace-nowrap font-mono tabular-nums", children: authDateStr }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-right whitespace-nowrap font-mono tabular-nums", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-2", children: [
       counts ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: balanceAfter ?? 0 }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/50", children: "—" }),
-      canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity", children: [
+      canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "span",
           {
@@ -45506,6 +45506,7 @@ function LedgerRow({
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
+                "aria-label": "Edit TOIL entry",
                 onClick: startEdit,
                 disabled: saving || isBooking,
                 className: "h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none",
@@ -46502,7 +46503,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                     setStartDate(e.target.value);
                     if (e.target.value > endDate) setEndDate(e.target.value);
                   },
-                  className: "w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400"
+                  className: "w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
                 }
               )
             ] }),
@@ -46515,7 +46516,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                   value: endDate,
                   min: startDate,
                   onChange: (e) => setEndDate(e.target.value),
-                  className: "w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400"
+                  className: "w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
                 }
               )
             ] })
@@ -46703,7 +46704,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                     step: 0.5,
                     value: overtimeHours,
                     onChange: (e) => setOvertimeHours(Math.round(Number(e.target.value) * 2) / 2),
-                    className: "h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-center text-lg font-bold text-sky-700 dark:text-sky-300 outline-none focus:border-sky-400"
+                    className: "h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-center text-lg font-bold text-sky-700 dark:text-sky-300 outline-none focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-ring"
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -49594,6 +49595,7 @@ function ProfileDetail() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Copy invite link",
               size: "sm",
               onClick: () => {
                 navigator.clipboard.writeText(inviteLink);
@@ -49639,6 +49641,7 @@ function ProfileDetail() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Copy reset link",
               size: "sm",
               onClick: () => {
                 navigator.clipboard.writeText(resetLink);
@@ -64563,6 +64566,7 @@ function ActivityDrawer({
         isWCOrCC && /* @__PURE__ */ jsxRuntimeExports.jsx(
           Button,
           {
+            "aria-label": "Delete engagement",
             variant: "ghost",
             size: "icon",
             className: "h-7 w-7 shrink-0 text-muted-foreground hover:text-red-600",
@@ -68291,6 +68295,8 @@ function Policies() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Show as cards",
+              "aria-pressed": viewMode === "grid",
               variant: viewMode === "grid" ? "secondary" : "ghost",
               size: "sm",
               onClick: () => setViewMode("grid"),
@@ -68301,6 +68307,8 @@ function Policies() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Show as table",
+              "aria-pressed": viewMode === "table",
               variant: viewMode === "table" ? "secondary" : "ghost",
               size: "sm",
               onClick: () => setViewMode("table"),
@@ -69624,6 +69632,8 @@ function CustomRow({
       !item.met && /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
+          "aria-label": "Show why the target was missed",
+          "aria-expanded": showRationale,
           onClick: () => setShowRationale((s) => !s),
           className: "flex-shrink-0 text-xs text-gray-500 hover:text-gray-700",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3.5 w-3.5 text-orange-500" })
@@ -69632,6 +69642,7 @@ function CustomRow({
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
+          "aria-label": "Delete target",
           onClick: () => onDelete(item.id),
           className: "flex-shrink-0 text-gray-400 hover:text-red-500",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
@@ -70266,7 +70277,7 @@ function TabsTrigger({
     {
       "data-slot": "tabs-trigger",
       className: cn(
-        "data-[state=active]:bg-background dark:data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "data-[state=active]:bg-background dark:data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring focus-visible:outline-ring dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-2 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       ),
       ...props
@@ -70281,7 +70292,7 @@ function TabsContent({
     Content,
     {
       "data-slot": "tabs-content",
-      className: cn("flex-1 outline-none", className),
+      className: cn("flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring", className),
       ...props
     }
   );
@@ -70365,6 +70376,7 @@ function InviteUserDialog({ open, onClose, onSuccess }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Button,
           {
+            "aria-label": "Copy invite link",
             size: "sm",
             onClick: () => {
               navigator.clipboard.writeText(inviteLink);
@@ -70893,6 +70905,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Save changes",
               size: "sm",
               variant: "ghost",
               onClick: () => handleSaveEdit(item.id),
@@ -70903,6 +70916,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Cancel editing",
               size: "sm",
               variant: "ghost",
               onClick: handleCancelEdit,
@@ -70913,6 +70927,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Edit",
               size: "sm",
               variant: "ghost",
               onClick: () => handleStartEdit(item.id, item.value),
@@ -70922,6 +70937,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
             {
+              "aria-label": "Delete",
               size: "sm",
               variant: "ghost",
               onClick: () => handleDelete(item.id),
@@ -71591,22 +71607,22 @@ function MultistorySection({ canEdit }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", value: editState.address, onChange: (e) => setEditState((s) => ({ ...s, address: e.target.value })), autoFocus: true }) }),
             ["q1", "q2", "q3", "q4"].map((q, qi) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchSelect, { value: editState[q], onChange: (v) => setEditState((s) => ({ ...s, [q]: v })), placeholder: `Q${qi + 1}` }) }, q)),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-muted-foreground", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Save changes", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel editing", size: "icon", variant: "ghost", className: "h-7 w-7 text-muted-foreground", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
             ] }) })
           ] }, item.id) : /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border last:border-0 hover:bg-muted/30 transition-colors", children: [
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MoveButtons, { onUp: () => moveItem2(index2, "up"), onDown: () => moveItem2(index2, "down"), isFirst: index2 === 0, isLast: index2 === items.length - 1, isPending: movePending }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-3 font-medium", children: item.address }),
             [item.q1_watch, item.q2_watch, item.q3_watch, item.q4_watch].map((w, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-3 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchBadge, { watch: shownWatch(w) }) }, i)),
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-3", children: confirmDelete === item.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => deleteMutation.mutate(item.id), disabled: deleteMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setConfirmDelete(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Confirm delete", size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => deleteMutation.mutate(item.id), disabled: deleteMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel delete", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setConfirmDelete(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
             ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Edit address", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
                 setEditId(item.id);
                 setEditState({ address: item.address, q1: shownWatch(item.q1_watch), q2: shownWatch(item.q2_watch), q3: shownWatch(item.q3_watch), q4: shownWatch(item.q4_watch) });
               }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => setConfirmDelete(item.id), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Delete address", size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => setConfirmDelete(item.id), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }) })
             ] }) })
           ] }, item.id)
         ),
@@ -71615,8 +71631,8 @@ function MultistorySection({ canEdit }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", placeholder: "Enter address…", value: newAddr, onChange: (e) => setNewAddr(e.target.value), autoFocus: true }) }),
           [newQ1, newQ2, newQ3, newQ4].map((val, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchSelect, { value: val, onChange: (v) => [setNewQ1, setNewQ2, setNewQ3, setNewQ4][i](v), placeholder: `Q${i + 1}` }) }, i)),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newAddr.trim() && createMutation.mutate(), disabled: !newAddr.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-muted-foreground", onClick: () => {
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Add address", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newAddr.trim() && createMutation.mutate(), disabled: !newAddr.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel adding", size: "icon", variant: "ghost", className: "h-7 w-7 text-muted-foreground", onClick: () => {
               setAdding(false);
               setNewAddr("");
               setNewQ1(null);
@@ -71719,21 +71735,21 @@ function CareHomeSection({ canEdit }) {
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-2" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", value: editAddr, onChange: (e) => setEditAddr(e.target.value), autoFocus: true }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Save changes", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel editing", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
             ] }) })
           ] }, item.id) : /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border last:border-0 hover:bg-muted/30 transition-colors", children: [
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MoveButtons, { onUp: () => moveItem2(index2, "up"), onDown: () => moveItem2(index2, "down"), isFirst: index2 === 0, isLast: index2 === items.length - 1, isPending: movePending }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-3 font-medium", children: item.address }),
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-3", children: confirmDelete === item.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => deleteMutation.mutate(item.id), disabled: deleteMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setConfirmDelete(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Confirm delete", size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => deleteMutation.mutate(item.id), disabled: deleteMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel delete", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setConfirmDelete(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
             ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Edit address", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
                 setEditId(item.id);
                 setEditAddr(item.address);
               }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => setConfirmDelete(item.id), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Delete address", size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => setConfirmDelete(item.id), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }) })
             ] }) })
           ] }, item.id)
         ),
@@ -71741,8 +71757,8 @@ function CareHomeSection({ canEdit }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-2" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-4 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", placeholder: "Enter address…", value: newAddr, onChange: (e) => setNewAddr(e.target.value), autoFocus: true }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newAddr.trim() && createMutation.mutate(), disabled: !newAddr.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Add address", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newAddr.trim() && createMutation.mutate(), disabled: !newAddr.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel adding", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
               setAdding(false);
               setNewAddr("");
             }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
@@ -71849,8 +71865,8 @@ function OperationalSection({ canEdit }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", value: editFields.uprn, onChange: (e) => setEditFields((s) => ({ ...s, uprn: e.target.value })) }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchSelect, { value: editFields.watch, onChange: (v) => setEditFields((s) => ({ ...s, watch: v })) }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Save changes", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => updateMutation.mutate(), disabled: updateMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel editing", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setEditId(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
             ] }) })
           ] }, item.id) : /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border last:border-0 hover:bg-muted/30 transition-colors", children: [
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-2 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MoveButtons, { onUp: () => moveItem2(index2, "up"), onDown: () => moveItem2(index2, "down"), isFirst: index2 === 0, isLast: index2 === items.length - 1, isPending: movePending }) }),
@@ -71858,14 +71874,14 @@ function OperationalSection({ canEdit }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-3 font-mono text-xs text-muted-foreground", children: item.uprn }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchBadge, { watch: item.watch }) }),
             canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-3", children: confirmDelete === item.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => deleteMutation.mutate(item.id), disabled: deleteMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setConfirmDelete(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Confirm delete", size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => deleteMutation.mutate(item.id), disabled: deleteMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel delete", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => setConfirmDelete(null), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
             ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Edit address", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
                 setEditId(item.id);
                 setEditFields({ address: item.address, uprn: item.uprn, watch: item.watch ?? null });
               }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => setConfirmDelete(item.id), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Delete address", size: "icon", variant: "ghost", className: "h-7 w-7 text-destructive", onClick: () => setConfirmDelete(item.id), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }) })
             ] }) })
           ] }, item.id)
         ),
@@ -71875,8 +71891,8 @@ function OperationalSection({ canEdit }) {
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { className: "h-8 text-xs", placeholder: "UPRN", value: newFields.uprn, onChange: (e) => setNewFields((s) => ({ ...s, uprn: e.target.value })) }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchSelect, { value: newFields.watch, onChange: (v) => setNewFields((s) => ({ ...s, watch: v })) }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-1 justify-end", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newFields.address.trim() && newFields.uprn.trim() && createMutation.mutate(), disabled: !newFields.address.trim() || !newFields.uprn.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Add address", size: "icon", variant: "ghost", className: "h-7 w-7 text-green-600", onClick: () => newFields.address.trim() && newFields.uprn.trim() && createMutation.mutate(), disabled: !newFields.address.trim() || !newFields.uprn.trim() || createMutation.isPending, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { "aria-label": "Cancel adding", size: "icon", variant: "ghost", className: "h-7 w-7", onClick: () => {
               setAdding(false);
               setNewFields({ address: "", uprn: "", watch: null });
             }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }) })
@@ -73092,6 +73108,7 @@ function CheckHistory({ appliances }) {
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(
           Button,
           {
+            "aria-label": "View check details",
             size: "sm",
             variant: "ghost",
             onClick: () => handleViewDetail(check.id),

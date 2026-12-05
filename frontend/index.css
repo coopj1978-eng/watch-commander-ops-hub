@@ -40,6 +40,8 @@
 /* Dark mode nudges the lightness up so the brand stays legible on dark bg. */
 .dark {
   --brand: oklch(0.62 0.16 268);
+  /* Dark ink on the lighter indigo: white on it was 3.53:1 (W-03, Dec 2026). */
+  --brand-foreground: oklch(0.145 0 0);
 }
 
 /* ── Spacing tokens ──────────────────────────────────────────────────────────
@@ -88,13 +90,13 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.52 0 0);   /* was 0.556: 4.34:1 on muted (W-10) */
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --input: oklch(0.62 0 0);              /* was 0.922: field edges 1.26:1 (W-08) */
+  --ring: oklch(0.48 0.16 268);          /* the brand indigo; was grey 2.59:1 (W-04) */
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -127,8 +129,8 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --input: oklch(0.5 0 0);               /* was white 15%: 1.47:1 (W-08) */
+  --ring: oklch(0.62 0.16 268);          /* the dark-mode brand indigo (W-04) */
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -184,7 +186,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
@@ -676,7 +678,7 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 }
 .cal-menu-item {
   display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px;
-  font-size: 14px; cursor: pointer; outline: none; user-select: none;
+  font-size: 14px; cursor: pointer; outline: none; user-select: none; /* web-design-ok: Radix marks the keyboard-focused item with data-highlighted (background below) */
 }
 .cal-menu-item[data-highlighted], .cal-menu-item[aria-expanded="true"] { background: var(--cal-surface-2); }
 .cal-menu-sub { height: 34px; margin-left: 14px; padding: 0 10px; font-size: 13px; color: var(--cal-ink-2); }
@@ -832,4 +834,20 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bento-item, .viz-bar, .viz-seg, .viz-dot { animation: none; }
+}
+
+/* ── Fields never zoom the page on a phone (W-01, Dec 2026) ──────────────────
+ * iPhone zooms the whole page when a field with text under 16 px is tapped,
+ * and leaves it zoomed. 51 fields asked for text-sm / text-xs to fit tables
+ * and rows. On touch screens every typing field gets 16 px; mouse screens keep
+ * the smaller sizes. Unlayered, so it beats the Tailwind utility classes.
+ * Only font-size changes — heights and padding stay as each screen set them.
+ * web-design: inputs-16px
+ * --------------------------------------------------------------------------- */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }

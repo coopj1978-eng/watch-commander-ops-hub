@@ -325,10 +325,10 @@ function MultistorySection({ canEdit }: { canEdit: boolean }) {
                   ))}
                   <td className="px-3 py-2">
                     <div className="flex gap-1 justify-end">
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
+                      <Button aria-label="Save changes" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
                         <Check className="h-3.5 w-3.5" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => setEditId(null)}>
+                      <Button aria-label="Cancel editing" size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => setEditId(null)}>
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -349,19 +349,19 @@ function MultistorySection({ canEdit }: { canEdit: boolean }) {
                     <td className="px-3 py-3">
                       {confirmDelete === item.id ? (
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
+                          <Button aria-label="Confirm delete" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
+                          <Button aria-label="Cancel delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       ) : (
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditState({ address: item.address, q1: shownWatch(item.q1_watch as WatchName | null), q2: shownWatch(item.q2_watch as WatchName | null), q3: shownWatch(item.q3_watch as WatchName | null), q4: shownWatch(item.q4_watch as WatchName | null) }); }}>
+                          <Button aria-label="Edit address" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditState({ address: item.address, q1: shownWatch(item.q1_watch as WatchName | null), q2: shownWatch(item.q2_watch as WatchName | null), q3: shownWatch(item.q3_watch as WatchName | null), q4: shownWatch(item.q4_watch as WatchName | null) }); }}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
+                          <Button aria-label="Delete address" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -384,10 +384,10 @@ function MultistorySection({ canEdit }: { canEdit: boolean }) {
                 ))}
                 <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => newAddr.trim() && createMutation.mutate()} disabled={!newAddr.trim() || createMutation.isPending}>
+                    <Button aria-label="Add address" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => newAddr.trim() && createMutation.mutate()} disabled={!newAddr.trim() || createMutation.isPending}>
                       <Check className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => { setAdding(false); setNewAddr(""); setNewQ1(null); setNewQ2(null); setNewQ3(null); setNewQ4(null); }}>
+                    <Button aria-label="Cancel adding" size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => { setAdding(false); setNewAddr(""); setNewQ1(null); setNewQ2(null); setNewQ3(null); setNewQ4(null); }}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -509,10 +509,10 @@ function CareHomeSection({ canEdit }: { canEdit: boolean }) {
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex gap-1 justify-end">
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
+                      <Button aria-label="Save changes" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
                         <Check className="h-3.5 w-3.5" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}>
+                      <Button aria-label="Cancel editing" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}>
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -530,19 +530,19 @@ function CareHomeSection({ canEdit }: { canEdit: boolean }) {
                     <td className="px-3 py-3">
                       {confirmDelete === item.id ? (
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
+                          <Button aria-label="Confirm delete" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
+                          <Button aria-label="Cancel delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       ) : (
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditAddr(item.address); }}>
+                          <Button aria-label="Edit address" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditAddr(item.address); }}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
+                          <Button aria-label="Delete address" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -560,10 +560,10 @@ function CareHomeSection({ canEdit }: { canEdit: boolean }) {
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => newAddr.trim() && createMutation.mutate()} disabled={!newAddr.trim() || createMutation.isPending}>
+                    <Button aria-label="Add address" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => newAddr.trim() && createMutation.mutate()} disabled={!newAddr.trim() || createMutation.isPending}>
                       <Check className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setAdding(false); setNewAddr(""); }}>
+                    <Button aria-label="Cancel adding" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setAdding(false); setNewAddr(""); }}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -692,10 +692,10 @@ function OperationalSection({ canEdit }: { canEdit: boolean }) {
                   <td className="px-3 py-2"><WatchSelect value={editFields.watch} onChange={(v) => setEditFields((s) => ({ ...s, watch: v }))} /></td>
                   <td className="px-3 py-2">
                     <div className="flex gap-1 justify-end">
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
+                      <Button aria-label="Save changes" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
                         <Check className="h-3.5 w-3.5" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}>
+                      <Button aria-label="Cancel editing" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}>
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -715,19 +715,19 @@ function OperationalSection({ canEdit }: { canEdit: boolean }) {
                     <td className="px-3 py-3">
                       {confirmDelete === item.id ? (
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
+                          <Button aria-label="Confirm delete" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
+                          <Button aria-label="Cancel delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       ) : (
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditFields({ address: item.address, uprn: item.uprn, watch: (item.watch ?? null) as WatchName | null }); }}>
+                          <Button aria-label="Edit address" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditFields({ address: item.address, uprn: item.uprn, watch: (item.watch ?? null) as WatchName | null }); }}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
+                          <Button aria-label="Delete address" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -745,10 +745,10 @@ function OperationalSection({ canEdit }: { canEdit: boolean }) {
                 <td className="px-3 py-2"><WatchSelect value={newFields.watch} onChange={(v) => setNewFields((s) => ({ ...s, watch: v }))} /></td>
                 <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => (newFields.address.trim() && newFields.uprn.trim()) && createMutation.mutate()} disabled={!newFields.address.trim() || !newFields.uprn.trim() || createMutation.isPending}>
+                    <Button aria-label="Add address" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => (newFields.address.trim() && newFields.uprn.trim()) && createMutation.mutate()} disabled={!newFields.address.trim() || !newFields.uprn.trim() || createMutation.isPending}>
                       <Check className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setAdding(false); setNewFields({ address: "", uprn: "", watch: null }); }}>
+                    <Button aria-label="Cancel adding" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setAdding(false); setNewFields({ address: "", uprn: "", watch: null }); }}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>

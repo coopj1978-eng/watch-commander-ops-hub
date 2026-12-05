@@ -105,7 +105,7 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
             </div>
             <div className="flex items-center gap-2">
               <Input readOnly value={inviteLink} className="flex-1 text-xs font-mono" />
-              <Button
+              <Button aria-label="Copy invite link"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(inviteLink);

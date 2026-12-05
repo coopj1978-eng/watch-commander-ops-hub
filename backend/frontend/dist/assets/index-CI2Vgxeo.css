@@ -562,12 +562,6 @@
     outline-color: var(--ring);
   }
 
-  @supports (color: color-mix(in lab, red, red)) {
-    * {
-      outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
-    }
-  }
-
   body {
     background-color: var(--background);
     color: var(--foreground);
@@ -6308,6 +6302,10 @@
     display: none;
   }
 
+  .focus-within\:opacity-100:focus-within {
+    opacity: 1;
+  }
+
   .focus-within\:outline-2:focus-within {
     outline-style: var(--tw-outline-style);
     outline-width: 2px;
@@ -7020,11 +7018,6 @@
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
-  .focus-visible\:ring-\[3px\]:focus-visible {
-    --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
   .focus-visible\:ring-brand-bright:focus-visible {
     --tw-ring-color: var(--brand-bright);
   }
@@ -7063,14 +7056,8 @@
     --tw-ring-color: var(--primary);
   }
 
-  .focus-visible\:ring-ring:focus-visible, .focus-visible\:ring-ring\/50:focus-visible {
+  .focus-visible\:ring-ring:focus-visible {
     --tw-ring-color: var(--ring);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .focus-visible\:ring-ring\/50:focus-visible {
-      --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
-    }
   }
 
   .focus-visible\:ring-white\/40:focus-visible {
@@ -9889,6 +9876,10 @@
     .pointer-coarse\:w-11 {
       width: calc(var(--spacing) * 11);
     }
+
+    .pointer-coarse\:opacity-100 {
+      opacity: 1;
+    }
   }
 
   .\[\&_p\]\:leading-relaxed p {
@@ -10163,6 +10154,7 @@
 
 .dark {
   --brand: oklch(62% .16 268);
+  --brand-foreground: oklch(14.5% 0 0);
 }
 
 :root {
@@ -10181,13 +10173,13 @@
   --secondary: oklch(97% 0 0);
   --secondary-foreground: oklch(20.5% 0 0);
   --muted: oklch(97% 0 0);
-  --muted-foreground: oklch(55.6% 0 0);
+  --muted-foreground: oklch(52% 0 0);
   --accent: oklch(97% 0 0);
   --accent-foreground: oklch(20.5% 0 0);
   --destructive: oklch(57.7% .245 27.325);
   --border: oklch(92.2% 0 0);
-  --input: oklch(92.2% 0 0);
-  --ring: oklch(70.8% 0 0);
+  --input: oklch(62% 0 0);
+  --ring: oklch(48% .16 268);
   --chart-1: oklch(64.6% .222 41.116);
   --chart-2: oklch(60% .118 184.704);
   --chart-3: oklch(39.8% .07 227.392);
@@ -10220,8 +10212,8 @@
   --accent-foreground: oklch(98.5% 0 0);
   --destructive: oklch(70.4% .191 22.216);
   --border: oklch(100% 0 0 / .1);
-  --input: oklch(100% 0 0 / .15);
-  --ring: oklch(55.6% 0 0);
+  --input: oklch(50% 0 0);
+  --ring: oklch(62% .16 268);
   --chart-1: oklch(48.8% .243 264.376);
   --chart-2: oklch(69.6% .17 162.48);
   --chart-3: oklch(76.9% .188 70.08);
@@ -11242,6 +11234,12 @@ table.plain tbody tr:last-child td {
 @media (prefers-reduced-motion: reduce) {
   .bento-item, .viz-bar, .viz-seg, .viz-dot {
     animation: none;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="hidden"]), textarea, select {
+    font-size: 16px;
   }
 }
 

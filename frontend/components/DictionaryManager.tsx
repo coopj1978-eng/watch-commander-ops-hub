@@ -293,7 +293,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                       <TableCell>
                         {editingId === item.id ? (
                           <div className="flex gap-1">
-                            <Button
+                            <Button aria-label="Save changes"
                               size="sm"
                               variant="ghost"
                               onClick={() => handleSaveEdit(item.id)}
@@ -301,7 +301,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                             >
                               <Check className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Cancel editing"
                               size="sm"
                               variant="ghost"
                               onClick={handleCancelEdit}
@@ -311,14 +311,14 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                           </div>
                         ) : (
                           <div className="flex gap-1">
-                            <Button
+                            <Button aria-label="Edit"
                               size="sm"
                               variant="ghost"
                               onClick={() => handleStartEdit(item.id, item.value)}
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Delete"
                               size="sm"
                               variant="ghost"
                               onClick={() => handleDelete(item.id)}

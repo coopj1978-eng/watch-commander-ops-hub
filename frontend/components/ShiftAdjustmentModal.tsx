@@ -569,7 +569,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     type="date"
                     value={startDate}
                     onChange={e => { setStartDate(e.target.value); if (e.target.value > endDate) setEndDate(e.target.value); }}
-                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400"
+                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 {/* Overtime is one shift, so it has no last day. */}
@@ -581,7 +581,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     value={endDate}
                     min={startDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400"
+                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 )}
@@ -801,7 +801,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                         step={0.5}
                         value={overtimeHours}
                         onChange={e => setOvertimeHours(Math.round(Number(e.target.value) * 2) / 2)}
-                        className="h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-center text-lg font-bold text-sky-700 dark:text-sky-300 outline-none focus:border-sky-400"
+                        className="h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-center text-lg font-bold text-sky-700 dark:text-sky-300 outline-none focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-ring"
                       />
                       <button
                         type="button"
