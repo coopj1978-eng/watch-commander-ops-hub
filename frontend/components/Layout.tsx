@@ -8,6 +8,7 @@ import SidebarNav from "./SidebarNav";
 import TopBar from "./TopBar";
 import PageContainer from "./PageContainer";
 import { MobileBottomNav } from "./MobileBottomNav";
+import { OfflineBar } from "./OfflineBar";
 import { QuickAddButton } from "./QuickAddButton";
 import PWAInstallPrompt from "./PWAInstallPrompt";
 import { CommandPalette, rememberPage } from "./nav/CommandPalette";
@@ -125,7 +126,7 @@ export default function Layout() {
   const changePassword = useCallback(() => setChangePasswordOpen(true), []);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <SidebarNav
         expanded={sidebarExpanded}
         onToggleExpand={toggleExpanded}
@@ -136,6 +137,7 @@ export default function Layout() {
 
       <PageContainer sidebarExpanded={sidebarExpanded}>
         <TopBar onSearch={openSearch} />
+        <OfflineBar />
         <PageGate />
       </PageContainer>
 

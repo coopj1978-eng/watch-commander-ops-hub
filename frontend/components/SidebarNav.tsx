@@ -78,7 +78,8 @@ export default function SidebarNav({
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-40 hidden h-screen flex-col md:flex print:hidden",
+        // web-design-ok: desktop sidebar (md and up); the phone uses the bottom bar
+    "fixed left-0 top-0 z-40 hidden h-dvh flex-col md:flex print:hidden",
         "bg-neutral-900 dark:bg-neutral-950 border-r border-white/5",
         "transition-[width,box-shadow] duration-200 ease-out",
         open ? "w-56" : "w-20",
@@ -230,7 +231,7 @@ function SidebarLink({ item, open, active, badge }: {
           {badge ? (
             <NavCount badge={badge} on="dark" />
           ) : item.shortcut ? (
-            <kbd className="font-mono text-[10px] text-white/30 opacity-0 transition-opacity group-hover:opacity-100">
+            <kbd /* web-design-ok: keyboard-shortcut hint, desktop sidebar only */ className="font-mono text-[10px] text-white/30 opacity-0 transition-opacity group-hover:opacity-100">
               {item.shortcut}
             </kbd>
           ) : null}

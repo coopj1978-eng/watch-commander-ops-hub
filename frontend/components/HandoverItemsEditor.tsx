@@ -135,7 +135,7 @@ export default function HandoverItemsEditor({ items, onChange }: { items: Item[]
             onClick={add}
             disabled={!text.trim()}
             className="cal-focus"
-            style={{ height: 40, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, opacity: text.trim() ? 1 : 0.5 }}
+            style={{ height: 40, padding: "0 14px", borderRadius: 10, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, opacity: text.trim() ? 1 : 0.5 }}
           >
             <Plus className="h-4 w-4" /> Add
           </button>

@@ -109,7 +109,7 @@ export function PersonPicker({
         </DialogHeader>
         <div className="relative px-5">
           <Search className="pointer-events-none absolute left-8 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the watch" className="h-10 pl-9" />
+          <Input aria-label="Search the watch" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the watch" className="h-10 pl-9" />
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-2">
           {qualified.length > 0 && (
@@ -139,7 +139,7 @@ export function PersonPicker({
           onSubmit={(e) => { e.preventDefault(); if (ext.trim()) onExternal(ext.trim()); }}
         >
           <UserPlus className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <Input value={ext} onChange={(e) => setExt(e.target.value)} placeholder="External / change of shift name" className="h-9 flex-1" />
+          <Input aria-label="External or change-of-shift name" value={ext} onChange={(e) => setExt(e.target.value)} placeholder="External / change of shift name" className="h-9 flex-1" />
           <Button type="submit" size="sm" variant="outline" disabled={!ext.trim() || busy}>Add</Button>
         </form>
       </DialogContent>

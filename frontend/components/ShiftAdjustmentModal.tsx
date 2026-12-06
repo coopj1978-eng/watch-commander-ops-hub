@@ -515,7 +515,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     type="button"
                     onClick={() => key === "flexi" || key === "h4h" ? setRequestType(key) : setType(key)}
                     className={`
-                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-center
+                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center
                       ${selected
                         ? `${cfg.border} ${cfg.bg} ${cfg.color}`
                         : "border-border text-muted-foreground hover:border-indigo-300 hover:bg-muted/40"}
@@ -540,7 +540,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     type="button"
                     onClick={() => setType(key)}
                     className={`
-                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-center
+                      flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center
                       ${selected
                         ? `${cfg.border} ${cfg.bg} ${cfg.color}`
                         : "border-border text-muted-foreground hover:border-indigo-300 hover:bg-muted/40"}
@@ -565,23 +565,23 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               <div className={type === "overtime" ? "grid grid-cols-1 gap-3" : "grid grid-cols-2 gap-3"}>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1 block">{type === "overtime" ? "Date worked" : "First day"}</Label>
-                  <input
+                  <input aria-label={type === "overtime" ? "Date worked" : "First day"}
                     type="date"
                     value={startDate}
                     onChange={e => { setStartDate(e.target.value); if (e.target.value > endDate) setEndDate(e.target.value); }}
-                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400"
+                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 {/* Overtime is one shift, so it has no last day. */}
                 {type !== "overtime" && (
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1 block">Last day</Label>
-                  <input
+                  <input aria-label="Last day"
                     type="date"
                     value={endDate}
                     min={startDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400"
+                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 )}
@@ -611,7 +611,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                         key={s}
                         type="button"
                         onClick={() => setOutboundShift(s)}
-                        className={`flex-1 h-11 text-sm rounded-lg border transition-all ${outboundShift === s ? "border-blue-400 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-semibold" : "border-border text-muted-foreground"}`}
+                        className={`flex-1 h-11 text-sm rounded-lg border transition ${outboundShift === s ? "border-blue-400 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-semibold" : "border-border text-muted-foreground"}`}
                       >
                         {s} Shift
                       </button>
@@ -632,14 +632,14 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     <button
                       type="button"
                       onClick={() => setCoverMode("roster")}
-                      className={`flex-1 h-11 text-sm rounded-lg border transition-all ${coverMode === "roster" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`}
+                      className={`flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "roster" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`}
                     >
                       From roster
                     </button>
                     <button
                       type="button"
                       onClick={() => setCoverMode("freetext")}
-                      className={`flex-1 h-11 text-sm rounded-lg border transition-all ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 text-purple-700 font-semibold" : "border-border text-muted-foreground"}`}
+                      className={`flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 text-purple-700 font-semibold" : "border-border text-muted-foreground"}`}
                     >
                       Type name
                     </button>
@@ -677,7 +677,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                       )}
                     </div>
                   ) : (
-                    <Input
+                    <Input aria-label="Covered by"
                       placeholder="e.g. FF Smith (Red Watch)"
                       value={coverName}
                       onChange={e => setCoverName(e.target.value)}
@@ -691,7 +691,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {type === "flexi_payback" && (
                 <div className="space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/30 p-3">
                   <div className="flex items-center gap-1.5">
-                    <Users className="h-4 w-4 text-teal-500" />
+                    <Users className="h-4 w-4 text-success" />
                     <Label className="text-sm font-medium text-teal-700 dark:text-teal-300">Which watch are you covering?</Label>
                   </div>
 
@@ -714,7 +714,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                           key={s}
                           type="button"
                           onClick={() => setInboundShift(s)}
-                          className={`flex-1 h-11 text-sm rounded-lg border transition-all ${inboundShift === s ? "border-teal-400 bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 font-semibold" : "border-border text-muted-foreground"}`}
+                          className={`flex-1 h-11 text-sm rounded-lg border transition ${inboundShift === s ? "border-teal-400 bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 font-semibold" : "border-border text-muted-foreground"}`}
                         >
                           {s} Shift
                         </button>
@@ -728,7 +728,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {type === "orange_day" && (
                 <div className="space-y-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/40 dark:bg-orange-950/30 p-3">
                   <div className="flex items-center gap-1.5">
-                    <Sun className="h-4 w-4 text-orange-500" />
+                    <Sun className="h-4 w-4 text-warning" />
                     <Label className="text-sm font-medium text-orange-700 dark:text-orange-300">Which shift?</Label>
                   </div>
                   <div className="flex gap-2">
@@ -737,7 +737,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                         key={s}
                         type="button"
                         onClick={() => setOrangeShift(s)}
-                        className={`flex-1 h-11 text-sm rounded-lg border transition-all ${orangeShift === s ? "border-orange-400 bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 font-semibold" : "border-border text-muted-foreground"}`}
+                        className={`flex-1 h-11 text-sm rounded-lg border transition ${orangeShift === s ? "border-orange-400 bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 font-semibold" : "border-border text-muted-foreground"}`}
                       >
                         {s} Shift
                       </button>
@@ -750,7 +750,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {type === "overtime" && (
                 <div className="space-y-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/40 dark:bg-sky-950/30 p-3">
                   <div className="flex items-center gap-1.5">
-                    <Timer className="h-4 w-4 text-sky-500" />
+                    <Timer className="h-4 w-4 text-info" />
                     <Label className="text-sm font-medium text-sky-700 dark:text-sky-300">Which watch was it with?</Label>
                   </div>
                   <Select value={overtimeWatch} onValueChange={setOvertimeWatch}>
@@ -772,7 +772,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                           key={s}
                           type="button"
                           onClick={() => pickOvertimeShift(s)}
-                          className={`flex-1 h-11 text-sm rounded-lg border transition-all ${overtimeShift === s ? "border-sky-400 bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-semibold" : "border-border text-muted-foreground"}`}
+                          className={`flex-1 h-11 text-sm rounded-lg border transition ${overtimeShift === s ? "border-sky-400 bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-semibold" : "border-border text-muted-foreground"}`}
                         >
                           {s} Shift
                         </button>
@@ -801,7 +801,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                         step={0.5}
                         value={overtimeHours}
                         onChange={e => setOvertimeHours(Math.round(Number(e.target.value) * 2) / 2)}
-                        className="h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-center text-lg font-bold text-sky-700 dark:text-sky-300 outline-none focus:border-sky-400"
+                        className="h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-center text-lg font-bold text-sky-700 dark:text-sky-300 outline-none focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-ring"
                       />
                       <button
                         type="button"
@@ -829,7 +829,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {type === "toil" && (
                 <div className="space-y-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/30 p-3">
                   <div className="flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-emerald-500" />
+                    <Clock className="h-4 w-4 text-success" />
                     <Label className="text-sm font-medium text-emerald-700 dark:text-emerald-300">How many TOIL hours?</Label>
                   </div>
                   <div className="flex items-center gap-3">
@@ -899,7 +899,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {/* ── Notes ── */}
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Notes (optional)</Label>
-                <Input
+                <Input aria-label="Notes"
                   placeholder="e.g. Course at Training Centre"
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
@@ -981,7 +981,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     </div>
                     <button
                       onClick={() => startEditing(a)}
-                      className="shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-indigo-500"
+                      className="shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-indigo-500 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Edit"
                     >
                       <Pencil className="h-3 w-3" />
@@ -989,7 +989,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     <button
                       onClick={() => confirmDelete(a)}
                       disabled={deleteMutation.isPending}
-                      className="shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-500"
+                      className="shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-500 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Delete"
                     >
                       <X className="h-3.5 w-3.5" />

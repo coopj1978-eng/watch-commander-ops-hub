@@ -63,6 +63,7 @@ export function ShiftWeather({
           <Icon className="h-3.5 w-3.5 text-white/80" />
           <span className="text-white/90">{temp}°</span> {weatherLabel(c.weather_code)}
           {rain !== null && <> · rain {rain}% {shiftWord}</>}
+          {/* web-design-ok: inside the dark shift hero */}
           {wind && <span className={wind.severe ? "text-red-300" : "text-amber-300"}> · {Math.round(c.wind_speed_10m)} mph</span>}
         </DropdownMenuTrigger>
         {forecast}
@@ -89,6 +90,7 @@ export function ShiftWeather({
           </div>
         )}
         {wind && (
+          /* web-design-ok: inside the dark shift hero */
           <div className={cn("mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium", wind.severe ? "text-red-300" : "text-amber-300")}>
             <Wind className="h-3 w-3" /> {wind.text}
           </div>

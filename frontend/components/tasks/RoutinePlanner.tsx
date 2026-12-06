@@ -1,8 +1,9 @@
+// web-design-drag-alternative: each check has Move up / Move down buttons; dragging is mouse-only
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ArrowRight, Check, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
@@ -218,6 +219,15 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     const card = cardsOf(slot).find((c) => c.key === key);
     if (card) patchCard(slot, key, { items: card.items.filter((_, i) => i !== idx) });
   };
+  // Move up / Move down: the tap and keyboard way to reorder (dragging needs a mouse).
+  const moveItem = (slot: string, key: string, from: number, to: number) => {
+    const card = cardsOf(slot).find((c) => c.key === key);
+    if (!card || to < 0 || to >= card.items.length || from === to) return;
+    const items = [...card.items];
+    const [label] = items.splice(from, 1);
+    items.splice(to, 0, label);
+    patchCard(slot, key, { items });
+  };
 
   // Drag an item onto another card (any day), or onto an item to go before it.
   const [drag, setDrag] = useState<DragState>(null);
@@ -286,6 +296,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
       onAddItem={(key, label) => addItem(slot, key, label)}
       onRenameItem={(key, idx, label) => renameItem(slot, key, idx, label)}
       onRemoveItem={(key, idx) => removeItem(slot, key, idx)}
+      onMoveItem={(key, from, to) => moveItem(slot, key, from, to)}
       onUploadError={(msg) => toast({ title: msg, variant: "destructive" })}
       drag={drag}
       over={over}
@@ -298,7 +309,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
   return createPortal(
     <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: isPhone ? "end stretch" : "center", padding: isPhone ? 0 : 20 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(10,12,24,.5)" }} />
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
       <div
         ref={dialogRef}
         tabIndex={-1}
@@ -389,7 +400,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                     return (
                       <div key={d.key} style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 4px 2px" }}>
                         <span style={{ fontSize: 14, fontWeight: 700, color: today ? "var(--cal-brand-text)" : "var(--cal-ink)" }}>{d.long}</span>
-                        {today && <span className="cal-mono" style={{ fontSize: 11, fontWeight: 600, padding: "2px 6px", borderRadius: 6, background: "var(--cal-brand)", color: "#fff" }}>TODAY</span>}
+                        {today && <span className="cal-mono" style={{ fontSize: 11, fontWeight: 600, padding: "2px 6px", borderRadius: 6, background: "var(--cal-brand)", color: "var(--cal-on-brand)" }}>TODAY</span>}
                       </div>
                     );
                   })}
@@ -444,6 +455,7 @@ interface CellProps {
   onAddItem: (key: string, label: string) => void;
   onRenameItem: (key: string, idx: number, label: string) => void;
   onRemoveItem: (key: string, idx: number) => void;
+  onMoveItem: (key: string, from: number, to: number) => void;
   onUploadError: (msg: string) => void;
   drag: DragState;
   over: OverState;
@@ -500,7 +512,7 @@ function SlotCell(p: CellProps) {
 }
 
 /** A routine card: header, name, ⋯ (how often, header, copy, delete), and its items. */
-function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
+function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
   const isPhone = useIsPhone();
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
@@ -760,6 +772,30 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
               {canManage && editingIdx !== idx && linkIdx !== idx && (
                 <LineLinkButton label={label} url={linkOf(card.links, label)} onClick={() => setLinkIdx(idx)} size={isPhone ? 30 : 22} />
               )}
+              {canManage && editingIdx !== idx && linkIdx !== idx && card.items.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`Move "${label}" up`}
+                    disabled={idx === 0}
+                    onClick={() => onMoveItem(card.key, idx, idx - 1)}
+                    className="rp-del cal-focus disabled:opacity-30"
+                    style={{ width: isPhone ? 30 : 22, height: isPhone ? 30 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+                  >
+                    <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move "${label}" down`}
+                    disabled={idx === card.items.length - 1}
+                    onClick={() => onMoveItem(card.key, idx, idx + 1)}
+                    className="rp-del cal-focus disabled:opacity-30"
+                    style={{ width: isPhone ? 30 : 22, height: isPhone ? 30 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+                  >
+                    <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </>
+              )}
               {canManage && editingIdx !== idx && linkIdx !== idx && (
                 <button
                   type="button"
@@ -871,7 +907,7 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
       />
       {problem && <span role="alert" style={{ fontSize: 12, color: "var(--cal-danger-fg)" }}>{problem}</span>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        <button type="button" onClick={submit} className="cal-focus" style={{ ...btn, border: "none", background: "var(--cal-brand)", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+        <button type="button" onClick={submit} className="cal-focus" style={{ ...btn, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontWeight: 600, cursor: "pointer" }}>
           Save
         </button>
         {onRemove && (

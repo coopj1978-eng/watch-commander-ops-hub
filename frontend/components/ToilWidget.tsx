@@ -182,7 +182,7 @@ export default function ToilWidget() {
                   <button
                     onClick={() => approveMutation.mutate({ id: e.id, action: "approved" })}
                     disabled={approveMutation.isPending}
-                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400"
+                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     title="Approve"
                   >
                     <Check className="h-4 w-4" />
@@ -190,7 +190,7 @@ export default function ToilWidget() {
                   <button
                     onClick={() => approveMutation.mutate({ id: e.id, action: "rejected" })}
                     disabled={approveMutation.isPending}
-                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-red-100 text-red-500 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400"
+                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-red-100 text-red-500 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     title="Reject"
                   >
                     <X className="h-4 w-4" />
@@ -231,7 +231,7 @@ export default function ToilWidget() {
                 <div key={e.id} className="flex items-center justify-between text-xs px-1 py-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     {e.type === "earned" ? (
-                      <TrendingUp className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <TrendingUp className="h-3 w-3 text-success shrink-0" />
                     ) : (
                       <TrendingDown className="h-3 w-3 text-blue-500 shrink-0" />
                     )}
@@ -264,14 +264,14 @@ export default function ToilWidget() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <Clock className="h-4 w-4 text-emerald-500" /> Log TOIL Hours
+              <Clock className="h-4 w-4 text-success" /> Log TOIL Hours
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 pt-2">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Hours worked</Label>
-              <Input
+              <Input aria-label="Hours worked"
                 type="number"
                 min="0.5"
                 max="24"
@@ -284,7 +284,7 @@ export default function ToilWidget() {
 
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Date</Label>
-              <Input
+              <Input aria-label="Date"
                 type="date"
                 value={earnDate}
                 onChange={e => setEarnDate(e.target.value)}
@@ -294,7 +294,7 @@ export default function ToilWidget() {
 
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Job Number</Label>
-              <Input
+              <Input aria-label="Job number"
                 placeholder="e.g. INC-2026-04821"
                 value={earnJobNumber}
                 onChange={e => setEarnJobNumber(e.target.value)}
@@ -304,7 +304,7 @@ export default function ToilWidget() {
 
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Reason</Label>
-              <Input
+              <Input aria-label="Reason"
                 placeholder="e.g. Held up at incident — Maryhill Rd fire"
                 value={earnReason}
                 onChange={e => setEarnReason(e.target.value)}

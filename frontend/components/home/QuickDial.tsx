@@ -32,6 +32,7 @@ export function QuickDial() {
 
       {isLoading ? (
         <ul className="mt-3 space-y-2" aria-hidden>
+          {/* web-design-ok: loading placeholder */}
           {[...Array(4)].map((_, i) => <li key={i} className="h-9 animate-pulse rounded-lg bg-muted" />)}
         </ul>
       ) : lines.length === 0 ? (

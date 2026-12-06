@@ -102,7 +102,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
       console.error("Failed to create person:", error);
       toast({
         title: "Failed to add person",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -151,7 +151,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">
-                Name <span className="text-red-500">*</span>
+                Name <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="name"
@@ -164,9 +164,9 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
 
             <div className="space-y-2">
               <Label htmlFor="email">
-                Email <span className="text-red-500">*</span>
+                Email <span className="text-destructive">*</span>
               </Label>
-              <Input
+              <Input autoComplete="off"
                 id="email"
                 type="email"
                 value={email}
@@ -198,7 +198,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
 
             <div className="space-y-2">
               <Label htmlFor="rank">
-                Rank <span className="text-red-500">*</span>
+                Rank <span className="text-destructive">*</span>
               </Label>
               <Select value={rank} onValueChange={setRank}>
                 <SelectTrigger>
@@ -215,7 +215,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
 
             <div className="space-y-2">
               <Label htmlFor="serviceNumber">
-                Staff Number <span className="text-red-500">*</span>
+                Staff Number <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="serviceNumber"
@@ -228,7 +228,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
 
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number</Label>
-              <Input
+              <Input autoComplete="off"
                 id="phone"
                 type="tel"
                 value={phone}
@@ -303,7 +303,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
               className="bg-indigo-600 hover:bg-indigo-700"
               disabled={createPersonMutation.isPending}
             >
-              {createPersonMutation.isPending ? "Adding..." : "Add Person"}
+              {createPersonMutation.isPending ? "Adding…" : "Add person"}
             </Button>
           </DialogFooter>
         </form>

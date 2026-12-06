@@ -22,6 +22,7 @@ function BrandPanel() {
   }, []);
   const onDuty = WATCHES.map((w) => ({ w, s: getWatchShiftStatus(w, now) })).find((x) => x.s?.state === "on");
   const night = onDuty?.s?.current?.startTime === "18:00";
+  // web-design-palette: the same shift-state accent as the home hero
   const accent = onDuty ? (night ? "#818cf8" : "#fbbf24") : "#94a3b8";
 
   return (
@@ -51,7 +52,8 @@ function BrandPanel() {
           {onDuty && (
             <div className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-white/10 px-3 py-1.5 text-sm ring-1 ring-white/10">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" style={{ background: accent }} />
+                {/* web-design-ok: on-shift-now marker, driven by the clock */}
+                <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full opacity-75" style={{ background: accent }} />
                 <span className="relative inline-flex h-2 w-2 rounded-full" style={{ background: accent }} />
               </span>
               <span className="text-white/70">On duty now</span>
@@ -127,7 +129,7 @@ export default function SignIn() {
   };
 
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid min-h-dvh bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <BrandPanel />
 
       <div className="flex items-start justify-center px-6 py-10 sm:items-center sm:px-10">
@@ -149,7 +151,7 @@ export default function SignIn() {
             <form onSubmit={handleSignIn} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input
+                <Input autoComplete="email"
                   id="email"
                   type="email"
                   placeholder="you@firescotland.gov.uk"
@@ -173,7 +175,7 @@ export default function SignIn() {
                   </button>
                 </div>
                 <div className="relative">
-                  <Input
+                  <Input autoComplete="current-password"
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
@@ -208,7 +210,7 @@ export default function SignIn() {
             <form onSubmit={handleForgot} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="forgot-email">Email address</Label>
-                <Input
+                <Input autoComplete="email"
                   id="forgot-email"
                   type="email"
                   placeholder="your.email@example.com"

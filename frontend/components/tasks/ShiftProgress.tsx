@@ -69,6 +69,7 @@ export default function ShiftProgress({ shift, stats, carriedOnly, onToggleCarri
           aria-valuenow={stats.done}
           style={{ position: "relative", flex: "1 1 160px", height: 10, borderRadius: 5, background: "var(--cal-surface-3)", minWidth: 120 }}
         >
+          {/* web-design-ok: a thin progress bar growing as checks are ticked */}
           <div style={{ position: "absolute", inset: 0, width: `${Math.round(done * 100)}%`, borderRadius: 5, background: fill, transition: "width .3s ease-out" }} />
           {shift.on_duty && elapsed > 0 && elapsed < 1 && (
             <span

@@ -98,7 +98,7 @@ export function QuarterStrip({
               onClick={() => onSelect(q)}
               aria-pressed={isSel}
               className={cn(
-                "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition-all sm:min-w-0",
+                "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
                 isSel ? "border-foreground shadow-md ring-1 ring-foreground" : "border-border/70 hover:border-foreground/30 hover:shadow-sm",
               )}
             >

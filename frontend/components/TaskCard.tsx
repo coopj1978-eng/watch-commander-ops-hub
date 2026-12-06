@@ -66,7 +66,7 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
   return createPortal(
     // Portal content still bubbles React events to the card — stop them here.
     <div className="cal-ui" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ position: "fixed", inset: 0, zIndex: 50 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(10,12,24,.45)" }} />
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
       <section
         role="dialog"
         aria-modal="true"
@@ -375,7 +375,7 @@ function CardChecklist({ task, onToggle }: { task: Task; onToggle: (label: strin
                       ...(item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }),
                     }}
                   >
-                    {item.done && <Check className="h-3 w-3" strokeWidth={3.4} color="#fff" />}
+                    {item.done && <Check className="h-3 w-3" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                   </span>
                 </button>
                 <LineLinkText label={item.label} url={item.url} done={item.done} style={{ fontSize: 13, lineHeight: 1.3, padding: "6px 6px 6px 0" }} />
@@ -399,7 +399,7 @@ function CardChecklist({ task, onToggle }: { task: Task; onToggle: (label: strin
                   ...(item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }),
                 }}
               >
-                {item.done && <Check className="h-3 w-3" strokeWidth={3.4} color="#fff" />}
+                {item.done && <Check className="h-3 w-3" strokeWidth={3.4} color="var(--cal-on-brand)" />}
               </span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, overflowWrap: "anywhere", ...(item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {}) }}>
                 {item.label}
@@ -430,7 +430,7 @@ function CardChecklist({ task, onToggle }: { task: Task; onToggle: (label: strin
         <button
           type="button"
           onClick={() => setAll(!all)}
-          className="cal-focus tap-chip h-7"
+          className="cal-focus tap-chip h-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           style={{ alignSelf: "flex-start", padding: "0 6px", border: "none", background: "transparent", borderRadius: 8, font: "inherit", fontSize: 12, fontWeight: 600, color: "var(--cal-brand-text)", cursor: "pointer" }}
         >
           {all ? "Show fewer" : `${items.length - CHECKLIST_SHOWN} more…`}

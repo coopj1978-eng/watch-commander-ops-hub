@@ -65,7 +65,7 @@ export function BulletinsTile() {
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <div className="flex items-center gap-2">
           {needsAck ? (
-            <AlertTriangle className="h-4 w-4 text-red-500" />
+            <AlertTriangle className="h-4 w-4 text-destructive" />
           ) : (
             <Megaphone className="h-4 w-4 text-brand" />
           )}

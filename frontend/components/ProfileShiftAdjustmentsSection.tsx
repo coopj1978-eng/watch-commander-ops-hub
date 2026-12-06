@@ -246,7 +246,7 @@ export function ProfileShiftAdjustmentsSection({
         )}
 
         <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-500" />
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning" />
           <p className="leading-snug">
             Editing an adjustment updates its calendar entry and any TOIL
             hours to match. Deleting removes its calendar events and refunds
@@ -336,7 +336,7 @@ export function ProfileShiftAdjustmentsSection({
                   {canManage && (
                     <button
                       onClick={() => setEditing(a)}
-                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors"
+                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Edit adjustment"
                       aria-label={`Edit ${cfg.label} on ${dateStr}`}
                     >
@@ -355,7 +355,7 @@ export function ProfileShiftAdjustmentsSection({
                         }
                       }}
                       disabled={deleteMutation.isPending}
-                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Delete adjustment"
                       aria-label={`Delete ${cfg.label} on ${dateStr}`}
                     >

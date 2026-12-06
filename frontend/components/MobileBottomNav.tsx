@@ -99,7 +99,7 @@ function TabIcon({ icon: Icon, active, badge }: { icon: React.ElementType; activ
   return (
     <span
       className={cn(
-        "relative grid h-8 w-14 place-items-center rounded-full transition-all duration-200",
+        "relative grid h-8 w-14 place-items-center rounded-full transition duration-200",
         active ? "bg-brand/10 text-brand dark:bg-brand-bright/15 dark:text-brand-bright" : "text-muted-foreground",
       )}
     >

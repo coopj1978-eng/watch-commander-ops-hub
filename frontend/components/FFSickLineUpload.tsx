@@ -265,7 +265,7 @@ function SickAbsenceRow({
           <button
             type="button"
             onClick={() => setPreviewOpen(false)}
-            className="absolute top-2 right-2 z-10 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+            className="absolute top-2 right-2 z-10 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 before:absolute before:-inset-2.5 before:content-['']"
             aria-label="Close preview"
           >
             <X className="h-3.5 w-3.5" />

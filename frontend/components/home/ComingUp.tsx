@@ -46,6 +46,7 @@ export function ComingUp() {
         <Link to="/calendar" className="tap text-xs text-muted-foreground hover:text-foreground">Calendar →</Link>
       </div>
       {q.isLoading ? (
+        /* web-design-ok: loading placeholder */
         <div className="mt-3 space-y-2">{[0, 1].map((i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-muted/60" />)}</div>
       ) : days.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Nothing on the calendar this week.</p>

@@ -88,7 +88,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
       console.error("Failed to create dictionary entry:", error);
       toast({
         title: "Failed to add entry",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -126,7 +126,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
       console.error("Failed to update dictionary entry:", error);
       toast({
         title: "Failed to update entry",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -162,7 +162,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
       console.error("Failed to delete dictionary entry:", error);
       toast({
         title: "Failed to delete entry",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: error instanceof Error ? error.message : "Check your connection and try again.",
         variant: "destructive",
       });
     },
@@ -205,7 +205,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
       {isWC && (
         <div className="flex gap-2 mb-4">
           <div className="flex-1">
-            <Input
+            <Input aria-label={type === "skill" ? "New skill" : "New certification"}
               placeholder={`Add new ${type === "skill" ? "skill" : "certification"}...`}
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
@@ -264,7 +264,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                   <TableRow key={item.id}>
                     <TableCell>
                       {editingId === item.id ? (
-                        <Input
+                        <Input aria-label="Name"
                           value={editValue}
                           onChange={(e) => setEditValue(e.target.value)}
                           onKeyDown={(e) => {
@@ -294,7 +294,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                       <TableCell>
                         {editingId === item.id ? (
                           <div className="flex gap-1">
-                            <Button
+                            <Button aria-label="Save changes"
                               size="sm"
                               variant="ghost"
                               onClick={() => handleSaveEdit(item.id)}
@@ -302,7 +302,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                             >
                               <Check className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Cancel editing"
                               size="sm"
                               variant="ghost"
                               onClick={handleCancelEdit}
@@ -312,14 +312,14 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                           </div>
                         ) : (
                           <div className="flex gap-1">
-                            <Button
+                            <Button aria-label="Edit"
                               size="sm"
                               variant="ghost"
                               onClick={() => handleStartEdit(item.id, item.value)}
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Delete"
                               size="sm"
                               variant="ghost"
                               onClick={() => handleDelete(item.id)}

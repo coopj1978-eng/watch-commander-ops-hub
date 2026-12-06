@@ -104,8 +104,8 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
               <p className="text-sm font-medium">Added {name}</p>
             </div>
             <div className="flex items-center gap-2">
-              <Input readOnly value={inviteLink} className="flex-1 text-xs font-mono" />
-              <Button
+              <Input aria-label="Invite link" readOnly value={inviteLink} className="flex-1 text-xs font-mono" />
+              <Button aria-label="Copy invite link"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(inviteLink);
@@ -130,7 +130,7 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="iu-email">Email</Label>
-              <Input id="iu-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Input autoComplete="off" id="iu-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">

@@ -97,7 +97,7 @@ export function CommunityCard({ watch, fq, canEdit }: { watch: string; fq: FyQua
           <ul className="mt-4 space-y-1 border-t border-border/60 pt-3">
             {items.slice(0, 6).map((it) => (
               <li key={it.id} className="flex items-center gap-2.5 text-sm pointer-coarse:min-h-11">
-                <button
+                <button /* web-design-ok: 20 px box with clear space round it (WCAG 2.5.8 spacing); .tap makes it 44 px on touch */
                   type="button"
                   disabled={!canEdit || toggle.isPending}
                   onClick={() => toggle.mutate(it.id)}

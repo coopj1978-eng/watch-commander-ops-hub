@@ -67,6 +67,7 @@ export interface ExistingInspectionEvent {
   color?: string | null;
 }
 
+// web-design-palette: each event type's calendar colour
 const TEMPLATES: Template[] = [
   { type: "hfsv",        label: "HFSV",                  description: "Home Fire Safety Visit — auto-assigns next available slot",       icon: Home,        color: "bg-orange-100 text-orange-700 border-orange-200", accent: "border-orange-500", eventColor: "#f97316" },
   { type: "hydrant",     label: "Hydrant Inspection",     description: "Annual hydrant inspection from your watch register",              icon: Droplets,    color: "bg-blue-100 text-blue-700 border-blue-200",       accent: "border-blue-500",   eventColor: "#3b82f6" },
@@ -324,7 +325,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             {isEditing
               ? <><Pencil className="h-4 w-4 text-indigo-500" /> Edit Inspection Event</>
-              : <><CalendarPlus className="h-4 w-4 text-orange-500" /> New Inspection Event</>
+              : <><CalendarPlus className="h-4 w-4 text-warning" /> New Inspection Event</>
             }
             {template && (
               <Badge variant="outline" className={`ml-auto text-xs ${template.color}`}>
@@ -343,7 +344,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
                 <button
                   key={t.type}
                   onClick={() => { setTemplate(t); setStep(2); }}
-                  className={`flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-all hover:shadow-sm hover:scale-[1.01] ${t.color} ${t.accent}`}
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-colors hover:shadow-sm ${t.color} ${t.accent}`}
                 >
                   <t.icon className="h-4 w-4 mt-0.5 shrink-0" />
                   <div>
@@ -375,7 +376,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
                       <p className="text-sm font-bold text-orange-800">
                         HFSV #{hfsvEditQuery.data?.item_number ?? "?"} — Q{fq} {fy}/{fy + 1}
                       </p>
-                      <p className="text-[11px] text-orange-500 mt-0.5">Address is saved back to this HFSV record</p>
+                      <p className="text-[11px] text-warning mt-0.5">Address is saved back to this HFSV record</p>
                     </>
                   )
                 ) : (
@@ -448,7 +449,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
             {!isEditing && template.type === "activity" && (
               <div className="space-y-1.5">
                 <Label className="text-xs">Event Title</Label>
-                <Input
+                <Input aria-label="Event title"
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                   placeholder="e.g. Community engagement – Ruchill Park"
@@ -465,7 +466,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
                     {template.type === "hfsv" ? "(saved to HFSV record)" : "(optional)"}
                   </span>
                 </Label>
-                <Input
+                <Input aria-label="Address or location"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="e.g. 42 Springburn Road, Glasgow"
@@ -478,15 +479,15 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-1 space-y-1.5">
                 <Label className="text-xs">Date</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="text-sm" />
+                <Input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Start</Label>
-                <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="text-sm" />
+                <Input aria-label="Start time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">End</Label>
-                <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="text-sm" />
+                <Input aria-label="End time" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="text-sm" />
               </div>
             </div>
 
@@ -525,7 +526,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
             <Button
               variant="ghost"
               size="sm"
-              className="mr-auto text-red-500 hover:text-red-600 hover:bg-red-50"
+              className="mr-auto text-destructive hover:text-red-600 hover:bg-red-50"
               disabled={deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
             >

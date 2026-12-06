@@ -66,13 +66,13 @@ const DRIVER_PATHWAY_STATUS_LABELS: Record<string, string> = {
 };
 
 const DRIVER_PATHWAY_COLORS: Record<string, string> = {
-  medical_due: "bg-yellow-500/10 text-yellow-500",
+  medical_due: "bg-yellow-500/10 text-warning",
   application_sent: "bg-blue-500/10 text-blue-500",
   awaiting_theory: "bg-purple-500/10 text-purple-500",
-  awaiting_course: "bg-orange-500/10 text-orange-500",
-  passed_LGV: "bg-green-500/10 text-green-500",
-  awaiting_ERD: "bg-teal-500/10 text-teal-500",
-  passed: "bg-emerald-500/10 text-emerald-500",
+  awaiting_course: "bg-orange-500/10 text-warning",
+  passed_LGV: "bg-green-500/10 text-success",
+  awaiting_ERD: "bg-teal-500/10 text-success",
+  passed: "bg-emerald-500/10 text-success",
 };
 
 export default function People() {
@@ -417,8 +417,8 @@ export default function People() {
       {/* ── Search ───────────────────────────────────────────────────────── */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by name, email, staff number, skills, notes, or conversations..."
+        <Input autoComplete="off" aria-label="Search people"
+          placeholder="Search by name, email, staff number, skills, notes, or conversations…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="pl-10"
@@ -629,7 +629,7 @@ export default function People() {
                     onClick={() => navigate(profileHref(user.id))}
                     className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60"
                   >
-                    <div className="h-11 w-11 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white font-bold shrink-0">
+                    <div className="h-11 w-11 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold shrink-0">
                       {initials}
                     </div>
                     <div className="flex-1 min-w-0">

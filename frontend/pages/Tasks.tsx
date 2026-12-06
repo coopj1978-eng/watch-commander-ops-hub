@@ -383,7 +383,7 @@ export default function Tasks() {
           className="cal-focus"
           style={{ width: 52, height: 32, borderRadius: 999, border: "none", position: "relative", padding: 0, cursor: "pointer", flex: "none", background: filterOverdue ? "var(--cal-brand)" : "var(--cal-surface-3)", transition: "background .15s" }}
         >
-          <span style={{ position: "absolute", top: 3, left: filterOverdue ? 23 : 3, width: 26, height: 26, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .15s" }} />
+          <span style={{ position: "absolute", top: 3, left: 3, transform: `translateX(${filterOverdue ? 20 : 0}px)`, width: 26, height: 26, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" }} />
         </button>
       </div>
     </>
@@ -400,7 +400,7 @@ export default function Tasks() {
 
   return (
     <div
-      className="cal-ui min-h-screen -m-4 md:-m-8 p-4 md:p-6"
+      className="cal-ui min-h-dvh -m-4 md:-m-8 p-4 md:p-6"
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
         {/* ════════════════ Main ════════════════ */}
@@ -423,7 +423,7 @@ export default function Tasks() {
                 <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`} className="cal-btn" style={iconBtn}>
                   <Filter className="h-[18px] w-[18px]" />
                   {activeFilterCount > 0 && (
-                    <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "#fff", fontSize: 10, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
+                    <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
                       {activeFilterCount}
                     </span>
                   )}
@@ -484,13 +484,13 @@ export default function Tasks() {
                   onClick={handleNewTask}
                   className="cal-focus"
                   style={{
-                    height: 46, padding: "0 8px 0 20px", borderRadius: 999, border: "none", background: "var(--cal-brand)", color: "#fff",
+                    height: 46, padding: "0 8px 0 20px", borderRadius: 999, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)",
                     font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
                     boxShadow: "0 8px 20px rgba(67,56,202,.32)",
                   }}
                 >
                   Create Task
-                  <span style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(255,255,255,.22)", display: "grid", placeItems: "center" }}>
+                  <span style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--cal-on-brand-soft)", display: "grid", placeItems: "center" }}>
                     <Plus className="h-4 w-4" strokeWidth={2.6} />
                   </span>
                 </button>
@@ -656,13 +656,13 @@ export default function Tasks() {
           className={`cal-focus transition-[transform,opacity] duration-200 ${tuckedAway ? TUCKED_AWAY : ""}`}
           style={{
             position: "fixed", right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))", zIndex: 40,
-            height: 52, padding: "0 8px 0 20px", borderRadius: 999, border: "none", background: "var(--cal-brand)", color: "#fff",
+            height: 52, padding: "0 8px 0 20px", borderRadius: 999, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)",
             font: "inherit", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 10, cursor: "pointer",
             boxShadow: "0 10px 24px rgba(67,56,202,.4)",
           }}
         >
           Create Task
-          <span style={{ width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,.22)", display: "grid", placeItems: "center" }}>
+          <span style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--cal-on-brand-soft)", display: "grid", placeItems: "center" }}>
             <Plus className="h-[18px] w-[18px]" strokeWidth={2.6} />
           </span>
         </button>
@@ -724,7 +724,7 @@ function FilterSheet({ onClose, onClear, children }: { onClose: () => void; onCl
   }, [onClose]);
   return createPortal(
     <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 50 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(10,12,24,.45)" }} />
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
       <section
         role="dialog"
         aria-modal="true"
@@ -747,7 +747,7 @@ function FilterSheet({ onClose, onClear, children }: { onClose: () => void; onCl
           type="button"
           onClick={onClose}
           className="cal-focus"
-          style={{ height: 52, borderRadius: 14, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 16, fontWeight: 600, marginTop: 4, cursor: "pointer" }}
+          style={{ height: 52, borderRadius: 14, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 16, fontWeight: 600, marginTop: 4, cursor: "pointer" }}
         >
           Done
         </button>

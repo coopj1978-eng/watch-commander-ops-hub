@@ -175,7 +175,7 @@ export default function CheckHistory({ appliances }: CheckHistoryProps) {
                     {check.notes || "—"}
                   </TableCell>
                   <TableCell>
-                    <Button
+                    <Button aria-label="View check details"
                       size="sm"
                       variant="ghost"
                       onClick={() => handleViewDetail(check.id)}

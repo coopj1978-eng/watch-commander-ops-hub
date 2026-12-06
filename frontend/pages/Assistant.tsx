@@ -66,6 +66,7 @@ async function readImage(file: File): Promise<Pending> {
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
       const ctx = canvas.getContext("2d")!;
+      // web-design-ok: a white backing for pasted screenshots drawn on a canvas
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -97,7 +98,7 @@ function Inlines({ parts, onCite }: { parts: ReplyInline[]; onCite: (n: number) 
         if (p.kind === "link") return <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" className="text-brand underline underline-offset-2">{p.text}</a>;
         if (p.kind === "cite") {
           return (
-            <button
+            <button /* web-design-ok: a source number inside a sentence (WCAG 2.5.8 inline exception) */
               key={i} type="button" onClick={() => onCite(p.n)}
               className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-1 items-center justify-center rounded bg-brand/15 px-1 align-baseline text-[10px] font-semibold text-brand hover:bg-brand/25"
               aria-label={`Source ${p.n}`}
@@ -397,7 +398,7 @@ export default function AssistantPage() {
         {chat.data?.chat.status === "failed" && (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 flex-1">{chat.data.chat.error || "Something went wrong."}</span>
+            <span className="min-w-0 flex-1">{chat.data.chat.error || "The assistant couldn't answer. Try again."}</span>
             <Button size="sm" variant="outline" disabled={retry.isPending} onClick={() => retry.mutate()}>
               <RotateCcw className="mr-1.5 h-4 w-4" />Try again
             </Button>
@@ -451,7 +452,7 @@ export default function AssistantPage() {
                 <img src={img.preview} alt={img.name} className="h-16 w-16 rounded-lg border border-border object-cover" />
                 <button
                   type="button" onClick={() => setImages((cur) => cur.filter((_, j) => j !== i))}
-                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-foreground text-background"
+                  className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-foreground text-background before:absolute before:-inset-2.5 before:content-['']"
                   aria-label={`Remove ${img.name}`}
                 >
                   <X className="h-3 w-3" />
@@ -472,6 +473,7 @@ export default function AssistantPage() {
             ref={boxRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            // web-design-ok: only a pasted IMAGE is taken over (attached); text pastes normally
             onPaste={(e) => {
               const files = Array.from(e.clipboardData.files ?? []).filter((f) => f.type.startsWith("image/"));
               if (files.length) { e.preventDefault(); addFiles(files); }

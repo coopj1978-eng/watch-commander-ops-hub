@@ -106,7 +106,8 @@ function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
           style={{ left: `${pct}%` }}
           aria-hidden
         >
-          <span className="absolute inset-0 -m-1.5 rounded-full bg-[var(--hero-accent)] opacity-40 animate-ping" />
+          {/* web-design-ok: "now" on the shift bar moves with the clock */}
+          <span className="absolute inset-0 -m-1.5 rounded-full bg-[var(--hero-accent)] opacity-40 animate-ping motion-reduce:animate-none" />
           <span className="relative block h-3.5 w-3.5 rounded-full bg-white ring-4 ring-[var(--hero-accent)]/40" />
         </div>
       </div>
@@ -156,6 +157,7 @@ function RidingBoard({
               <div
                 className={cn(
                   "text-[10px] font-medium",
+                  // web-design-ok: light status colours on the dark hero
                   loading ? "text-white/40" : short === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300",
                 )}
               >
@@ -246,6 +248,7 @@ export function ShiftHero() {
   const isNight = shown?.startTime === "18:00";
   const state = status?.state ?? "rest";
 
+  // web-design-palette: the shift-state accent on the dark hero (day amber, night indigo, off slate)
   const accent =
     state === "on" ? (isNight ? "#818cf8" : "#fbbf24")
     : state === "off" ? "#94a3b8"
@@ -315,7 +318,8 @@ export function ShiftHero() {
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/80 ring-1 ring-white/10">
               <span className="relative flex h-2 w-2">
                 {state === "on" && (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" style={{ background: accent }} />
+                  /* web-design-ok: on-shift-now marker, driven by the clock */
+                  <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full opacity-75" style={{ background: accent }} />
                 )}
                 <span className="relative inline-flex h-2 w-2 rounded-full" style={{ background: accent }} />
               </span>
@@ -386,7 +390,9 @@ export function ShiftHero() {
             {isManager && !!total && (
               <Link to="/people" className="text-xs text-white/60 hover:text-white">
                 <span className="font-mono font-semibold text-white">{available}</span>/{total} available
+                {/* web-design-ok: light status colours on the dark hero */}
                 {sick > 0 && <span className="text-red-300"> · {sick} sick</span>}
+                {/* web-design-ok: on the dark hero */}
                 {leave > 0 && <span className="text-sky-300"> · {leave} leave</span>}
               </Link>
             )}

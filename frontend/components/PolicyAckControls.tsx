@@ -227,7 +227,7 @@ function PolicyAckReceipts({ id }: { id: number }) {
               className="flex items-center gap-3 px-3 py-1.5 text-xs"
             >
               {acked ? (
-                <CircleCheck className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                <CircleCheck className="h-3.5 w-3.5 text-success shrink-0" />
               ) : (
                 <CircleDashed className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
               )}

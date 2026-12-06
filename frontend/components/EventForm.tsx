@@ -228,7 +228,7 @@ export default function EventForm({
           className="cal-focus tap"
           style={{ width: 44, height: 26, borderRadius: 999, border: "none", background: allDay ? "var(--cal-brand)" : "var(--cal-surface-3)", position: "relative", cursor: "pointer", padding: 0, transition: "background .15s" }}
         >
-          <span style={{ position: "absolute", left: allDay ? 21 : 3, top: 3, width: 20, height: 20, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .15s" }} />
+          <span style={{ position: "absolute", left: 3, transform: `translateX(${allDay ? 18 : 0}px)`, top: 3, width: 20, height: 20, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" }} />
         </button>
       </div>
 
@@ -357,7 +357,7 @@ export default function EventForm({
               disabled={!strikeReason.trim()}
               onClick={() => onStrike?.(strikeReason.trim())}
               className="cal-focus"
-              style={{ height: 36, padding: "0 14px", borderRadius: 12, border: "none", background: "var(--cal-danger-dot)", color: "#fff", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: strikeReason.trim() ? 1 : 0.5 }}
+              style={{ height: 36, padding: "0 14px", borderRadius: 12, border: "none", background: "var(--cal-danger-solid)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: strikeReason.trim() ? 1 : 0.5 }}
             >
               Strike through
             </button>
@@ -386,7 +386,7 @@ export default function EventForm({
             type="submit"
             disabled={!title.trim()}
             className="cal-focus"
-            style={{ height: 44, padding: "0 20px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "#fff", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", opacity: title.trim() ? 1 : 0.5 }}
+            style={{ height: 44, padding: "0 20px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", opacity: title.trim() ? 1 : 0.5 }}
           >
             {isEditing ? "Save" : "Add Event"}
           </button>

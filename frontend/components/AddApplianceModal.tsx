@@ -158,7 +158,7 @@ export default function AddApplianceModal({
             }
             className="bg-indigo-600 hover:bg-indigo-700"
           >
-            {createMutation.isPending ? "Adding..." : "Add Appliance"}
+            {createMutation.isPending ? "Adding…" : "Add appliance"}
           </Button>
         </DialogFooter>
       </DialogContent>

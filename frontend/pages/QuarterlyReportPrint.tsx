@@ -1,3 +1,4 @@
+// web-design-palette-file: the printed report uses fixed colours so it prints the same from dark mode
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import backend from "@/lib/backend";
@@ -31,7 +32,7 @@ export default function QuarterlyReportPrint() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-dvh">
         <p className="text-gray-500">Loading report…</p>
       </div>
     );
@@ -39,7 +40,7 @@ export default function QuarterlyReportPrint() {
 
   if (isError || !data?.report) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-dvh">
         <p className="text-red-600">Failed to load report.</p>
       </div>
     );
@@ -241,7 +242,7 @@ export default function QuarterlyReportPrint() {
         </table>
 
         {/* Footer summary (screen only) */}
-        <div className="no-print mt-6 text-xs text-gray-400 text-center">
+        <div className="no-print mt-6 text-xs text-muted-foreground text-center">
           {metCount}/{totalCount} KPIs met · Status: {report.status}
         </div>
       </div>

@@ -71,10 +71,10 @@ export function CrewKPIs() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Overdue Tasks</CardTitle>
-            <AlertCircle className="h-4 w-4 text-red-500" />
+            <AlertCircle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-500">{stats.overdue_tasks}</div>
+            <div className="text-2xl font-bold text-destructive">{stats.overdue_tasks}</div>
           </CardContent>
         </Card>
 
@@ -92,10 +92,10 @@ export function CrewKPIs() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Overdue 1:1s</CardTitle>
-            <Calendar className="h-4 w-4 text-orange-500" />
+            <Calendar className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-500">{stats.overdue_one_to_ones}</div>
+            <div className="text-2xl font-bold text-warning">{stats.overdue_one_to_ones}</div>
           </CardContent>
         </Card>
       </div>

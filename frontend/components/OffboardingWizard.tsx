@@ -112,7 +112,7 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
                 id="reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="E.g., Resignation, Retirement, Transfer..."
+                placeholder="E.g., Resignation, Retirement, Transfer…"
                 className="mt-1"
                 rows={3}
               />

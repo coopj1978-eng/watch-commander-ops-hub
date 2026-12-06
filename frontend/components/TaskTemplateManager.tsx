@@ -1,3 +1,4 @@
+// web-design-drag-alternative: each checklist item has Move up / Move down buttons
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { priorityKey, priorityLabel, rewordLine } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "@/components/tasks/LineEditInput";
 import { readTypedLink } from "@/lib/lineLinks";
 import {
-  X, Plus, Trash2, Repeat, Play, ChevronDown, ChevronLeft, GripVertical, Check, Minus,
+  X, Plus, Trash2, Repeat, Play, ChevronDown, ChevronLeft, ChevronUp, GripVertical, Check, Minus,
 } from "lucide-react";
 import type { TaskTemplate, TaskCategory, TaskPriority, ChecklistItem, TaskColumn } from "~backend/task/types";
 
@@ -702,6 +703,28 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                                 {item.label}
                               </button>
                               <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
+                              {form.checklist.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="ttm-icon-btn cal-focus disabled:opacity-30"
+                                    aria-label={`Move ${item.label} up`}
+                                    disabled={idx === 0}
+                                    onClick={() => moveChecklistItem(idx, idx - 1)}
+                                  >
+                                    <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="ttm-icon-btn cal-focus disabled:opacity-30"
+                                    aria-label={`Move ${item.label} down`}
+                                    disabled={idx === form.checklist.length - 1}
+                                    onClick={() => moveChecklistItem(idx, idx + 1)}
+                                  >
+                                    <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                                  </button>
+                                </>
+                              )}
                               <button
                                 type="button"
                                 className="ttm-icon-btn cal-focus"

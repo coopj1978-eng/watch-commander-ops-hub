@@ -20,7 +20,7 @@ export function BackToWorkDueCard() {
     <Card className="border-t-2 border-t-amber-500">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">Back to work interviews</CardTitle>
-        <MessageSquare className="h-4 w-4 text-amber-500" />
+        <MessageSquare className="h-4 w-4 text-warning" />
       </CardHeader>
       <CardContent>
         <ul className="space-y-1">

@@ -8,12 +8,12 @@ import { PACE_LABEL, type Pace, type PaceState } from "@/lib/quarters";
 // neutral when on pace, amber behind, red late/missed, green done.
 
 const RING_COLOUR: Record<PaceState, string> = {
-  done: "text-emerald-500",
+  done: "text-success",
   ahead: "text-foreground",
   on: "text-foreground",
-  behind: "text-amber-500",
-  late: "text-red-500",
-  missed: "text-red-500",
+  behind: "text-warning",
+  late: "text-destructive",
+  missed: "text-destructive",
   upcoming: "text-muted-foreground/40",
   none: "text-muted-foreground/40",
 };

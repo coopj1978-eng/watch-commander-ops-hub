@@ -205,7 +205,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
       setUploadingFiles([]);
     },
     onError: (error: any) => {
-      toast({ title: "Couldn't add the note", description: error?.message || "An error occurred", variant: "destructive" });
+      toast({ title: "Couldn't add the note", description: error?.message || "Check your connection and try again.", variant: "destructive" });
     },
   });
 
@@ -223,7 +223,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
       toast({ title: "Note saved" });
     },
     onError: (error: any) => {
-      toast({ title: "Couldn't save the note", description: error?.message || "An error occurred", variant: "destructive" });
+      toast({ title: "Couldn't save the note", description: error?.message || "Check your connection and try again.", variant: "destructive" });
     },
   });
 
@@ -236,7 +236,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
       toast({ title: "Note deleted" });
     },
     onError: (error: any) => {
-      toast({ title: "Couldn't delete the note", description: error?.message || "An error occurred", variant: "destructive" });
+      toast({ title: "Couldn't delete the note", description: error?.message || "Check your connection and try again.", variant: "destructive" });
     },
   });
 
@@ -248,7 +248,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
       toast({ title: "File removed" });
     },
     onError: (error: any) => {
-      toast({ title: "Couldn't remove the file", description: error?.message || "An error occurred", variant: "destructive" });
+      toast({ title: "Couldn't remove the file", description: error?.message || "Check your connection and try again.", variant: "destructive" });
     },
   });
 
@@ -295,7 +295,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
                     type="button"
                     aria-label={`Take ${file.name} off this note`}
                     onClick={() => setUploadingFiles((prev) => prev.filter((f) => fileKey(f) !== fileKey(file)))}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -346,7 +346,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
                           <button
                             type="button"
                             aria-label="Note options"
-                            className="-mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="-mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
@@ -421,7 +421,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
                             type="button"
                             aria-label={`Remove ${attachment.filename}`}
                             onClick={() => setRemovingFile({ note, key: attachment.key!, filename: attachment.filename })}
-                            className="grid h-7 w-7 shrink-0 place-items-center rounded-r-lg border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-r-lg border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
@@ -143,7 +143,7 @@ function NewReportDialog({
           </div>
           <div className="space-y-1.5">
             <Label>Watch Commander Name</Label>
-            <Input value={wcName} onChange={(e) => setWcName(e.target.value)} />
+            <Input aria-label="Watch commander name" value={wcName} onChange={(e) => setWcName(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -162,7 +162,7 @@ function NewReportDialog({
             </div>
             <div className="space-y-1.5">
               <Label>Financial Year Start</Label>
-              <Input
+              <Input aria-label="Financial year start"
                 type="number"
                 value={fy}
                 onChange={(e) => setFy(e.target.value)}
@@ -198,16 +198,15 @@ function NewReportDialog({
 // ── Report card row ───────────────────────────────────────────────────────────
 
 function ReportCard({ report }: { report: quarterly_report.QuarterlyReportSummary }) {
-  const navigate = useNavigate();
   const pct =
     report.items_total > 0
       ? Math.round((report.items_met / report.items_total) * 100)
       : 0;
 
   return (
-    <div
-      className="flex items-center justify-between gap-4 p-4 rounded-lg border bg-card hover:bg-accent/50 cursor-pointer transition-colors"
-      onClick={() => navigate(`/reports/quarterly/${report.id}`)}
+    <Link
+      to={`/reports/quarterly/${report.id}`}
+      className="flex items-center justify-between gap-4 p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
     >
       <div className="flex items-center gap-3">
         <div
@@ -249,7 +248,7 @@ function ReportCard({ report }: { report: quarterly_report.QuarterlyReportSummar
         </Badge>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -430,7 +429,7 @@ export default function Reports() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Download className="h-5 w-5 text-red-500" />
+                <Download className="h-5 w-5 text-destructive" />
                 Export Data
               </CardTitle>
               <CardDescription>Download data as CSV</CardDescription>
@@ -466,7 +465,7 @@ export default function Reports() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Upload className="h-5 w-5 text-red-500" />
+                <Upload className="h-5 w-5 text-destructive" />
                 Import Staff
               </CardTitle>
               <CardDescription>Upload staff data from CSV</CardDescription>

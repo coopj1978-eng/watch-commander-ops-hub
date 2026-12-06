@@ -187,7 +187,7 @@ export default function ProfileDetail() {
     onError: (error: any) => {
       toast({
         title: "Couldn't save",
-        description: error?.message || (error?.details ? JSON.stringify(error.details) : "An error occurred"),
+        description: error?.message || (error?.details ? JSON.stringify(error.details) : "Check your connection and try again."),
         variant: "destructive",
       });
     },
@@ -615,7 +615,7 @@ export default function ProfileDetail() {
               })()}
               <Field label="Service number">
                 {editableValue("details", "service_number", <span className="font-mono">{profile.service_number || "—"}</span>, (
-                  <input className={cn(inputCls, "font-mono")} value={getDisplayValue("service_number") || ""} onChange={(e) => set({ service_number: e.target.value })} />
+                  <input aria-label="Service number" className={cn(inputCls, "font-mono")} value={getDisplayValue("service_number") || ""} onChange={(e) => set({ service_number: e.target.value })} />
                 ))}
               </Field>
               {profile.hire_date && <Field label="Started">{shortDate(profile.hire_date)}</Field>}
@@ -627,7 +627,7 @@ export default function ProfileDetail() {
             >
               <Field label="Phone">
                 {editableValue("contact", "phone", profile.phone ? <a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.phone}</a> : "—", (
-                  <input className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" value={getDisplayValue("phone") || ""} onChange={(e) => set({ phone: e.target.value })} />
+                  <input autoComplete="off" aria-label="Phone" className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" value={getDisplayValue("phone") || ""} onChange={(e) => set({ phone: e.target.value })} />
                 ))}
               </Field>
               <Field label="Email">
@@ -647,12 +647,12 @@ export default function ProfileDetail() {
               </Field>
               <Field label="Emergency contact">
                 {editableValue("contact", "emergency_contact_name", profile.emergency_contact_name || "—", (
-                  <input className={inputCls} placeholder="Name" value={getDisplayValue("emergency_contact_name") || ""} onChange={(e) => set({ emergency_contact_name: e.target.value })} />
+                  <input aria-label="Emergency contact name" className={inputCls} placeholder="Name" value={getDisplayValue("emergency_contact_name") || ""} onChange={(e) => set({ emergency_contact_name: e.target.value })} />
                 ))}
               </Field>
               <Field label="Their number">
                 {editableValue("contact", "emergency_contact_phone", profile.emergency_contact_phone ? <a href={`tel:${profile.emergency_contact_phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.emergency_contact_phone}</a> : "—", (
-                  <input className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" placeholder="Phone" value={getDisplayValue("emergency_contact_phone") || ""} onChange={(e) => set({ emergency_contact_phone: e.target.value })} />
+                  <input autoComplete="off" aria-label="Emergency contact number" className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" placeholder="Phone" value={getDisplayValue("emergency_contact_phone") || ""} onChange={(e) => set({ emergency_contact_phone: e.target.value })} />
                 ))}
               </Field>
             </ProfileSection>
@@ -738,8 +738,8 @@ export default function ProfileDetail() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <Input readOnly value={inviteLink} className="flex-1 font-mono text-xs" />
-              <Button
+              <Input aria-label="Invite link" readOnly value={inviteLink} className="flex-1 font-mono text-xs" />
+              <Button aria-label="Copy invite link"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(inviteLink);
@@ -784,8 +784,8 @@ export default function ProfileDetail() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <Input readOnly value={resetLink} className="flex-1 font-mono text-xs" />
-              <Button
+              <Input aria-label="Reset link" readOnly value={resetLink} className="flex-1 font-mono text-xs" />
+              <Button aria-label="Copy reset link"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(resetLink);
