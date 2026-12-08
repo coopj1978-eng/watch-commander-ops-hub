@@ -50,6 +50,9 @@ export default function CalendarDayPeek({
   const label: React.CSSProperties = {
     margin: 0, fontSize: 11.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: "var(--cal-muted)",
   };
+  // One column that can't grow past the card, so a long title wraps instead of
+  // pushing the card sideways (John, Dec 2026: nine inspections on one day).
+  const list: React.CSSProperties = { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 };
   const rowBtn: React.CSSProperties = {
     display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, padding: "6px 8px", border: "none",
     borderRadius: 12, background: "transparent", font: "inherit", color: "var(--cal-ink)", textAlign: "left", cursor: "pointer",
@@ -91,7 +94,7 @@ export default function CalendarDayPeek({
         {!note && items.length === 0 && (
           <p style={{ margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }}>Nothing on this day yet.</p>
         )}
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
+        <ul style={list}>
           {note && (
             <li>
               {onOpenBooking && (note.bookingId != null || note.rosterId != null) ? (
@@ -112,22 +115,22 @@ export default function CalendarDayPeek({
             const cancelled = !!(it.type === "event" || it.type === "training" ? (it.data as CalendarEvent).cancelled_at : null);
             return (
               <li key={`${it.type}-${it.id}`}>
-                <button type="button" onClick={() => onOpenItem(it)} className="cal-focus tc-check" style={rowBtn}>
-                  <span style={{ width: 10, height: 10, borderRadius: 3, flex: "none", background: `var(--cal-${calKey(it)}-dot)` }} />
+                <button type="button" onClick={() => onOpenItem(it)} className="cal-focus tc-check" style={{ ...rowBtn, alignItems: "flex-start", padding: "8px 8px" }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 3, flex: "none", marginTop: 4, background: `var(--cal-${calKey(it)}-dot)` }} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span
                       style={{
-                        display: "block", fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                        display: "block", fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere",
                         ...(cancelled ? { textDecoration: "line-through", color: "var(--cal-muted)" } : {}),
                       }}
                     >
                       {it.type === "task" ? it.title.replace(/^Task: /, "") : it.title}
                     </span>
-                    <span className="cal-mono" style={{ display: "block", fontSize: 11.5, color: "var(--cal-muted)" }}>
+                    <span className="cal-mono" style={{ display: "block", marginTop: 2, fontSize: 11.5, color: "var(--cal-muted)" }}>
                       {whenOn(it, date)}{cancelled ? " · cancelled" : ""}
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "var(--cal-muted)" }} />
+                  <ChevronRight className="h-4 w-4 shrink-0" style={{ alignSelf: "center", color: "var(--cal-muted)" }} />
                 </button>
               </li>
             );
@@ -138,7 +141,7 @@ export default function CalendarDayPeek({
       {/* ── Add: the same choices as "New", on this day ── */}
       <div style={{ borderTop: "1px solid var(--cal-line)", paddingTop: 12 }}>
         <p style={{ ...label, marginBottom: 4 }}>Add to this day</p>
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
+        <ul style={list}>
           {newItemsFor(isManager).map(({ kind, label: name, hint, Icon, tint }) => (
             <li key={kind}>
               <button type="button" onClick={() => onAdd(kind)} className="cal-focus tc-check" style={rowBtn}>

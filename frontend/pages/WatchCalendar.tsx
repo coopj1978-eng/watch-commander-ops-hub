@@ -516,7 +516,7 @@ export default function UnifiedCalendar() {
   const popStyle = (anchor: CalendarAnchor | null, width: number, tall: number): React.CSSProperties => {
     const base: React.CSSProperties = {
       position: "absolute", background: "var(--cal-surface)", border: "1px solid var(--cal-line)",
-      boxShadow: "var(--cal-pop)", overflowY: "auto", boxSizing: "border-box", color: "var(--cal-ink)",
+      boxShadow: "var(--cal-pop)", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", color: "var(--cal-ink)",
     };
     if (isPhone) {
       return { ...base, left: 0, right: 0, bottom: 0, maxHeight: "92vh", borderRadius: "24px 24px 0 0", paddingBottom: "env(safe-area-inset-bottom)" };
@@ -629,7 +629,7 @@ export default function UnifiedCalendar() {
           <CalendarDayPeek
             day={dayPeek}
             isManager={isManager}
-            style={popStyle(dayPeek.anchor ?? null, 360, 520)}
+            style={popStyle(dayPeek.anchor ?? null, 440, 560)}
             onClose={() => setDayPeek(null)}
             onOpenItem={(item) => { setDayPeek(null); handleEventClick(item, dayPeek.anchor); }}
             onOpenBooking={() => {
