@@ -7,7 +7,7 @@ import { QUALIFICATIONS, drivingSkill, qualificationForSkill, type Qualification
 // behind them is expiring or has expired — and every other skill is listed
 // underneath. Ticking a tile adds the skill; unticking removes it (the server
 // keeps the two in step). Driving is one tile set from the driver pathway:
-// Driver (LGV + ERD), or LGV (prime mover only), with ERD's refresher date.
+// Driver once ERD is passed, with ERD's refresher date.
 
 export interface SkillLite {
   id: number;
@@ -50,7 +50,7 @@ export function QualificationsPanel({
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {tiles.map((q) => {
           if (!q) {
-            const on = driving.lgv;
+            const on = driver;
             return (
               <div
                 key="driving"
@@ -63,7 +63,7 @@ export function QualificationsPanel({
                 )}
               >
                 <span className="flex items-center justify-between gap-1">
-                  <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>{driver ? "Driver" : on ? "LGV" : "Driver"}</span>
+                  <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>Driver</span>
                   {on && (
                     <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />
@@ -79,8 +79,8 @@ export function QualificationsPanel({
                   )}
                 >
                   {erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}`
-                    : driver ? "LGV + ERD (blue lights)"
-                    : on ? "Prime mover only, not blue lights"
+                    : driver ? "Passed ERD (blue lights)"
+                    : driving.lgv ? "Passed LGV — a Driver once ERD is passed"
                     : editing ? "Set on the driver pathway" : "Not held"}
                 </span>
               </div>

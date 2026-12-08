@@ -3,10 +3,11 @@
 // the skills in step (Nov 2026). `names` are the skill names that count.
 //
 // Driving isn't a tick (Dec 2026): it follows the driver pathway (the
-// server's lib/driving.ts). A **Driver** has LGV and ERD (blue-light
-// emergency response driving, done on the RRU) and can take a pump's Driver
-// seat. LGV on its own can drive the prime mover, not on blue lights. Working
-// the hooklift needs the Hooklift / Prime Mover course.
+// server's lib/driving.ts). Someone is a **Driver** the moment they pass ERD
+// (blue-light emergency response driving, done on the RRU), the pathway's last
+// step: then they can take a pump's Driver seat and drive the prime mover.
+// Passed LGV alone is a step on the way. Working the hooklift needs the
+// Hooklift / Prime Mover course.
 
 export type QualificationKey = "oic" | "ba" | "prps" | "mass_decon" | "hooklift_operator";
 
@@ -38,7 +39,7 @@ export interface DrivingTicks { driver_lgv?: boolean | null; driver_erd?: boolea
 /** A Driver: LGV and ERD (blue lights). */
 export const isDriver = (p: DrivingTicks) => !!p.driver_lgv && !!p.driver_erd;
 
-/** "Driver", "LGV" (prime mover only) or null. */
-export function drivingShort(p: DrivingTicks): "Driver" | "LGV" | null {
-  return isDriver(p) ? "Driver" : p.driver_lgv ? "LGV" : null;
+/** "Driver" (passed ERD) or null — passed LGV alone is a step on the pathway. */
+export function drivingShort(p: DrivingTicks): "Driver" | null {
+  return isDriver(p) ? "Driver" : null;
 }

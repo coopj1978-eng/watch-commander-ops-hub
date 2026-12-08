@@ -41027,7 +41027,7 @@ function CrewOnWatchTable({ compact = false } = {}) {
               {
                 className: "px-3 hidden md:table-cell",
                 style: { paddingBlock: "var(--pad-row)" },
-                children: r2.driver_lgv ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-1", children: r2.driver_erd ? /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "Driver", tone: "blue" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "LGV", tone: "blue" }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/40 text-xs", children: "—" })
+                children: r2.driver_lgv && r2.driver_erd ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Qual, { label: "Driver", tone: "blue" }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/40 text-xs", children: "—" })
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 hidden sm:table-cell min-w-[110px]", style: { paddingBlock: "var(--pad-row)" }, children: r2.quals.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1", children: r2.quals.map((q) => /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -42847,7 +42847,7 @@ function SelectScrollDownButton({
     }
   );
 }
-const WATCHES$h = ["Red", "White", "Green", "Blue", "Amber"];
+const WATCHES$i = ["Red", "White", "Green", "Blue", "Amber"];
 function ToilWidget() {
   var _a3;
   const { user: user2 } = useAuth();
@@ -43148,7 +43148,7 @@ function ToilWidget() {
               setEarnForUserId("");
             }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-8 text-xs", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch…" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$h.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$i.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
                 w,
                 " Watch"
               ] }, w)) })
@@ -43511,7 +43511,7 @@ const DRIVER_PATHWAY_OPTIONS = [
   { value: "application_sent", label: "Application Sent" },
   { value: "awaiting_theory", label: "Awaiting Theory" },
   { value: "awaiting_course", label: "Awaiting Course" },
-  { value: "passed_LGV", label: "Passed LGV (prime mover)" },
+  { value: "passed_LGV", label: "Passed LGV" },
   { value: "awaiting_ERD", label: "Awaiting ERD" },
   { value: "passed", label: "Driver (passed ERD)" }
 ];
@@ -44073,6 +44073,60 @@ function ukDateTime(d, fallback = "—") {
   const x = valid(d);
   return x ? `${x.toLocaleDateString("en-GB", DAY)}, ${x.toLocaleTimeString("en-GB", TIME)}` : fallback;
 }
+const QUALIFICATIONS = [
+  { key: "oic", short: "OIC", label: "Officer in charge", names: ["oic"] },
+  { key: "ba", short: "BA", label: "Breathing apparatus", names: ["ba"] },
+  { key: "prps", short: "PRPS", label: "Respiratory protection", names: ["prps trained", "prps"] },
+  { key: "mass_decon", short: "Decon", label: "Mass decontamination", names: ["mass decon"] },
+  { key: "hooklift_operator", short: "Hooklift", label: "Hooklift / Prime Mover", names: ["hooklift / prime mover", "hooklift operator", "hooklift", "prime mover"] }
+];
+function qualificationForSkill(skillName) {
+  var _a3;
+  const n = skillName.trim().toLowerCase();
+  return ((_a3 = QUALIFICATIONS.find((q) => q.names.includes(n))) == null ? void 0 : _a3.key) ?? null;
+}
+const LGV_NAMES = ["lgv", "driver - lgv", "lgv driver"];
+const ERD_NAMES = ["erd", "driver - erd", "erd driver", "erd (blue lights)", "blue lights", "blue light"];
+function drivingSkill(skillName) {
+  const n = skillName.trim().toLowerCase();
+  return LGV_NAMES.includes(n) ? "lgv" : ERD_NAMES.includes(n) ? "erd" : null;
+}
+const isDriver$1 = (p) => !!p.driver_lgv && !!p.driver_erd;
+function drivingShort(p) {
+  return isDriver$1(p) ? "Driver" : null;
+}
+const PATHWAY_STAGES = [
+  { value: "medical_due", label: "Medical due", short: "Medical" },
+  { value: "application_sent", label: "Application sent", short: "Application" },
+  { value: "awaiting_theory", label: "Awaiting theory", short: "Theory" },
+  { value: "awaiting_course", label: "Awaiting course", short: "Course" },
+  { value: "passed_LGV", label: "Passed LGV", short: "Passed LGV" },
+  { value: "awaiting_ERD", label: "Awaiting ERD", short: "Awaiting ERD" }
+];
+const DRIVER_LABEL = "Driver (passed ERD)";
+function pathwayGroup(status) {
+  if (status === "passed") return "driver";
+  return PATHWAY_STAGES.some((s) => s.value === status) ? "pathway" : "none";
+}
+function pathwayLabel(status) {
+  var _a3;
+  if (status === "passed") return DRIVER_LABEL;
+  return ((_a3 = PATHWAY_STAGES.find((s) => s.value === status)) == null ? void 0 : _a3.label) ?? "Not on the pathway";
+}
+const PATHWAY_FILTERS = [
+  { value: "passed", label: "Drivers (passed ERD)" },
+  { value: "pathway", label: "On the pathway (any stage)" },
+  ...PATHWAY_STAGES.map((s) => ({ value: s.value, label: s.label, indent: true })),
+  { value: "none", label: "Not on the pathway" }
+];
+function matchesPathwayFilter(status, filter) {
+  const f = filter.trim();
+  if (!f) return true;
+  if (f === "pathway") return pathwayGroup(status) === "pathway";
+  if (f === "none") return pathwayGroup(status) === "none";
+  return status === f;
+}
+const isDriverSearch = (term) => /^\s*drivers?\s*$/i.test(term);
 const WATCH_OPTIONS = ["Green", "Red", "White", "Blue", "Amber"];
 const RANK_OPTIONS = ["Watch Commander", "Crew Commander", "Leading Firefighter", "Firefighter"];
 const RANK_ORDER = {
@@ -44086,17 +44140,17 @@ const DRIVER_PATHWAY_STATUS_LABELS = {
   application_sent: "App Sent",
   awaiting_theory: "Awaiting Theory",
   awaiting_course: "Awaiting Course",
-  passed_LGV: "LGV (prime mover)",
-  awaiting_ERD: "LGV, awaiting ERD",
-  passed: "Driver (LGV + ERD)"
+  passed_LGV: "Passed LGV",
+  awaiting_ERD: "Awaiting ERD",
+  passed: "Driver (passed ERD)"
 };
 const DRIVER_PATHWAY_COLORS = {
   medical_due: "bg-yellow-500/10 text-warning",
   application_sent: "bg-blue-500/10 text-blue-500",
   awaiting_theory: "bg-purple-500/10 text-purple-500",
   awaiting_course: "bg-orange-500/10 text-warning",
-  passed_LGV: "bg-green-500/10 text-success",
-  awaiting_ERD: "bg-teal-500/10 text-success",
+  passed_LGV: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+  awaiting_ERD: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
   passed: "bg-emerald-500/10 text-success"
 };
 function People() {
@@ -44129,8 +44183,8 @@ function People() {
   const [showFilterPanel, setShowFilterPanel] = reactExports.useState(false);
   const [watchFilters, setWatchFilters] = reactExports.useState(opening.watch);
   const [rankFilters, setRankFilters] = reactExports.useState(opening.rank);
-  const [skillFilters, setSkillFilters] = reactExports.useState(opening.skills);
-  const [driverPathwayFilter, setDriverPathwayFilter] = reactExports.useState(opening.driverPathway);
+  const [skillFilters, setSkillFilters] = reactExports.useState(opening.skills.filter((s) => !drivingSkill(s)));
+  const [driverPathwayFilter, setDriverPathwayFilter] = reactExports.useState(opening.driverPathway.trim());
   const [stationFilter, setStationFilter] = reactExports.useState(opening.station);
   const [sortField, setSortField] = reactExports.useState(opening.sortBy || "watch");
   const [sortDirection, setSortDirection] = reactExports.useState(opening.sortDir);
@@ -44171,7 +44225,7 @@ function People() {
     if (watchFilters.length) params.watch = watchFilters.join(",");
     if (rankFilters.length) params.rank = rankFilters.join(",");
     if (skillFilters.length) params.skills = skillFilters.join(",");
-    if (driverPathwayFilter) params.driverPathway = driverPathwayFilter;
+    if (driverPathwayFilter.trim()) params.driverPathway = driverPathwayFilter.trim();
     if (stationFilter) params.station = stationFilter;
     if (sortField !== "watch") params.sortBy = sortField;
     if (sortDirection !== "asc") params.sortDir = sortDirection;
@@ -44253,17 +44307,17 @@ function People() {
   }, [peopleData, authUser]);
   const availableSkills = reactExports.useMemo(() => {
     if ((skillsData == null ? void 0 : skillsData.items) && skillsData.items.length > 0) {
-      return skillsData.items.filter((skill2) => skill2.active).map((skill2) => skill2.value).sort();
+      return skillsData.items.filter((skill2) => skill2.active && !drivingSkill(skill2.value)).map((skill2) => skill2.value).sort();
     }
     return [];
   }, [skillsData]);
   const filteredAndSortedPeople = reactExports.useMemo(() => {
     let filtered = people.filter((person) => {
-      var _a3, _b3, _c2;
+      var _a3, _b3, _c2, _d2;
       const { user: user2, profile: profile2 } = person;
       if (debouncedSearch) {
         const search = debouncedSearch.toLowerCase();
-        const matchesSearch = user2.name.toLowerCase().includes(search) || user2.email.toLowerCase().includes(search) || ((_a3 = profile2 == null ? void 0 : profile2.service_number) == null ? void 0 : _a3.toLowerCase().includes(search)) || ((_b3 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _b3.some((s) => s.toLowerCase().includes(search)));
+        const matchesSearch = isDriverSearch(search) && ((_a3 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _a3.status) === "passed" || user2.name.toLowerCase().includes(search) || user2.email.toLowerCase().includes(search) || ((_b3 = profile2 == null ? void 0 : profile2.service_number) == null ? void 0 : _b3.toLowerCase().includes(search)) || ((_c2 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _c2.some((s) => !drivingSkill(s) && s.toLowerCase().includes(search)));
         if (!matchesSearch) return false;
       }
       if (certFilter) return hasCert(user2.id, certFilter);
@@ -44276,7 +44330,7 @@ function People() {
         var _a4;
         return (_a4 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _a4.includes(sf);
       })) return false;
-      if (driverPathwayFilter && ((_c2 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _c2.status) !== driverPathwayFilter) return false;
+      if (!matchesPathwayFilter((_d2 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _d2.status, driverPathwayFilter)) return false;
       return true;
     });
     filtered.sort((a, b) => {
@@ -44316,7 +44370,7 @@ function People() {
     return filtered;
   }, [people, debouncedSearch, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, sortField, sortDirection, certFilter, certsByUser]);
   const profileHref = (id) => `/people/${id}${certFilter ? "?tab=skills" : ""}`;
-  const activeFiltersCount = [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter, !!(stationFilter && stationFilter.trim())].filter(Boolean).length + (statusFilter !== "active" ? 1 : 0);
+  const activeFiltersCount = [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter.trim(), !!(stationFilter && stationFilter.trim())].filter(Boolean).length + (statusFilter !== "active" ? 1 : 0);
   const clearFilters = () => {
     setWatchFilters([]);
     setRankFilters([]);
@@ -44367,6 +44421,10 @@ function People() {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/people/driver-pathway", "aria-label": "Driver pathway", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Truck, { className: "h-4 w-4 sm:mr-2" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: "Driver pathway" })
+        ] }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", className: "hidden md:inline-flex", onClick: () => setShowColumnsDrawer(true), "aria-label": "Columns", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Settings2, { className: "h-4 w-4 sm:mr-2" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: "Columns" })
@@ -44392,7 +44450,7 @@ function People() {
         {
           autoComplete: "off",
           "aria-label": "Search people",
-          placeholder: "Search by name, email, staff number, skills, notes, or conversations…",
+          placeholder: "Search by name, email, staff number or skill — or type “driver”",
           value: searchTerm,
           onChange: (e) => setSearchTerm(e.target.value),
           className: "pl-10"
@@ -44536,13 +44594,17 @@ function People() {
           ] }, skill2)) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "eyebrow mb-2 block", children: "Driver Pathway" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: driverPathwayFilter, onValueChange: setDriverPathwayFilter, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "All" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "eyebrow mb-2 block", children: "Driver pathway" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: driverPathwayFilter, onValueChange: (v) => setDriverPathwayFilter(v.trim()), children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { "aria-label": "Driver pathway", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "All" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: " ", children: "All" }),
-              Object.entries(DRIVER_PATHWAY_STATUS_LABELS).map(([value, label2]) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value, children: label2 }, value))
+              PATHWAY_FILTERS.map((f) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: f.value, className: f.indent ? "pl-6" : void 0, children: f.label }, f.value))
             ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/people/driver-pathway", className: "mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground", children: [
+            "Every watch at a glance ",
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-3 w-3" })
           ] })
         ] })
       ] }) })
@@ -44829,27 +44891,234 @@ function CertBadge({ certs, compact }) {
     }
   );
 }
-const QUALIFICATIONS = [
-  { key: "oic", short: "OIC", label: "Officer in charge", names: ["oic"] },
-  { key: "ba", short: "BA", label: "Breathing apparatus", names: ["ba"] },
-  { key: "prps", short: "PRPS", label: "Respiratory protection", names: ["prps trained", "prps"] },
-  { key: "mass_decon", short: "Decon", label: "Mass decontamination", names: ["mass decon"] },
-  { key: "hooklift_operator", short: "Hooklift", label: "Hooklift / Prime Mover", names: ["hooklift / prime mover", "hooklift operator", "hooklift", "prime mover"] }
+const WATCHES$h = ["Green", "Red", "White", "Blue", "Amber"];
+const ALL = "__all__";
+const COLUMNS$1 = [
+  ...PATHWAY_STAGES.map((s) => ({ key: s.value, label: s.label, short: s.short })),
+  { key: "passed", label: "Drivers (passed ERD)", short: "Drivers" }
 ];
-function qualificationForSkill(skillName) {
-  var _a3;
-  const n = skillName.trim().toLowerCase();
-  return ((_a3 = QUALIFICATIONS.find((q) => q.names.includes(n))) == null ? void 0 : _a3.key) ?? null;
-}
-const LGV_NAMES = ["lgv", "driver - lgv", "lgv driver"];
-const ERD_NAMES = ["erd", "driver - erd", "erd driver", "erd (blue lights)", "blue lights", "blue light"];
-function drivingSkill(skillName) {
-  const n = skillName.trim().toLowerCase();
-  return LGV_NAMES.includes(n) ? "lgv" : ERD_NAMES.includes(n) ? "erd" : null;
-}
-const isDriver$1 = (p) => !!p.driver_lgv && !!p.driver_erd;
-function drivingShort(p) {
-  return isDriver$1(p) ? "Driver" : p.driver_lgv ? "LGV" : null;
+const LIST_ORDER = [...PATHWAY_STAGES.map((s) => s.value).reverse(), "passed"];
+function DriverPathwayPage() {
+  var _a3, _b3;
+  const backend = useBackend();
+  const canView = useCanViewPeople();
+  const { user: me } = useAuth();
+  const [station, setStation] = reactExports.useState(null);
+  const [pick, setPick] = reactExports.useState({ watch: null, stage: null });
+  const { data, isLoading } = useQuery({
+    queryKey: ["people", "active"],
+    queryFn: () => backend.profile.listWithUsers({ limit: 500, status: "active" }),
+    enabled: canView
+  });
+  const { data: expiring } = useQuery({
+    queryKey: ["wc-skills-expiring"],
+    queryFn: () => backend.skill.listExpiring(),
+    enabled: canView
+  });
+  const people = (data == null ? void 0 : data.people) ?? [];
+  const myStation = ((_b3 = (_a3 = people.find((p) => p.user.id === (me == null ? void 0 : me.id))) == null ? void 0 : _a3.profile) == null ? void 0 : _b3.station) ?? "";
+  const stationShown = station ?? myStation;
+  const stations = reactExports.useMemo(() => {
+    const present = new Set(people.map((p) => {
+      var _a4;
+      return (_a4 = p.profile) == null ? void 0 : _a4.station;
+    }).filter(Boolean));
+    return STATION_OPTIONS.map((o) => o.value).filter((v) => present.has(v));
+  }, [people]);
+  const rows = reactExports.useMemo(() => {
+    const erdFlags = /* @__PURE__ */ new Map();
+    for (const s of (expiring == null ? void 0 : expiring.skills) ?? []) {
+      if (drivingSkill(s.skill_name) === "erd") erdFlags.set(s.user_id, s.status);
+    }
+    return people.filter((p) => {
+      var _a4;
+      return !stationShown || ((_a4 = p.profile) == null ? void 0 : _a4.station) === stationShown;
+    }).map((p) => {
+      var _a4, _b4, _c2, _d2, _e2, _f2, _g2, _h2;
+      const status = (_b4 = (_a4 = p.profile) == null ? void 0 : _a4.driverPathway) == null ? void 0 : _b4.status;
+      return {
+        id: p.user.id,
+        name: p.user.name,
+        watch: p.user.watch_unit || ((_c2 = p.profile) == null ? void 0 : _c2.watch) || "",
+        rank: ((_d2 = p.profile) == null ? void 0 : _d2.rank) || "",
+        stage: pathwayGroup(status) === "none" ? "none" : status,
+        lgv: (_f2 = (_e2 = p.profile) == null ? void 0 : _e2.driverPathway) == null ? void 0 : _f2.lgvPassedDate,
+        erd: (_h2 = (_g2 = p.profile) == null ? void 0 : _g2.driverPathway) == null ? void 0 : _h2.erdPassedDate,
+        erdFlag: status === "passed" ? erdFlags.get(p.user.id) : void 0
+      };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }, [people, stationShown, expiring]);
+  const watches = reactExports.useMemo(() => {
+    const present = new Set(rows.map((r2) => r2.watch));
+    return [...WATCHES$h.filter((w) => present.has(w)), ...present.has("") ? [""] : []];
+  }, [rows]);
+  const count2 = (watch, stage) => rows.filter((r2) => (watch === null || r2.watch === watch) && r2.stage === stage).length;
+  const drivers = count2(null, "passed");
+  const onPathway = rows.filter((r2) => pathwayGroup(r2.stage) === "pathway").length;
+  const shown = rows.filter(
+    (r2) => (pick.watch === null || r2.watch === pick.watch) && (pick.stage ? r2.stage === pick.stage : r2.stage !== "none")
+  );
+  const groups = (pick.stage ? [pick.stage] : LIST_ORDER).map((stage) => ({ stage, people: shown.filter((r2) => r2.stage === stage) })).filter((g) => g.people.length > 0);
+  const pickText = [pick.watch !== null && (pick.watch || "No watch"), pick.stage && (pick.stage === "none" ? "Not on the pathway" : pathwayLabel(pick.stage))].filter(Boolean).join(" · ");
+  if (!canView) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "container mx-auto max-w-2xl px-4 py-8", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Alert, { variant: "destructive", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: "h-4 w-4" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(AlertDescription, { children: "The driver pathway is for Watch and Crew Commanders." })
+    ] }) });
+  }
+  const cell2 = (watch, stage, n, strong) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "button",
+    {
+      type: "button",
+      onClick: () => setPick({ watch, stage }),
+      disabled: n === 0,
+      "aria-label": `${n} ${stage === "none" ? "not on the pathway" : pathwayLabel(stage)}${watch !== null ? ` on ${watch || "no"} watch` : ""}`,
+      className: cn(
+        "tap min-w-[2.5rem] rounded-md px-2 py-1 text-sm tabular-nums transition-colors",
+        n === 0 ? "text-muted-foreground/40" : "hover:bg-muted",
+        strong && n > 0 && "font-semibold text-foreground",
+        pick.watch === watch && pick.stage === stage && "bg-foreground text-background hover:bg-foreground"
+      ),
+      children: n === 0 ? "–" : n
+    }
+  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/people", className: "mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { className: "h-4 w-4" }),
+          " People"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-baseline gap-x-4 gap-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("h1", { className: "flex items-center gap-3 text-3xl font-bold text-foreground", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Truck, { className: "h-7 w-7 shrink-0 text-brand" }),
+            "Driver pathway"
+          ] }),
+          !isLoading && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "eyebrow whitespace-nowrap", children: [
+            drivers,
+            " Driver",
+            drivers === 1 ? "" : "s",
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "crumb-sep", children: "·" }),
+            onPathway,
+            " on the pathway"
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "Someone is a Driver once they pass ERD. Change a person's stage on their profile, and it shows here straight away." })
+      ] }),
+      stations.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: stationShown || ALL, onValueChange: (v) => {
+        setStation(v === ALL ? "" : v);
+        setPick({ watch: null, stage: null });
+      }, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "w-full sm:w-56", "aria-label": "Station", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: ALL, children: "All stations" }),
+          stations.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: s, children: s }, s))
+        ] })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-border/60", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "eyebrow !text-foreground", children: "By watch" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-40 w-full" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "hidden w-full text-left md:table", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b text-xs text-muted-foreground", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 pr-2 font-medium", children: "Watch" }),
+            COLUMNS$1.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: cn("px-1 py-2 text-center font-medium", c.key === "passed" && "text-foreground"), title: c.label, children: c.short }, c.key)),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "px-1 py-2 text-center font-medium", children: "Not on it" })
+          ] }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("tbody", { children: [
+            watches.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border/50", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "row", className: "py-1.5 pr-2 font-medium", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setPick({ watch: w, stage: null }), className: "tap inline-flex items-center gap-2 rounded-md px-1 py-1 hover:bg-muted", children: [
+                w && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: w, size: "sm" }),
+                w || "No watch"
+              ] }) }),
+              COLUMNS$1.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "text-center", children: cell2(w, c.key, count2(w, c.key), c.key === "passed") }, c.key)),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "text-center", children: cell2(w, "none", count2(w, "none")) })
+            ] }, w || "none")),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "row", className: "py-1.5 pr-2 text-sm font-semibold", children: "All watches" }),
+              COLUMNS$1.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "text-center", children: cell2(null, c.key, count2(null, c.key), true) }, c.key)),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "text-center", children: cell2(null, "none", count2(null, "none")) })
+            ] })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "flex flex-col divide-y md:hidden", children: watches.map((w) => {
+          const atStages = COLUMNS$1.filter((c) => c.key !== "passed").map((c) => ({ ...c, n: count2(w, c.key) })).filter((c) => c.n > 0);
+          const d = count2(w, "passed");
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex flex-col gap-2 py-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setPick({ watch: w, stage: null }), className: "tap flex items-center justify-between gap-2 text-left", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2 font-medium", children: [
+                w && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: w, size: "sm" }),
+                w || "No watch"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-sm", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: d }),
+                " Driver",
+                d === 1 ? "" : "s"
+              ] })
+            ] }),
+            atStages.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1.5", children: atStages.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setPick({ watch: w, stage: c.key }),
+                className: cn(
+                  "tap-chip rounded-full border px-2.5 py-1 text-xs",
+                  pick.watch === w && pick.stage === c.key ? "border-foreground bg-foreground text-background" : "border-border"
+                ),
+                children: [
+                  c.label,
+                  ": ",
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: c.n })
+                ]
+              },
+              c.key
+            )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Nobody on the pathway." })
+          ] }, w || "none");
+        }) })
+      ] }) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-border/60", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "eyebrow !text-foreground", children: pickText || "Everyone on the pathway, and the Drivers" }),
+        pickText && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setPick({ watch: null, stage: null }), className: "tap-chip inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }),
+          " Show all"
+        ] })
+      ] }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: "flex flex-col gap-5", children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-40 w-full" }) : groups.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Nobody here." }) : groups.map((g) => /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "mb-1 text-sm font-semibold", children: [
+          g.stage === "none" ? "Not on the pathway" : pathwayLabel(g.stage),
+          " ",
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-normal text-muted-foreground", children: [
+            "(",
+            g.people.length,
+            ")"
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y rounded-lg border", children: g.people.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: `/people/${r2.id}`, className: "flex flex-col gap-0.5 px-3 py-2.5 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex min-w-0 items-center gap-2 sm:w-64", children: [
+            r2.watch && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: r2.watch, size: "sm" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate font-medium", children: r2.name })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground sm:w-40", children: [r2.watch && `${r2.watch} Watch`, r2.rank].filter(Boolean).join(" · ") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground", children: [
+            r2.lgv && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+              "LGV ",
+              ukDate(r2.lgv)
+            ] }),
+            r2.erd && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+              "ERD ",
+              ukDate(r2.erd)
+            ] }),
+            r2.erdFlag && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("inline-flex items-center gap-1 font-medium", r2.erdFlag === "expired" ? "text-red-700 dark:text-red-400" : "text-amber-800 dark:text-amber-300"), children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3 w-3" }),
+              r2.erdFlag === "expired" ? "ERD refresher overdue" : "ERD refresher due soon"
+            ] })
+          ] })
+        ] }) }, r2.id)) })
+      ] }, g.stage)) })
+    ] })
+  ] });
 }
 function SkillsTab({ profileId, userId }) {
   const backend = useBackend();
@@ -48161,7 +48430,7 @@ function QualificationsPanel({
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-6", children: tiles.map((q) => {
       if (!q) {
-        const on2 = driving.lgv;
+        const on2 = driver;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
@@ -48174,7 +48443,7 @@ function QualificationsPanel({
             ),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center justify-between gap-1", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-base font-semibold tracking-tight", on2 && "text-foreground"), children: driver ? "Driver" : on2 ? "LGV" : "Driver" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-base font-semibold tracking-tight", on2 && "text-foreground"), children: "Driver" }),
                 on2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "grid h-4 w-4 place-items-center rounded-full bg-foreground text-background", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-2.5 w-2.5", strokeWidth: 3 }) })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -48184,7 +48453,7 @@ function QualificationsPanel({
                     "text-[11px] leading-tight",
                     (erdNote == null ? void 0 : erdNote.tone) === "critical" ? "font-medium text-red-700 dark:text-red-400" : (erdNote == null ? void 0 : erdNote.tone) === "warning" ? "font-medium text-amber-800 dark:text-amber-300" : "text-muted-foreground"
                   ),
-                  children: erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}` : driver ? "LGV + ERD (blue lights)" : on2 ? "Prime mover only, not blue lights" : editing ? "Set on the driver pathway" : "Not held"
+                  children: erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}` : driver ? "Passed ERD (blue lights)" : driving.lgv ? "Passed LGV — a Driver once ERD is passed" : editing ? "Set on the driver pathway" : "Not held"
                 }
               )
             ]
@@ -48270,9 +48539,9 @@ const DRIVER_STEPS = [
   { value: "passed", label: "Driver (passed ERD)" }
 ];
 const HINT = {
-  passed_LGV: "Can drive the prime mover, not on blue lights. About 100 miles of normal driving before ERD.",
-  awaiting_ERD: "Can drive the prime mover, not on blue lights. Not a Driver until ERD is passed.",
-  passed: "A Driver: LGV + ERD (blue lights). Can take a pump's Driver seat."
+  passed_LGV: "Not a Driver yet. About 100 miles of normal driving, then ERD.",
+  awaiting_ERD: "Not a Driver until ERD is passed.",
+  passed: "A Driver: passed ERD (blue lights). Can take a pump's Driver seat and drive the prime mover."
 };
 const longDate$1 = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 function DriverPathway({
@@ -75964,7 +76233,7 @@ function suggestCrew(seats, candidates) {
   }
   return { picks, unfilled };
 }
-const QUAL = { oic: "OIC", driver: "Driver (LGV + ERD)", ba: "BA", baeco: "BA" };
+const QUAL = { oic: "OIC", driver: "Driver (passed ERD)", ba: "BA", baeco: "BA" };
 function initials$1(name) {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
@@ -76273,9 +76542,9 @@ const EARLY_STEPS = {
   awaiting_course: "Awaiting course"
 };
 const DRIVING_OPTIONS = [
-  { value: "driver", title: "Driver", sub: "LGV + ERD (blue lights). Can take a pump's Driver seat." },
-  { value: "lgv", title: "LGV only", sub: "Can drive the prime mover, not on blue lights." },
-  { value: "none", title: "Not a driver", sub: "No LGV." }
+  { value: "driver", title: "Driver", sub: "Passed ERD (blue lights). Can take a pump's Driver seat and drive the prime mover." },
+  { value: "lgv", title: "Passed LGV", sub: "On the driver pathway, waiting on ERD. Not a Driver yet." },
+  { value: "none", title: "Not a driver", sub: "Hasn't passed LGV." }
 ];
 const NO_QUALS = { oic: false, ba: false, prps: false, mass_decon: false, hooklift_operator: false };
 function QuickQualsDialog({ target, onClose }) {
@@ -76424,7 +76693,7 @@ function QuickQualsDialog({ target, onClose }) {
   ] }) });
 }
 function summary(driving, quals) {
-  const parts = [driving === "driver" ? "Driver (LGV + ERD)" : driving === "lgv" ? "LGV only" : "not a driver"];
+  const parts = [driving === "driver" ? "Driver (passed ERD)" : driving === "lgv" ? "passed LGV, not a Driver yet" : "not a driver"];
   const held = QUALIFICATIONS.filter((q) => quals[q.key]).map((q) => q.short);
   return held.length ? `${parts[0]}, ${held.join(", ")}` : parts[0];
 }
@@ -76758,7 +77027,7 @@ function memberMeetsSlotRole(member, role) {
   switch (role) {
     case "driver":
       return isDriver$1(member);
-    // LGV + ERD
+    // passed ERD
     case "oic":
       return canTakeCharge(member);
     // OIC box, or a WC / CC
@@ -76773,7 +77042,7 @@ function memberMeetsSlotRole(member, role) {
   }
 }
 function seatWarning(member, role) {
-  if (role === "driver" && !isDriver$1(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
+  if (role === "driver" && !isDriver$1(member)) return member.driver_lgv ? "Passed LGV, not ERD yet — not a Driver" : "Not a Driver (hasn't passed ERD)";
   if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
   if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
   return null;
@@ -76781,7 +77050,7 @@ function seatWarning(member, role) {
 function qualLabelForRole(role) {
   switch (role) {
     case "driver":
-      return "Driver (LGV + ERD)";
+      return "Driver (passed ERD)";
     case "oic":
       return "OIC";
     case "ba":
@@ -76805,7 +77074,6 @@ function SkillBadges({ member, size: size2 = "normal" }) {
     member.ba && { label: "BA", cls: "bg-orange-500" },
     member.prps && { label: "PRPS", cls: "bg-green-500" },
     isDriver$1(member) && { label: "Driver", cls: "bg-blue-500" },
-    member.driver_lgv && !isDriver$1(member) && { label: "LGV", cls: "bg-slate-500" },
     member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" }
   ].filter(Boolean);
   if (!skills.length) return null;
@@ -77637,8 +77905,7 @@ function RosterPanel({
       roster.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 border-t border-border/40", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] text-muted-foreground flex flex-wrap gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-warning", children: "BA" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-success", children: "PRPS" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-blue-500", children: "Driver = LGV + ERD" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-slate-500", children: "LGV = prime mover only" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-blue-500", children: "Driver = passed ERD" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-amber-600", children: "Hooklift" })
       ] }) }),
       pendingExternal.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
@@ -78306,7 +78573,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       } else if (meta.role === "driver" && !isDriver$1(member)) {
         toast2({
           title: "Driver qualification warning",
-          description: member.driver_lgv ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.` : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`,
+          description: member.driver_lgv ? `${member.name} has passed LGV but not ERD yet, so isn't a Driver. Review before turnout.` : `${member.name} isn't a Driver (hasn't passed ERD). Review before turnout.`,
           action: updateAction(member, seatWarning(member, meta.role))
         });
       } else if (meta.role === "oic" && !canTakeCharge(member)) {
@@ -82876,6 +83143,7 @@ function AppRoutes() {
         }
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/people", element: /* @__PURE__ */ jsxRuntimeExports.jsx(People, {}) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/people/driver-pathway", element: /* @__PURE__ */ jsxRuntimeExports.jsx(DriverPathwayPage, {}) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/people/:userId", element: /* @__PURE__ */ jsxRuntimeExports.jsx(ProfileDetail, {}) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/profile", element: /* @__PURE__ */ jsxRuntimeExports.jsx(ProfileDetail, {}) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/calendar", element: /* @__PURE__ */ jsxRuntimeExports.jsx(UnifiedCalendar, {}) }),

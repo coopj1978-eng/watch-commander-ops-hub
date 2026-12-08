@@ -8,8 +8,9 @@ import type { DriverPathwayStatus } from "~backend/profile/types";
 //
 // It's the one place driving is recorded (Dec 2026): after LGV they drive
 // about 100 miles in normal conditions, then pass ERD (blue lights, on the
-// RRU). Passed LGV = can drive the prime mover; passed ERD = a Driver, who can
-// take a pump's Driver seat. The ERD date sets when its refresher is due.
+// RRU). Passed ERD = a Driver, who can take a pump's Driver seat and drive the
+// prime mover; before that they're on the pathway. The ERD date sets when its
+// refresher is due.
 
 export const DRIVER_STEPS: { value: DriverPathwayStatus; label: string }[] = [
   { value: "medical_due", label: "Medical due" },
@@ -22,9 +23,9 @@ export const DRIVER_STEPS: { value: DriverPathwayStatus; label: string }[] = [
 ];
 
 const HINT: Partial<Record<DriverPathwayStatus, string>> = {
-  passed_LGV: "Can drive the prime mover, not on blue lights. About 100 miles of normal driving before ERD.",
-  awaiting_ERD: "Can drive the prime mover, not on blue lights. Not a Driver until ERD is passed.",
-  passed: "A Driver: LGV + ERD (blue lights). Can take a pump's Driver seat.",
+  passed_LGV: "Not a Driver yet. About 100 miles of normal driving, then ERD.",
+  awaiting_ERD: "Not a Driver until ERD is passed.",
+  passed: "A Driver: passed ERD (blue lights). Can take a pump's Driver seat and drive the prime mover.",
 };
 
 const longDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

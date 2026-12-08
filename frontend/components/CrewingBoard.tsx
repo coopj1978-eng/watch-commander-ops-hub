@@ -243,7 +243,7 @@ function memberMeetsSlotRole(
   role: CrewRole,
 ): boolean | null {
   switch (role) {
-    case "driver": return isDriver(member); // LGV + ERD
+    case "driver": return isDriver(member); // passed ERD
     case "oic":    return canTakeCharge(member); // OIC box, or a WC / CC
     case "ba":     return member.ba;
     case "baeco":  return member.ba; // BA entry control also requires BA
@@ -255,7 +255,7 @@ function memberMeetsSlotRole(
 
 /** What's wrong with someone in a seat they don't hold the qualification for, or null. */
 function seatWarning(member: RosterMember, role: CrewRole): string | null {
-  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "LGV only — not ERD, so not a blue-light Driver" : "Not a Driver (needs LGV + ERD)";
+  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "Passed LGV, not ERD yet — not a Driver" : "Not a Driver (hasn't passed ERD)";
   if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
   if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
   return null;
@@ -264,7 +264,7 @@ function seatWarning(member: RosterMember, role: CrewRole): string | null {
 /** Short human label for the qualification a slot role requires (or null). */
 function qualLabelForRole(role: CrewRole): string | null {
   switch (role) {
-    case "driver": return "Driver (LGV + ERD)";
+    case "driver": return "Driver (passed ERD)";
     case "oic":    return "OIC";
     case "ba":     return "BA";
     case "baeco":  return "BA";
@@ -297,7 +297,6 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
     member.ba         && { label: "BA",   cls: "bg-orange-500" },
     member.prps       && { label: "PRPS", cls: "bg-green-500"  },
     isDriver(member) && { label: "Driver", cls: "bg-blue-500"  },
-    member.driver_lgv && !isDriver(member) && { label: "LGV", cls: "bg-slate-500" },
     member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" },
   ].filter(Boolean) as { label: string; cls: string }[];
 
@@ -1105,7 +1104,7 @@ function ApplianceSlotsCard({
   const slotEntries = matchSlots(entries, slots);
 
   // Per-slot qualification warnings — returns a warning string (tooltip) or null.
-  // Driver slot needs LGV + ERD; OIC slot needs oic; BA slots need ba.
+  // Driver slot needs a Driver (passed ERD); OIC slot needs oic; BA slots need ba.
   // Managers only: a firefighter's board doesn't comment on colleagues.
   const qualWarnings = slots.map((slot, idx) => {
     const entry = slotEntries[idx];
@@ -1589,8 +1588,7 @@ function RosterPanel({
             <p className="text-[10px] text-muted-foreground flex flex-wrap gap-2">
               <span className="font-semibold text-warning">BA</span>
               <span className="font-semibold text-success">PRPS</span>
-              <span className="font-semibold text-blue-500">Driver = LGV + ERD</span>
-              <span className="font-semibold text-slate-500">LGV = prime mover only</span>
+              <span className="font-semibold text-blue-500">Driver = passed ERD</span>
               <span className="font-semibold text-amber-600">Hooklift</span>
             </p>
           </div>
@@ -2417,8 +2415,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         toast({
           title: "Driver qualification warning",
           description: member.driver_lgv
-            ? `${member.name} has LGV but not ERD, so isn't a blue-light Driver. Review before turnout.`
-            : `${member.name} isn't a Driver (LGV + ERD). Review before turnout.`,
+            ? `${member.name} has passed LGV but not ERD yet, so isn't a Driver. Review before turnout.`
+            : `${member.name} isn't a Driver (hasn't passed ERD). Review before turnout.`,
           action: updateAction(member, seatWarning(member, meta.role)),
         });
       } else if (meta.role === "oic" && !canTakeCharge(member)) {

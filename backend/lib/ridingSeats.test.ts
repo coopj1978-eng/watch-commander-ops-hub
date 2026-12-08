@@ -39,7 +39,7 @@ describe("riding seats", () => {
     expect(riderQuals({ role: "CC", ba: true }).oic).toBe(true);
     expect(riderQuals({ role: "FF", rank: "Watch Commander" }).oic).toBe(true);
     expect(riderQuals({ role: "FF", ba: true }).oic).toBe(false);
-    // A Driver needs LGV and ERD (blue lights); LGV alone is the prime mover only.
+    // A Driver has passed ERD; passed LGV alone is a step on the pathway.
     expect(riderQuals({ role: "FF", driver_lgv: true }).driver).toBe(false);
     expect(riderQuals({ role: "FF", driver_lgv: true, driver_erd: true }).driver).toBe(true);
   });

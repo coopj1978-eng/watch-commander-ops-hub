@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import Layout from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
 import People from "./pages/People";
+import DriverPathwayPage from "./pages/DriverPathwayPage";
 import ProfileDetail from "./pages/ProfileDetail";
 import UnifiedCalendar from "./pages/WatchCalendar";
 import Tasks from "./pages/Tasks";
@@ -200,6 +201,7 @@ function AppRoutes() {
           }
         />
         <Route path="/people" element={<People />} />
+        <Route path="/people/driver-pathway" element={<DriverPathwayPage />} />
         <Route path="/people/:userId" element={<ProfileDetail />} />
         <Route path="/profile" element={<ProfileDetail />} />
         <Route path="/calendar" element={<UnifiedCalendar />} />

@@ -1,12 +1,12 @@
 import { filtersFromUrl, openingFilters, peopleFiltersKey } from "@/lib/peopleFilters";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useBackend, useCanViewPeople, useCanCreatePerson, useIsWatchCommander, useIsCrewCommander } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, ShieldAlert, Search, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Users, X, XCircle } from "lucide-react";
+import { AlertTriangle, ShieldAlert, Search, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Truck, Users, X, XCircle } from "lucide-react";
 import AddPersonModal from "@/components/AddPersonModal";
 import ColumnsDrawer from "@/components/ColumnsDrawer";
 import { LogSickDialog } from "@/components/LogSickDialog";
@@ -40,6 +40,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { invalidateAbsenceViews, localTodayIso, useSickOn } from "@/lib/absences";
 import { useToast } from "@/components/ui/use-toast";
 import { ukDate } from "@/lib/ukDate";
+import { drivingSkill } from "@/lib/qualifications";
+import { PATHWAY_FILTERS, isDriverSearch, matchesPathwayFilter } from "@/lib/driverPathway";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
 /** "?certs=expired" / "?certs=due": just the people with a certification in that state (from the Home alerts). */
@@ -60,9 +62,9 @@ const DRIVER_PATHWAY_STATUS_LABELS: Record<string, string> = {
   application_sent: "App Sent",
   awaiting_theory: "Awaiting Theory",
   awaiting_course: "Awaiting Course",
-  passed_LGV: "LGV (prime mover)",
-  awaiting_ERD: "LGV, awaiting ERD",
-  passed: "Driver (LGV + ERD)",
+  passed_LGV: "Passed LGV",
+  awaiting_ERD: "Awaiting ERD",
+  passed: "Driver (passed ERD)",
 };
 
 const DRIVER_PATHWAY_COLORS: Record<string, string> = {
@@ -70,8 +72,8 @@ const DRIVER_PATHWAY_COLORS: Record<string, string> = {
   application_sent: "bg-blue-500/10 text-blue-500",
   awaiting_theory: "bg-purple-500/10 text-purple-500",
   awaiting_course: "bg-orange-500/10 text-warning",
-  passed_LGV: "bg-green-500/10 text-success",
-  awaiting_ERD: "bg-teal-500/10 text-success",
+  passed_LGV: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+  awaiting_ERD: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
   passed: "bg-emerald-500/10 text-success",
 };
 
@@ -110,8 +112,8 @@ export default function People() {
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [watchFilters, setWatchFilters] = useState<string[]>(opening.watch);
   const [rankFilters, setRankFilters] = useState<string[]>(opening.rank);
-  const [skillFilters, setSkillFilters] = useState<string[]>(opening.skills);
-  const [driverPathwayFilter, setDriverPathwayFilter] = useState(opening.driverPathway);
+  const [skillFilters, setSkillFilters] = useState<string[]>(opening.skills.filter((s) => !drivingSkill(s)));
+  const [driverPathwayFilter, setDriverPathwayFilter] = useState(opening.driverPathway.trim());
   const [stationFilter, setStationFilter] = useState<string>(opening.station);
   const [sortField, setSortField] = useState<SortField>((opening.sortBy as SortField) || "watch");
   const [sortDirection, setSortDirection] = useState<SortDirection>(opening.sortDir);
@@ -160,7 +162,7 @@ export default function People() {
     if (watchFilters.length) params.watch = watchFilters.join(",");
     if (rankFilters.length) params.rank = rankFilters.join(",");
     if (skillFilters.length) params.skills = skillFilters.join(",");
-    if (driverPathwayFilter) params.driverPathway = driverPathwayFilter;
+    if (driverPathwayFilter.trim()) params.driverPathway = driverPathwayFilter.trim();
     if (stationFilter) params.station = stationFilter;
     if (sortField !== "watch") params.sortBy = sortField;
     if (sortDirection !== "asc") params.sortDir = sortDirection;
@@ -256,7 +258,7 @@ export default function People() {
   const availableSkills = useMemo(() => {
     if (skillsData?.items && skillsData.items.length > 0) {
       return skillsData.items
-        .filter(skill => skill.active)
+        .filter(skill => skill.active && !drivingSkill(skill.value))
         .map(skill => skill.value)
         .sort();
     }
@@ -269,11 +271,14 @@ export default function People() {
       
       if (debouncedSearch) {
         const search = debouncedSearch.toLowerCase();
-        const matchesSearch = 
+        // "driver" goes by the driver pathway (passed ERD); the LGV and ERD
+        // skill names don't count, so they can't disagree with it.
+        const matchesSearch =
+          (isDriverSearch(search) && profile?.driverPathway?.status === "passed") ||
           user.name.toLowerCase().includes(search) ||
           user.email.toLowerCase().includes(search) ||
           profile?.service_number?.toLowerCase().includes(search) ||
-          profile?.skills?.some(s => s.toLowerCase().includes(search));
+          profile?.skills?.some(s => !drivingSkill(s) && s.toLowerCase().includes(search));
         
         if (!matchesSearch) return false;
       }
@@ -288,7 +293,7 @@ export default function People() {
       if (stationFilter && stationFilter.trim() && effectiveStation !== stationFilter) return false;
       if (rankFilters.length && !rankFilters.includes(profile?.rank || "")) return false;
       if (skillFilters.length && !skillFilters.some(sf => profile?.skills?.includes(sf))) return false;
-      if (driverPathwayFilter && profile?.driverPathway?.status !== driverPathwayFilter) return false;
+      if (!matchesPathwayFilter(profile?.driverPathway?.status, driverPathwayFilter)) return false;
       
       return true;
     });
@@ -338,7 +343,7 @@ export default function People() {
   const profileHref = (id: string) => `/people/${id}${certFilter ? "?tab=skills" : ""}`;
 
   const activeFiltersCount =
-    [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter, !!(stationFilter && stationFilter.trim())].filter(Boolean).length +
+    [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter.trim(), !!(stationFilter && stationFilter.trim())].filter(Boolean).length +
     (statusFilter !== "active" ? 1 : 0);
 
   const clearFilters = () => {
@@ -396,6 +401,12 @@ export default function People() {
           </span>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/people/driver-pathway" aria-label="Driver pathway">
+              <Truck className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Driver pathway</span>
+            </Link>
+          </Button>
           {/* Columns belong to the table, which a phone doesn't show. */}
           <Button variant="outline" className="hidden md:inline-flex" onClick={() => setShowColumnsDrawer(true)} aria-label="Columns">
             <Settings2 className="h-4 w-4 sm:mr-2" />
@@ -418,7 +429,7 @@ export default function People() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input autoComplete="off" aria-label="Search people"
-          placeholder="Search by name, email, staff number, skills, notes, or conversations…"
+          placeholder="Search by name, email, staff number or skill — or type “driver”"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="pl-10"
@@ -556,18 +567,21 @@ export default function People() {
             </div>
 
             <div>
-              <label className="eyebrow mb-2 block">Driver Pathway</label>
-              <Select value={driverPathwayFilter} onValueChange={setDriverPathwayFilter}>
-                <SelectTrigger>
+              <label className="eyebrow mb-2 block">Driver pathway</label>
+              <Select value={driverPathwayFilter} onValueChange={(v) => setDriverPathwayFilter(v.trim())}>
+                <SelectTrigger aria-label="Driver pathway">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value=" ">All</SelectItem>
-                  {Object.entries(DRIVER_PATHWAY_STATUS_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  {PATHWAY_FILTERS.map((f) => (
+                    <SelectItem key={f.value} value={f.value} className={f.indent ? "pl-6" : undefined}>{f.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <Link to="/people/driver-pathway" className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                Every watch at a glance <ChevronRight className="h-3 w-3" />
+              </Link>
             </div>
           </div>
         </CardContent>

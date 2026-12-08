@@ -270,8 +270,6 @@ const QUALIFICATION_COLUMNS = [
 ] as const;
 const QUALIFICATION_FILTERS: Record<PeopleQualification, string> = {
   "Driver": "p.driver_lgv AND p.driver_erd",
-  "LGV": "p.driver_lgv",
-  "LGV only, not ERD": "p.driver_lgv AND NOT COALESCE(p.driver_erd, false)",
   "On the driver pathway": "p.driver_pathway_status IS NOT NULL AND p.driver_pathway_status <> 'passed'",
   "Hooklift / Prime Mover": "p.hooklift_operator",
   "BA": "p.ba",
@@ -361,7 +359,7 @@ async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> 
         };
       }),
       how_to_read:
-        "driving: a Driver has LGV and ERD (blue lights) and can take a pump's Driver seat; LGV alone can drive the prime mover but not on blue lights. " +
+        "driving: someone is a Driver once they've passed ERD (the last step of the driver pathway) and can then drive the pumps and the prime mover; anyone before that, including passed LGV, is on the pathway and not a Driver. " +
         "Hooklift / Prime Mover means they've done the course and can work the hooklift. " +
         (allSkills ? "skills lists every skill on their Skills tab with dates." : "expired_or_due lists skills that have expired or expire within 90 days; ask with include_skills for every skill.") +
         ` Today is ${today}.`,
