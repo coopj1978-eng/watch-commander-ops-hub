@@ -13,7 +13,7 @@ export const QUALIFICATION_SKILLS = [
   { col: "prps", skill: "PRPS Trained", names: ["prps trained", "prps"] },
   { col: "mass_decon", skill: "Mass Decon", names: ["mass decon"] },
   // The hooklift and the prime mover are the same thing; this is the course
-  // to work the hooklift. Driving the prime mover needs LGV.
+  // to work the hooklift. Driving the prime mover needs a Driver (passed ERD).
   { col: "hooklift_operator", skill: "Hooklift / Prime Mover", names: ["hooklift / prime mover", "hooklift operator", "hooklift", "prime mover"] },
   { col: "oic", skill: "OIC", names: ["oic"] },
 ] as const;

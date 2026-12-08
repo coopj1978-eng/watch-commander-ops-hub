@@ -35,9 +35,9 @@ describe("driving", () => {
   });
 
   it("reads plainly", () => {
-    expect(drivingLabel({ driver_lgv: true, driver_erd: true })).toBe("Driver (LGV + ERD)");
-    expect(drivingLabel({ driver_lgv: true, driver_pathway_status: "awaiting_ERD" })).toMatch(/^LGV, awaiting ERD .*not on blue lights/);
-    expect(drivingLabel({ driver_lgv: true })).toMatch(/prime mover, not on blue lights/);
+    expect(drivingLabel({ driver_lgv: true, driver_erd: true })).toBe("Driver (passed ERD)");
+    expect(drivingLabel({ driver_lgv: true, driver_pathway_status: "awaiting_ERD" })).toBe("On the driver pathway: Awaiting ERD — not a Driver yet");
+    expect(drivingLabel({ driver_lgv: true })).toBe("On the driver pathway: Passed LGV — not a Driver until ERD");
     expect(drivingLabel({ driver_pathway_status: "awaiting_theory" })).toBe("On the driver pathway: Awaiting theory");
     expect(drivingLabel({})).toBe("Not a driver");
   });

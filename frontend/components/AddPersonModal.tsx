@@ -36,7 +36,7 @@ const DRIVER_PATHWAY_OPTIONS = [
   { value: "application_sent", label: "Application Sent" },
   { value: "awaiting_theory", label: "Awaiting Theory" },
   { value: "awaiting_course", label: "Awaiting Course" },
-  { value: "passed_LGV", label: "Passed LGV (prime mover)" },
+  { value: "passed_LGV", label: "Passed LGV" },
   { value: "awaiting_ERD", label: "Awaiting ERD" },
   { value: "passed", label: "Driver (passed ERD)" },
 ];

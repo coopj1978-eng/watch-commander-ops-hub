@@ -90,12 +90,15 @@ describe("shift clashes", () => {
 
 describe("skills", () => {
   it("lists what the cover doesn't have", () => {
-    expect(missingSkills({ ...noQuals, ba: true, driver_lgv: true }, { ...noQuals, ba: true })).toEqual(["LGV"]);
+    expect(missingSkills({ ...noQuals, ba: true, prps: true }, { ...noQuals, ba: true })).toEqual(["PRPS"]);
   });
-  it("a Driver covered by someone with only LGV is missing ERD; by someone with neither, a Driver", () => {
+  it("passed LGV alone isn't a qualification to cover", () => {
+    expect(missingSkills({ ...noQuals, ba: true, driver_lgv: true }, { ...noQuals, ba: true })).toEqual([]);
+  });
+  it("a Driver (passed ERD) covered by someone who isn't one is missing a Driver", () => {
     const driver = { ...noQuals, driver_lgv: true, driver_erd: true };
-    expect(missingSkills(driver, { ...noQuals, driver_lgv: true })).toEqual(["Driver (ERD)"]);
-    expect(missingSkills({ ...driver, hooklift_operator: true }, noQuals)).toEqual(["Driver (LGV + ERD)", "Hooklift / Prime Mover"]);
+    expect(missingSkills(driver, { ...noQuals, driver_lgv: true })).toEqual(["Driver (passed ERD)"]);
+    expect(missingSkills({ ...driver, hooklift_operator: true }, noQuals)).toEqual(["Driver (passed ERD)", "Hooklift / Prime Mover"]);
   });
   it("having more than the person they cover is fine", () => {
     expect(missingSkills({ ...noQuals, ba: true }, { ...noQuals, ba: true, oic: true })).toEqual([]);
@@ -195,7 +198,7 @@ describe("head for head checks", () => {
   });
 
   it("recommends Referred when the skills don't match", () => {
-    const c = h4hChecks({ ...base, date: "2026-10-21", applicantQuals: { ...noQuals, driver_lgv: true }, cover: cover({ watch: null }) });
+    const c = h4hChecks({ ...base, date: "2026-10-21", applicantQuals: { ...noQuals, driver_lgv: true, driver_erd: true }, cover: cover({ watch: null }) });
     expect(of(c, "skills_match").state).toBe("warn");
     expect(recommendedH4H(c)).toBe("referred");
   });

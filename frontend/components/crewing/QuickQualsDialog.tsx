@@ -35,9 +35,9 @@ const EARLY_STEPS: Partial<Record<DriverPathwayStatus, string>> = {
 };
 
 const DRIVING_OPTIONS: { value: Driving; title: string; sub: string }[] = [
-  { value: "driver", title: "Driver", sub: "LGV + ERD (blue lights). Can take a pump's Driver seat." },
-  { value: "lgv", title: "LGV only", sub: "Can drive the prime mover, not on blue lights." },
-  { value: "none", title: "Not a driver", sub: "No LGV." },
+  { value: "driver", title: "Driver", sub: "Passed ERD (blue lights). Can take a pump's Driver seat and drive the prime mover." },
+  { value: "lgv", title: "Passed LGV", sub: "On the driver pathway, waiting on ERD. Not a Driver yet." },
+  { value: "none", title: "Not a driver", sub: "Hasn't passed LGV." },
 ];
 
 const NO_QUALS = { oic: false, ba: false, prps: false, mass_decon: false, hooklift_operator: false } as Record<QualificationKey, boolean>;
@@ -215,7 +215,7 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
 }
 
 function summary(driving: Driving, quals: Record<QualificationKey, boolean>): string {
-  const parts = [driving === "driver" ? "Driver (LGV + ERD)" : driving === "lgv" ? "LGV only" : "not a driver"];
+  const parts = [driving === "driver" ? "Driver (passed ERD)" : driving === "lgv" ? "passed LGV, not a Driver yet" : "not a driver"];
   const held = QUALIFICATIONS.filter((q) => quals[q.key]).map((q) => q.short);
   return held.length ? `${parts[0]}, ${held.join(", ")}` : parts[0];
 }

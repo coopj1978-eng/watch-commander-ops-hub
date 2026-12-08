@@ -16,7 +16,7 @@ type RosterMember = crewing.RosterMember;
 // (already on a pump, off sick, H4H…). External / change of shift at the
 // bottom. Replaces the old dropdown + Assign button.
 
-const QUAL: Record<SeatRole, string> = { oic: "OIC", driver: "Driver (LGV + ERD)", ba: "BA", baeco: "BA" };
+const QUAL: Record<SeatRole, string> = { oic: "OIC", driver: "Driver (passed ERD)", ba: "BA", baeco: "BA" };
 
 function initials(name: string) {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();

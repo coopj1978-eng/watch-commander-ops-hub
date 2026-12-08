@@ -3,8 +3,6 @@
 // means), and how a skill's expiry date reads.
 export const PEOPLE_QUALIFICATIONS = [
   "Driver",
-  "LGV",
-  "LGV only, not ERD",
   "On the driver pathway",
   "Hooklift / Prime Mover",
   "BA",

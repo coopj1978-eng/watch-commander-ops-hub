@@ -2,10 +2,11 @@ import db from "../db";
 
 // Driving (John, Dec 2026). A firefighter passes their LGV, drives about 100
 // miles in normal conditions, then passes ERD — blue-light emergency response
-// driving, done on the RRU. Only then are they a **Driver** (LGV + ERD) and
-// can take a pump's Driver seat. LGV on its own lets them drive the prime
-// mover, but not on blue lights. Working the hooklift itself needs the
-// Hooklift / Prime Mover course (a separate tick), whoever drives it.
+// driving, done on the RRU. The driver pathway is the indicator: the moment
+// ERD is passed they're a **Driver**, and can drive the pumps and the prime
+// mover. Passed LGV on its own is a step on the pathway, not a Driver.
+// Working the hooklift itself needs the Hooklift / Prime Mover course (a
+// separate tick).
 //
 // The driver pathway is the one place driving is recorded. The LGV and ERD
 // ticks (read by crewing, Head for Head and flexi checks) and the LGV and ERD
@@ -88,11 +89,11 @@ export const isDriver = (p: DrivingRow) => !!p.driver_lgv && !!p.driver_erd;
 
 /** How someone's driving reads, in a word or two. */
 export function drivingLabel(p: DrivingRow): string {
-  if (isDriver(p)) return "Driver (LGV + ERD)";
+  if (isDriver(p)) return "Driver (passed ERD)";
   if (p.driver_lgv) {
     return p.driver_pathway_status === "awaiting_ERD"
-      ? "LGV, awaiting ERD — can drive the prime mover, not on blue lights"
-      : "LGV — can drive the prime mover, not on blue lights";
+      ? "On the driver pathway: Awaiting ERD — not a Driver yet"
+      : "On the driver pathway: Passed LGV — not a Driver until ERD";
   }
   const at = stepIndex(p.driver_pathway_status);
   return at >= 0 ? `On the driver pathway: ${PATHWAY_LABELS[PATHWAY_STEPS[at]]}` : "Not a driver";

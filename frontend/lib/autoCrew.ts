@@ -1,7 +1,7 @@
 // Auto-crew: propose who rides in each empty seat on the crewing board.
 //
 // Fills seats with qualified, available people only — OIC needs OIC, Driver
-// needs LGV + ERD, BA and BA Entry Control need BA. Scarce seats go first (OIC,
+// needs a Driver (passed ERD), BA and BA Entry Control need BA. Scarce seats go first (OIC,
 // then Driver, then BA), required before optional, 1st pump before 2nd, and
 // each seat takes the person whose other qualifications are least needed
 // elsewhere — so a WC or an LGV driver isn't spent on a BA seat while an OIC
@@ -31,7 +31,7 @@ export interface Candidate {
   oic: boolean;
 }
 
-/** A Driver: LGV and ERD — LGV alone is the prime mover only. */
+/** A Driver: passed ERD, the end of the driver pathway. */
 export const isDriver = (c: { driver_lgv: boolean; driver_erd?: boolean }) => c.driver_lgv && !!c.driver_erd;
 
 export function officerLevel(c: { system_role?: string; rank?: string }): number {
