@@ -52572,6 +52572,7 @@ function CalendarDayPeek({
     textTransform: "uppercase",
     color: "var(--cal-muted)"
   };
+  const list2 = { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 };
   const rowBtn = {
     display: "flex",
     alignItems: "center",
@@ -52622,7 +52623,7 @@ function CalendarDayPeek({
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { ...label2, marginBottom: 4 }, children: "On this day" }),
       !note2 && items.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }, children: "Nothing on this day yet." }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { style: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { style: list2, children: [
         note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: onOpenBooking && (note2.bookingId != null || note2.rosterId != null) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOpenBooking, className: "cal-focus tc-check", style: rowBtn, title: note2.state === "maybe" ? "Open to confirm or change it" : "Open the booking to change or delete it", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", boxSizing: "border-box", ...note2.tone === "maybe" ? { background: "var(--cal-maybe-bg)", border: "1px dashed var(--cal-orange-dot)" } : { background: note2.tone ? `var(--cal-${note2.tone}-dot)` : "var(--cal-personal-dot)" } } }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600 }, children: myDayText(note2) }),
@@ -52633,8 +52634,8 @@ function CalendarDayPeek({
         ] }) }),
         items.map((it) => {
           const cancelled = !!(it.type === "event" || it.type === "training" ? it.data.cancelled_at : null);
-          return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => onOpenItem(it), className: "cal-focus tc-check", style: rowBtn, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", background: `var(--cal-${calKey(it)}-dot)` } }),
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => onOpenItem(it), className: "cal-focus tc-check", style: { ...rowBtn, alignItems: "flex-start", padding: "8px 8px" }, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", marginTop: 4, background: `var(--cal-${calKey(it)}-dot)` } }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { flex: 1, minWidth: 0 }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "span",
@@ -52643,27 +52644,26 @@ function CalendarDayPeek({
                     display: "block",
                     fontSize: 13.5,
                     fontWeight: 600,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    lineHeight: 1.35,
+                    overflowWrap: "anywhere",
                     ...cancelled ? { textDecoration: "line-through", color: "var(--cal-muted)" } : {}
                   },
                   children: it.type === "task" ? it.title.replace(/^Task: /, "") : it.title
                 }
               ),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { display: "block", fontSize: 11.5, color: "var(--cal-muted)" }, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { display: "block", marginTop: 2, fontSize: 11.5, color: "var(--cal-muted)" }, children: [
                 whenOn(it, date2),
                 cancelled ? " · cancelled" : ""
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0", style: { color: "var(--cal-muted)" } })
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0", style: { alignSelf: "center", color: "var(--cal-muted)" } })
           ] }) }, `${it.type}-${it.id}`);
         })
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { borderTop: "1px solid var(--cal-line)", paddingTop: 12 }, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { ...label2, marginBottom: 4 }, children: "Add to this day" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { style: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }, children: newItemsFor(isManager).map(({ kind, label: name, hint, Icon: Icon2, tint }) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => onAdd(kind), className: "cal-focus tc-check", style: rowBtn, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { style: list2, children: newItemsFor(isManager).map(({ kind, label: name, hint, Icon: Icon2, tint }) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => onAdd(kind), className: "cal-focus tc-check", style: rowBtn, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", tint), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { minWidth: 0 }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { display: "block", fontSize: 13.5, fontWeight: 600 }, children: name }),
@@ -53981,6 +53981,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
       border: "1px solid var(--cal-line)",
       boxShadow: "var(--cal-pop)",
       overflowY: "auto",
+      overflowX: "hidden",
       boxSizing: "border-box",
       color: "var(--cal-ink)"
     };
@@ -54107,7 +54108,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
           {
             day: dayPeek,
             isManager,
-            style: popStyle(dayPeek.anchor ?? null, 360, 520),
+            style: popStyle(dayPeek.anchor ?? null, 440, 560),
             onClose: () => setDayPeek(null),
             onOpenItem: (item) => {
               setDayPeek(null);
