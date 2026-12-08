@@ -201,7 +201,7 @@ export function ActivityDrawer({
                 {isWCOrCC && quarter && (
                   <Button variant="outline" size="sm" className="mt-2 w-full gap-2" disabled={createMut.isPending}
                     onClick={() => createMut.mutate({ type: "community", watch, financial_year, quarter })}>
-                    <Plus className="h-3.5 w-3.5" /> Add Community Engagement
+                    <Plus className="h-3.5 w-3.5" /> Add community engagement
                   </Button>
                 )}
               </>

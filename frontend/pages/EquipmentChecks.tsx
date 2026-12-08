@@ -106,9 +106,9 @@ export default function EquipmentChecks() {
             Add to the board
           </Button>
           {isWC && (
-            <Button onClick={() => setAddApplianceOpen(true)} variant="outline" aria-label="Add Appliance">
+            <Button onClick={() => setAddApplianceOpen(true)} variant="outline" aria-label="Add appliance">
               <Plus className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Add Appliance</span>
+              <span className="hidden sm:inline">Add appliance</span>
             </Button>
           )}
         </div>
@@ -174,7 +174,7 @@ export default function EquipmentChecks() {
                 <p className="font-medium text-foreground">No appliances configured yet</p>
                 <p className="text-sm text-muted-foreground mt-1">
                   {isWC
-                    ? "Click \"Add Appliance\" to register your first appliance."
+                    ? "Use the + Add appliance button to register your first one."
                     : "No appliances have been registered yet."}
                 </p>
               </CardContent>

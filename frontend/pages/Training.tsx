@@ -267,7 +267,7 @@ export default function Training() {
             onClick={() => setScheduleOpen(true)}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Schedule Training
+            Schedule training
           </Button>
         )}
       </div>
@@ -369,7 +369,7 @@ export default function Training() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-success" />
-              Log Training
+              Log training
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-5 pt-2">
@@ -513,7 +513,7 @@ export default function Training() {
               <Label className="text-sm font-medium flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   <Users className="h-3.5 w-3.5" />
-                  External Attendees
+                  External attendees
                   {logForm.externalAttendees.length > 0 && (
                     <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
                       {logForm.externalAttendees.length}
@@ -699,7 +699,7 @@ function UpcomingPanel({
                 onClick={() => onLog(r.id)}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Log Training
+                Log training
               </Button>
               <Button
                 size="sm"

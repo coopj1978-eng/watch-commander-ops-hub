@@ -95,10 +95,10 @@ export function WCSkillsExpiryWidget() {
                     Person
                   </th>
                   <th className="text-left py-2 pr-4 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                    Skill / Cert
+                    Skill / cert
                   </th>
                   <th className="text-left py-2 pr-4 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                    Expiry Date
+                    Expiry date
                   </th>
                   <th className="text-left py-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
                     Status

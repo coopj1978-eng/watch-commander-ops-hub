@@ -358,7 +358,7 @@ export default function QuarterlyReportPage() {
       <div className="p-8">
         <p className="text-destructive">Failed to load report.</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate("/reports")}>
-          Back to Reports
+          Back to reports
         </Button>
       </div>
     );
@@ -378,7 +378,7 @@ export default function QuarterlyReportPage() {
             className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Reports
+            Back to reports
           </button>
           <h1 className="text-2xl font-bold text-foreground">
             {report.watch} Watch · {quarterLabel(report.quarter, report.financial_year)}
@@ -405,7 +405,7 @@ export default function QuarterlyReportPage() {
           <Link to={`/reports/quarterly/${reportId}/print`} target="_blank">
             <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2">
               <Printer className="h-4 w-4" />
-              Generate Report
+              Generate report
             </Button>
           </Link>
         </div>
@@ -458,7 +458,7 @@ export default function QuarterlyReportPage() {
             className="gap-1"
           >
             <Plus className="h-4 w-4" />
-            Add Row
+            Add row
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -498,7 +498,7 @@ export default function QuarterlyReportPage() {
             onClick={handleNotesSave}
             disabled={updateReportMut.isPending}
           >
-            Save Notes
+            Save notes
           </Button>
         </CardContent>
       </Card>

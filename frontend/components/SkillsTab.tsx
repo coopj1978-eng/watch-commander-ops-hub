@@ -269,7 +269,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
         {canEdit && (
           <Button onClick={() => setShowAddDialog(true)}>
             <Plus className="h-4 w-4 mr-2" />
-            Add Skill / Cert
+            Add skill / cert
           </Button>
         )}
       </div>

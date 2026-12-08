@@ -119,7 +119,7 @@ function SectionCard({
         <CardContent className="pt-0">
           {items.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">
-              No assignments for this type — click Generate to create them.
+              No assignments for this type — use Generate to create them.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -376,7 +376,7 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
               {year > new Date().getFullYear()
                 ? `These appear by themselves on 1 January ${year}.`
                 : canManage
-                ? `Click "Generate ${year}" to create assignments from the Inspection Plans.`
+                ? `Use "Generate ${year}" to create assignments from the Inspection Plans.`
                 : "No inspection assignments have been generated for this period yet."}
             </p>
           </CardContent>

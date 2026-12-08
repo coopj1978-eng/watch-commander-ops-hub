@@ -405,10 +405,10 @@ export default function People() {
             <Button
               className="bg-brand hover:bg-brand/90 text-brand-foreground"
               onClick={() => setShowAddModal(true)}
-              aria-label="Add Person"
+              aria-label="Add person"
             >
               <UserPlus className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Add Person</span>
+              <span className="hidden sm:inline">Add person</span>
             </Button>
           )}
         </div>
@@ -774,12 +774,12 @@ export default function People() {
                           <CertBadge certs={certsByUser.get(user.id)} />
                           {sickToday?.has(user.id) && (
                             <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 border-red-500/20 gap-1 shrink-0">
-                              <Stethoscope className="h-3 w-3" /> Off Sick
+                              <Stethoscope className="h-3 w-3" /> Off sick
                             </Badge>
                           )}
                           {!user.is_active && !user.left_at && (
                             <Badge variant="outline" className="text-xs bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
-                              Pending Login
+                              Pending login
                             </Badge>
                           )}
                         </div>
@@ -885,7 +885,7 @@ export default function People() {
                         {sickToday?.has(user.id) ? (
                           <div className="flex items-center gap-1.5">
                             <Badge variant="outline" className="text-xs text-red-600 border-red-500/30 gap-1">
-                              <Stethoscope className="h-3 w-3" /> Booked Off
+                              <Stethoscope className="h-3 w-3" /> Booked off
                             </Badge>
                             {sickOn?.openAbsence.has(user.id) && user.id !== authUser?.id && (
                               <Button
@@ -914,7 +914,7 @@ export default function People() {
                             }}
                           >
                             <Stethoscope className="h-3 w-3 mr-1" />
-                            Log Sick
+                            Log sick
                           </Button>
                         )}
                       </TableCell>

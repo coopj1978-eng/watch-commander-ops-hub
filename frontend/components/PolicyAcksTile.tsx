@@ -59,7 +59,7 @@ export function PolicyAcksTile() {
           to="/policies"
           className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          Open Docs
+          Open docs
           <ChevronRight className="h-3 w-3" />
         </Link>
       </CardHeader>

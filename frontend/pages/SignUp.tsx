@@ -130,7 +130,6 @@ export default function SignUp() {
               <Input autoComplete="new-password"
                 id="password"
                 type="password"
-                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -146,7 +145,6 @@ export default function SignUp() {
               <Input autoComplete="new-password"
                 id="confirm-password"
                 type="password"
-                placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required

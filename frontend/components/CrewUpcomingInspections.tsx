@@ -107,7 +107,7 @@ export function CrewUpcomingInspections() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ClipboardCheck className="h-5 w-5" />
-          Upcoming Inspections
+          Upcoming inspections
         </CardTitle>
         <CardDescription>
           Inspections assigned to your crew (next 10)

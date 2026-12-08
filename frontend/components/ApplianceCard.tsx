@@ -100,13 +100,13 @@ export default function ApplianceCard({
       <CardContent className="space-y-3">
         {/* Equipment count */}
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Equipment Items</span>
+          <span className="text-muted-foreground">Equipment items</span>
           <span className="font-medium">{equipmentCount}</span>
         </div>
 
         {/* Last check info */}
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Last J4 Check</span>
+          <span className="text-muted-foreground">Last J4 check</span>
           {latestCheck ? (
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
@@ -147,7 +147,7 @@ export default function ApplianceCard({
           className="h-11 flex-1 bg-indigo-600 hover:bg-indigo-700 sm:h-9"
         >
           <ClipboardCheck className="h-4 w-4 mr-2" />
-          Start J4 Check
+          Start J4 check
         </Button>
         {canManage && (
           <Button

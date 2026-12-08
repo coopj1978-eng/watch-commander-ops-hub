@@ -68,7 +68,7 @@ export default function AddApplianceModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Truck className="h-5 w-5" />
-            Add Appliance
+            Add appliance
           </DialogTitle>
           <DialogDescription>
             Add a new appliance to the station.

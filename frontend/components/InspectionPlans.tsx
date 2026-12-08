@@ -309,7 +309,7 @@ function MultistorySection({ canEdit }: { canEdit: boolean }) {
               <tr><td colSpan={7} className="text-center py-6 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin inline mr-2" />Loading…</td></tr>
             )}
             {!isLoading && items.length === 0 && !adding && (
-              <tr><td colSpan={7} className="text-center py-6 text-muted-foreground text-xs">No entries yet. Click "Add entry" to begin.</td></tr>
+              <tr><td colSpan={7} className="text-center py-6 text-muted-foreground text-xs">No entries yet. Use "Add entry" to begin.</td></tr>
             )}
             {items.map((item, index) =>
               editId === item.id ? (
@@ -786,18 +786,18 @@ export function InspectionPlans() {
         <MultistorySection canEdit={canEdit} />
       </SectionCard>
 
-      <SectionCard icon={Heart} title="Care Home Validations" description="Annual care home visits — all watches attend each property">
+      <SectionCard icon={Heart} title="Care home validations" description="Annual care home visits — all watches attend each property">
         <CareHomeSection canEdit={canEdit} />
       </SectionCard>
 
-      <SectionCard icon={Flame} title="Hydrant Routes" description="The station's SP hydrant routes and the 15-year watch rota">
+      <SectionCard icon={Flame} title="Hydrant routes" description="The station's SP hydrant routes and the 15-year watch rota">
         <p className="text-sm text-muted-foreground">
           Hydrants are loaded from the station's route sheets, and each watch's route for the year comes from the rota.{" "}
           <Link to="/hydrants" className="font-medium text-brand hover:underline">Open Hydrants →</Link>
         </p>
       </SectionCard>
 
-      <SectionCard icon={ClipboardCheck} title="Operational Inspections" description="Annual operational inspections — one watch assigned per premises">
+      <SectionCard icon={ClipboardCheck} title="Operational inspections" description="Annual operational inspections — one watch assigned per premises">
         <OperationalSection canEdit={canEdit} />
       </SectionCard>
     </div>

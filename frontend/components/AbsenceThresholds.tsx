@@ -159,7 +159,7 @@ export function AbsenceThresholds() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5" />
-            Absence Trigger Thresholds
+            Absence trigger thresholds
           </CardTitle>
           <CardDescription>
             Configure when to flag excessive absences (rolling period)
@@ -234,7 +234,7 @@ export function AbsenceThresholds() {
                 {updateAbsenceMutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Save Changes
+                Save changes
               </Button>
             </div>
           )}
@@ -379,7 +379,7 @@ export function AbsenceThresholds() {
                 {updateTriggerMutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Save Changes
+                Save changes
               </Button>
             </div>
           )}

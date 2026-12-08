@@ -142,7 +142,7 @@ export default function ToilWidget() {
             onClick={() => setEarnOpen(true)}
             className="h-7 text-xs gap-1"
           >
-            <Plus className="h-3.5 w-3.5" /> Log Hours
+            <Plus className="h-3.5 w-3.5" /> Log hours
           </Button>
         </CardHeader>
 
@@ -264,7 +264,7 @@ export default function ToilWidget() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <Clock className="h-4 w-4 text-success" /> Log TOIL Hours
+              <Clock className="h-4 w-4 text-success" /> Log TOIL hours
             </DialogTitle>
           </DialogHeader>
 

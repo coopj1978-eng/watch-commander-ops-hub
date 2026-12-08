@@ -278,7 +278,7 @@ export default function CheckForm({
                 className="h-11 w-full"
               >
                 <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" />
-                Mark All OK
+                Mark all OK
               </Button>
             </div>
           </div>

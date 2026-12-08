@@ -94,7 +94,7 @@ function Tile({
       </p>
 
       <div className="mt-auto pt-3">{children}</div>
-      <p className={cn("mt-2 truncate text-xs", TONE_TEXT[tone])}>{note}</p>
+      <p className={cn("mt-2 line-clamp-2 text-xs", TONE_TEXT[tone])}>{note}</p>
     </Link>
   );
 }

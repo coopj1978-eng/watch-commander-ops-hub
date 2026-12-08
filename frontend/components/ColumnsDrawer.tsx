@@ -101,7 +101,7 @@ export default function ColumnsDrawer({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Settings2 className="h-5 w-5" />
-            Manage Columns
+            Manage columns
           </DialogTitle>
           <DialogDescription>
             Show or hide columns in the People table. {canManageSchema && "As a Watch Commander, you can add custom columns."}
@@ -112,11 +112,11 @@ export default function ColumnsDrawer({
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={showAllColumns} className="flex-1">
               <Eye className="h-4 w-4 mr-1" />
-              Show All
+              Show all
             </Button>
             <Button variant="outline" size="sm" onClick={hideAllOptional} className="flex-1">
               <EyeOff className="h-4 w-4 mr-1" />
-              Hide Optional
+              Hide optional
             </Button>
           </div>
 
@@ -201,7 +201,7 @@ export default function ColumnsDrawer({
                     className="w-full bg-indigo-600 hover:bg-indigo-700"
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Column
+                    Add column
                   </Button>
                 </div>
               </div>

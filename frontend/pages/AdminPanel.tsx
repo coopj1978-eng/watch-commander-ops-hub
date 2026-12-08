@@ -246,7 +246,7 @@ function FeatureManagementTab() {
             {hasChanges && (
               <Button onClick={handleSave} disabled={!isLoaded} className="bg-indigo-600 hover:bg-indigo-700">
                 <Save className="h-4 w-4 mr-2" />
-                Save Changes
+                Save changes
               </Button>
             )}
           </div>

@@ -172,10 +172,10 @@ export default function Policies() {
             <Button
               className="bg-brand hover:bg-brand/90 text-brand-foreground"
               onClick={() => setUploadDialogOpen(true)}
-              aria-label="Upload Document"
+              aria-label="Upload document"
             >
               <Upload className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Upload Document</span>
+              <span className="hidden sm:inline">Upload document</span>
             </Button>
           )}
         </div>

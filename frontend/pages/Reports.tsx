@@ -338,8 +338,8 @@ export default function Reports() {
       <div className="flex gap-1 border-b">
         {(
           [
-            { key: "quarterly", label: "Quarterly Checklist", icon: ClipboardList },
-            { key: "data", label: "Data Export", icon: FileSpreadsheet },
+            { key: "quarterly", label: "Quarterly checklist", icon: ClipboardList },
+            { key: "data", label: "Data export", icon: FileSpreadsheet },
           ] as const
         ).map(({ key, label, icon: Icon }) => (
           <button
@@ -369,7 +369,7 @@ export default function Reports() {
               className="bg-indigo-600 hover:bg-indigo-700 gap-2 self-start sm:self-auto"
             >
               <Plus className="h-4 w-4" />
-              New Report
+              New report
             </Button>
           </div>
 
@@ -390,7 +390,7 @@ export default function Reports() {
                   className="mt-5 bg-indigo-600 hover:bg-indigo-700 gap-2"
                 >
                   <Plus className="h-4 w-4" />
-                  Create First Report
+                  Create first report
                 </Button>
               </CardContent>
             </Card>
@@ -430,7 +430,7 @@ export default function Reports() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Download className="h-5 w-5 text-destructive" />
-                Export Data
+                Export data
               </CardTitle>
               <CardDescription>Download data as CSV</CardDescription>
             </CardHeader>
@@ -466,7 +466,7 @@ export default function Reports() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Upload className="h-5 w-5 text-destructive" />
-                Import Staff
+                Import staff
               </CardTitle>
               <CardDescription>Upload staff data from CSV</CardDescription>
             </CardHeader>

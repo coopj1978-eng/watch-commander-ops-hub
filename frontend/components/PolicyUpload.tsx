@@ -239,7 +239,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
                     <>
                       <Upload className="w-10 h-10 mb-3 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">
-                        Click to select files — PDF, Word or Excel; one, or lots at once
+                        Choose files — PDF, Word or Excel; one, or lots at once
                       </p>
                     </>
                   )}

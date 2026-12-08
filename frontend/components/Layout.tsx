@@ -9,6 +9,7 @@ import TopBar from "./TopBar";
 import PageContainer from "./PageContainer";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { OfflineBar } from "./OfflineBar";
+import { PageErrorBoundary } from "./ErrorBoundary";
 import { QuickAddButton } from "./QuickAddButton";
 import PWAInstallPrompt from "./PWAInstallPrompt";
 import { CommandPalette, rememberPage } from "./nav/CommandPalette";
@@ -29,7 +30,7 @@ function ShortcutsHelpModal({ open, onClose }: { open: boolean; onClose: () => v
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            Keyboard Shortcuts
+            Keyboard shortcuts
             <span className="text-xs font-normal text-muted-foreground">
               Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border text-[10px] font-mono">?</kbd> to toggle
             </span>
@@ -138,7 +139,9 @@ export default function Layout() {
       <PageContainer sidebarExpanded={sidebarExpanded}>
         <TopBar onSearch={openSearch} />
         <OfflineBar />
-        <PageGate />
+        <PageErrorBoundary>
+          <PageGate />
+        </PageErrorBoundary>
       </PageContainer>
 
       <MobileBottomNav onSearch={openSearch} onChangePassword={changePassword} />

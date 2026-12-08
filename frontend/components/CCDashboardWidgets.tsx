@@ -198,7 +198,7 @@ export function CCDashboard() {
           <p className="text-muted-foreground mt-1">Your crew at a glance</p>
         </div>
         <Button onClick={() => navigate("/crew-home")} variant="outline">
-          Full Crew Home
+          Full crew home
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>

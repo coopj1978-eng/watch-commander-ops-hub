@@ -209,7 +209,7 @@ export default function CheckHistory({ appliances }: CheckHistoryProps) {
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-4 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Checked By</span>
+                  <span className="text-muted-foreground">Checked by</span>
                   <p className="font-medium flex items-center gap-1 mt-1">
                     <User className="h-3.5 w-3.5" />
                     {checkDetail.checked_by_name}

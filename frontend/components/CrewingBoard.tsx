@@ -1272,7 +1272,7 @@ function DetachedCard({
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
             <MapPin className={`h-4 w-4 ${isHighlighted ? "text-amber-500" : ""}`} />
-            Detached / Other
+            Detached / other
             {isDragActive && (
               <span className={`text-[10px] font-normal ${isHighlighted ? "text-amber-600" : "text-muted-foreground/60"}`}>
                 {isHighlighted ? "↓ Drop to record detachment" : "drag here to detach"}
@@ -1329,7 +1329,7 @@ function DetachedCard({
         {canEdit && !showPicker && (
           <Button variant="ghost" size="sm" className="mt-1 w-full h-7 text-xs text-muted-foreground gap-1.5" onClick={onShowPicker}>
             <Plus className="h-3.5 w-3.5" />
-            Add Detached / Other
+            Add detached / other
           </Button>
         )}
       </CardContent>
@@ -1397,7 +1397,7 @@ function RosterPanel({
         </CardTitle>
         {canEdit && (
           <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
-            Drag a tile onto a slot to assign · click a slot to use the picker
+            Drag a tile onto a slot, or tap a slot to pick someone
           </p>
         )}
       </CardHeader>
@@ -1777,7 +1777,7 @@ function ExternalDialog({
             <Button variant="outline" className="flex-1" onClick={handleClose}>Cancel</Button>
             <Button className="flex-1 gap-1.5" onClick={handleAdd} disabled={!valid}>
               <Plus className="h-3.5 w-3.5" />
-              Add to Pending
+              Add to pending
             </Button>
           </div>
         </div>
@@ -1831,7 +1831,7 @@ function DetachmentModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-warning" />
-            Record Detachment
+            Record detachment
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-1">
@@ -1878,7 +1878,7 @@ function DetachmentModal({
               disabled={!valid || isPending}
             >
               {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
-              Record &amp; Assign
+              Record &amp; assign
             </Button>
           </div>
         </div>

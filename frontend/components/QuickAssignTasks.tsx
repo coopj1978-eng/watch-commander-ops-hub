@@ -258,7 +258,7 @@ export function QuickAssignTasks() {
               {bulkAssignMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Assign Tasks
+              Assign tasks
             </Button>
           </div>
         </form>

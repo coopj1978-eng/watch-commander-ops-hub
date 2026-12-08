@@ -152,7 +152,7 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Stethoscope className="h-5 w-5 text-destructive" />
-            Log Sick Booking
+            Log sick booking
           </DialogTitle>
         </DialogHeader>
 

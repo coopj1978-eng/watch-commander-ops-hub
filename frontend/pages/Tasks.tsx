@@ -489,7 +489,7 @@ export default function Tasks() {
                     boxShadow: "0 8px 20px rgba(67,56,202,.32)",
                   }}
                 >
-                  Create Task
+                  Create task
                   <span style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--cal-on-brand-soft)", display: "grid", placeItems: "center" }}>
                     <Plus className="h-4 w-4" strokeWidth={2.6} />
                   </span>
@@ -661,7 +661,7 @@ export default function Tasks() {
             boxShadow: "0 10px 24px rgba(67,56,202,.4)",
           }}
         >
-          Create Task
+          Create task
           <span style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--cal-on-brand-soft)", display: "grid", placeItems: "center" }}>
             <Plus className="h-[18px] w-[18px]" strokeWidth={2.6} />
           </span>

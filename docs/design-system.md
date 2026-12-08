@@ -127,7 +127,7 @@ formatted for the UK on purpose (`'en-GB'`).
 | Accessibility | 2 | 3 | Names, labels, focus, keyboard rows, drag alternatives fixed; not yet tried with VoiceOver |
 | Phone fit | 3 | 3 | (corrected: the Nov phone pass already covered zoom, tap size and small print) + offline bar |
 | Consistency | 2 | 3 | Status roles, palettes named, drift 1.0 → 0.7; the Calendar / Tasks look is still separate |
-| States | ? | ? | Needs eyes on the screens |
+| States | ? | 3 | (8 Dec, stand-in data) empty states say what to do; a failed page now says so instead of going white |
 | Words | 3 | 4 | Ellipses, error wording, UK formats, sentence case |
 
 ## Open
@@ -136,6 +136,15 @@ formatted for the UK on purpose (`'en-GB'`).
   restyle to judge on screen, not blind.
 - **W-17 [P3 · look]** 28 small uppercase section labels inside widgets and lists. Kept as the
   app's house style for group labels (like the sidebar); not for form labels or headings.
+- **S-06 [P2 · phone] needs John's OK** The app ignores the phone's own dark-mode setting: it
+  starts light and only the Settings toggle changes it. Suggest a third choice, "Match my
+  phone", kept OFF by default so nobody's screen changes overnight.
+- **S-07 [P2 · phone] needs John's OK** On a phone every page shows its name twice: the top bar
+  says "Settings" and the big heading under it says "Settings" again, about 70 px of the first
+  screen. Options: hide the big heading on phones, or hide the top-bar name until you scroll.
+  A look change on every page, so not done blind.
+- **S-08 [P3 · consistency]** The helper-key "Lasts 30 days" box is the browser's own dropdown,
+  not the app's Select; it looks different from every other dropdown.
 - **To check on a phone:** the dark-ink brand buttons in dark mode, the darker field borders,
   cards without the hover lift, the offline bar (turn on Aeroplane mode), Move up / Move down
   on a routine card, solid avatar colours.
@@ -150,6 +159,19 @@ formatted for the UK on purpose (`'en-GB'`).
 - No gradient text, no blocked paste, no positive tabIndex, every dialog has a title.
 
 ## Fixed
+- **S-01** (8 Dec) No safety net: one bad value while drawing a page blanked the whole app to
+  white. Now the page says "This page couldn't load" with Reload / Home, the top bar and nav
+  keep working, and moving to another page clears it (`components/ErrorBoundary.tsx`, one round
+  each page in `Layout.tsx`, one round the whole app in `main.tsx`).
+- **S-02** (8 Dec) The sign-in, sign-up and reset password boxes showed "••••••••" as a hint,
+  which looks like a password already typed. Removed.
+- **S-03** (8 Dec) Home tiles cut their note to one line ("No shifts in the next thr…"). Now two
+  lines before cutting.
+- **S-04** (8 Dec) "click" on a touch app: the crewing roster says "tap a slot to pick someone";
+  empty states say "Use …" / "Choose files" instead of "Click …".
+- **S-05** (8 Dec) About 80 more Title Case buttons, tabs and headings → sentence case ("New report",
+  "Crewing board", "Log hours"). Kept: acronyms (J4, TOIL, OK, CoS), watch names, ranks, the
+  SFRS form name "Watch Based Quarterly Checklist", and Apple's own "Add to Home Screen".
 - **W-02** (5 Dec) 38 icon-only buttons had no name → each says what it does.
 - **W-03** (5 Dec) Dark-mode brand buttons 3.53 : 1 → dark ink on the indigo, 5.29 : 1.
 - **W-04** (5 Dec) Focus ring 2.59 : 1 at half strength → brand indigo, solid, 6.79 / 5.29 : 1;
@@ -195,6 +217,11 @@ text floor) and which CSS it ignored because nothing loads it.
   (W-16 and the desk-only decision), eyebrow-label (W-17).
 
 ## Decision log (newest first)
+- 8 Dec 2026 — First look at the screens. The cloud session cannot run Encore or sign in, so the
+  app was run with stand-in data (a signed-in Watch Commander, every list empty) at iPhone size,
+  light and dark, 14 pages, scrolled to the end. That shows layout, words and empty states, not
+  real data. Bottom of every page clears the nav; the install banner is big but remembered for
+  7 days once closed. Fixed S-01 to S-05; S-06 and S-07 wait for John.
 - 5 Dec 2026 (afternoon) — "Do the rest". Merged main first (31 commits). Found the Nov 2026
   phone pass and withdrew W-01 / 05 / 07. Decisions: status colours are theme roles; the
   Calendar / Tasks look keeps its own variables but no raw white or backdrop colours; small

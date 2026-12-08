@@ -594,7 +594,7 @@ export default function Handover() {
               onClick={handleNewHandover}
             >
               <Plus className="h-4 w-4 mr-2" />
-              New Handover
+              New handover
             </Button>
           )}
           {canWrite && (
@@ -616,13 +616,13 @@ export default function Handover() {
           active={activeTab === "crewing"}
           onClick={() => setActiveTab("crewing")}
           icon={<Users className="h-4 w-4" />}
-          label="Crewing Board"
+          label="Crewing board"
         />
         <TabButton
           active={activeTab === "handover"}
           onClick={() => setActiveTab("handover")}
           icon={<ClipboardList className="h-4 w-4" />}
-          label="Handover Notes"
+          label="Handover notes"
         />
         <TabButton
           active={activeTab === "detachments"}
@@ -851,7 +851,7 @@ export default function Handover() {
                               );
                             })()}
                             {h.incidents && <Badge className="text-xs bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-100">Incidents</Badge>}
-                            {h.outstanding_tasks && <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">Outstanding Tasks</Badge>}
+                            {h.outstanding_tasks && <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">Outstanding tasks</Badge>}
                             {h.equipment_notes && <Badge className="text-xs bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-100">Equipment</Badge>}
                           </div>
                           <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
@@ -930,19 +930,19 @@ export default function Handover() {
                             onChange={(v) => setEditForm((f) => ({ ...f, incidents: v }))}
                           />}
                           {h.outstanding_tasks && <EditField
-                            label="Outstanding Tasks"
+                            label="Outstanding tasks"
                             colour="blue"
                             value={editForm.outstanding_tasks}
                             onChange={(v) => setEditForm((f) => ({ ...f, outstanding_tasks: v }))}
                           />}
                           {h.equipment_notes && <EditField
-                            label="Equipment / Defects"
+                            label="Equipment / defects"
                             colour="yellow"
                             value={editForm.equipment_notes}
                             onChange={(v) => setEditForm((f) => ({ ...f, equipment_notes: v }))}
                           />}
                           {h.staff_notes && <EditField
-                            label="Staff Notes"
+                            label="Staff notes"
                             colour="purple"
                             value={editForm.staff_notes}
                             onChange={(v) => setEditForm((f) => ({ ...f, staff_notes: v }))}
@@ -987,11 +987,11 @@ export default function Handover() {
                               ))}
                             </ul>
                           )}
-                          {h.general_notes    && <Section label="General Notes"      value={h.general_notes} />}
+                          {h.general_notes    && <Section label="General notes"      value={h.general_notes} />}
                           {h.incidents        && <Section label="Incidents"           value={h.incidents} colour="orange" />}
-                          {h.outstanding_tasks && <Section label="Outstanding Tasks"  value={h.outstanding_tasks} colour="blue" />}
-                          {h.equipment_notes  && <Section label="Equipment / Defects" value={h.equipment_notes} colour="yellow" />}
-                          {h.staff_notes      && <Section label="Staff Notes"         value={h.staff_notes} colour="purple" />}
+                          {h.outstanding_tasks && <Section label="Outstanding tasks"  value={h.outstanding_tasks} colour="blue" />}
+                          {h.equipment_notes  && <Section label="Equipment / defects" value={h.equipment_notes} colour="yellow" />}
+                          {h.staff_notes      && <Section label="Staff notes"         value={h.staff_notes} colour="purple" />}
                         </div>
                       )}
                     </CardContent>

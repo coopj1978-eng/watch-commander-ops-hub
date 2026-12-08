@@ -382,13 +382,13 @@ export function DictionariesManager() {
     <div className="space-y-6">
       <DictionaryManager
         type="skill"
-        title="Skills Dictionary"
+        title="Skills dictionary"
         description="Manage available skills for firefighter profiles"
         icon={<BookOpen className="h-5 w-5" />}
       />
       <DictionaryManager
         type="cert"
-        title="Certifications Dictionary"
+        title="Certifications dictionary"
         description="Manage available certifications for firefighter profiles"
         icon={<Award className="h-5 w-5" />}
       />
