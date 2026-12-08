@@ -9,6 +9,7 @@ import { getNextShiftDate, getShiftForDate } from "@/lib/shiftRota";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
+import { loadImageFile } from "@/lib/loadImage";
 import {
   X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink,
 } from "lucide-react";
@@ -339,28 +340,26 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     save({ cover_colour: colour || null });
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Reset input so same file can be re-selected
+    e.target.value = "";
     if (!file) return;
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
+    try {
+      const { img } = await loadImageFile(file);
       // Resize to 800×300 (Trello card cover dimensions) using canvas
       const canvas = document.createElement("canvas");
       canvas.width = 800; canvas.height = 300;
       const ctx = canvas.getContext("2d")!;
       // Cover-fit: scale to fill, centre-crop
-      const scale = Math.max(800 / img.width, 300 / img.height);
+      const scale = Math.max(800 / img.naturalWidth, 300 / img.naturalHeight);
       const sw = 800 / scale, sh = 300 / scale;
-      const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
+      const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 800, 300);
-      URL.revokeObjectURL(url);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-      handleCoverChange(dataUrl);
-    };
-    img.src = url;
-    // Reset input so same file can be re-selected
-    e.target.value = "";
+      handleCoverChange(canvas.toDataURL("image/jpeg", 0.82));
+    } catch (err) {
+      toast({ title: "Couldn't use that picture", description: (err as Error).message, variant: "destructive" });
+    }
   };
 
   const handleChecklistToggle = (idx: number) => {
