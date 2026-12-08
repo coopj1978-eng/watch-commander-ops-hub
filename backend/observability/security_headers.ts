@@ -14,7 +14,8 @@
 //     - default-src 'self'                 block any external resource by default
 //     - script-src 'self'                  no inline / eval JavaScript
 //     - style-src 'self' 'unsafe-inline'   Tailwind + React `style={}` props
-//     - img-src 'self' data: https:        inline SVG (data:), external imgs
+//     - img-src 'self' data: blob: https:  inline SVG (data:), pictures people add
+//                                          (blob:), external imgs
 //     - font-src 'self' data:              base64-embedded fonts
 //     - connect-src 'self'                 API is same-origin (Encore)
 //     - worker-src 'self'                  service worker (/sw.js)

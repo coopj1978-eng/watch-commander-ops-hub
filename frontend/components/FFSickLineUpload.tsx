@@ -161,7 +161,7 @@ function SickAbsenceRow({
       const compressed = await compressImage(file);
       await mutation.mutateAsync(compressed);
     } catch (err) {
-      toast({ title: "Couldn't process that image", variant: "destructive" });
+      toast({ title: "Couldn't process that image", description: err instanceof Error ? err.message : undefined, variant: "destructive" });
     } finally {
       setUploading(false);
       // Let the same file be re-selected later if the user changes their mind.

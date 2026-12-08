@@ -60510,6 +60510,41 @@ function assigneeList(people, watch) {
   rows.sort((a, b) => Number(b.own) - Number(a.own) || a.watch.localeCompare(b.watch) || a.name.localeCompare(b.name));
   return rows.map((r2) => ({ id: r2.id, name: r2.name, note: r2.own ? "" : r2.watch ? `${r2.watch} Watch` : "no watch" }));
 }
+const HEIC = /\.(heic|heif)$/i;
+const TIFF = /\.(tiff?)$/i;
+const PICTURE = /\.(png|jpe?g|gif|webp|bmp|avif|heic|heif|tiff?)$/i;
+function isPictureFile(file) {
+  return file.type.startsWith("image/") || !file.type && PICTURE.test(file.name);
+}
+function unreadablePictureMessage(file) {
+  const tip = "Take a screenshot of it and paste that in (on a PC: Windows key + Shift + S, then Ctrl + V).";
+  if (/image\/hei[cf]/i.test(file.type) || HEIC.test(file.name)) {
+    return `That's an iPhone photo (HEIC), which this browser can't open. ${tip} Or save it as a JPEG first.`;
+  }
+  if (/image\/tiff/i.test(file.type) || TIFF.test(file.name)) {
+    return `That's a TIFF scan, which this browser can't open. ${tip}`;
+  }
+  return `This browser can't open that picture. ${tip}`;
+}
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r2 = new FileReader();
+    r2.onload = () => resolve(String(r2.result));
+    r2.onerror = () => reject(new Error("Couldn't read that file. Try choosing it again."));
+    r2.readAsDataURL(file);
+  });
+}
+async function loadImageFile(file) {
+  const dataUrl = await readAsDataUrl(file);
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error(unreadablePictureMessage(file)));
+    i.src = dataUrl;
+  });
+  if (!img.naturalWidth || !img.naturalHeight) throw new Error(unreadablePictureMessage(file));
+  return { img, dataUrl };
+}
 const linkKey = (label2) => label2.trim().toLowerCase();
 function linkOf(links, label2) {
   return links == null ? void 0 : links[linkKey(label2)];
@@ -60820,27 +60855,25 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     setShowCoverPicker(false);
     save({ cover_colour: colour || null });
   };
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     var _a4;
     const file = (_a4 = e.target.files) == null ? void 0 : _a4[0];
+    e.target.value = "";
     if (!file) return;
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
+    try {
+      const { img } = await loadImageFile(file);
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 300;
       const ctx = canvas.getContext("2d");
-      const scale = Math.max(800 / img.width, 300 / img.height);
+      const scale = Math.max(800 / img.naturalWidth, 300 / img.naturalHeight);
       const sw = 800 / scale, sh = 300 / scale;
-      const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
+      const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 800, 300);
-      URL.revokeObjectURL(url);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-      handleCoverChange(dataUrl);
-    };
-    img.src = url;
-    e.target.value = "";
+      handleCoverChange(canvas.toDataURL("image/jpeg", 0.82));
+    } catch (err2) {
+      toast2({ title: "Couldn't use that picture", description: err2.message, variant: "destructive" });
+    }
   };
   const handleChecklistToggle = (idx) => {
     const updated2 = checklist.map((item, i) => i === idx ? { ...item, done: !item.done } : item);
@@ -75073,31 +75106,16 @@ function EquipmentChecks() {
     )
   ] });
 }
-function compressImage(file, maxWidth = 1200) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, maxWidth / img.width);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        URL.revokeObjectURL(url);
-        reject(new Error("Canvas 2D context unavailable"));
-        return;
-      }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Failed to load image"));
-    };
-    img.src = url;
-  });
+async function compressImage(file, maxWidth = 1200) {
+  const { img } = await loadImageFile(file);
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, maxWidth / img.naturalWidth);
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D context unavailable");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.82);
 }
 function FFSickLineUpload() {
   const { user: user2 } = useAuth();
@@ -75172,7 +75190,7 @@ function SickAbsenceRow({
       const compressed = await compressImage(file);
       await mutation.mutateAsync(compressed);
     } catch (err2) {
-      toast2({ title: "Couldn't process that image", variant: "destructive" });
+      toast2({ title: "Couldn't process that image", description: err2 instanceof Error ? err2.message : void 0, variant: "destructive" });
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -81231,40 +81249,23 @@ const SUGGESTIONS = [
 ];
 async function readImage(file) {
   var _a3;
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error("That file isn't an image the browser can open."));
-      i.src = url;
-    });
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const keep = scale === 1 && file.size < 15e5 && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
-    let dataUrl;
-    if (keep) {
-      dataUrl = await new Promise((resolve, reject) => {
-        const r2 = new FileReader();
-        r2.onload = () => resolve(String(r2.result));
-        r2.onerror = () => reject(new Error("Couldn't read the image."));
-        r2.readAsDataURL(file);
-      });
-    } else {
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.naturalWidth * scale);
-      canvas.height = Math.round(img.naturalHeight * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-    }
-    const [head, data] = dataUrl.split(",", 2);
-    const media_type = ((_a3 = /data:([^;]+);/.exec(head)) == null ? void 0 : _a3[1]) ?? "image/jpeg";
-    return { name: file.name || "Screenshot", media_type, data, preview: dataUrl };
-  } finally {
-    URL.revokeObjectURL(url);
+  const { img, dataUrl: original } = await loadImageFile(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const keep = scale === 1 && file.size < 15e5 && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
+  let dataUrl = original;
+  if (!keep) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    dataUrl = canvas.toDataURL("image/jpeg", 0.88);
   }
+  const [head, data] = dataUrl.split(",", 2);
+  const media_type = ((_a3 = /data:([^;]+);/.exec(head)) == null ? void 0 : _a3[1]) ?? "image/jpeg";
+  return { name: file.name || "Screenshot", media_type, data, preview: dataUrl };
 }
 const ago = (iso2) => {
   const d = new Date(iso2);
@@ -81445,18 +81446,20 @@ function AssistantPage() {
     }
   });
   const addFiles = async (files) => {
-    const list2 = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    var _a4;
+    const list2 = Array.from(files).filter(isPictureFile);
     if (!list2.length) {
-      toast2({ title: "Only images for now", description: "Add a screenshot, or paste an email's text into the box." });
+      toast2({ title: "Only pictures for now", description: "Add a screenshot or photo, or paste an email's text into the box." });
       return;
     }
     const room = MAX_IMAGES - images.length;
     if (list2.length > room) toast2({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
-    try {
-      const read = await Promise.all(list2.slice(0, Math.max(0, room)).map(readImage));
-      setImages((cur) => [...cur, ...read].slice(0, MAX_IMAGES));
-    } catch (e) {
-      toast2({ title: "Couldn't add that image", description: e.message, variant: "destructive" });
+    const results = await Promise.allSettled(list2.slice(0, Math.max(0, room)).map(readImage));
+    const read = results.flatMap((r2) => r2.status === "fulfilled" ? [r2.value] : []);
+    if (read.length) setImages((cur) => [...cur, ...read].slice(0, MAX_IMAGES));
+    const failed = results.find((r2) => r2.status === "rejected");
+    if (failed) {
+      toast2({ title: "Couldn't add that picture", description: ((_a4 = failed.reason) == null ? void 0 : _a4.message) ?? "Try a screenshot instead.", variant: "destructive" });
     }
   };
   const canSend = !send.isPending && !working && (text2.trim().length > 0 || images.length > 0) && ((_c2 = status.data) == null ? void 0 : _c2.switched_on) !== false;
@@ -81631,7 +81634,7 @@ function AssistantPage() {
                 value: text2,
                 onChange: (e) => setText(e.target.value),
                 onPaste: (e) => {
-                  const files = Array.from(e.clipboardData.files ?? []).filter((f) => f.type.startsWith("image/"));
+                  const files = Array.from(e.clipboardData.files ?? []).filter(isPictureFile);
                   if (files.length) {
                     e.preventDefault();
                     addFiles(files);

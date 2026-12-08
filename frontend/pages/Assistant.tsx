@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInline } from "@/lib/assistantText";
 import { ProposalCard } from "@/components/assistant/ProposalCard";
 import { KnowledgeDialog } from "@/components/assistant/KnowledgeDialog";
+import { isPictureFile, loadImageFile } from "@/lib/loadImage";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
@@ -43,41 +44,24 @@ interface Pending { name: string; media_type: string; data: string; preview: str
 
 /** A screenshot as base64, made smaller if it's big (long side 2000px). */
 async function readImage(file: File): Promise<Pending> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error("That file isn't an image the browser can open."));
-      i.src = url;
-    });
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const keep = scale === 1 && file.size < 1_500_000 && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
-    let dataUrl: string;
-    if (keep) {
-      dataUrl = await new Promise<string>((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result));
-        r.onerror = () => reject(new Error("Couldn't read the image."));
-        r.readAsDataURL(file);
-      });
-    } else {
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.naturalWidth * scale);
-      canvas.height = Math.round(img.naturalHeight * scale);
-      const ctx = canvas.getContext("2d")!;
-      // web-design-ok: a white backing for pasted screenshots drawn on a canvas
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-    }
-    const [head, data] = dataUrl.split(",", 2);
-    const media_type = /data:([^;]+);/.exec(head)?.[1] ?? "image/jpeg";
-    return { name: file.name || "Screenshot", media_type, data, preview: dataUrl };
-  } finally {
-    URL.revokeObjectURL(url);
+  const { img, dataUrl: original } = await loadImageFile(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const keep = scale === 1 && file.size < 1_500_000 && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
+  let dataUrl = original;
+  if (!keep) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d")!;
+    // web-design-ok: a white backing for pasted screenshots drawn on a canvas
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    dataUrl = canvas.toDataURL("image/jpeg", 0.88);
   }
+  const [head, data] = dataUrl.split(",", 2);
+  const media_type = /data:([^;]+);/.exec(head)?.[1] ?? "image/jpeg";
+  return { name: file.name || "Screenshot", media_type, data, preview: dataUrl };
 }
 
 const ago = (iso: string) => {
@@ -308,18 +292,20 @@ export default function AssistantPage() {
   });
 
   const addFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const list = Array.from(files).filter(isPictureFile);
     if (!list.length) {
-      toast({ title: "Only images for now", description: "Add a screenshot, or paste an email's text into the box." });
+      toast({ title: "Only pictures for now", description: "Add a screenshot or photo, or paste an email's text into the box." });
       return;
     }
     const room = MAX_IMAGES - images.length;
     if (list.length > room) toast({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
-    try {
-      const read = await Promise.all(list.slice(0, Math.max(0, room)).map(readImage));
-      setImages((cur) => [...cur, ...read].slice(0, MAX_IMAGES));
-    } catch (e) {
-      toast({ title: "Couldn't add that image", description: (e as Error).message, variant: "destructive" });
+    // Each on its own, so one picture the browser can't open doesn't lose the rest.
+    const results = await Promise.allSettled(list.slice(0, Math.max(0, room)).map(readImage));
+    const read = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    if (read.length) setImages((cur) => [...cur, ...read].slice(0, MAX_IMAGES));
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (failed) {
+      toast({ title: "Couldn't add that picture", description: (failed.reason as Error)?.message ?? "Try a screenshot instead.", variant: "destructive" });
     }
   };
 
@@ -475,7 +461,7 @@ export default function AssistantPage() {
             onChange={(e) => setText(e.target.value)}
             // web-design-ok: only a pasted IMAGE is taken over (attached); text pastes normally
             onPaste={(e) => {
-              const files = Array.from(e.clipboardData.files ?? []).filter((f) => f.type.startsWith("image/"));
+              const files = Array.from(e.clipboardData.files ?? []).filter(isPictureFile);
               if (files.length) { e.preventDefault(); addFiles(files); }
             }}
             onKeyDown={(e) => {
