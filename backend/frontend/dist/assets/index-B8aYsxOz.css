@@ -5795,10 +5795,6 @@
     }
   }
 
-  .ring-amber-300 {
-    --tw-ring-color: var(--color-amber-300);
-  }
-
   .ring-background {
     --tw-ring-color: var(--background);
   }

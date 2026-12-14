@@ -45,6 +45,8 @@ interface CheckItemState {
   notes: string;
   /** Already on the J4 board (since this date) — it starts as missing or defective, not OK. */
   onBoardSince?: string;
+  /** How many the last check counted, when it found some missing or defective. */
+  lastCount?: number;
 }
 
 type ItemStatus = CheckItemState["status"];
@@ -118,6 +120,11 @@ export default function CheckForm({
       equipmentData.items.map((item) => {
         const line = onBoard.get(item.id);
         const missing = !!line && /missing/i.test(`${line.title ?? ""} ${line.description}`);
+        // Still missing: start at what the last check counted (1 of 2), not 0.
+        const lastCount =
+          line && item.last_status && item.last_status !== "OK" && item.last_quantity != null
+            ? Math.min(Math.max(item.last_quantity, 0), item.quantity)
+            : undefined;
         return {
           equipment_item_id: item.id,
           name: item.name,
@@ -128,9 +135,10 @@ export default function CheckForm({
           serial_number: item.serial_number,
           expected_quantity: item.quantity,
           status: line ? (missing ? ("Missing" as const) : ("Defective" as const)) : ("OK" as const),
-          quantity_checked: line && missing ? 0 : item.quantity,
+          quantity_checked: line && missing ? (lastCount ?? 0) : item.quantity,
           notes: "",
           onBoardSince: line?.reported_at,
+          lastCount,
         };
       })
     );
@@ -402,7 +410,9 @@ export default function CheckForm({
                         <p className="mt-2 text-xs text-muted-foreground">
                           {item.status === "OK"
                             ? "This is on the J4 board. If it's back, tell your Watch or Crew Commander so they can clear it."
-                            : `On the J4 board since ${format(new Date(item.onBoardSince), "d MMM")}. It won't be added again.`}
+                            : `On the J4 board since ${format(new Date(item.onBoardSince), "d MMM")}. It won't be added again.${
+                                item.lastCount !== undefined ? ` Last check: ${item.lastCount} of ${item.expected_quantity}.` : ""
+                              }`}
                         </p>
                       )}
 

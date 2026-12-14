@@ -13,13 +13,27 @@ export const listEquipment = api<ListEquipmentRequest, ListEquipmentResponse>(
   async (req) => {
     const activeOnly = req.active_only !== false;
 
-    const items = activeOnly
-      ? await db.queryAll<EquipmentItem>`
-          SELECT * FROM equipment_items WHERE appliance_id = ${req.appliance_id} AND active = true ORDER BY sort_order, category, name
-        `
-      : await db.queryAll<EquipmentItem>`
-          SELECT * FROM equipment_items WHERE appliance_id = ${req.appliance_id} ORDER BY sort_order, category, name
-        `;
+    // With each item, what the last check found: an item that's still on the
+    // J4 board as missing starts the next check at the count it had (1 of 2
+    // cylinders), not at 0.
+    const items = await db.queryAll<EquipmentItem>`
+      SELECT e.*,
+             last.status           AS last_status,
+             last.quantity_checked AS last_quantity,
+             last.completed_at     AS last_checked_at
+      FROM equipment_items e
+      LEFT JOIN LATERAL (
+        SELECT ci.status, ci.quantity_checked, c.completed_at
+        FROM equipment_check_items ci
+        JOIN equipment_checks c ON c.id = ci.check_id
+        WHERE ci.equipment_item_id = e.id AND c.status = 'Complete'
+        ORDER BY c.completed_at DESC NULLS LAST, c.id DESC
+        LIMIT 1
+      ) last ON true
+      WHERE e.appliance_id = ${req.appliance_id}
+        AND (${!activeOnly} OR e.active = true)
+      ORDER BY e.sort_order, e.category, e.name
+    `;
 
     return { items };
   }
