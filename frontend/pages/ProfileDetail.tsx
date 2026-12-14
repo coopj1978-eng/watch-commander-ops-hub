@@ -15,7 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -332,10 +331,10 @@ export default function ProfileDetail() {
           key: "sickness",
           label: "Sickness · 6 months",
           value: `${profile.rolling_sick_days} day${profile.rolling_sick_days === 1 ? "" : "s"}`,
-          sub: profile.trigger_stage !== "None"
-            ? `${profile.trigger_stage.replace("Stage", "Stage ")} trigger hit`
+          sub: profile.trigger_stage === "Hit"
+            ? "Absence triggers reached"
             : `${profile.rolling_sick_episodes} absence${profile.rolling_sick_episodes === 1 ? "" : "s"}`,
-          tone: (profile.trigger_stage === "Stage3" ? "critical" : profile.trigger_stage !== "None" ? "warning" : "neutral") as ProfileFact["tone"],
+          tone: (profile.trigger_stage === "Hit" ? "warning" : "neutral") as ProfileFact["tone"],
           onClick: () => openTab("absences"),
         }]
       : []),
@@ -671,24 +670,6 @@ export default function ProfileDetail() {
       {/* ── Absences (the person, and the WC/CC on their watch) ───────────── */}
       {tab === "absences" && canSeeSickness && userId && (
         <div className="flex flex-col gap-4">
-          {profile && profile.trigger_stage !== "None" && (
-            <div
-              className={cn(
-                "flex items-start gap-3 rounded-2xl border p-4",
-                profile.trigger_stage === "Stage3" ? "border-red-500/30 bg-red-500/5" : "border-amber-500/30 bg-amber-500/5"
-              )}
-            >
-              <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", profile.trigger_stage === "Stage3" ? "text-red-600" : "text-amber-600")} />
-              <div>
-                <h3 className="text-sm font-semibold">{profile.trigger_stage.replace("Stage", "Stage ")} absence trigger hit</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Last 6 months: <strong className="text-foreground">{profile.rolling_sick_episodes} sickness absence{profile.rolling_sick_episodes === 1 ? "" : "s"}</strong>,{" "}
-                  <strong className="text-foreground">{profile.rolling_sick_days} duty day{profile.rolling_sick_days === 1 ? "" : "s"}</strong> lost (rostered shifts only).
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Any stage is for the Station Commander to decide and note on the attendance file.</p>
-              </div>
-            </div>
-          )}
           <AbsenceHistorySection userId={userId} canManage={isLineManager} watch={user?.watch_unit || profile?.watch || undefined} />
         </div>
       )}

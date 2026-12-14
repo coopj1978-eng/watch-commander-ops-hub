@@ -150,25 +150,9 @@ export function CCSicknessWidget() {
   if (isLoading) return <CCStatsSkeleton className="border-t-2 border-t-brand" />;
 
   const profiles = data?.profiles ?? [];
-  const stage1 = profiles.filter((p) => p.trigger_stage === "Stage1").length;
-  const stage2 = profiles.filter((p) => p.trigger_stage === "Stage2").length;
-  const stage3 = profiles.filter((p) => p.trigger_stage === "Stage3").length;
-  const totalAlerts = stage1 + stage2 + stage3;
-
-  const borderColor =
-    stage3 > 0 ? "border-t-red-500" :
-    stage2 > 0 ? "border-t-orange-500" :
-    stage1 > 0 ? "border-t-amber-500" :
-    "border-t-green-500";
-
-  const alertColor =
-    stage3 > 0
-      ? "text-destructive"
-      : stage2 > 0
-      ? "text-warning"
-      : stage1 > 0
-      ? "text-warning"
-      : "";
+  const totalAlerts = profiles.filter((p) => p.trigger_stage === "Hit").length;
+  const borderColor = totalAlerts > 0 ? "border-t-amber-500" : "border-t-green-500";
+  const alertColor = totalAlerts > 0 ? "text-warning" : "";
 
   return (
     <Card className={`border-t-2 ${borderColor}`}>
@@ -179,7 +163,7 @@ export function CCSicknessWidget() {
       <CardContent>
         <div className={`text-2xl font-bold ${alertColor}`}>{totalAlerts}</div>
         <p className="text-xs text-muted-foreground mt-1">
-          {totalAlerts === 0 ? "No triggers hit" : "Triggers hit — see profile"}
+          {totalAlerts === 0 ? "No absence triggers reached" : "Absence triggers reached — ASM due"}
         </p>
         <SicknessTriggerList profiles={profiles} />
       </CardContent>

@@ -8,7 +8,10 @@ import {
   ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkTrainingProposal,
   missingWindow, partName, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
 } from "../lib/assistantRules";
+import { absenceViewerFor, seesEveryWatch, visiblePersonIds } from "../lib/absenceAccess";
+import { monthsBefore, personAbsenceRecord, watchAbsenceLine, type AbsenceOptions, type AbsenceRecordRow } from "../lib/absenceSummary";
 import { drivingLabel } from "../lib/driving";
+import { dutyDayCheckForWatch, triggerThresholds } from "../lib/sickness";
 import { checkFormProposal } from "../lib/formProposal";
 import { PEOPLE_QUALIFICATIONS, skillDue, type PeopleQualification } from "../lib/peopleQualifications";
 import { OfficeError } from "../lib/office/zip";
@@ -367,6 +370,91 @@ async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> 
   };
 }
 
+// ─── Absence ─────────────────────────────────────────────────────────────────
+
+const WHO_SEES_ABSENCE = "Absence records can only be seen by the WC and CCs on the person's own watch (and an admin who isn't on a watch).";
+
+const ABSENCE_HOW_TO_READ =
+  "Sickness totals count approved sickness only, the way the hub's profile page does: overlapping bookings once, and a sickness that's still open (not booked back fit) up to today. " +
+  "duty_days = rostered shifts (day or night) missed, from their watch's rota; the hub counts these as the Handbook's 'working days'. A sickness that fell only on rest days isn't counted as an absence. calendar_days counts every day. " +
+  "absence_triggers applies the Attendance Management Handbook's triggers (as set in the hub's Settings) to these figures. Confirm them against the Handbook (search_knowledge) and cite it, and say what it says happens next. " +
+  "The hub doesn't record whether an absence was self-certified or unauthorised, or whether it was pregnancy-related (the Handbook leaves that out of the triggers) unless the reason says so. sick_line_uploaded only says whether a sick line (fit note) image is on the record; 'no' doesn't prove it was self-certified. Ask the person for anything you need that isn't here.";
+
+async function absenceRecord(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
+  const name = str(input.name);
+  const watch = str(input.watch);
+  const months = int(input.months, 12, 1, 36);
+  const includeLeave = input.include_leave === true;
+
+  const access = await absenceViewerFor(viewer);
+  const visible = await visiblePersonIds(access);
+  const people = await db.rawQueryAll<{ id: string; name: string; role: string; watch: string | null }>(
+    `SELECT u.id, u.name, u.role, COALESCE(u.watch_unit, p.watch) AS watch
+     FROM users u
+     LEFT JOIN LATERAL (SELECT fp.watch FROM firefighter_profiles fp WHERE fp.user_id = u.id ORDER BY fp.id LIMIT 1) p ON true
+     WHERE u.left_at IS NULL
+       AND ($1::text = '' OR u.name ILIKE '%' || $1 || '%')
+       AND ($2::text = '' OR lower(COALESCE(u.watch_unit, p.watch)) = lower($2))
+     ORDER BY 4 NULLS LAST, CASE u.role WHEN 'WC' THEN 0 WHEN 'CC' THEN 1 ELSE 2 END, u.name
+     LIMIT 300`,
+    name, watch
+  );
+  // Your own record only when you ask for it by name; the watch list is everyone else.
+  const shown = people.filter((p) => visible.has(p.id) && (name !== "" || p.id !== viewer.id));
+  const hidden = people.filter((p) => !visible.has(p.id));
+  const yours = access.watch ? `your own watch (${access.watch})` : "your own watch, and the hub doesn't have you on a watch at this station";
+
+  if (!people.length) return { content: name ? `No one at the station is called "${name}". Check the name with find_people.` : `No one is on ${watch} Watch.` };
+  if (!shown.length) {
+    if (!name) return { content: `${viewer.name} can only see absence records for ${yours}. ${WHO_SEES_ABSENCE}` };
+    const who = hidden.map((p) => `${p.name}${p.watch ? ` (${p.watch} Watch)` : ""}`).join(", ");
+    return { content: `${viewer.name} can't see ${who}'s absence record. ${WHO_SEES_ABSENCE} They can see ${yours}.` };
+  }
+
+  const today = ukToday();
+  const listFrom = monthsBefore(today, months);
+  const rows = await db.rawQueryAll<AbsenceRecordRow & { user_id: string }>(
+    `SELECT a.firefighter_id AS user_id, a.type, a.status, a.start_date::text AS start_date, a.end_date::text AS end_date,
+            a.returned_to_work_at, a.reason, COALESCE(a.sick_line_document, '') <> '' AS sick_line,
+            b.shift_label AS btw_shift_label, b.done_at AS btw_done_at
+     FROM absences a
+     LEFT JOIN back_to_work_interviews b ON b.absence_id = a.id
+     WHERE a.firefighter_id = ANY($1::text[])
+       AND ($2::boolean OR a.type IN ('sickness', 'other'))
+       AND (a.end_date >= $3::date OR (a.type = 'sickness' AND a.returned_to_work_at IS NULL))
+     ORDER BY a.start_date DESC`,
+    shown.map((p) => p.id), includeLeave, monthsBefore(today, Math.max(months, 12))
+  );
+  const thresholds = await triggerThresholds();
+  const label = (d: Date | string) => ukDayLabel(typeof d === "string" && ISO_DATE.test(d) ? ukLocal(d) : d);
+  const optionsFor = (p: { watch: string | null }): AbsenceOptions => ({ today, isDutyDay: dutyDayCheckForWatch(p.watch), thresholds, label });
+  const rowsOf = (id: string) => rows.filter((r) => r.user_id === id);
+
+  if (name && shown.length <= 3) {
+    return {
+      content: json({
+        people: shown.map((p) => ({
+          name: p.name, role: p.role, watch: p.watch ?? undefined,
+          listing: `${label(listFrom)} to today${includeLeave ? "" : " (sickness and other absence; leave left out)"}`,
+          ...personAbsenceRecord(rowsOf(p.id), listFrom, optionsFor(p)),
+        })),
+        also_matched: hidden.length ? `${hidden.map((p) => p.name).join(", ")} (not shown: not on ${yours})` : undefined,
+        how_to_read: `${ABSENCE_HOW_TO_READ} Today is ${today}.`,
+      }),
+    };
+  }
+
+  const lines = shown.map((p) => ({ p, line: watchAbsenceLine(rowsOf(p.id), optionsFor(p)) }));
+  return {
+    content: json({
+      showing: watch ? `${watch} Watch` : seesEveryWatch(access) ? "every watch" : `${access.watch} Watch`,
+      sickness_in_last_12_months: lines.filter((l) => l.line).map(({ p, line }) => ({ name: p.name, role: p.role, watch: p.watch ?? undefined, ...line })),
+      no_sickness_in_last_12_months: lines.filter((l) => !l.line).map(({ p }) => p.name),
+      how_to_read: `${ABSENCE_HOW_TO_READ} Ask for one person by name to see each absence. Today is ${today}.`,
+    }),
+  };
+}
+
 async function calendarEntries(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
   const { from, to } = dateRange(input, 120);
   const watch = str(input.watch) || viewer.watch;
@@ -583,6 +671,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       case "list_documents": return await listDocuments();
       case "equipment_report": return await equipmentReport(input);
       case "find_people": return await findPeople(input);
+      case "absence_record": return await absenceRecord(input, ctx.viewer);
       case "calendar_entries": return await calendarEntries(input, ctx.viewer);
       case "shift_bookings": return await shiftBookings(input);
       case "training_sessions": return await trainingSessions(input);

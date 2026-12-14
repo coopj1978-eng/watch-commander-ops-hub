@@ -256,11 +256,11 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
       );
 
       for (const o of oneToOnes) {
-        // Stage-3 sickness 1:1s are higher-priority — mark them critical so
-        // the UI surfaces the red dot.
-        const stage3 = o.trigger_stage === "Stage3";
+        // Someone who has reached the absence triggers needs an Attendance
+        // Support Meeting — mark their 1:1 critical so the UI shows the red dot.
+        const stage3 = o.trigger_stage === "Hit";
         const what = stage3
-          ? `${o.name} (Stage 3 absence review)`
+          ? `${o.name} (absence triggers reached)`
           : o.name;
 
         events.push({

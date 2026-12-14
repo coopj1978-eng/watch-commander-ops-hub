@@ -41204,11 +41204,6 @@ function WCSkillsExpiryWidget() {
     ] }) }) })
   ] });
 }
-const STAGE_STYLE = {
-  Stage3: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-  Stage2: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
-  Stage1: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
-};
 function SicknessTriggerList({ profiles, max: max2 = 5 }) {
   const { data: people } = useQuery({
     queryKey: ["people-for-tasks"],
@@ -41220,12 +41215,12 @@ function SicknessTriggerList({ profiles, max: max2 = 5 }) {
     const p = (people ?? []).find((x) => x.user.id === id);
     return (p == null ? void 0 : p.user.name) || ((_a3 = p == null ? void 0 : p.user.email) == null ? void 0 : _a3.split("@")[0]) || "Unknown";
   };
-  const flagged = profiles.filter((p) => p.trigger_stage && p.trigger_stage in STAGE_STYLE).sort((a, b) => String(b.trigger_stage).localeCompare(String(a.trigger_stage)));
+  const flagged = profiles.filter((p) => p.trigger_stage === "Hit").sort((a, b) => nameOf(a.user_id).localeCompare(nameOf(b.user_id)));
   if (flagged.length === 0) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "mt-2 space-y-1", children: [
     flagged.slice(0, max2).map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: `/people/${p.user_id}`, className: "flex items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted/60 hover:text-primary transition-colors", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate font-medium", children: nameOf(p.user_id) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300", children: "Triggers hit" })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300", children: "ASM due" })
     ] }) }, p.user_id)),
     flagged.length > max2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "px-1 text-xs text-muted-foreground", children: [
       "+",
@@ -41533,12 +41528,9 @@ function CCSicknessWidget() {
   });
   if (isLoading) return /* @__PURE__ */ jsxRuntimeExports.jsx(CCStatsSkeleton, { className: "border-t-2 border-t-brand" });
   const profiles = (data == null ? void 0 : data.profiles) ?? [];
-  const stage1 = profiles.filter((p) => p.trigger_stage === "Stage1").length;
-  const stage2 = profiles.filter((p) => p.trigger_stage === "Stage2").length;
-  const stage3 = profiles.filter((p) => p.trigger_stage === "Stage3").length;
-  const totalAlerts = stage1 + stage2 + stage3;
-  const borderColor = stage3 > 0 ? "border-t-red-500" : stage2 > 0 ? "border-t-orange-500" : stage1 > 0 ? "border-t-amber-500" : "border-t-green-500";
-  const alertColor = stage3 > 0 ? "text-destructive" : stage2 > 0 ? "text-warning" : stage1 > 0 ? "text-warning" : "";
+  const totalAlerts = profiles.filter((p) => p.trigger_stage === "Hit").length;
+  const borderColor = totalAlerts > 0 ? "border-t-amber-500" : "border-t-green-500";
+  const alertColor = totalAlerts > 0 ? "text-warning" : "";
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 ${borderColor}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Sickness Triggers" }),
@@ -41546,7 +41538,7 @@ function CCSicknessWidget() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `text-2xl font-bold ${alertColor}`, children: totalAlerts }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground mt-1", children: totalAlerts === 0 ? "No triggers hit" : "Triggers hit — see profile" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground mt-1", children: totalAlerts === 0 ? "No absence triggers reached" : "Absence triggers reached — ASM due" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(SicknessTriggerList, { profiles })
     ] })
   ] });
@@ -47858,10 +47850,10 @@ function countDays(startIso, endIso, isDutyDay) {
   for (let d = start; d <= end; d++) if (isDutyDay(dayToIso(d))) n++;
   return n;
 }
-function rollingSickness(rows, todayIso2 = ukTodayIso(), isDutyDay) {
+function rollingSickness(rows, todayIso2 = ukTodayIso(), isDutyDay, months = 6) {
   const today = isoToDay(todayIso2);
   const windowStartDate = /* @__PURE__ */ new Date(todayIso2 + "T00:00:00.000Z");
-  windowStartDate.setUTCMonth(windowStartDate.getUTCMonth() - 6);
+  windowStartDate.setUTCMonth(windowStartDate.getUTCMonth() - months);
   const windowStart = windowStartDate.getTime() / DAY_MS;
   const intervals = rows.map((r2) => {
     const start = isoToDay(toIsoDate$1(r2.start_date));
@@ -47882,6 +47874,29 @@ function rollingSickness(rows, todayIso2 = ukTodayIso(), isDutyDay) {
     if (n > 0) episodes++;
   }
   return { episodes, days };
+}
+const HANDBOOK_TRIGGERS = {
+  trigger_6m_instances: 3,
+  trigger_6m_days: 6,
+  trigger_12m_instances: 5,
+  trigger_12m_days: 8
+};
+const plural$1 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function triggersMet(six, twelve, t = HANDBOOK_TRIGGERS) {
+  const met = [];
+  if (six.episodes >= t.trigger_6m_instances) met.push(`${plural$1(six.episodes, "separate absence", "separate absences")} in 6 months (trigger: ${t.trigger_6m_instances})`);
+  if (six.days >= t.trigger_6m_days) met.push(`${plural$1(six.days, "working day", "working days")} in 6 months (trigger: ${t.trigger_6m_days})`);
+  if (twelve.episodes >= t.trigger_12m_instances) met.push(`${plural$1(twelve.episodes, "separate absence", "separate absences")} in 12 months (trigger: ${t.trigger_12m_instances})`);
+  if (twelve.days >= t.trigger_12m_days) met.push(`${plural$1(twelve.days, "working day", "working days")} in 12 months (trigger: ${t.trigger_12m_days})`);
+  return met;
+}
+function checkSickness(rows, todayIso2 = ukTodayIso(), isDutyDay, t = HANDBOOK_TRIGGERS) {
+  const six = rollingSickness(rows, todayIso2, isDutyDay, 6);
+  const twelve = rollingSickness(rows, todayIso2, isDutyDay, 12);
+  return { six, twelve, met: triggersMet(six, twelve, t) };
+}
+function triggersSentence(t = HANDBOOK_TRIGGERS) {
+  return `${t.trigger_6m_instances} separate absences or ${t.trigger_6m_days} working days in a rolling 6 months, or ${t.trigger_12m_instances} separate absences or ${t.trigger_12m_days} working days in a rolling 12 months`;
 }
 const absenceTypeLabels = {
   sickness: "Sickness",
@@ -47947,18 +47962,31 @@ function AbsenceHistorySection({
     },
     onError: (err2) => toast2({ title: "Couldn't record the interview", description: err2 == null ? void 0 : err2.message, variant: "destructive" })
   });
-  const totals = reactExports.useMemo(
-    () => rollingSickness(
+  const { data: settings2 } = useQuery({
+    queryKey: ["system-settings"],
+    queryFn: () => backendClient.settings.get(),
+    staleTime: 5 * 60 * 1e3
+  });
+  const check = reactExports.useMemo(
+    () => checkSickness(
       absences.filter((a) => a.type === "sickness" && a.status === "approved").map((a) => ({
         start_date: a.start_date,
         end_date: a.end_date,
         returned_to_work_at: a.returned_to_work_at ?? null
       })),
       localTodayIso(),
-      isDutyDay
+      isDutyDay,
+      (settings2 == null ? void 0 : settings2.trigger_6m_instances) ? {
+        trigger_6m_instances: settings2.trigger_6m_instances,
+        trigger_6m_days: settings2.trigger_6m_days,
+        trigger_12m_instances: settings2.trigger_12m_instances,
+        trigger_12m_days: settings2.trigger_12m_days
+      } : HANDBOOK_TRIGGERS
     ),
-    [absences, isDutyDay]
+    [absences, isDutyDay, settings2]
   );
+  const dayWord = isDutyDay ? "working day" : "day";
+  const summary2 = (t) => `${t.episodes} sickness absence${t.episodes === 1 ? "" : "s"}, ${t.days} ${dayWord}${t.days === 1 ? "" : "s"} lost`;
   const [sickLine, setSickLine] = reactExports.useState(null);
   const [editing, setEditing] = reactExports.useState(null);
   const updateMutation = useMutation({
@@ -48019,144 +48047,145 @@ function AbsenceHistorySection({
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Absence History" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardDescription, { children: [
         "Last 6 months: ",
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { children: [
-          totals.episodes,
-          " sickness absence",
-          totals.episodes === 1 ? "" : "s"
-        ] }),
-        ",",
-        " ",
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { children: [
-          totals.days,
-          " duty day",
-          totals.days === 1 ? "" : "s"
-        ] }),
-        " lost",
-        isDutyDay ? " (rostered shifts only)" : ""
+        /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: summary2(check.six) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("br", {}),
+        "Last 12 months: ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: summary2(check.twelve) }),
+        isDutyDay ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs", children: "Working days are the rostered shifts they missed." }) : null
       ] })
     ] }) }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Table, { className: "max-sm:block", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(TableHeader, { className: "max-sm:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Type" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Start Date" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "End Date" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: isDutyDay ? "Duty days" : "Days" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Reason" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Status" }),
-        canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { className: "text-right", children: "Actions" })
-      ] }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(TableBody, { className: "max-sm:block", children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(TableRow, { className: "max-sm:flex max-sm:justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { colSpan: canManage ? 7 : 6, className: "text-center py-8 max-sm:w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-6 w-full" }) }) }) : absences.length > 0 ? absences.map((absence2) => {
-        const days = countDays(toIsoDate(absence2.start_date), toIsoDate(absence2.end_date), isDutyDay);
-        const interview = interviewFor(absence2.id);
-        const isOpenSickness = absence2.type === "sickness" && absence2.status === "approved" && !absence2.returned_to_work_at;
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { className: "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-1.5 max-sm:gap-y-1 max-sm:py-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(TableCell, { className: "max-sm:w-full max-sm:whitespace-normal max-sm:p-0", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", children: absenceTypeLabels[absence2.type] }),
-              isOpenSickness && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900", children: "Open" })
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
+      check.met.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: "mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-5 w-5 shrink-0 text-amber-600", "aria-hidden": true }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-semibold", children: "Absence triggers reached — Attendance Support Meeting due" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1 list-disc pl-5 text-sm text-muted-foreground", children: check.met.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: m }, m)) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-xs text-muted-foreground", children: "The Attendance Management Handbook says to arrange an ASM as soon as possible. Pregnancy-related sickness doesn't count towards the triggers. Any Capability stage is the manager's decision." })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Table, { className: "max-sm:block", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableHeader, { className: "max-sm:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Type" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Start Date" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "End Date" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: isDutyDay ? "Duty days" : "Days" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Reason" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { children: "Status" }),
+          canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { className: "text-right", children: "Actions" })
+        ] }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TableBody, { className: "max-sm:block", children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(TableRow, { className: "max-sm:flex max-sm:justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { colSpan: canManage ? 7 : 6, className: "text-center py-8 max-sm:w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-6 w-full" }) }) }) : absences.length > 0 ? absences.map((absence2) => {
+          const days = countDays(toIsoDate(absence2.start_date), toIsoDate(absence2.end_date), isDutyDay);
+          const interview = interviewFor(absence2.id);
+          const isOpenSickness = absence2.type === "sickness" && absence2.status === "approved" && !absence2.returned_to_work_at;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(TableRow, { className: "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-1.5 max-sm:gap-y-1 max-sm:py-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(TableCell, { className: "max-sm:w-full max-sm:whitespace-normal max-sm:p-0", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", children: absenceTypeLabels[absence2.type] }),
+                isOpenSickness && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900", children: "Open" })
+              ] }),
+              absence2.type === "sickness" && (absence2.sick_line_document ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  className: "mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                  onClick: () => setSickLine({
+                    src: absence2.sick_line_document,
+                    // Still off: the end date is only a guess, so don't quote it.
+                    label: isOpenSickness ? `from ${new Date(absence2.start_date).toLocaleDateString("en-GB")}` : `${new Date(absence2.start_date).toLocaleDateString("en-GB")} to ${new Date(absence2.end_date).toLocaleDateString("en-GB")}`
+                  }),
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(FileImage, { className: "h-3.5 w-3.5" }),
+                    "View sick line"
+                  ]
+                }
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-1 text-xs text-muted-foreground", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(FileImage, { className: "h-3.5 w-3.5 opacity-60" }),
+                "No sick line uploaded"
+              ] })),
+              interview && (interview.done_at ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-1 text-xs text-green-700 dark:text-green-400", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3 w-3" }),
+                "Back to work interview done ",
+                new Date(interview.done_at).toLocaleDateString("en-GB"),
+                interview.done_by_name ? ` · ${interview.done_by_name}` : ""
+              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-3 w-3" }),
+                "Back to work interview due · ",
+                interview.shift_label,
+                canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  Button,
+                  {
+                    size: "sm",
+                    variant: "outline",
+                    className: "h-6 px-2 text-[11px]",
+                    disabled: interviewDoneMutation.isPending,
+                    onClick: () => interviewDoneMutation.mutate(absence2.id),
+                    children: "Interview done"
+                  }
+                )
+              ] }))
             ] }),
-            absence2.type === "sickness" && (absence2.sick_line_document ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                className: "mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-                onClick: () => setSickLine({
-                  src: absence2.sick_line_document,
-                  // Still off: the end date is only a guess, so don't quote it.
-                  label: isOpenSickness ? `from ${new Date(absence2.start_date).toLocaleDateString("en-GB")}` : `${new Date(absence2.start_date).toLocaleDateString("en-GB")} to ${new Date(absence2.end_date).toLocaleDateString("en-GB")}`
-                }),
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(FileImage, { className: "h-3.5 w-3.5" }),
-                  "View sick line"
-                ]
-              }
-            ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-1 text-xs text-muted-foreground", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(FileImage, { className: "h-3.5 w-3.5 opacity-60" }),
-              "No sick line uploaded"
-            ] })),
-            interview && (interview.done_at ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-1 text-xs text-green-700 dark:text-green-400", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3 w-3" }),
-              "Back to work interview done ",
-              new Date(interview.done_at).toLocaleDateString("en-GB"),
-              interview.done_by_name ? ` · ${interview.done_by_name}` : ""
-            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-3 w-3" }),
-              "Back to work interview due · ",
-              interview.shift_label,
-              canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']", children: ukDate(absence2.start_date) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground", children: ukDate(absence2.end_date) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:p-0 max-sm:text-muted-foreground ${isDutyDay ? "max-sm:before:content-['·_Duty_days:_']" : "max-sm:before:content-['·_Days:_']"}`, children: isOpenSickness ? `${countDays(toIsoDate(absence2.start_date), localTodayIso(), isDutyDay)} so far` : days }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-w-xs truncate empty:hidden max-sm:w-full max-sm:max-w-none max-sm:whitespace-normal max-sm:p-0 max-sm:text-muted-foreground", children: absence2.reason }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: statusBadgeClass[absence2.status] ?? "", children: absence2.status }) }),
+            canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "text-right max-sm:ml-auto max-sm:p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-1", children: [
+              isOpenSickness && /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 Button,
                 {
                   size: "sm",
-                  variant: "outline",
-                  className: "h-6 px-2 text-[11px]",
-                  disabled: interviewDoneMutation.isPending,
-                  onClick: () => interviewDoneMutation.mutate(absence2.id),
-                  children: "Interview done"
+                  variant: "ghost",
+                  className: "h-7 px-2 text-xs text-green-700 hover:text-green-800 hover:bg-green-50 dark:hover:bg-green-950/20",
+                  disabled: bookFitMutation.isPending,
+                  onClick: () => bookFitMutation.mutate(absence2.id),
+                  title: "Book this firefighter back fit and close the sickness",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "h-3 w-3 mr-1" }),
+                    "Mark fit"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Button,
+                {
+                  size: "sm",
+                  variant: "ghost",
+                  className: "h-7 w-7 p-0",
+                  onClick: () => setEditing({
+                    id: absence2.id,
+                    start_date: toIsoDate(absence2.start_date),
+                    end_date: toIsoDate(absence2.end_date),
+                    reason: absence2.reason ?? ""
+                  }),
+                  title: "Edit dates",
+                  "aria-label": "Edit absence dates",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" })
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Button,
+                {
+                  size: "sm",
+                  variant: "ghost",
+                  className: "h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20",
+                  disabled: deleteMutation.isPending,
+                  onClick: () => {
+                    if (confirm(
+                      `Delete this ${absenceTypeLabels[absence2.type]} record? This cannot be undone.`
+                    )) {
+                      deleteMutation.mutate(absence2.id);
+                    }
+                  },
+                  title: "Delete this absence record",
+                  "aria-label": "Delete absence record",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
                 }
               )
-            ] }))
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']", children: ukDate(absence2.start_date) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0 max-sm:text-muted-foreground", children: ukDate(absence2.end_date) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: `max-sm:p-0 max-sm:text-muted-foreground ${isDutyDay ? "max-sm:before:content-['·_Duty_days:_']" : "max-sm:before:content-['·_Days:_']"}`, children: isOpenSickness ? `${countDays(toIsoDate(absence2.start_date), localTodayIso(), isDutyDay)} so far` : days }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-w-xs truncate empty:hidden max-sm:w-full max-sm:max-w-none max-sm:whitespace-normal max-sm:p-0 max-sm:text-muted-foreground", children: absence2.reason }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "max-sm:p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: statusBadgeClass[absence2.status] ?? "", children: absence2.status }) }),
-          canManage && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "text-right max-sm:ml-auto max-sm:p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-1", children: [
-            isOpenSickness && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              Button,
-              {
-                size: "sm",
-                variant: "ghost",
-                className: "h-7 px-2 text-xs text-green-700 hover:text-green-800 hover:bg-green-50 dark:hover:bg-green-950/20",
-                disabled: bookFitMutation.isPending,
-                onClick: () => bookFitMutation.mutate(absence2.id),
-                title: "Book this firefighter back fit and close the sickness",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "h-3 w-3 mr-1" }),
-                  "Mark fit"
-                ]
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Button,
-              {
-                size: "sm",
-                variant: "ghost",
-                className: "h-7 w-7 p-0",
-                onClick: () => setEditing({
-                  id: absence2.id,
-                  start_date: toIsoDate(absence2.start_date),
-                  end_date: toIsoDate(absence2.end_date),
-                  reason: absence2.reason ?? ""
-                }),
-                title: "Edit dates",
-                "aria-label": "Edit absence dates",
-                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" })
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Button,
-              {
-                size: "sm",
-                variant: "ghost",
-                className: "h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20",
-                disabled: deleteMutation.isPending,
-                onClick: () => {
-                  if (confirm(
-                    `Delete this ${absenceTypeLabels[absence2.type]} record? This cannot be undone.`
-                  )) {
-                    deleteMutation.mutate(absence2.id);
-                  }
-                },
-                title: "Delete this absence record",
-                "aria-label": "Delete absence record",
-                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
-              }
-            )
-          ] }) })
-        ] }, absence2.id);
-      }) : /* @__PURE__ */ jsxRuntimeExports.jsx(TableRow, { className: "max-sm:flex max-sm:justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { colSpan: canManage ? 7 : 6, className: "text-center py-8 text-muted-foreground max-sm:w-full", children: "No absences recorded" }) }) })
-    ] }) }) }),
+            ] }) })
+          ] }, absence2.id);
+        }) : /* @__PURE__ */ jsxRuntimeExports.jsx(TableRow, { className: "max-sm:flex max-sm:justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { colSpan: canManage ? 7 : 6, className: "text-center py-8 text-muted-foreground max-sm:w-full", children: "No absences recorded" }) }) })
+      ] }) })
+    ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: !!sickLine, onOpenChange: (open) => !open && setSickLine(null), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-2xl", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Sick line" }),
@@ -49784,8 +49813,8 @@ function ProfileDetail() {
       key: "sickness",
       label: "Sickness · 6 months",
       value: `${profile2.rolling_sick_days} day${profile2.rolling_sick_days === 1 ? "" : "s"}`,
-      sub: profile2.trigger_stage !== "None" ? `${profile2.trigger_stage.replace("Stage", "Stage ")} trigger hit` : `${profile2.rolling_sick_episodes} absence${profile2.rolling_sick_episodes === 1 ? "" : "s"}`,
-      tone: profile2.trigger_stage === "Stage3" ? "critical" : profile2.trigger_stage !== "None" ? "warning" : "neutral",
+      sub: profile2.trigger_stage === "Hit" ? "Absence triggers reached" : `${profile2.rolling_sick_episodes} absence${profile2.rolling_sick_episodes === 1 ? "" : "s"}`,
+      tone: profile2.trigger_stage === "Hit" ? "warning" : "neutral",
       onClick: () => openTab("absences")
     }] : [],
     ...canSeeHours && toilData ? [{
@@ -50089,44 +50118,7 @@ function ProfileDetail() {
     ] }),
     tab === "skills" && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(SkillsTab, { profileId: profile2.id, userId }),
     tab === "notes" && isManager && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(ProfileNotes, { profileId: profile2.id, firstName: ((_g2 = user2 == null ? void 0 : user2.name) == null ? void 0 : _g2.split(" ")[0]) ?? "them", notes, canWrite: canEdit }),
-    tab === "absences" && canSeeSickness && userId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
-      profile2 && profile2.trigger_stage !== "None" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
-        {
-          className: cn(
-            "flex items-start gap-3 rounded-2xl border p-4",
-            profile2.trigger_stage === "Stage3" ? "border-red-500/30 bg-red-500/5" : "border-amber-500/30 bg-amber-500/5"
-          ),
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: cn("mt-0.5 h-5 w-5 shrink-0", profile2.trigger_stage === "Stage3" ? "text-red-600" : "text-amber-600") }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "text-sm font-semibold", children: [
-                profile2.trigger_stage.replace("Stage", "Stage "),
-                " absence trigger hit"
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 text-sm text-muted-foreground", children: [
-                "Last 6 months: ",
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { className: "text-foreground", children: [
-                  profile2.rolling_sick_episodes,
-                  " sickness absence",
-                  profile2.rolling_sick_episodes === 1 ? "" : "s"
-                ] }),
-                ",",
-                " ",
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { className: "text-foreground", children: [
-                  profile2.rolling_sick_days,
-                  " duty day",
-                  profile2.rolling_sick_days === 1 ? "" : "s"
-                ] }),
-                " lost (rostered shifts only)."
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-xs text-muted-foreground", children: "Any stage is for the Station Commander to decide and note on the attendance file." })
-            ] })
-          ]
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(AbsenceHistorySection, { userId, canManage: isLineManager, watch: (user2 == null ? void 0 : user2.watch_unit) || (profile2 == null ? void 0 : profile2.watch) || void 0 })
-    ] }),
+    tab === "absences" && canSeeSickness && userId && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col gap-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AbsenceHistorySection, { userId, canManage: isLineManager, watch: (user2 == null ? void 0 : user2.watch_unit) || (profile2 == null ? void 0 : profile2.watch) || void 0 }) }),
     tab === "hours" && userId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
       hoursOptions.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "tablist", "aria-label": "Hours", className: "grid w-full max-w-md rounded-xl bg-muted p-1", style: { gridTemplateColumns: `repeat(${hoursOptions.length}, minmax(0, 1fr))` }, children: hoursOptions.map((o) => /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
@@ -71942,369 +71934,99 @@ function DictionariesManager() {
     )
   ] });
 }
+const FIELDS = [
+  { key: "trigger_6m_instances", window: "6 months", label: "Separate absences" },
+  { key: "trigger_6m_days", window: "6 months", label: "Working days" },
+  { key: "trigger_12m_instances", window: "12 months", label: "Separate absences" },
+  { key: "trigger_12m_days", window: "12 months", label: "Working days" }
+];
+const fromSettings = (s) => ({
+  trigger_6m_instances: (s == null ? void 0 : s.trigger_6m_instances) ?? HANDBOOK_TRIGGERS.trigger_6m_instances,
+  trigger_6m_days: (s == null ? void 0 : s.trigger_6m_days) ?? HANDBOOK_TRIGGERS.trigger_6m_days,
+  trigger_12m_instances: (s == null ? void 0 : s.trigger_12m_instances) ?? HANDBOOK_TRIGGERS.trigger_12m_instances,
+  trigger_12m_days: (s == null ? void 0 : s.trigger_12m_days) ?? HANDBOOK_TRIGGERS.trigger_12m_days
+});
+const same = (a, b) => FIELDS.every(({ key: key2 }) => a[key2] === b[key2]);
 function AbsenceThresholds() {
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
   const isWC = useIsWC();
-  const [thresholdDays, setThresholdDays] = reactExports.useState(10);
-  const [periodMonths, setPeriodMonths] = reactExports.useState(6);
-  const [stage1Episodes, setStage1Episodes] = reactExports.useState(2);
-  const [stage1Days, setStage1Days] = reactExports.useState(5);
-  const [stage2Episodes, setStage2Episodes] = reactExports.useState(3);
-  const [stage2Days, setStage2Days] = reactExports.useState(10);
-  const [stage3Episodes, setStage3Episodes] = reactExports.useState(4);
-  const [stage3Days, setStage3Days] = reactExports.useState(15);
   const { data: settings2, isLoading } = useQuery({
     queryKey: ["system-settings"],
     queryFn: async () => backendClient.settings.get()
   });
+  const saved = fromSettings(settings2);
+  const [values, setValues] = reactExports.useState(saved);
   reactExports.useEffect(() => {
-    if (settings2) {
-      setThresholdDays(settings2.absence_threshold_days);
-      setPeriodMonths(settings2.absence_threshold_period_months);
-      setStage1Episodes(settings2.trigger_stage1_episodes);
-      setStage1Days(settings2.trigger_stage1_days);
-      setStage2Episodes(settings2.trigger_stage2_episodes);
-      setStage2Days(settings2.trigger_stage2_days);
-      setStage3Episodes(settings2.trigger_stage3_episodes);
-      setStage3Days(settings2.trigger_stage3_days);
-    }
+    if (settings2) setValues(fromSettings(settings2));
   }, [settings2]);
-  const updateAbsenceMutation = useMutation({
-    mutationFn: async () => {
-      return await backendClient.settings.updateAbsenceThresholds({
-        absence_threshold_days: thresholdDays,
-        absence_threshold_period_months: periodMonths
-      });
-    },
+  const save = useMutation({
+    mutationFn: async () => backendClient.settings.updateTriggerThresholds(values),
     onSuccess: () => {
-      toast2({
-        title: "Thresholds updated",
-        description: "Absence trigger thresholds have been updated"
-      });
+      toast2({ title: "Absence triggers saved", description: "Everyone's absences have been rechecked against them." });
       queryClient2.invalidateQueries({ queryKey: ["system-settings"] });
+      queryClient2.invalidateQueries({ queryKey: ["cc-sickness-triggers"] });
     },
     onError: (error) => {
-      console.error(error);
-      toast2({
-        title: "Error",
-        description: "Failed to update thresholds",
-        variant: "destructive"
-      });
+      toast2({ title: "Couldn't save the triggers", description: (error == null ? void 0 : error.message) || "Please try again.", variant: "destructive" });
     }
   });
-  const updateTriggerMutation = useMutation({
-    mutationFn: async () => {
-      return await backendClient.settings.updateTriggerThresholds({
-        trigger_stage1_episodes: stage1Episodes,
-        trigger_stage1_days: stage1Days,
-        trigger_stage2_episodes: stage2Episodes,
-        trigger_stage2_days: stage2Days,
-        trigger_stage3_episodes: stage3Episodes,
-        trigger_stage3_days: stage3Days
-      });
-    },
-    onSuccess: () => {
-      toast2({
-        title: "Trigger stages updated",
-        description: "Sickness trigger stages have been updated"
-      });
-      queryClient2.invalidateQueries({ queryKey: ["system-settings"] });
-    },
-    onError: (error) => {
-      console.error(error);
-      toast2({
-        title: "Error",
-        description: "Failed to update trigger stages",
-        variant: "destructive"
-      });
-    }
-  });
-  const handleSaveAbsence = () => {
-    if (thresholdDays < 1 || periodMonths < 1) {
-      toast2({
-        title: "Invalid values",
-        description: "Days and months must be at least 1",
-        variant: "destructive"
-      });
-      return;
-    }
-    updateAbsenceMutation.mutate();
-  };
-  const handleSaveTriggers = () => {
-    if (stage1Episodes < 1 || stage1Days < 1 || stage2Episodes < 1 || stage2Days < 1 || stage3Episodes < 1 || stage3Days < 1) {
-      toast2({
-        title: "Invalid values",
-        description: "All values must be at least 1",
-        variant: "destructive"
-      });
-      return;
-    }
-    updateTriggerMutation.mutate();
-  };
-  const hasAbsenceChanges = settings2 && (thresholdDays !== settings2.absence_threshold_days || periodMonths !== settings2.absence_threshold_period_months);
-  const hasTriggerChanges = settings2 && (stage1Episodes !== settings2.trigger_stage1_episodes || stage1Days !== settings2.trigger_stage1_days || stage2Episodes !== settings2.trigger_stage2_episodes || stage2Days !== settings2.trigger_stage2_days || stage3Episodes !== settings2.trigger_stage3_episodes || stage3Days !== settings2.trigger_stage3_days);
+  const valid2 = FIELDS.every(({ key: key2 }) => Number.isInteger(values[key2]) && values[key2] >= 1 && values[key2] <= 365);
+  const changed = !!settings2 && !same(values, saved);
+  const isHandbook = same(values, HANDBOOK_TRIGGERS);
   if (isLoading) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-6", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Absence Thresholds" }) }),
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Absence triggers" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center py-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-8 w-8 animate-spin text-muted-foreground" }) }) })
-    ] }) });
+    ] });
   }
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5" }),
-          "Absence Trigger Thresholds"
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Configure when to flag excessive absences (rolling period)" }),
-        !isWC && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-4 w-4" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Read-only (Watch Commander access required)" })
-        ] })
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5" }),
+        "Absence triggers"
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-6", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "threshold-days", children: "Threshold (Days)" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Input,
-              {
-                id: "threshold-days",
-                type: "number",
-                min: "1",
-                value: thresholdDays,
-                onChange: (e) => setThresholdDays(parseInt(e.target.value) || 0),
-                disabled: !isWC
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Trigger alert when absences exceed this many days" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "period-months", children: "Rolling Period (Months)" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              Input,
-              {
-                id: "period-months",
-                type: "number",
-                min: "1",
-                value: periodMonths,
-                onChange: (e) => setPeriodMonths(parseInt(e.target.value) || 0),
-                disabled: !isWC
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Calculate absences over this rolling period" })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-4 bg-muted/50 rounded-lg", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-medium mb-1", children: "Current Configuration" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground", children: [
-            "Alert will trigger when a firefighter has ",
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { children: [
-              thresholdDays,
-              " days"
-            ] }),
-            " or more of absence within a rolling ",
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { children: [
-              periodMonths,
-              "-month"
-            ] }),
-            " period"
-          ] })
-        ] }),
-        isWC && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Button,
-            {
-              variant: "outline",
-              onClick: () => {
-                if (settings2) {
-                  setThresholdDays(settings2.absence_threshold_days);
-                  setPeriodMonths(settings2.absence_threshold_period_months);
-                }
-              },
-              disabled: !hasAbsenceChanges || updateAbsenceMutation.isPending,
-              children: "Reset"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            Button,
-            {
-              onClick: handleSaveAbsence,
-              disabled: !hasAbsenceChanges || updateAbsenceMutation.isPending,
-              className: "bg-indigo-600 hover:bg-indigo-700",
-              children: [
-                updateAbsenceMutation.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "mr-2 h-4 w-4 animate-spin" }),
-                "Save Changes"
-              ]
-            }
-          )
-        ] })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "From the Attendance Management Handbook (v8.0, page 12). When someone reaches any one of these, the hub flags it on their profile and the dashboards, tells their watch's WC and CCs, and an Attendance Support Meeting (ASM) is due. Approved sickness only. Working days are the rostered shifts (day or night) they missed." }),
+      !isWC && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-4 w-4" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Read-only (Watch Commander access required)" })
       ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5" }),
-          "Sickness Trigger Stages (6-Month Rolling)"
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-4 sm:grid-cols-2", children: ["6 months", "12 months"].map((window2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: "rounded-lg border p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("legend", { className: "px-1 text-sm font-semibold", children: [
+          "Within a rolling ",
+          window2
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Trigger points from sickness absences and duty days lost (rostered shifts only) in the rolling period" }),
-        !isWC && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-4 w-4" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Read-only (Watch Commander access required)" })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-6", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "font-semibold mb-3 text-blue-600 dark:text-blue-400", children: "Stage 1" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage1-episodes", children: "Episodes" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Input,
-                  {
-                    id: "stage1-episodes",
-                    type: "number",
-                    min: "1",
-                    value: stage1Episodes,
-                    onChange: (e) => setStage1Episodes(parseInt(e.target.value) || 0),
-                    disabled: !isWC
-                  }
-                )
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage1-days", children: "Duty days" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Input,
-                  {
-                    id: "stage1-days",
-                    type: "number",
-                    min: "1",
-                    value: stage1Days,
-                    onChange: (e) => setStage1Days(parseInt(e.target.value) || 0),
-                    disabled: !isWC
-                  }
-                )
-              ] })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground mt-2", children: [
-              "Triggers when episodes ≥ ",
-              stage1Episodes,
-              " OR days ≥ ",
-              stage1Days
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "font-semibold mb-3 text-yellow-600 dark:text-yellow-400", children: "Stage 2" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage2-episodes", children: "Episodes" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Input,
-                  {
-                    id: "stage2-episodes",
-                    type: "number",
-                    min: "1",
-                    value: stage2Episodes,
-                    onChange: (e) => setStage2Episodes(parseInt(e.target.value) || 0),
-                    disabled: !isWC
-                  }
-                )
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage2-days", children: "Duty days" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Input,
-                  {
-                    id: "stage2-days",
-                    type: "number",
-                    min: "1",
-                    value: stage2Days,
-                    onChange: (e) => setStage2Days(parseInt(e.target.value) || 0),
-                    disabled: !isWC
-                  }
-                )
-              ] })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground mt-2", children: [
-              "Triggers when episodes ≥ ",
-              stage2Episodes,
-              " OR days ≥ ",
-              stage2Days
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-4 bg-red-500/10 border border-red-500/20 rounded-lg", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "font-semibold mb-3 text-red-600 dark:text-red-400", children: "Stage 3" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage3-episodes", children: "Episodes" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Input,
-                  {
-                    id: "stage3-episodes",
-                    type: "number",
-                    min: "1",
-                    value: stage3Episodes,
-                    onChange: (e) => setStage3Episodes(parseInt(e.target.value) || 0),
-                    disabled: !isWC
-                  }
-                )
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "stage3-days", children: "Duty days" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Input,
-                  {
-                    id: "stage3-days",
-                    type: "number",
-                    min: "1",
-                    value: stage3Days,
-                    onChange: (e) => setStage3Days(parseInt(e.target.value) || 0),
-                    disabled: !isWC
-                  }
-                )
-              ] })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground mt-2", children: [
-              "Triggers when episodes ≥ ",
-              stage3Episodes,
-              " OR days ≥ ",
-              stage3Days
-            ] })
-          ] })
-        ] }),
-        isWC && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-3", children: FIELDS.filter((f) => f.window === window2).map(({ key: key2, label: label2 }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: key2, children: label2 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Button,
+            Input,
             {
-              variant: "outline",
-              onClick: () => {
-                if (settings2) {
-                  setStage1Episodes(settings2.trigger_stage1_episodes);
-                  setStage1Days(settings2.trigger_stage1_days);
-                  setStage2Episodes(settings2.trigger_stage2_episodes);
-                  setStage2Days(settings2.trigger_stage2_days);
-                  setStage3Episodes(settings2.trigger_stage3_episodes);
-                  setStage3Days(settings2.trigger_stage3_days);
-                }
-              },
-              disabled: !hasTriggerChanges || updateTriggerMutation.isPending,
-              children: "Reset"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            Button,
-            {
-              onClick: handleSaveTriggers,
-              disabled: !hasTriggerChanges || updateTriggerMutation.isPending,
-              className: "bg-indigo-600 hover:bg-indigo-700",
-              children: [
-                updateTriggerMutation.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "mr-2 h-4 w-4 animate-spin" }),
-                "Save Changes"
-              ]
+              id: key2,
+              type: "number",
+              inputMode: "numeric",
+              min: 1,
+              max: 365,
+              value: Number.isNaN(values[key2]) ? "" : values[key2],
+              onChange: (e) => setValues((v) => ({ ...v, [key2]: parseInt(e.target.value, 10) })),
+              disabled: !isWC
             }
           )
+        ] }, key2)) })
+      ] }, window2)) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground", children: valid2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        "Triggers reached at ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "text-foreground", children: triggersSentence(values) }),
+        ".",
+        isHandbook ? " These are the Handbook's figures." : " These differ from the Handbook's figures."
+      ] }) : "Each trigger must be a whole number from 1 to 365." }),
+      isWC && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap justify-end gap-2", children: [
+        !isHandbook && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: () => setValues(HANDBOOK_TRIGGERS), disabled: save.isPending, children: "Use the Handbook's figures" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: () => setValues(saved), disabled: !changed || save.isPending, children: "Reset" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: () => save.mutate(), disabled: !changed || !valid2 || save.isPending, children: [
+          save.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "mr-2 h-4 w-4 animate-spin" }),
+          "Save and recheck everyone"
         ] })
       ] })
     ] })

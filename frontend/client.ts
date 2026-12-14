@@ -4021,7 +4021,7 @@ export namespace profile {
         changed: boolean
     }
 
-    export type TriggerStage = "None" | "Stage1" | "Stage2" | "Stage3"
+    export type TriggerStage = "None" | "Hit"
 
     export type WatchUnit = "Green" | "Red" | "White" | "Blue" | "Amber" | ""
 
@@ -4535,12 +4535,13 @@ export namespace settings {
         "certifications_dictionary": string[]
         "absence_threshold_days": number
         "absence_threshold_period_months": number
-        "trigger_stage1_episodes": number
-        "trigger_stage1_days": number
-        "trigger_stage2_episodes": number
-        "trigger_stage2_days": number
-        "trigger_stage3_episodes": number
-        "trigger_stage3_days": number
+        /**
+         * Absence triggers (Attendance Management Handbook): separate absences / working days in a rolling 6 and 12 months.
+         */
+        "trigger_6m_instances": number
+        "trigger_6m_days": number
+        "trigger_12m_instances": number
+        "trigger_12m_days": number
         "branding_logo_url"?: string
         "branding_primary_color"?: string
         "branding_secondary_color"?: string
@@ -4570,12 +4571,10 @@ export namespace settings {
     }
 
     export interface UpdateTriggerThresholdsRequest {
-        "trigger_stage1_episodes"?: number
-        "trigger_stage1_days"?: number
-        "trigger_stage2_episodes"?: number
-        "trigger_stage2_days"?: number
-        "trigger_stage3_episodes"?: number
-        "trigger_stage3_days"?: number
+        "trigger_6m_instances"?: number
+        "trigger_6m_days"?: number
+        "trigger_12m_instances"?: number
+        "trigger_12m_days"?: number
     }
 
     export class ServiceClient {
