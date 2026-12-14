@@ -1,6 +1,6 @@
 import { APIError } from "encore.dev/api";
 import db from "../db";
-import { rollingSickness, type DutyDayCheck, type SicknessRow, type TriggerStage } from "./sicknessMath";
+import { rollingSickness, triggerStageFor, type DutyDayCheck, type SicknessRow, type TriggerStage, type TriggerThresholds } from "./sicknessMath";
 import { watchShiftOn } from "./shiftRota";
 import { notifyTriggersHit } from "./absenceAccess";
 
@@ -15,7 +15,11 @@ export async function dutyDayCheckFor(userId: string): Promise<DutyDayCheck> {
     FROM users u LEFT JOIN firefighter_profiles fp ON fp.user_id = u.id
     WHERE u.id = ${userId}
   `;
-  const watch = row?.watch;
+  return dutyDayCheckForWatch(row?.watch);
+}
+
+/** Was a date one of this watch's rostered shifts? Undefined when the watch has no rota. */
+export function dutyDayCheckForWatch(watch: string | null | undefined): DutyDayCheck {
   if (!watch || !watchShiftOn(watch, "2026-01-01")) return undefined;
   return (iso) => {
     const s = watchShiftOn(watch, iso);
@@ -36,18 +40,7 @@ export async function recalcTriggersForUser(userId: string) {
 
   const { episodes, days } = rollingSickness(rows, undefined, await dutyDayCheckFor(userId));
 
-  const s = await db.queryRow<{
-    trigger_stage1_episodes: number; trigger_stage1_days: number;
-    trigger_stage2_episodes: number; trigger_stage2_days: number;
-    trigger_stage3_episodes: number; trigger_stage3_days: number;
-  }>`SELECT * FROM system_settings ORDER BY id DESC LIMIT 1`;
-
-  let stage: TriggerStage = "None";
-  if (s) {
-    if (episodes >= s.trigger_stage3_episodes || days >= s.trigger_stage3_days) stage = "Stage3";
-    else if (episodes >= s.trigger_stage2_episodes || days >= s.trigger_stage2_days) stage = "Stage2";
-    else if (episodes >= s.trigger_stage1_episodes || days >= s.trigger_stage1_days) stage = "Stage1";
-  }
+  const stage = triggerStageFor(episodes, days, await triggerThresholds());
 
   // Lock the row while reading the old stage so two recalculations at once
   // can't both see the rise and notify twice.
@@ -73,6 +66,15 @@ export async function recalcTriggersForUser(userId: string) {
     previous_trigger_stage: previousStage,
     changed: previousStage !== stage,
   };
+}
+
+/** The trigger settings in force (Settings), or null if none are saved. */
+export async function triggerThresholds(): Promise<TriggerThresholds | null> {
+  return (await db.queryRow<TriggerThresholds>`
+    SELECT trigger_stage1_episodes, trigger_stage1_days, trigger_stage2_episodes, trigger_stage2_days,
+           trigger_stage3_episodes, trigger_stage3_days
+    FROM system_settings ORDER BY id DESC LIMIT 1
+  `) ?? null;
 }
 
 /** Never let a trigger recalculation failure break the sickness action that caused it. */

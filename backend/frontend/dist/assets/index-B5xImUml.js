@@ -47858,10 +47858,10 @@ function countDays(startIso, endIso, isDutyDay) {
   for (let d = start; d <= end; d++) if (isDutyDay(dayToIso(d))) n++;
   return n;
 }
-function rollingSickness(rows, todayIso2 = ukTodayIso(), isDutyDay) {
+function rollingSickness(rows, todayIso2 = ukTodayIso(), isDutyDay, months = 6) {
   const today = isoToDay(todayIso2);
   const windowStartDate = /* @__PURE__ */ new Date(todayIso2 + "T00:00:00.000Z");
-  windowStartDate.setUTCMonth(windowStartDate.getUTCMonth() - 6);
+  windowStartDate.setUTCMonth(windowStartDate.getUTCMonth() - months);
   const windowStart = windowStartDate.getTime() / DAY_MS;
   const intervals = rows.map((r2) => {
     const start = isoToDay(toIsoDate$1(r2.start_date));

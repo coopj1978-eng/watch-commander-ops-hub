@@ -46,16 +46,17 @@ export interface SicknessRow {
 }
 
 /**
- * Rolling sickness totals for one person over the last six months.
+ * Rolling sickness totals for one person over the last six months (or
+ * `months`, e.g. 12 to check the 12-month attendance triggers).
  * An open sickness (not booked back fit) counts up to today. Overlapping
  * rows — e.g. a duplicate booking — are merged so they count once. With
  * `isDutyDay`, days are the person's rostered shifts only, and a sickness
  * that missed no shift isn't an episode.
  */
-export function rollingSickness(rows: SicknessRow[], todayIso = ukTodayIso(), isDutyDay?: DutyDayCheck) {
+export function rollingSickness(rows: SicknessRow[], todayIso = ukTodayIso(), isDutyDay?: DutyDayCheck, months = 6) {
   const today = isoToDay(todayIso);
   const windowStartDate = new Date(todayIso + "T00:00:00.000Z");
-  windowStartDate.setUTCMonth(windowStartDate.getUTCMonth() - 6);
+  windowStartDate.setUTCMonth(windowStartDate.getUTCMonth() - months);
   const windowStart = windowStartDate.getTime() / DAY_MS;
 
   const intervals = rows
@@ -82,4 +83,20 @@ export function rollingSickness(rows: SicknessRow[], todayIso = ukTodayIso(), is
     if (n > 0) episodes++;
   }
   return { episodes, days };
+}
+
+/** The hub's absence trigger settings (Settings → triggers): episodes or duty days in 6 months. */
+export interface TriggerThresholds {
+  trigger_stage1_episodes: number; trigger_stage1_days: number;
+  trigger_stage2_episodes: number; trigger_stage2_days: number;
+  trigger_stage3_episodes: number; trigger_stage3_days: number;
+}
+
+/** Which trigger stage six-month totals reach. The hub only ever shows "triggers hit" (any stage). */
+export function triggerStageFor(episodes: number, days: number, t: TriggerThresholds | null | undefined): TriggerStage {
+  if (!t) return "None";
+  if (episodes >= t.trigger_stage3_episodes || days >= t.trigger_stage3_days) return "Stage3";
+  if (episodes >= t.trigger_stage2_episodes || days >= t.trigger_stage2_days) return "Stage2";
+  if (episodes >= t.trigger_stage1_episodes || days >= t.trigger_stage1_days) return "Stage1";
+  return "None";
 }

@@ -48,12 +48,17 @@ async function watchOf(userId: string): Promise<string | null> {
 
 export async function absenceViewer(): Promise<AbsenceViewer> {
   const auth = getAuthData()!;
-  const isManager = auth.role === "WC" || auth.role === "CC";
+  return absenceViewerFor({ id: auth.userID, role: auth.role, isAdmin: auth.isAdmin === true });
+}
+
+/** The same rules for someone other than the signed-in request (e.g. the Station Assistant acting for them). */
+export async function absenceViewerFor(user: { id: string; role: string; isAdmin: boolean }): Promise<AbsenceViewer> {
+  const isManager = user.role === "WC" || user.role === "CC";
   return {
-    userID: auth.userID,
+    userID: user.id,
     isManager,
-    watch: isManager ? await watchOf(auth.userID) : null,
-    isAdmin: auth.isAdmin === true,
+    watch: isManager ? await watchOf(user.id) : null,
+    isAdmin: user.isAdmin === true,
   };
 }
 
