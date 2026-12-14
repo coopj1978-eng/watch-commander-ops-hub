@@ -2,10 +2,12 @@ import { api, APIError } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 import db from "../db";
 import { logActivity } from "../logging/logger";
-import { chatTitle, outcomeNote, ukDateTimeLabel } from "../lib/assistantRules";
+import { ATTACHED_TEXT_CHARS, attachedFileBlocks, chatTitle, cleanFileName, outcomeNote, ukDateTimeLabel, type AttachedText } from "../lib/assistantRules";
+import { Permission, hasPermission } from "../auth/rbac";
+import { OfficeError, kindOf, mimeFor, withExtension, type FileKind } from "../lib/office/zip";
 import { requireAssistant } from "./access";
 import { makeFilledForm } from "./forms";
-import { saveNote } from "./knowledge";
+import { documentText, keepInDocuments, saveNote } from "./knowledge";
 import type { FormPayload } from "../lib/formProposal";
 import { contextLine } from "./prompt";
 import { onDutyAt } from "./tools";
@@ -22,6 +24,11 @@ const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 6_800_000; // ~5 MB once decoded
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const KEEP_DAYS = 90;
+const MAX_FILES = 3;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_CHARS = 14_000_000; // base64 of 10 MB
+/** The categories in Documents (as on the Documents page). */
+const DOC_CATEGORIES = ["Form", "Operational Guidance", "Policy", "Safety Bulletin", "SOP", "Training Material"];
 
 export interface ChatSummary {
   id: number;
@@ -102,21 +109,76 @@ export interface ImageInput {
   data: string;
 }
 
+export interface FileInput {
+  /** The file's name, e.g. "Overtime claim.docx". */
+  name: string;
+  /** The file, base64 (no data: prefix): a PDF, Word (.docx) or Excel (.xlsx) file. */
+  data: string;
+  /** Also keep it in Documents, read into the knowledge base, for everyone to use (WC). */
+  save?: boolean;
+  /** Its Documents category when it's kept, e.g. "Form" or "SOP". */
+  category?: string;
+}
+
 interface SendRequest {
   /** Leave out to start a new chat. */
   chat_id?: number;
   text: string;
   images?: ImageInput[];
+  files?: FileInput[];
+}
+
+interface ReadFile {
+  name: string;
+  kind: FileKind;
+  bytes: Buffer;
+  read: { parts: string[]; total: number };
+  save: boolean;
+  category: string | null;
+}
+
+/** Checks and reads each attached file, before anything is saved. */
+async function readFiles(files: FileInput[], canSave: boolean): Promise<ReadFile[]> {
+  if (files.length > MAX_FILES) throw APIError.invalidArgument(`Up to ${MAX_FILES} files at a time.`);
+  const out: ReadFile[] = [];
+  for (const f of files) {
+    const given = cleanFileName(f.name);
+    const data = String(f.data ?? "").replace(/\s/g, "");
+    if (!data || data.length > MAX_FILE_CHARS || !/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 200))) {
+      throw APIError.invalidArgument(`${given} is too big or unreadable. Files can be up to 10 MB.`);
+    }
+    const bytes = Buffer.from(data, "base64");
+    if (!bytes.length || bytes.length > MAX_FILE_BYTES) throw APIError.invalidArgument(`${given} is too big. Files can be up to 10 MB.`);
+    let kind: FileKind | null;
+    try {
+      kind = kindOf(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), given);
+    } catch (e) {
+      if (e instanceof OfficeError) throw APIError.invalidArgument(`${given}: ${e.message}`);
+      throw e;
+    }
+    if (!kind) throw APIError.invalidArgument(`${given} can't be read. Add a PDF, Word (.docx) or Excel (.xlsx) file, or a screenshot.`);
+    const name = withExtension(given, kind);
+    const read = await documentText(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), name).catch(() => ({
+      problem: "It may be damaged or password-protected.",
+    }));
+    if ("problem" in read) throw APIError.invalidArgument(`Couldn't read ${name}. ${read.problem}`);
+    if (f.save && !canSave) {
+      throw APIError.permissionDenied("Only a Watch Commander can save files to Documents. Untick \"Save to Documents\" to just ask about it.");
+    }
+    const category = f.category && DOC_CATEGORIES.includes(f.category) ? f.category : null;
+    out.push({ name, kind, bytes, read, save: !!f.save, category });
+  }
+  return out;
 }
 
 /** Sends a message; the reply follows in the background (poll getChat). */
 export const send = api<SendRequest, ChatView>(
   { auth: true, expose: true, method: "POST", path: "/assistant/chats/send", bodyLimit: 31457280 },
-  async ({ chat_id, text, images }) => {
+  async ({ chat_id, text, images, files }) => {
     const auth = requireAssistant();
     const typed = (text ?? "").trim().slice(0, 30_000);
     const pics = images ?? [];
-    if (!typed && !pics.length) throw APIError.invalidArgument("Type a message or add a screenshot.");
+    if (!typed && !pics.length && !files?.length) throw APIError.invalidArgument("Type a message or add a screenshot or file.");
     if (pics.length > MAX_IMAGES) throw APIError.invalidArgument(`Up to ${MAX_IMAGES} screenshots at a time.`);
     for (const p of pics) {
       if (!IMAGE_TYPES.includes(p.media_type)) throw APIError.invalidArgument("Screenshots must be JPEG, PNG, GIF or WebP.");
@@ -129,6 +191,8 @@ export const send = api<SendRequest, ChatView>(
       `SELECT name, role, watch_unit FROM users WHERE id = $1`, auth.userID
     );
     if (!me) throw APIError.notFound("You're not on the system.");
+    // Read every file first, so one that can't be read stops the message before anything's saved.
+    const docs = await readFiles(files ?? [], hasPermission(auth, Permission.CREATE_POLICIES));
 
     let chatId = chat_id;
     let messages: any[] = [];
@@ -141,10 +205,18 @@ export const send = api<SendRequest, ChatView>(
         throw APIError.failedPrecondition("Wait for the reply before sending another message.");
       }
       messages = row.messages;
-    } else {
+    }
+    // Kept in Documents before the chat's made, so a failure here leaves no empty chat.
+    const kept: AttachedText["document"][] = [];
+    for (const d of docs) {
+      kept.push(d.save
+        ? await keepInDocuments({ fileName: d.name, bytes: d.bytes, contentType: mimeFor(d.kind, d.name), category: d.category, read: d.read }, auth.userID)
+        : null);
+    }
+    if (!chatId) {
       const row = await db.rawQueryRow<{ id: number }>(
         `INSERT INTO assistant_chats (user_id, title) VALUES ($1, $2) RETURNING id::int AS id`,
-        auth.userID, chatTitle(typed, pics.length > 0)
+        auth.userID, chatTitle(typed || (docs[0]?.name ?? ""), pics.length > 0)
       );
       chatId = row!.id;
     }
@@ -164,6 +236,13 @@ export const send = api<SendRequest, ChatView>(
     const outcomes = outcomeNote(decided.sort((a, b) => a.id - b.id));
     if (outcomes) content.push({ type: "text", text: outcomes });
     for (const p of pics) content.push({ type: "image", source: { type: "base64", media_type: p.media_type, data: p.data.replace(/\s/g, "") } });
+    let budget = ATTACHED_TEXT_CHARS;
+    for (const [i, d] of docs.entries()) {
+      const attached: AttachedText = { name: d.name, parts: d.read.parts, document: kept[i] };
+      const { blocks, used } = attachedFileBlocks(attached, budget);
+      budget = Math.max(0, budget - used);
+      content.push(...blocks);
+    }
     if (typed) content.push({ type: "text", text: typed });
     messages = [...messages, { role: "user", content }];
 

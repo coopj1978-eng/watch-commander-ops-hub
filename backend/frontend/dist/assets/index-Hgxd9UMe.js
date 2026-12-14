@@ -81477,6 +81477,58 @@ Tags: ${n.tags.join(", ")}` : ""
     ] })
   ] }) });
 }
+const MAX_DOCS = 3;
+const MAX_DOC_BYTES = 10 * 1024 * 1024;
+const MAX_SEND_CHARS = 28 * 1024 * 1024;
+const DOCUMENT_ACCEPT = [
+  ".pdf",
+  ".docx",
+  ".docm",
+  ".xlsx",
+  ".xlsm",
+  ".doc",
+  ".xls",
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+].join(",");
+function documentKind(name, type = "") {
+  var _a3, _b3;
+  const ext = ((_b3 = (_a3 = /\.([a-z0-9]+)$/i.exec(name ?? "")) == null ? void 0 : _a3[1]) == null ? void 0 : _b3.toLowerCase()) ?? "";
+  if (ext === "pdf") return "pdf";
+  if (ext === "docx" || ext === "docm") return "docx";
+  if (ext === "xlsx" || ext === "xlsm") return "xlsx";
+  if (ext === "doc" || ext === "dot") return "doc";
+  if (ext === "xls" || ext === "xlt") return "xls";
+  if (type === "application/pdf") return "pdf";
+  if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") return "docx";
+  if (type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") return "xlsx";
+  if (type === "application/msword") return "doc";
+  if (type === "application/vnd.ms-excel") return "xls";
+  return null;
+}
+function documentProblem(kind, size2) {
+  if (kind === "doc") return "That's an old Word file (.doc). Open it in Word, choose File → Save As → Word Document (.docx), and add that.";
+  if (kind === "xls") return "That's an old Excel file (.xls). Open it in Excel, choose File → Save As → Excel Workbook (.xlsx), and add that.";
+  if (size2 <= 0) return "That file is empty.";
+  if (size2 > MAX_DOC_BYTES) return "Files can be up to 10 MB. Upload bigger ones in Documents.";
+  return null;
+}
+function fileSizeLabel(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+function readAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r2 = new FileReader();
+    r2.onload = () => {
+      const s = String(r2.result ?? "");
+      resolve(s.slice(s.indexOf(",") + 1));
+    };
+    r2.onerror = () => reject(new Error("Couldn't read that file."));
+    r2.readAsDataURL(file);
+  });
+}
 const CHATS_KEY = ["assistant-chats"];
 const MAX_IMAGES = 4;
 const MAX_SIDE = 2e3;
@@ -81487,6 +81539,31 @@ const SUGGESTIONS = [
   "Put this in my calendar with a reminder the day before (add a screenshot)",
   "Fill in the overtime claim form for my shift last Saturday, ready to email"
 ];
+function FileKindIcon({ name, className }) {
+  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return /* @__PURE__ */ jsxRuntimeExports.jsx(FileSpreadsheet, { className: cn("h-4 w-4 shrink-0 text-green-600", className), "aria-hidden": "true" });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-blue-600" : "text-red-500", className), "aria-hidden": "true" });
+}
+function SentFile({ file }) {
+  const { toast: toast2 } = useToast();
+  const open = async () => {
+    if (!file.document) return;
+    const win = window.open("", "_blank");
+    try {
+      const { download_url } = await backendClient.policy.getDownloadUrl(file.document);
+      if (win) win.location.href = download_url;
+      else window.location.href = download_url;
+    } catch {
+      win == null ? void 0 : win.close();
+      toast2({ title: "Couldn't open the file", description: "It may have been removed from Documents.", variant: "destructive" });
+    }
+  };
+  const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(FileKindIcon, { name: file.name, className: "text-current" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: file.name }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 opacity-80", children: file.document ? "· in Documents" : "· this chat only" })
+  ] });
+  return file.document ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: open, className: "tap flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-left text-xs underline-offset-2 hover:underline", children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs", children: inner });
+}
 async function readImage(file) {
   var _a3;
   const { img, dataUrl: original } = await loadImageFile(file);
@@ -81565,7 +81642,10 @@ function AssistantMessage({ item, onChanged, onOpenNote }) {
   const sources = item.sources ?? [];
   const open = async (s) => {
     const t = sourceTarget(s.source);
-    if (!t) return;
+    if (!t) {
+      setLit(s.n);
+      return;
+    }
     if ("note" in t) {
       onOpenNote(t.note);
       return;
@@ -81627,7 +81707,10 @@ function AssistantPage() {
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
   const [text2, setText] = reactExports.useState("");
+  const { user: user2 } = useAuth();
+  const canSaveDocs = (user2 == null ? void 0 : user2.role) === "WC";
   const [images, setImages] = reactExports.useState([]);
+  const [docs, setDocs] = reactExports.useState([]);
   const [sentPreview, setSentPreview] = reactExports.useState(null);
   const [chatsOpen, setChatsOpen] = reactExports.useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = reactExports.useState(false);
@@ -81658,13 +81741,21 @@ function AssistantPage() {
     (_a4 = endRef.current) == null ? void 0 : _a4.scrollIntoView({ block: "end" });
   }, [items.length, working, sentPreview]);
   const send = useMutation({
-    mutationFn: (body2) => backendClient.assistant.send({ chat_id: chatId ?? void 0, text: body2.text, images: body2.images.map(({ media_type, data }) => ({ media_type, data })) }),
-    onMutate: (body2) => setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview) }),
+    mutationFn: (body2) => backendClient.assistant.send({
+      chat_id: chatId ?? void 0,
+      text: body2.text,
+      images: body2.images.map(({ media_type, data }) => ({ media_type, data })),
+      ...body2.docs.length ? {
+        files: body2.docs.map((d) => ({ name: d.name, data: d.data, save: canSaveDocs && d.save, ...d.save && d.category ? { category: d.category } : {} }))
+      } : {}
+    }),
+    onMutate: (body2) => setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview), files: body2.docs.map((d) => d.name) }),
     onSuccess: (view) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
       if (view.chat.id !== chatId) setParams({ chat: String(view.chat.id) });
       setText("");
       setImages([]);
+      setDocs([]);
       setSentPreview(null);
       qc.invalidateQueries({ queryKey: CHATS_KEY });
     },
@@ -81685,13 +81776,8 @@ function AssistantPage() {
       if (id === chatId) setParams({});
     }
   });
-  const addFiles = async (files) => {
+  const addPictures = async (list2) => {
     var _a4;
-    const list2 = Array.from(files).filter(isPictureFile);
-    if (!list2.length) {
-      toast2({ title: "Only pictures for now", description: "Add a screenshot or photo, or paste an email's text into the box." });
-      return;
-    }
     const room = MAX_IMAGES - images.length;
     if (list2.length > room) toast2({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
     const results = await Promise.allSettled(list2.slice(0, Math.max(0, room)).map(readImage));
@@ -81702,14 +81788,51 @@ function AssistantPage() {
       toast2({ title: "Couldn't add that picture", description: ((_a4 = failed.reason) == null ? void 0 : _a4.message) ?? "Try a screenshot instead.", variant: "destructive" });
     }
   };
-  const canSend = !send.isPending && !working && (text2.trim().length > 0 || images.length > 0) && ((_c2 = status.data) == null ? void 0 : _c2.switched_on) !== false;
+  const addDocuments = async (list2) => {
+    const room = MAX_DOCS - docs.length;
+    if (list2.length > room) toast2({ title: `Up to ${MAX_DOCS} files at a time` });
+    const read = [];
+    for (const file of list2.slice(0, Math.max(0, room))) {
+      const problem = documentProblem(documentKind(file.name, file.type), file.size);
+      if (problem) {
+        toast2({ title: `Couldn't add ${file.name}`, description: problem, variant: "destructive" });
+        continue;
+      }
+      try {
+        read.push({ name: file.name, size: file.size, data: await readAsBase64(file), save: canSaveDocs, category: "" });
+      } catch (e) {
+        toast2({ title: `Couldn't add ${file.name}`, description: e.message, variant: "destructive" });
+      }
+    }
+    if (read.length) setDocs((cur) => [...cur, ...read].slice(0, MAX_DOCS));
+  };
+  const addFiles = async (files) => {
+    const all = Array.from(files);
+    const pictures = all.filter(isPictureFile);
+    const documents = all.filter((f) => !isPictureFile(f) && documentKind(f.name, f.type));
+    if (!pictures.length && !documents.length) {
+      toast2({ title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file — or paste an email's text into the box." });
+      return;
+    }
+    if (pictures.length) await addPictures(pictures);
+    if (documents.length) await addDocuments(documents);
+  };
+  const updateDoc = (i, change) => setDocs((cur) => cur.map((d, j) => j === i ? { ...d, ...change } : d));
+  const canSend = !send.isPending && !working && (text2.trim().length > 0 || images.length > 0 || docs.length > 0) && ((_c2 = status.data) == null ? void 0 : _c2.switched_on) !== false;
   const submit = () => {
-    if (canSend) send.mutate({ text: text2.trim(), images });
+    if (!canSend) return;
+    const size2 = [...images, ...docs].reduce((n, f) => n + f.data.length, 0);
+    if (size2 > MAX_SEND_CHARS) {
+      toast2({ title: "That's too much to send at once", description: "Send the files in separate messages, or upload big ones in Documents.", variant: "destructive" });
+      return;
+    }
+    send.mutate({ text: text2.trim(), images, docs });
   };
   const newChat = () => {
     setParams({});
     setText("");
     setImages([]);
+    setDocs([]);
     setTimeout(() => {
       var _a4;
       return (_a4 = boxRef.current) == null ? void 0 : _a4.focus();
@@ -81757,18 +81880,26 @@ function AssistantPage() {
       ] }),
       chat.isError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm text-red-700 dark:text-red-300", children: "Couldn't load that chat. It may have been removed." }),
       items.map(
-        (it, i) => it.role === "user" ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground", children: [
-          it.images ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1 text-xs opacity-80", children: [
-            "📎 ",
-            it.images,
-            " screenshot",
-            it.images === 1 ? "" : "s"
-          ] }) : null,
-          it.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: it.text })
-        ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: openNote }) }, i)
+        (it, i) => {
+          var _a4;
+          return it.role === "user" ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground", children: [
+            it.images ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1 text-xs opacity-80", children: [
+              "📎 ",
+              it.images,
+              " screenshot",
+              it.images === 1 ? "" : "s"
+            ] }) : null,
+            ((_a4 = it.files) == null ? void 0 : _a4.length) ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1 flex flex-col items-start gap-1", children: it.files.map((f, j) => /* @__PURE__ */ jsxRuntimeExports.jsx(SentFile, { file: f }, j)) }) : null,
+            it.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: it.text })
+          ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: openNote }) }, i);
+        }
       ),
       sentPreview && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand/80 px-3.5 py-2 text-sm text-brand-foreground", children: [
         sentPreview.images.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1.5 flex flex-wrap gap-1.5", children: sentPreview.images.map((src, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src, alt: "", className: "h-16 w-16 rounded-lg object-cover" }, i)) }),
+        sentPreview.files.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1.5 flex flex-col items-start gap-1", children: sentPreview.files.map((name, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(FileKindIcon, { name, className: "text-current" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: name })
+        ] }, i)) }),
         sentPreview.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: sentPreview.text })
       ] }) }),
       (working || send.isPending) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "status", className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
@@ -81848,13 +81979,50 @@ function AssistantPage() {
               }
             )
           ] }, i)) }),
+          docs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mb-2 space-y-1.5 px-1", "aria-label": "Files to send", children: docs.map((d, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "rounded-lg border border-border bg-muted/30 px-2.5 py-2 text-sm", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(FileKindIcon, { name: d.name }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 truncate font-medium", children: d.name }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: fileSizeLabel(d.size) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setDocs((cur) => cur.filter((_, j) => j !== i)),
+                  className: "relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground before:absolute before:-inset-2.5 before:content-['']",
+                  "aria-label": `Remove ${d.name}`,
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+                }
+              )
+            ] }),
+            canSaveDocs ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6 text-xs", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-center gap-2 py-1", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: d.save, onCheckedChange: (v) => updateDoc(i, { save: v === true }) }),
+                "Save to Documents for everyone"
+              ] }),
+              d.save && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "select",
+                {
+                  value: d.category,
+                  onChange: (e) => updateDoc(i, { category: e.target.value }),
+                  "aria-label": `Category for ${d.name}`,
+                  className: "h-8 rounded-md border border-input bg-background px-2 text-xs",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "", children: "No category" }),
+                    DOC_CATEGORIES.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: c, children: c }, c))
+                  ]
+                }
+              ),
+              !d.save && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Only read in this chat" })
+            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 pl-6 text-xs text-muted-foreground", children: "Read in this chat only. A WC can save files to Documents." })
+          ] }, i)) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-end gap-1.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "input",
               {
                 ref: fileRef,
                 type: "file",
-                accept: "image/*",
+                accept: `image/*,${DOCUMENT_ACCEPT}`,
                 multiple: true,
                 className: "hidden",
                 onChange: (e) => {
@@ -81863,10 +82031,23 @@ function AssistantPage() {
                 }
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "ghost", size: "icon", className: "shrink-0", onClick: () => {
-              var _a4;
-              return (_a4 = fileRef.current) == null ? void 0 : _a4.click();
-            }, disabled: images.length >= MAX_IMAGES, "aria-label": "Add a screenshot", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ImagePlus, { className: "h-5 w-5" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Button,
+              {
+                type: "button",
+                variant: "ghost",
+                size: "icon",
+                className: "shrink-0",
+                onClick: () => {
+                  var _a4;
+                  return (_a4 = fileRef.current) == null ? void 0 : _a4.click();
+                },
+                disabled: images.length >= MAX_IMAGES && docs.length >= MAX_DOCS,
+                "aria-label": "Add a screenshot or file (PDF, Word, Excel)",
+                title: "Add a screenshot or file (PDF, Word, Excel)",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Paperclip, { className: "h-5 w-5" })
+              }
+            ),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Textarea,
               {
@@ -81874,7 +82055,7 @@ function AssistantPage() {
                 value: text2,
                 onChange: (e) => setText(e.target.value),
                 onPaste: (e) => {
-                  const files = Array.from(e.clipboardData.files ?? []).filter(isPictureFile);
+                  const files = Array.from(e.clipboardData.files ?? []).filter((f) => isPictureFile(f) || documentKind(f.name, f.type));
                   if (files.length) {
                     e.preventDefault();
                     addFiles(files);
@@ -81888,7 +82069,7 @@ function AssistantPage() {
                 },
                 rows: 1,
                 maxLength: 3e4,
-                placeholder: working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot",
+                placeholder: working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot or file",
                 "aria-label": "Message",
                 className: "max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
               }

@@ -23,15 +23,9 @@ import { useToast } from "@/components/ui/use-toast";
 import { Upload, FileText, Loader2 } from "lucide-react";
 import { useAuth } from "@/App";
 
-// Canonical document categories. Keep in sync with the filter on Policies.tsx.
-export const DOC_CATEGORIES = [
-  "Form",
-  "Operational Guidance",
-  "Policy",
-  "Safety Bulletin",
-  "SOP",
-  "Training Material",
-] as const;
+import { DOC_CATEGORIES } from "@/lib/docCategories";
+
+export { DOC_CATEGORIES };
 
 // Matches the server's limit on POST /policies/files.
 const MAX_BYTES = 25 * 1024 * 1024;

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, BookOpen, History, ImagePlus, Loader2, MessageSquareText, Plus, RotateCcw, Search, Send, Trash2, X,
+  AlertTriangle, BookOpen, FileSpreadsheet, FileText, History, Loader2, MessageSquareText, Paperclip, Plus, RotateCcw, Search, Send, Trash2, X,
 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant } from "@/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/App";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
@@ -15,6 +17,10 @@ import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInlin
 import { ProposalCard } from "@/components/assistant/ProposalCard";
 import { KnowledgeDialog } from "@/components/assistant/KnowledgeDialog";
 import { isPictureFile, loadImageFile } from "@/lib/loadImage";
+import {
+  DOCUMENT_ACCEPT, MAX_DOCS, MAX_SEND_CHARS, documentKind, documentProblem, fileSizeLabel, readAsBase64,
+} from "@/lib/assistantFiles";
+import { DOC_CATEGORIES } from "@/lib/docCategories";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
@@ -25,6 +31,8 @@ import { isPictureFile, loadImageFile } from "@/lib/loadImage";
 // on"). Answers say which SOP and page they came from. Anything it would add
 // comes up as a card and is only added when you press Confirm. It also fills
 // in Word and Excel forms from Documents, ready to email from your own email.
+// A PDF, Word or Excel file can be added to a message too: it's read for the
+// chat and (ticked, for a WC) kept in Documents for everyone.
 // The route in App.tsx turns anyone else away; the server checks too.
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -41,6 +49,45 @@ const SUGGESTIONS = [
 ];
 
 interface Pending { name: string; media_type: string; data: string; preview: string }
+/** A PDF, Word or Excel file waiting to be sent. */
+interface PendingDoc { name: string; size: number; data: string; save: boolean; category: string }
+
+/** A red icon for a PDF, blue for Word, green for Excel. */
+function FileKindIcon({ name, className }: { name: string; className?: string }) {
+  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return <FileSpreadsheet className={cn("h-4 w-4 shrink-0 text-green-600", className)} aria-hidden="true" />;
+  return <FileText className={cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-blue-600" : "text-red-500", className)} aria-hidden="true" />;
+}
+
+/** A file in a sent message; one kept in Documents opens from there. */
+function SentFile({ file }: { file: assistant.AttachedFileView }) {
+  const { toast } = useToast();
+  const open = async () => {
+    if (!file.document) return;
+    // Open the window first (phones block a window opened after a wait), then point it at the file.
+    const win = window.open("", "_blank");
+    try {
+      const { download_url } = await backend.policy.getDownloadUrl(file.document);
+      if (win) win.location.href = download_url; else window.location.href = download_url;
+    } catch {
+      win?.close();
+      toast({ title: "Couldn't open the file", description: "It may have been removed from Documents.", variant: "destructive" });
+    }
+  };
+  const inner = (
+    <>
+      <FileKindIcon name={file.name} className="text-current" />
+      <span className="min-w-0 truncate">{file.name}</span>
+      <span className="shrink-0 opacity-80">{file.document ? "· in Documents" : "· this chat only"}</span>
+    </>
+  );
+  return file.document ? (
+    <button type="button" onClick={open} className="tap flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-left text-xs underline-offset-2 hover:underline">
+      {inner}
+    </button>
+  ) : (
+    <span className="flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs">{inner}</span>
+  );
+}
 
 /** A screenshot as base64, made smaller if it's big (long side 2000px). */
 async function readImage(file: File): Promise<Pending> {
@@ -160,7 +207,8 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
 
   const open = async (s: assistant.SourceView) => {
     const t = sourceTarget(s.source);
-    if (!t) return;
+    // A file only in the chat has nowhere to open: show the quote instead.
+    if (!t) { setLit(s.n); return; }
     if ("note" in t) { onOpenNote(t.note); return; }
     // Open the window first (phones block a window opened after a wait), then point it at the PDF.
     const win = window.open("", "_blank");
@@ -233,8 +281,12 @@ export default function AssistantPage() {
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
   const [text, setText] = useState("");
+  const { user } = useAuth();
+  // Saving into Documents is for WCs, as on the Documents page (the server checks too).
+  const canSaveDocs = user?.role === "WC";
   const [images, setImages] = useState<Pending[]>([]);
-  const [sentPreview, setSentPreview] = useState<{ text: string; images: string[] } | null>(null);
+  const [docs, setDocs] = useState<PendingDoc[]>([]);
+  const [sentPreview, setSentPreview] = useState<{ text: string; images: string[]; files: string[] } | null>(null);
   const [chatsOpen, setChatsOpen] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [focusNote, setFocusNote] = useState<number | null>(null);
@@ -262,14 +314,22 @@ export default function AssistantPage() {
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [items.length, working, sentPreview]);
 
   const send = useMutation({
-    mutationFn: (body: { text: string; images: Pending[] }) =>
-      backend.assistant.send({ chat_id: chatId ?? undefined, text: body.text, images: body.images.map(({ media_type, data }) => ({ media_type, data })) }),
-    onMutate: (body) => setSentPreview({ text: body.text, images: body.images.map((i) => i.preview) }),
+    mutationFn: (body: { text: string; images: Pending[]; docs: PendingDoc[] }) =>
+      backend.assistant.send({
+        chat_id: chatId ?? undefined,
+        text: body.text,
+        images: body.images.map(({ media_type, data }) => ({ media_type, data })),
+        ...(body.docs.length ? {
+          files: body.docs.map((d) => ({ name: d.name, data: d.data, save: canSaveDocs && d.save, ...(d.save && d.category ? { category: d.category } : {}) })),
+        } : {}),
+      }),
+    onMutate: (body) => setSentPreview({ text: body.text, images: body.images.map((i) => i.preview), files: body.docs.map((d) => d.name) }),
     onSuccess: (view) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
       if (view.chat.id !== chatId) setParams({ chat: String(view.chat.id) });
       setText("");
       setImages([]);
+      setDocs([]);
       setSentPreview(null);
       qc.invalidateQueries({ queryKey: CHATS_KEY });
     },
@@ -291,12 +351,7 @@ export default function AssistantPage() {
     },
   });
 
-  const addFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files).filter(isPictureFile);
-    if (!list.length) {
-      toast({ title: "Only pictures for now", description: "Add a screenshot or photo, or paste an email's text into the box." });
-      return;
-    }
+  const addPictures = async (list: File[]) => {
     const room = MAX_IMAGES - images.length;
     if (list.length > room) toast({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
     // Each on its own, so one picture the browser can't open doesn't lose the rest.
@@ -309,9 +364,49 @@ export default function AssistantPage() {
     }
   };
 
-  const canSend = !send.isPending && !working && (text.trim().length > 0 || images.length > 0) && status.data?.switched_on !== false;
-  const submit = () => { if (canSend) send.mutate({ text: text.trim(), images }); };
-  const newChat = () => { setParams({}); setText(""); setImages([]); setTimeout(() => boxRef.current?.focus(), 0); };
+  const addDocuments = async (list: File[]) => {
+    const room = MAX_DOCS - docs.length;
+    if (list.length > room) toast({ title: `Up to ${MAX_DOCS} files at a time` });
+    const read: PendingDoc[] = [];
+    for (const file of list.slice(0, Math.max(0, room))) {
+      const problem = documentProblem(documentKind(file.name, file.type)!, file.size);
+      if (problem) {
+        toast({ title: `Couldn't add ${file.name}`, description: problem, variant: "destructive" });
+        continue;
+      }
+      try {
+        read.push({ name: file.name, size: file.size, data: await readAsBase64(file), save: canSaveDocs, category: "" });
+      } catch (e) {
+        toast({ title: `Couldn't add ${file.name}`, description: (e as Error).message, variant: "destructive" });
+      }
+    }
+    if (read.length) setDocs((cur) => [...cur, ...read].slice(0, MAX_DOCS));
+  };
+
+  const addFiles = async (files: FileList | File[]) => {
+    const all = Array.from(files);
+    const pictures = all.filter(isPictureFile);
+    const documents = all.filter((f) => !isPictureFile(f) && documentKind(f.name, f.type));
+    if (!pictures.length && !documents.length) {
+      toast({ title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file — or paste an email's text into the box." });
+      return;
+    }
+    if (pictures.length) await addPictures(pictures);
+    if (documents.length) await addDocuments(documents);
+  };
+  const updateDoc = (i: number, change: Partial<PendingDoc>) => setDocs((cur) => cur.map((d, j) => (j === i ? { ...d, ...change } : d)));
+
+  const canSend = !send.isPending && !working && (text.trim().length > 0 || images.length > 0 || docs.length > 0) && status.data?.switched_on !== false;
+  const submit = () => {
+    if (!canSend) return;
+    const size = [...images, ...docs].reduce((n, f) => n + f.data.length, 0);
+    if (size > MAX_SEND_CHARS) {
+      toast({ title: "That's too much to send at once", description: "Send the files in separate messages, or upload big ones in Documents.", variant: "destructive" });
+      return;
+    }
+    send.mutate({ text: text.trim(), images, docs });
+  };
+  const newChat = () => { setParams({}); setText(""); setImages([]); setDocs([]); setTimeout(() => boxRef.current?.focus(), 0); };
   const refreshChat = () => qc.invalidateQueries({ queryKey: ["assistant-chat", chatId] });
   const openNote = (id: number) => { setFocusNote(id); setKnowledgeOpen(true); };
 
@@ -354,6 +449,11 @@ export default function AssistantPage() {
             <div key={i} className="flex justify-end">
               <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground">
                 {it.images ? <p className="mb-1 text-xs opacity-80">📎 {it.images} screenshot{it.images === 1 ? "" : "s"}</p> : null}
+                {it.files?.length ? (
+                  <div className="mb-1 flex flex-col items-start gap-1">
+                    {it.files.map((f, j) => <SentFile key={j} file={f} />)}
+                  </div>
+                ) : null}
                 {it.text && <p className="whitespace-pre-wrap break-words">{it.text}</p>}
               </div>
             </div>
@@ -369,6 +469,15 @@ export default function AssistantPage() {
               {sentPreview.images.length > 0 && (
                 <div className="mb-1.5 flex flex-wrap gap-1.5">
                   {sentPreview.images.map((src, i) => <img key={i} src={src} alt="" className="h-16 w-16 rounded-lg object-cover" />)}
+                </div>
+              )}
+              {sentPreview.files.length > 0 && (
+                <div className="mb-1.5 flex flex-col items-start gap-1">
+                  {sentPreview.files.map((name, i) => (
+                    <span key={i} className="flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs">
+                      <FileKindIcon name={name} className="text-current" /><span className="min-w-0 truncate">{name}</span>
+                    </span>
+                  ))}
                 </div>
               )}
               {sentPreview.text && <p className="whitespace-pre-wrap break-words">{sentPreview.text}</p>}
@@ -447,21 +556,65 @@ export default function AssistantPage() {
             ))}
           </div>
         )}
+        {docs.length > 0 && (
+          <ul className="mb-2 space-y-1.5 px-1" aria-label="Files to send">
+            {docs.map((d, i) => (
+              <li key={i} className="rounded-lg border border-border bg-muted/30 px-2.5 py-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <FileKindIcon name={d.name} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{fileSizeLabel(d.size)}</span>
+                  <button
+                    type="button" onClick={() => setDocs((cur) => cur.filter((_, j) => j !== i))}
+                    className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground before:absolute before:-inset-2.5 before:content-['']"
+                    aria-label={`Remove ${d.name}`}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {canSaveDocs ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6 text-xs">
+                    <label className="flex cursor-pointer items-center gap-2 py-1">
+                      <Checkbox checked={d.save} onCheckedChange={(v) => updateDoc(i, { save: v === true })} />
+                      Save to Documents for everyone
+                    </label>
+                    {d.save && (
+                      <select
+                        value={d.category} onChange={(e) => updateDoc(i, { category: e.target.value })}
+                        aria-label={`Category for ${d.name}`}
+                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="">No category</option>
+                        {DOC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    )}
+                    {!d.save && <span className="text-muted-foreground">Only read in this chat</span>}
+                  </div>
+                ) : (
+                  <p className="mt-1 pl-6 text-xs text-muted-foreground">Read in this chat only. A WC can save files to Documents.</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex items-end gap-1.5">
           <input
-            ref={fileRef} type="file" accept="image/*" multiple className="hidden"
+            ref={fileRef} type="file" accept={`image/*,${DOCUMENT_ACCEPT}`} multiple className="hidden"
             onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }}
           />
-          <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={() => fileRef.current?.click()} disabled={images.length >= MAX_IMAGES} aria-label="Add a screenshot">
-            <ImagePlus className="h-5 w-5" />
+          <Button
+            type="button" variant="ghost" size="icon" className="shrink-0" onClick={() => fileRef.current?.click()}
+            disabled={images.length >= MAX_IMAGES && docs.length >= MAX_DOCS} aria-label="Add a screenshot or file (PDF, Word, Excel)" title="Add a screenshot or file (PDF, Word, Excel)"
+          >
+            <Paperclip className="h-5 w-5" />
           </Button>
           <Textarea
             ref={boxRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            // web-design-ok: only a pasted IMAGE is taken over (attached); text pastes normally
+            // web-design-ok: only a pasted picture or file is taken over (attached); text pastes normally
             onPaste={(e) => {
-              const files = Array.from(e.clipboardData.files ?? []).filter(isPictureFile);
+              const files = Array.from(e.clipboardData.files ?? []).filter((f) => isPictureFile(f) || documentKind(f.name, f.type));
               if (files.length) { e.preventDefault(); addFiles(files); }
             }}
             onKeyDown={(e) => {
@@ -472,7 +625,7 @@ export default function AssistantPage() {
             }}
             rows={1}
             maxLength={30000}
-            placeholder={working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot"}
+            placeholder={working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot or file"}
             aria-label="Message"
             className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
           />

@@ -6,7 +6,7 @@ import db from "../db";
 import { policyDocuments } from "../storage";
 import { logActivity } from "../logging/logger";
 import { requireAssistant } from "./access";
-import { anyWordQuery, looksScanned, noteToChunks, pagesToChunks, partName, type IndexChunk } from "../lib/assistantRules";
+import { anyWordQuery, looksScanned, noteToChunks, pagesToChunks, partName, titleFromFileName, type IndexChunk } from "../lib/assistantRules";
 import { readDocx } from "../lib/office/docx";
 import { readXlsx } from "../lib/office/xlsx";
 import { OfficeError, kindOf } from "../lib/office/zip";
@@ -27,7 +27,7 @@ const OLD_XLS = "This is an old Excel file (.xls), which can't be read or filled
 const EMPTY = "No text was found in this file.";
 
 /** The text of a document, one string per page (PDF), section (Word) or sheet (Excel). */
-async function documentText(file: Uint8Array, fileName: string): Promise<{ parts: string[]; total: number } | { problem: string; total?: number }> {
+export async function documentText(file: Uint8Array, fileName: string): Promise<{ parts: string[]; total: number } | { problem: string; total?: number }> {
   let kind;
   try { kind = kindOf(file, fileName); } catch (e) { if (e instanceof OfficeError) return { problem: e.message }; throw e; }
   switch (kind) {
@@ -73,6 +73,49 @@ async function saveChunks(owner: { policyId?: number; noteId?: number }, title: 
   }
 }
 
+/** Puts a document's text (already read) into the knowledge base. */
+async function saveIndex(id: number, title: string, read: { parts: string[]; total: number }) {
+  await saveChunks({ policyId: id }, title, pagesToChunks(read.parts));
+  await db.rawExec(
+    `UPDATE policy_docs SET indexed_at = NOW(), index_pages = $2, index_error = NULL, total_pages = COALESCE(total_pages, $2) WHERE id = $1`,
+    id, read.total
+  );
+}
+
+/**
+ * Keeps a file added in a chat in Documents, read into the knowledge base
+ * straight away. The same file (name and size) already there is used, not
+ * saved twice.
+ */
+export async function keepInDocuments(
+  f: { fileName: string; bytes: Buffer; contentType: string; category: string | null; read: { parts: string[]; total: number } },
+  userId: string
+): Promise<{ id: number; title: string; alreadyThere: boolean }> {
+  const same = await db.rawQueryRow<{ id: number; title: string; indexed: boolean }>(
+    `SELECT id::int AS id, title, indexed_at IS NOT NULL AS indexed FROM policy_docs WHERE file_name = $1 AND file_size = $2 ORDER BY id DESC LIMIT 1`,
+    f.fileName, f.bytes.length
+  );
+  if (same) {
+    if (!same.indexed) await saveIndex(same.id, same.title, f.read);
+    return { id: same.id, title: same.title, alreadyThere: true };
+  }
+  const title = titleFromFileName(f.fileName);
+  const filePath = `policies/${Date.now()}-${f.fileName}`;
+  await policyDocuments.upload(filePath, f.bytes, { contentType: f.contentType });
+  const row = await db.rawQueryRow<{ id: number }>(
+    `INSERT INTO policy_docs (title, file_name, file_path, file_size, category, tags, uploaded_by, total_pages)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::int AS id`,
+    title, f.fileName, filePath, f.bytes.length, f.category, ["Added from the assistant"], userId, f.read.total
+  );
+  if (!row) throw APIError.internal("Couldn't save the file to Documents.");
+  await saveIndex(row.id, title, f.read);
+  await logActivity({
+    user_id: userId, action: "upload_policy", entity_type: "policy", entity_id: String(row.id),
+    details: { title, file_name: f.fileName, from: "assistant" },
+  });
+  return { id: row.id, title, alreadyThere: false };
+}
+
 /** Reads one document into the knowledge base. Never throws: a failure is kept on the document. */
 export async function indexPolicy(id: number): Promise<ReadResult> {
   const doc = await db.rawQueryRow<{ id: number; title: string; file_path: string; file_name: string }>(
@@ -87,11 +130,7 @@ export async function indexPolicy(id: number): Promise<ReadResult> {
       await db.rawExec(`UPDATE policy_docs SET indexed_at = NULL, index_pages = $2, index_error = $3 WHERE id = $1`, id, read.total ?? null, read.problem);
       return { id, title: doc.title, pages: read.total ?? 0, error: read.problem };
     }
-    await saveChunks({ policyId: id }, doc.title, pagesToChunks(read.parts));
-    await db.rawExec(
-      `UPDATE policy_docs SET indexed_at = NOW(), index_pages = $2, index_error = NULL, total_pages = COALESCE(total_pages, $2) WHERE id = $1`,
-      id, read.total
-    );
+    await saveIndex(id, doc.title, read);
     return { id, title: doc.title, pages: read.total };
   } catch (err) {
     log.error(err as Error, "couldn't read policy document", { policy_id: id });
