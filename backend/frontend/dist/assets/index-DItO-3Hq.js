@@ -27495,6 +27495,17 @@ var ErrCode = /* @__PURE__ */ ((ErrCode2) => {
   ErrCode2["Unauthenticated"] = "unauthenticated";
   return ErrCode2;
 })(ErrCode || {});
+const OFFLINE_MESSAGE = "Couldn't reach the Station Hub. Check your signal and try again.";
+function friendlyFetch(base) {
+  return async (input, init) => {
+    try {
+      return await base(input, init);
+    } catch (err2) {
+      if (err2 instanceof TypeError) throw new Error(OFFLINE_MESSAGE);
+      throw err2;
+    }
+  };
+}
 const authGenerator = () => {
   const token = localStorage.getItem("auth_token");
   if (token) {
@@ -27503,7 +27514,10 @@ const authGenerator = () => {
   return void 0;
 };
 const baseURL = typeof window !== "undefined" && window.location.hostname !== "localhost" ? "" : Local;
-const backendClient = new Client(baseURL, { auth: authGenerator });
+const backendClient = new Client(baseURL, {
+  auth: authGenerator,
+  fetcher: friendlyFetch((input, init) => fetch(input, init))
+});
 function useBackend$1() {
   return backendClient;
 }
