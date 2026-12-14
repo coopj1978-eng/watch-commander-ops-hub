@@ -305,7 +305,7 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
   const textCls = size === "small" ? "text-[9px]" : "text-[10px]";
 
   return (
-    <div className="flex flex-wrap gap-0.5">
+    <div className="flex flex-wrap gap-0.5 min-w-0">
       {skills.map(s => (
         <span key={s.label} className={`${textCls} font-bold px-1 py-px rounded text-white leading-tight ${s.cls}`}>
           {s.label}
@@ -338,27 +338,30 @@ interface TileCardProps {
   adjustment?: ShiftAdjType;
   isDragging?: boolean;
   isOverlay?: boolean;
+  /** Why they're on this board when they're not on the watch ("Orange Day · Green"). */
+  tag?: { label: string; cls: string };
 }
 
-function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isOverlay }: TileCardProps) {
+/**
+ * One person in the roster: a single line (avatar, name, rank and quals,
+ * then where they are), so the roster fits in a narrow column beside the
+ * pumps. Also the ghost that follows the pointer while dragging.
+ */
+function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isOverlay, tag }: TileCardProps) {
   const sickIds = useContext(SickIdsContext);
   const onCanteen = !!useContext(CanteenContext)?.byUser.has(member.id);
-  const systemLabel =
-    member.system_role === "WC" ? "Watch Commander"
-    : member.system_role === "CC" ? "Crew Commander"
-    : "Firefighter";
-
   const isAssigned = !!assignedEntry;
+  const free = !isAssigned && !isAbsent && !adjustment;
 
   return (
     <div
       className={`
-        rounded-xl border select-none transition-all
-        w-[120px] p-2.5 space-y-1.5
+        flex items-center gap-2 rounded-lg border select-none transition-all px-2 py-1.5
+        ${isOverlay ? "w-[230px]" : "w-full"}
         ${isOverlay
-          ? "shadow-xl ring-2 ring-indigo-400 bg-white dark:bg-gray-900 rotate-3 scale-105"
-          : isAbsent
-          ? "border-border bg-muted/40 opacity-50"
+          ? "shadow-xl ring-2 ring-indigo-400 bg-white dark:bg-gray-900 rotate-2"
+          : isAbsent || adjustment
+          ? "border-border bg-muted/40 opacity-60"
           : isAssigned
           ? "border-border bg-muted/50"
           : isDragging
@@ -367,51 +370,46 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
         }
       `}
     >
-      {/* Avatar + drag handle row */}
-      <div className="flex items-center gap-1.5">
-        <div className={`
-          h-8 w-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0
-          ${isAbsent ? "bg-muted-foreground/30" : isAssigned ? "bg-teal-700" : "bg-indigo-600"}
-        `}>
-          {initials(member.name)}
+      <div className={`
+        h-7 w-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0
+        ${isAbsent || adjustment ? "bg-muted-foreground/40" : isAssigned ? "bg-teal-700" : "bg-indigo-600"}
+      `}>
+        {initials(member.name)}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold leading-tight truncate">{member.name}</p>
+        <div className="mt-0.5 flex items-center gap-1 min-w-0">
+          <span className="text-[10px] text-muted-foreground leading-tight shrink-0">{member.rank || member.system_role}</span>
+          <SkillBadges member={member} size="small" />
         </div>
-        {!isAssigned && !isAbsent && !isOverlay && (
-          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
-        )}
-        {onCanteen && (
-          <span className="ml-auto grid h-5 w-5 place-items-center rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="On canteen">
-            <ChefHat className="h-3 w-3" />
-          </span>
+        {tag && (
+          <span className={`block text-[9px] font-bold uppercase tracking-wide leading-tight mt-0.5 truncate ${tag.cls}`}>{tag.label}</span>
         )}
       </div>
 
-      {/* Name */}
-      <p className="text-xs font-semibold leading-tight truncate">
-        {member.name}
-      </p>
-
-      {/* Rank + system role */}
-      <p className="text-[10px] text-muted-foreground leading-tight truncate">
-        {member.rank ? `${member.rank} · ` : ""}{member.system_role}
-      </p>
-
-      {/* Skills */}
-      <SkillBadges member={member} />
-
-      {/* Assignment status */}
-      {adjustment ? (
-        <span className={`text-[9px] font-bold uppercase tracking-wide ${ADJ_BADGE[adjustment].cls}`}>
-          {ADJ_BADGE[adjustment].label}
-        </span>
-      ) : isAbsent ? (
-        <span className="text-[9px] font-bold text-destructive uppercase tracking-wide">
-          {sickIds.has(member.id) ? "Off sick" : "Absent"}
-        </span>
-      ) : isAssigned ? (
-        <span className={`text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[assignedEntry!.crew_role]}`}>
-          {assignedEntry!.appliance.toUpperCase()}
-        </span>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-1">
+        {onCanteen && (
+          <span className="grid h-5 w-5 place-items-center rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="On canteen">
+            <ChefHat className="h-3 w-3" />
+          </span>
+        )}
+        {adjustment ? (
+          <span className={`text-[9px] font-bold uppercase tracking-wide ${ADJ_BADGE[adjustment].cls}`}>
+            {ADJ_BADGE[adjustment].label}
+          </span>
+        ) : isAbsent ? (
+          <span className="text-[9px] font-bold text-destructive uppercase tracking-wide">
+            {sickIds.has(member.id) ? "Off sick" : "Absent"}
+          </span>
+        ) : isAssigned ? (
+          <span className={`text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[assignedEntry!.crew_role]}`}>
+            {assignedEntry!.appliance.toUpperCase()}
+          </span>
+        ) : free && !isOverlay ? (
+          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" aria-hidden />
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -488,6 +486,7 @@ function DraggableTile({
   isPending,
   isTapSelected,
   onTap,
+  tag,
 }: {
   member: RosterMember;
   assignedEntry?: CrewingEntry;
@@ -496,18 +495,17 @@ function DraggableTile({
   isPending?: boolean;
   isTapSelected?: boolean;
   onTap?: () => void;
+  tag?: { label: string; cls: string };
 }) {
   const disabled = !!assignedEntry || isAbsent || !!adjustment || !!isPending;
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  // The row stays put while it's dragged (the roster scrolls in its own
+  // column); the ghost in the DragOverlay follows the pointer.
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `tile-${member.id}`,
     data: { member },
     disabled,
   });
-
-  const style = transform
-    ? { transform: CSS.Translate.toString(transform) }
-    : undefined;
 
   // A plain click fires this. When the user is dragging, React doesn't fire
   // onClick (pointerdown → drag activates a different path), so this safely
@@ -520,7 +518,6 @@ function DraggableTile({
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...(disabled ? {} : listeners)}
       {...(disabled ? {} : attributes)}
       onClick={handleClick}
@@ -536,6 +533,7 @@ function DraggableTile({
         isAbsent={isAbsent}
         adjustment={adjustment}
         isDragging={isDragging}
+        tag={tag}
       />
     </div>
   );
@@ -580,7 +578,7 @@ function ExternalRosterTile({
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
       aria-label={placedOn ? `${pending.name}, ${kind}, on ${placedOn}` : `${pending.name}, ${kind}. Tap, then tap a seat`}
-      className={`relative w-[120px] rounded-xl border-2 border-dashed px-3 py-2 space-y-1 select-none ${
+      className={`relative w-full flex items-center gap-2 rounded-lg border-2 border-dashed px-2 py-1.5 pr-8 select-none ${
         placedOn
           ? "border-border bg-muted/40 opacity-70"
           : `border-amber-400 bg-amber-50 dark:bg-amber-950/30 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
@@ -592,20 +590,22 @@ function ExternalRosterTile({
           onPointerDown={e => e.stopPropagation()}
           onClick={e => { e.stopPropagation(); onDismiss(pending.tempId); }}
           aria-label={`Take ${pending.name} off the list`}
-          className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
+          className="absolute top-1/2 right-1 -translate-y-1/2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
         >
           <X className="h-3 w-3 text-muted-foreground" />
         </button>
       )}
-      <div className="flex items-center gap-1.5">
-        <div className="h-6 w-6 rounded-full bg-amber-700 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
-          {initials(pending.name)}
-        </div>
-        <p className="text-xs font-semibold leading-tight truncate">{pending.name}</p>
+      <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+        {initials(pending.name)}
       </div>
-      {member && <SkillBadges member={member} size="small" />}
-      <span className="block text-[9px] font-semibold text-amber-700 dark:text-amber-400">{kind}</span>
-      {placedOn && <p className="text-[9px] font-semibold text-muted-foreground leading-tight">On {placedOn}</p>}
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold leading-tight truncate">{pending.name}</p>
+        <div className="mt-0.5 flex items-center gap-1 min-w-0">
+          <span className="text-[9px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400 shrink-0">{kind}</span>
+          {member && <SkillBadges member={member} size="small" />}
+        </div>
+      </div>
+      {placedOn && <span className="shrink-0 text-[9px] font-bold text-muted-foreground">On {placedOn}</span>}
     </div>
   );
 }
@@ -613,13 +613,11 @@ function ExternalRosterTile({
 /** The ghost that follows the finger while an External / CoS tile is dragged. */
 function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
   return (
-    <div className="w-[120px] rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-3 py-2 shadow-xl ring-2 ring-indigo-400 rotate-3 scale-105">
-      <div className="flex items-center gap-1.5">
-        <div className="h-6 w-6 rounded-full bg-amber-700 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
-          {initials(ext.name)}
-        </div>
-        <p className="text-xs font-semibold leading-tight truncate">{ext.name}</p>
+    <div className="w-[230px] flex items-center gap-2 rounded-lg border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-2 py-1.5 shadow-xl ring-2 ring-indigo-400 rotate-2">
+      <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+        {initials(ext.name)}
       </div>
+      <p className="text-xs font-semibold leading-tight truncate">{ext.name}</p>
     </div>
   );
 }
@@ -646,34 +644,34 @@ function CoverNameTile({
   onTap: () => void;
 }) {
   const usable = canEdit && !placed;
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `external-cover-${name}`,
     data: { external: { tempId: coverTapId(name), name, isCoS: true } satisfies PendingExternal },
     disabled: !usable,
   });
-  const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined;
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...(usable ? listeners : {})}
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
       aria-label={placed ? `${name}, H4H cover, on the board` : `${name}, H4H cover. Tap, then tap a seat`}
-      className={`rounded-xl border w-[120px] p-2.5 space-y-1.5 select-none ${
+      className={`w-full flex items-center gap-2 rounded-lg border px-2 py-1.5 select-none ${
         placed
           ? "border-border bg-muted/40 opacity-60"
           : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-indigo-500" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
-      <div className="h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold">
-        {name.split(" ").map((p: string) => p[0]).slice(0, 2).join("").toUpperCase()}
+      <div className="h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+        {initials(name)}
       </div>
-      <p className="text-xs font-semibold leading-tight truncate">{name}</p>
-      <span className="block text-[9px] font-bold text-purple-600 uppercase tracking-wide">H4H Cover</span>
-      <p className="text-[9px] text-muted-foreground leading-tight">
-        {placed ? "On the board" : usable ? "Drag or tap, then pick a seat" : "Not in the app"}
-      </p>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold leading-tight truncate">{name}</p>
+        <span className="block text-[9px] font-bold text-purple-600 uppercase tracking-wide leading-tight mt-0.5">H4H Cover</span>
+      </div>
+      <span className="shrink-0 text-[9px] text-muted-foreground">
+        {placed ? "On the board" : usable ? null : "Not in the app"}
+      </span>
     </div>
   );
 }
@@ -1427,6 +1425,9 @@ function DetachedCard({
 // RosterPanel — sticky sidebar of draggable crew tiles
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Roster rows: one column beside the pumps; two across on a wider phone screen. */
+const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
+
 function RosterPanel({
   roster,
   assignedByUserId,
@@ -1484,8 +1485,8 @@ function RosterPanel({
   const adjusted   = roster.filter(m => adjustmentByUserId.has(m.id));
 
   return (
-    <Card className="gap-0 py-0 hover:translate-y-0 xl:sticky xl:top-4">
-      <CardHeader className="pt-4 pb-3 px-4">
+    <Card className="gap-0 py-0 hover:translate-y-0 md:sticky md:top-[4.5rem] md:flex md:max-h-[calc(100dvh-5.5rem)] md:flex-col">
+      <CardHeader className="pt-4 pb-3 px-4 shrink-0">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
           <Users className="h-4 w-4 text-indigo-500" />
           {watch} Watch Roster
@@ -1493,15 +1494,15 @@ function RosterPanel({
         </CardTitle>
         {canEdit && (
           <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
-            Drag a tile onto a slot to assign · click a slot to use the picker
+            Drag onto a seat, or tap then tap a seat
           </p>
         )}
       </CardHeader>
 
-      <CardContent className="px-4 pb-4 space-y-4">
+      <CardContent className="px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
         {isLoading ? (
-          <div className="flex flex-wrap gap-2">
-            {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-28 w-[120px] rounded-xl" />)}
+          <div className={ROSTER_LIST}>
+            {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-11 w-full rounded-lg" />)}
           </div>
         ) : roster.length === 0 ? (
           <div className="text-center py-4">
@@ -1517,7 +1518,7 @@ function RosterPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Available ({unassigned.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className={ROSTER_LIST}>
                   {unassigned.map(m => (
                     <DraggableTile
                       key={m.id}
@@ -1537,7 +1538,7 @@ function RosterPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Assigned ({assigned.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className={ROSTER_LIST}>
                   {assigned.map(m => (
                     <DraggableTile key={m.id} member={m} assignedEntry={assignedByUserId.get(m.id)} isAbsent={false} isPending={pendingAssignIds.has(m.id)} />
                   ))}
@@ -1551,7 +1552,7 @@ function RosterPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Absent ({absent.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className={ROSTER_LIST}>
                   {absent.map(m => (
                     <DraggableTile key={m.id} member={m} isAbsent={true} />
                   ))}
@@ -1565,7 +1566,7 @@ function RosterPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Shift Adjusted ({adjusted.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className={ROSTER_LIST}>
                   {adjusted.map(m => (
                     <DraggableTile
                       key={m.id}
@@ -1585,23 +1586,20 @@ function RosterPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   H4H / TOIL Cover ({h4hCovers.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className={ROSTER_LIST}>
                   {h4hCovers.map((cover, i) => {
                     if (cover.userId) {
                       // Person is in the system: drag, or tap then tap a seat.
                       return (
-                        <div key={cover.userId} className="flex flex-col items-center">
-                          <DraggableTile
-                            member={memberById.get(cover.userId) ?? coverMember(cover.userId, cover.name)}
-                            assignedEntry={assignedByUserId.get(cover.userId)}
-                            isAbsent={absentIds.has(cover.userId)}
-                            isPending={pendingAssignIds.has(cover.userId)}
-                            {...tapProps(cover.userId)}
-                          />
-                          <span className="text-[9px] font-bold text-purple-600 uppercase tracking-wide mt-0.5">
-                            H4H Cover
-                          </span>
-                        </div>
+                        <DraggableTile
+                          key={cover.userId}
+                          member={memberById.get(cover.userId) ?? coverMember(cover.userId, cover.name)}
+                          assignedEntry={assignedByUserId.get(cover.userId)}
+                          isAbsent={absentIds.has(cover.userId)}
+                          isPending={pendingAssignIds.has(cover.userId)}
+                          tag={{ label: "H4H Cover", cls: "text-purple-600" }}
+                          {...tapProps(cover.userId)}
+                        />
                       );
                     }
                     // A typed name only — still goes on a seat (as a Change of Shift).
@@ -1627,25 +1625,22 @@ function RosterPanel({
                   Extra Cover ({inboundCovers.length})
                 </p>
                 <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
-                <div className="flex flex-wrap gap-2">
+                <div className={ROSTER_LIST}>
                   {inboundCovers.map((cover) => {
                     const isOrange = cover.type === "orange_day";
                     const isOvertime = cover.type === "overtime";
                     const label    = INBOUND_LABEL[cover.type];
                     const textCls  = isOvertime ? "text-sky-600" : isOrange ? "text-orange-600" : "text-teal-600";
                     return (
-                      <div key={cover.userId} className="flex flex-col items-center">
-                        <DraggableTile
-                          member={memberById.get(cover.userId) ?? coverMember(cover.userId, cover.name, cover.watchUnit)}
-                          assignedEntry={assignedByUserId.get(cover.userId)}
-                          isAbsent={absentIds.has(cover.userId)}
-                          isPending={pendingAssignIds.has(cover.userId)}
-                          {...tapProps(cover.userId)}
-                        />
-                        <span className={`text-[9px] font-bold uppercase tracking-wide mt-0.5 ${textCls}`}>
-                          {label} · {cover.watchUnit}
-                        </span>
-                      </div>
+                      <DraggableTile
+                        key={cover.userId}
+                        member={memberById.get(cover.userId) ?? coverMember(cover.userId, cover.name, cover.watchUnit)}
+                        assignedEntry={assignedByUserId.get(cover.userId)}
+                        isAbsent={absentIds.has(cover.userId)}
+                        isPending={pendingAssignIds.has(cover.userId)}
+                        tag={{ label: `${label} · ${cover.watchUnit}`, cls: textCls }}
+                        {...tapProps(cover.userId)}
+                      />
                     );
                   })}
                 </div>
@@ -1675,7 +1670,7 @@ function RosterPanel({
             {canEdit && pendingExternal.some(p => !extPlacedOn.has(p.tempId)) && (
               <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
             )}
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className={ROSTER_LIST}>
               {pendingExternal.map(p => (
                 <ExternalRosterTile
                   key={p.tempId}
@@ -1691,8 +1686,11 @@ function RosterPanel({
           </div>
         )}
 
-        {/* External / CoS */}
-        {canEdit && (
+      </CardContent>
+
+      {/* External / CoS — outside the scrolling list, so it's always there */}
+      {canEdit && (
+        <div className="shrink-0 border-t border-border/60 px-4 py-3">
           <Button
             variant="outline"
             size="sm"
@@ -1702,8 +1700,8 @@ function RosterPanel({
             <Plus className="h-3.5 w-3.5" />
             External / CoS
           </Button>
-        )}
-      </CardContent>
+        </div>
+      )}
     </Card>
   );
 }
@@ -2874,7 +2872,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           /* ── Main grid: Appliances | Roster (the roster is for crewing —
                 managers only; a firefighter's "Available" would be wrong, as
                 they can't see who else is off) ──────────────────────────── */
-          <div className={canEdit ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5 [&>*]:min-w-0" : ""}>
+          <div className={canEdit ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_230px] lg:grid-cols-[minmax(0,1fr)_260px] gap-4 lg:gap-5 [&>*]:min-w-0" : ""}>
 
             {/* Left column: appliance cards */}
             <div className="space-y-4">
@@ -2933,7 +2931,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
               />
             </div>
 
-            {/* Right column: roster tiles (sticky on xl) */}
+            {/* Right column: the roster, beside the pumps from tablet width up (stays in view) */}
             {canEdit && <div>
               <RosterPanel
                 roster={roster}
