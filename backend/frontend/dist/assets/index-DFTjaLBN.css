@@ -3132,10 +3132,6 @@
     border-color: var(--color-orange-500);
   }
 
-  .border-primary {
-    border-color: var(--primary);
-  }
-
   .border-purple-200 {
     border-color: var(--color-purple-200);
   }
@@ -9644,6 +9640,10 @@
 
   .dark\:text-muted-foreground:is(.dark *) {
     color: var(--muted-foreground);
+  }
+
+  .dark\:text-orange-200:is(.dark *) {
+    color: var(--color-orange-200);
   }
 
   .dark\:text-orange-300:is(.dark *) {

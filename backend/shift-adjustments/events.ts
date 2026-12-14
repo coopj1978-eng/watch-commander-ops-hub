@@ -1,6 +1,7 @@
 import { APIError } from "encore.dev/api";
 import db from "../db";
 import { overtimeHoursProblem } from "../lib/overtime";
+import { shiftSlot, watchForSlot } from "../lib/shiftRota";
 
 /** Shape of a shift_adjustments row as far as event/cascade logic needs it. */
 export interface AdjustmentRow {
@@ -23,6 +24,40 @@ export function toDateOnly(value: Date | string): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const s = String(value);
   return (s.includes("T") ? s.split("T")[0] : s).slice(0, 10);
+}
+
+/** The watch on duty for an Orange Day's shift (Day unless it says Night). */
+export function orangeDayWatch(day: string, dayNight: string | null | undefined): string | undefined {
+  return watchForSlot(shiftSlot(day, dayNight === "Night" ? "night" : "day"))?.watch;
+}
+
+/**
+ * An Orange Day logged with "Log shift" is the schedule's orange day for that
+ * date said yes to: the faint "might be called in" day becomes confirmed, as
+ * opening it and tapping "I'm in" would. Moving the booking moves that, and
+ * deleting it puts the day back to "might be called in" (the foreign key).
+ * Never throws: the booking stands either way.
+ */
+export async function linkScheduledOrangeDay(adj: {
+  id: number; user_id: string; type: string;
+  start_date: Date | string; end_date: Date | string; shift_day_night?: string | null;
+}): Promise<void> {
+  if (adj.type !== "orange_day") return;
+  try {
+    await db.rawExec(
+      `UPDATE roster_days SET shift_adjustment_id = NULL, updated_at = NOW() WHERE shift_adjustment_id = $1`,
+      adj.id,
+    );
+    await db.rawExec(
+      `UPDATE roster_days SET shift_adjustment_id = $1, updated_at = NOW()
+       WHERE user_id = $2 AND kind = 'orange' AND shift_adjustment_id IS NULL
+         AND day BETWEEN $3::date AND $4::date
+         AND (day_night IS NULL OR $5::text IS NULL OR day_night = $5::text)`,
+      adj.id, adj.user_id, toDateOnly(adj.start_date), toDateOnly(adj.end_date), adj.shift_day_night ?? null,
+    );
+  } catch (err) {
+    console.error("Couldn't mark the scheduled orange day confirmed:", err);
+  }
 }
 
 /** April-start financial year of a YYYY-MM-DD date (2025 = 2025/26). */
@@ -150,10 +185,14 @@ export async function insertAdjustmentEvents(
   }
 
   if (adj.type === "orange_day") {
+    // On your own calendar, and on the calendar of the watch you ride with
+    // (older bookings without one: your own watch's, as before).
     const shiftLabel = adj.shift_day_night ?? "Day";
+    const withWatch = adj.covering_watch ?? owner.watch_unit;
+    const withText = adj.covering_watch ? ` with ${adj.covering_watch} Watch` : "";
     await insertEvent({
       ...base,
-      title: `Orange Day (${shiftLabel} Shift)`,
+      title: `Orange Day (${shiftLabel} Shift)${withText}`,
       eventType: "personal",
       visibility: "personal",
       userId: adj.user_id,
@@ -167,7 +206,7 @@ export async function insertAdjustmentEvents(
       visibility: "watch",
       userId: adj.user_id,
       isWatchEvent: true,
-      watch: owner.watch_unit,
+      watch: withWatch,
     });
     return;
   }

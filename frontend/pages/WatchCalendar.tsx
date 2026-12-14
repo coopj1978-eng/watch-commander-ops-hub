@@ -183,7 +183,6 @@ export default function UnifiedCalendar() {
     staleTime: 60_000,
   });
   const [rosterDay, setRosterDay] = useState<shift_adjustments.RosterDay | null>(null);
-  const [rosterAdd, setRosterAdd] = useState<string | null>(null);
   const myDays = useMemo(() => {
     if (!showMine) return undefined;
     const days: string[] = [];
@@ -494,7 +493,6 @@ export default function UnifiedCalendar() {
   const onNew = (kind: NewKind, day: Date = newDay, anchor?: CalendarAnchor) => {
     if (kind === "event") handleSlotClick(day, anchor);
     else if (kind === "shift") { setShiftAdjDate(day); setShiftAdjModalOpen(true); }
-    else if (kind === "roster") setRosterAdd(ymd(day));
     else if (kind === "inspection") { setFormDate(day); setInspectionModalOpen(true); }
     else { setTrainingDate(day === newDay ? undefined : ymd(day)); setTrainingModalOpen(true); }
   };
@@ -687,10 +685,9 @@ export default function UnifiedCalendar() {
       />
 
       <RosterDayDialog
-        open={!!rosterDay || rosterAdd != null}
-        onOpenChange={(o) => { if (!o) { setRosterDay(null); setRosterAdd(null); } }}
+        open={!!rosterDay}
+        onOpenChange={(o) => { if (!o) setRosterDay(null); }}
         day={rosterDay}
-        defaultDate={rosterAdd ?? undefined}
         meId={userId}
       />
 

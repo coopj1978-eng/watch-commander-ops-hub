@@ -33453,21 +33453,21 @@ function useTodaysAbsences(enabled = true) {
     enabled
   });
 }
-const MEGA_CYCLE = 70;
-const LEAVE_START = 52;
-const REFERENCE_MONDAYS = {
+const MEGA_CYCLE$1 = 70;
+const LEAVE_START$1 = 52;
+const REFERENCE_MONDAYS$1 = {
   Amber: "2026-02-09",
   Green: "2026-02-23",
   Blue: "2026-03-09",
   Red: "2026-03-23",
   White: "2026-04-06"
 };
-function diffDays(date2, base) {
+function diffDays$1(date2, base) {
   const a = Date.UTC(date2.getFullYear(), date2.getMonth(), date2.getDate());
   const b = Date.UTC(base.getFullYear(), base.getMonth(), base.getDate());
   return Math.round((a - b) / 864e5);
 }
-function toDateOnly(iso2) {
+function toDateOnly$1(iso2) {
   const [y, m, d] = iso2.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
@@ -33478,11 +33478,11 @@ function isoString(date2) {
     String(date2.getDate()).padStart(2, "0")
   ].join("-");
 }
-function computeShiftForDate(date2, refMonday) {
+function computeShiftForDate$1(date2, refMonday) {
   const dateStr = isoString(date2);
-  const diff = diffDays(date2, refMonday);
-  const pos = (diff % MEGA_CYCLE + MEGA_CYCLE) % MEGA_CYCLE;
-  if (pos >= LEAVE_START) {
+  const diff = diffDays$1(date2, refMonday);
+  const pos = (diff % MEGA_CYCLE$1 + MEGA_CYCLE$1) % MEGA_CYCLE$1;
+  if (pos >= LEAVE_START$1) {
     return { date: dateStr, shiftType: "Annual Leave", isWorking: false, isLeave: true };
   }
   const inRepeat = pos % 8;
@@ -33493,21 +33493,21 @@ function computeShiftForDate(date2, refMonday) {
   return { date: dateStr, shiftType: "Rest", isWorking: false, isLeave: false };
 }
 function getShiftForDate(watch, date2) {
-  const refIso = REFERENCE_MONDAYS[watch];
+  const refIso = REFERENCE_MONDAYS$1[watch];
   if (!refIso) return null;
-  const refMonday = toDateOnly(refIso);
+  const refMonday = toDateOnly$1(refIso);
   const localMidnight = new Date(date2.getFullYear(), date2.getMonth(), date2.getDate());
-  return computeShiftForDate(localMidnight, refMonday);
+  return computeShiftForDate$1(localMidnight, refMonday);
 }
 function getShiftsForDateRange(watch, from, to) {
-  const refIso = REFERENCE_MONDAYS[watch];
+  const refIso = REFERENCE_MONDAYS$1[watch];
   if (!refIso) return [];
-  const refMonday = toDateOnly(refIso);
+  const refMonday = toDateOnly$1(refIso);
   const results = [];
   const current = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   const endDay = new Date(to.getFullYear(), to.getMonth(), to.getDate());
   while (current <= endDay) {
-    const shift2 = computeShiftForDate(current, refMonday);
+    const shift2 = computeShiftForDate$1(current, refMonday);
     if (shift2.shiftType !== "Rest") {
       results.push(shift2);
     }
@@ -33516,11 +33516,11 @@ function getShiftsForDateRange(watch, from, to) {
   return results;
 }
 function hasRotaConfig(watch) {
-  return watch in REFERENCE_MONDAYS;
+  return watch in REFERENCE_MONDAYS$1;
 }
 function shiftStart(s) {
   const [h, m] = (s.startTime ?? "08:00").split(":").map(Number);
-  const d = toDateOnly(s.date);
+  const d = toDateOnly$1(s.date);
   d.setHours(h, m, 0, 0);
   return d;
 }
@@ -33530,20 +33530,20 @@ function shiftEnd(s) {
   return end;
 }
 function describeStart(s, now) {
-  const days = diffDays(toDateOnly(s.date), now);
-  const when2 = days === 0 ? "" : days === 1 ? " tomorrow" : " " + toDateOnly(s.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const days = diffDays$1(toDateOnly$1(s.date), now);
+  const when2 = days === 0 ? "" : days === 1 ? " tomorrow" : " " + toDateOnly$1(s.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   return `${s.shiftType}${when2 ? when2 : " starts"} ${s.startTime}`;
 }
 function getWatchShiftStatus(watch, now = /* @__PURE__ */ new Date()) {
-  const refIso = REFERENCE_MONDAYS[watch];
+  const refIso = REFERENCE_MONDAYS$1[watch];
   if (!refIso) return null;
-  const refMonday = toDateOnly(refIso);
-  const dayAt = (offset2) => computeShiftForDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset2), refMonday);
+  const refMonday = toDateOnly$1(refIso);
+  const dayAt = (offset2) => computeShiftForDate$1(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset2), refMonday);
   const running = [dayAt(-1), dayAt(0)].find(
     (s) => s.isWorking && shiftStart(s) <= now && now < shiftEnd(s)
   );
   let next;
-  for (let i = 0; i <= MEGA_CYCLE; i++) {
+  for (let i = 0; i <= MEGA_CYCLE$1; i++) {
     const s = dayAt(i);
     if (s.isWorking && shiftStart(s) > now) {
       next = s;
@@ -42853,7 +42853,7 @@ function SelectScrollDownButton({
     }
   );
 }
-const WATCHES$i = ["Red", "White", "Green", "Blue", "Amber"];
+const WATCHES$j = ["Red", "White", "Green", "Blue", "Amber"];
 function ToilWidget() {
   var _a3;
   const { user: user2 } = useAuth();
@@ -43154,7 +43154,7 @@ function ToilWidget() {
               setEarnForUserId("");
             }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-8 text-xs", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch…" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$i.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$j.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
                 w,
                 " Watch"
               ] }, w)) })
@@ -44897,7 +44897,7 @@ function CertBadge({ certs, compact }) {
     }
   );
 }
-const WATCHES$h = ["Green", "Red", "White", "Blue", "Amber"];
+const WATCHES$i = ["Green", "Red", "White", "Blue", "Amber"];
 const ALL = "__all__";
 const COLUMNS$1 = [
   ...PATHWAY_STAGES.map((s) => ({ key: s.value, label: s.label, short: s.short })),
@@ -44956,7 +44956,7 @@ function DriverPathwayPage() {
   }, [people, stationShown, expiring]);
   const watches = reactExports.useMemo(() => {
     const present = new Set(rows.map((r2) => r2.watch));
-    return [...WATCHES$h.filter((w) => present.has(w)), ...present.has("") ? [""] : []];
+    return [...WATCHES$i.filter((w) => present.has(w)), ...present.has("") ? [""] : []];
   }, [rows]);
   const count2 = (watch, stage) => rows.filter((r2) => (watch === null || r2.watch === watch) && r2.stage === stage).length;
   const drivers = count2(null, "passed");
@@ -46401,6 +46401,75 @@ function watchOvertimeCsv(data) {
   lines.push(["Watch total", hoursText(data.hours), data.entries].map(cell).join(","));
   return lines.join("\r\n");
 }
+const MEGA_CYCLE = 70;
+const LEAVE_START = 52;
+const WATCHES$h = ["Amber", "Green", "Blue", "Red", "White"];
+const REFERENCE_MONDAYS = {
+  Amber: "2026-02-09",
+  Green: "2026-02-23",
+  Blue: "2026-03-09",
+  Red: "2026-03-23",
+  White: "2026-04-06"
+};
+function diffDays(date2, base) {
+  const a = Date.UTC(date2.getFullYear(), date2.getMonth(), date2.getDate());
+  const b = Date.UTC(base.getFullYear(), base.getMonth(), base.getDate());
+  return Math.round((a - b) / 864e5);
+}
+function toDateOnly(iso2) {
+  const [y, m, d] = iso2.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function computeShiftForDate(date2, refMonday) {
+  const diff = diffDays(date2, refMonday);
+  const pos = (diff % MEGA_CYCLE + MEGA_CYCLE) % MEGA_CYCLE;
+  if (pos >= LEAVE_START) return "Annual Leave";
+  const inRepeat = pos % 8;
+  if (inRepeat === 0) return "1st Day";
+  if (inRepeat === 1) return "2nd Day";
+  if (inRepeat === 2) return "1st Night";
+  if (inRepeat === 3) return "2nd Night";
+  return "Rest";
+}
+function ukParts(now = /* @__PURE__ */ new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(now);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+}
+function ukInstant(dateIso, hour) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const guess = new Date(Date.UTC(y, m - 1, d, hour));
+  const shown = ukParts(guess);
+  const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
+  return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
+}
+function addDaysIso(dateIso, n) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+function shiftSlot(date2, type) {
+  return type === "day" ? { date: date2, type, start: ukInstant(date2, 8), end: ukInstant(date2, 18) } : { date: date2, type, start: ukInstant(date2, 18), end: ukInstant(addDaysIso(date2, 1), 8) };
+}
+function watchShiftOn(watch, dateIso) {
+  const key2 = Object.keys(REFERENCE_MONDAYS).find((w) => w.toLowerCase() === watch.toLowerCase());
+  if (!key2) return null;
+  return computeShiftForDate(toDateOnly(dateIso), toDateOnly(REFERENCE_MONDAYS[key2]));
+}
+const works = (s, type) => type === "day" ? s === "1st Day" || s === "2nd Day" : s === "1st Night" || s === "2nd Night";
+function watchForSlot(slot) {
+  for (const watch of WATCHES$h) {
+    const s = watchShiftOn(watch, slot.date);
+    if (works(s, slot.type)) return { watch, label: s };
+  }
+  return null;
+}
 const REQUEST_LABEL = {
   flexi: "Flexi Day",
   h4h: "Head for Head"
@@ -47299,7 +47368,19 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 ]
               },
               s
-            )) })
+            )) }),
+            (() => {
+              var _a3;
+              const riding = startDate ? (_a3 = watchForSlot(shiftSlot(startDate, orangeShift === "Night" ? "night" : "day"))) == null ? void 0 : _a3.watch : void 0;
+              return riding ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-orange-800 dark:text-orange-200", children: [
+                "You'll ride with ",
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold", children: [
+                  riding,
+                  " Watch"
+                ] }),
+                " (on duty that shift). It goes on their crewing board and calendar, and their WC/CC are told."
+              ] }) : null;
+            })()
           ] }),
           type === "overtime" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/40 dark:bg-sky-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
@@ -52098,11 +52179,10 @@ function CalendarFilters({
 const ITEMS = [
   { kind: "event", label: "Event", hint: "Station, watch or personal", Icon: CalendarPlus, tint: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" },
   { kind: "shift", label: "Log shift", hint: "TOIL, H4H, flexi, orange day, overtime", Icon: CalendarDays, tint: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" },
-  { kind: "roster", label: "Orange or purple day", hint: "A day you might be called in, or a purple shift", Icon: CalendarClock, tint: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300" },
   { kind: "inspection", label: "Inspection", hint: "HFSV, hydrant, multi-storey, OI, care home", Icon: ClipboardPlus, tint: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300" },
   { kind: "training", label: "Training", hint: "Plan a session for the watch", Icon: GraduationCap, tint: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" }
 ];
-const CREW_HINTS = { event: "On your calendar, or the watch's", shift: "Flexi, H4H, TOIL, orange day, overtime", roster: "A day you might be called in, or a purple shift" };
+const CREW_HINTS = { event: "On your calendar, or the watch's", shift: "Flexi, H4H, TOIL, orange day, overtime" };
 const newItemsFor = (isManager) => isManager ? ITEMS : ITEMS.filter((i) => CREW_HINTS[i.kind]).map((i) => ({ ...i, hint: CREW_HINTS[i.kind] }));
 function CalendarNewButton({ onPick, isManager = true }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
@@ -53479,21 +53559,10 @@ function parseScheduleCsv(text2) {
   return { rows, bad };
 }
 const ROSTER_DAYS_KEY = "roster-days";
-const ADDABLE = ["orange", "purple", "training"];
 const niceDay = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-function RosterDayDialog({ open, onOpenChange, day: day2, defaultDate, forUser, meId }) {
+function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
-  const [date2, setDate] = reactExports.useState(defaultDate ?? "");
-  const [kind, setKind] = reactExports.useState("orange");
-  const [dn, setDn] = reactExports.useState("Day");
-  reactExports.useEffect(() => {
-    if (open && !day2) {
-      setDate(defaultDate ?? "");
-      setKind("orange");
-      setDn("Day");
-    }
-  }, [open, day2, defaultDate]);
   const done = (title, description) => {
     qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
     refreshCalendar(qc);
@@ -53501,8 +53570,8 @@ function RosterDayDialog({ open, onOpenChange, day: day2, defaultDate, forUser, 
     onOpenChange(false);
   };
   const failed = (e) => toast2({ title: "That didn't save", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" });
-  const own = day2 ? day2.user_id === meId : !forUser || forUser.id === meId;
-  const told = own ? "Your WC and CC are told." : `${(day2 == null ? void 0 : day2.user_name) ?? (forUser == null ? void 0 : forUser.name) ?? "They"} will be told.`;
+  const own = !!day2 && day2.user_id === meId;
+  const told = own ? "Your WC and CC are told." : `${(day2 == null ? void 0 : day2.user_name) ?? "They"} will be told.`;
   const confirm2 = useMutation({
     mutationFn: (confirmed) => backendClient.shift_adjustments.confirmRosterDay(day2.id, { confirmed }),
     onSuccess: (_r, confirmed) => done(confirmed ? "Orange day confirmed" : "Back to “might be called in”", told),
@@ -53513,22 +53582,8 @@ function RosterDayDialog({ open, onOpenChange, day: day2, defaultDate, forUser, 
     onSuccess: () => done("Taken off the calendar", told),
     onError: failed
   });
-  const add2 = useMutation({
-    mutationFn: () => backendClient.shift_adjustments.saveRosterDay({
-      ...forUser && forUser.id !== meId ? { user_id: forUser.id } : {},
-      day: date2,
-      kind,
-      ...kind === "training" ? {} : { day_night: dn }
-    }),
-    onSuccess: () => done(`${KIND_LABEL[kind]} added`, told),
-    onError: failed
-  });
-  const busy = confirm2.isPending || remove.isPending || add2.isPending;
-  const seg = (on) => cn(
-    "tap flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-    on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"
-  );
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (o) => !busy && onOpenChange(o), children: /* @__PURE__ */ jsxRuntimeExports.jsx(DialogContent, { className: "sm:max-w-md", children: day2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+  const busy = confirm2.isPending || remove.isPending;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (o) => !busy && onOpenChange(o), children: /* @__PURE__ */ jsxRuntimeExports.jsx(DialogContent, { className: "sm:max-w-md", children: day2 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { children: [
         KIND_LABEL[day2.kind],
@@ -53555,34 +53610,6 @@ function RosterDayDialog({ open, onOpenChange, day: day2, defaultDate, forUser, 
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { className: "gap-2 sm:justify-between", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", className: "text-destructive hover:text-destructive", disabled: busy, onClick: () => remove.mutate(), children: "Take off the calendar" }),
       day2.kind === "orange" && (day2.confirmed ? /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => confirm2.mutate(false), children: "Not confirmed after all" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { disabled: busy, onClick: () => confirm2.mutate(true), children: own ? "I'm in — confirm" : "Confirm they're in" }))
-    ] })
-  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Orange or purple day" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
-        forUser && forUser.id !== meId ? `On ${forUser.name}'s calendar.` : "On your own calendar.",
-        " ",
-        told
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "roster-day-date", children: "Date" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { id: "roster-day-date", type: "date", value: date2, onChange: (e) => setDate(e.target.value) })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "What is it?" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", role: "group", "aria-label": "What is it?", children: ADDABLE.map((k) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": kind === k, className: seg(kind === k), onClick: () => setKind(k), children: KIND_LABEL[k] }, k)) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: kindMeaning(kind, false) })
-      ] }),
-      kind !== "training" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { children: "Shift" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex gap-2", role: "group", "aria-label": "Shift", children: ["Day", "Night"].map((v) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": dn === v, className: seg(dn === v), onClick: () => setDn(v), children: shiftHours(v) }, v)) })
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => onOpenChange(false), children: "Cancel" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { disabled: busy || !date2, onClick: () => add2.mutate(), children: "Add to calendar" })
     ] })
   ] }) }) });
 }
@@ -53964,7 +53991,6 @@ function UnifiedCalendar() {
     staleTime: 6e4
   });
   const [rosterDay, setRosterDay] = reactExports.useState(null);
-  const [rosterAdd, setRosterAdd] = reactExports.useState(null);
   const myDays$1 = reactExports.useMemo(() => {
     if (!showMine) return void 0;
     const days = [];
@@ -54228,8 +54254,7 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
     else if (kind === "shift") {
       setShiftAdjDate(day2);
       setShiftAdjModalOpen(true);
-    } else if (kind === "roster") setRosterAdd(ymd2(day2));
-    else if (kind === "inspection") {
+    } else if (kind === "inspection") {
       setFormDate(day2);
       setInspectionModalOpen(true);
     } else {
@@ -54472,15 +54497,11 @@ This cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       RosterDayDialog,
       {
-        open: !!rosterDay || rosterAdd != null,
+        open: !!rosterDay,
         onOpenChange: (o) => {
-          if (!o) {
-            setRosterDay(null);
-            setRosterAdd(null);
-          }
+          if (!o) setRosterDay(null);
         },
         day: rosterDay,
-        defaultDate: rosterAdd ?? void 0,
         meId: userId
       }
     ),

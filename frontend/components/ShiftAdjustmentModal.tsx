@@ -21,6 +21,7 @@ import { hoursText, monthName, monthOf, overtimeIn, shiftHours } from "@/lib/ove
 import type { shift_adjustments } from "@/client";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import { rotaDayNight } from "@/lib/shiftRota";
+import { shiftSlot, watchForSlot } from "~backend/lib/shiftRota";
 import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
 
 type AdjType = shift_adjustments.ShiftAdjustmentType;
@@ -743,6 +744,14 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                       </button>
                     ))}
                   </div>
+                  {(() => {
+                    const riding = startDate ? watchForSlot(shiftSlot(startDate, orangeShift === "Night" ? "night" : "day"))?.watch : undefined;
+                    return riding ? (
+                      <p className="text-xs text-orange-800 dark:text-orange-200">
+                        You'll ride with <span className="font-semibold">{riding} Watch</span> (on duty that shift). It goes on their crewing board and calendar, and their WC/CC are told.
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
               )}
 
