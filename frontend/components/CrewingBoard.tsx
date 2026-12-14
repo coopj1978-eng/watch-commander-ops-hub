@@ -31,8 +31,12 @@ import {
   useDroppable,
   type DragEndEvent,
   type DragStartEvent,
+  type CollisionDetection,
+  pointerWithin,
+  rectIntersection,
+  type Modifier,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
+import { CSS, getEventCoordinates } from "@dnd-kit/utilities";
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
@@ -1425,6 +1429,49 @@ function DetachedCard({
 // RosterPanel — sticky sidebar of draggable crew tiles
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Where the finger or pointer really is on the screen during a drag.
+ *
+ * A drop lands on the seat under it, and the floating card follows it. On a
+ * phone the page scrolls up to the pumps while you hold a name at the top of
+ * the screen; worked out the drag library's way after that scroll, the card
+ * drifted above the finger and the drop missed the seat (John, Dec 2026).
+ */
+let livePointer: { x: number; y: number } | null = null;
+function trackPointer(e: PointerEvent | TouchEvent) {
+  const t = "touches" in e ? e.touches[0] : e;
+  if (t) livePointer = { x: t.clientX, y: t.clientY };
+}
+function useLivePointer() {
+  useEffect(() => {
+    const opts = { capture: true, passive: true } as const;
+    const evs = ["pointerdown", "pointermove", "touchstart", "touchmove"] as const;
+    evs.forEach(ev => window.addEventListener(ev, trackPointer as EventListener, opts));
+    return () => evs.forEach(ev => window.removeEventListener(ev, trackPointer as EventListener, opts));
+  }, []);
+}
+
+/** The seat under the finger or pointer; the keyboard (no pointer) uses the card. */
+const dropUnderPointer: CollisionDetection = (args) => {
+  const p = livePointer;
+  if (!args.pointerCoordinates || !p) return rectIntersection(args);
+  for (const c of args.droppableContainers) {
+    const r = c.node.current?.getBoundingClientRect();
+    if (r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) {
+      return [{ id: c.id, data: { droppableContainer: c, value: 1 } }];
+    }
+  }
+  return [];
+};
+
+/** The floating card stays where it was picked up from under the finger. */
+const followFinger: Modifier = ({ transform, activatorEvent }) => {
+  const start = activatorEvent ? getEventCoordinates(activatorEvent) : null;
+  const p = livePointer;
+  if (!start || !p || activatorEvent instanceof KeyboardEvent) return transform;
+  return { ...transform, x: p.x - start.x, y: p.y - start.y };
+};
+
 /** Roster rows: one column beside the pumps; two across on a wider phone screen. */
 const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
 
@@ -2476,6 +2523,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor),
   );
+  useLivePointer();
 
   // ── DnD handlers ──────────────────────────────────────────────────────────
   const handleDragStart = (event: DragStartEvent) => {
@@ -2721,7 +2769,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     <SickIdsContext.Provider value={sickIds ?? EMPTY_IDS}>
     <EditQualsContext.Provider value={canEdit ? setQualsFor : null}>
     <CanteenContext.Provider value={{ byUser: canteen.byUser, toggle: canteen.toggle, canEdit }}>
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={dropUnderPointer} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       {/* Tap-to-assign banner — appears when a roster member has been tapped
           on mobile.  Sticks to the top of the viewport so the WC can scroll
           to the appliance card and tap a slot to drop them in.  Tapping
@@ -2959,7 +3007,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       </div>
 
       {/* ── Drag overlay — ghost tile that follows the cursor ────────────── */}
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={null} modifiers={[followFinger]}>
         {draggingMember && <TileCard member={draggingMember} isOverlay />}
         {draggingEntry  && <SlotDragOverlay entry={draggingEntry} />}
         {draggingExternal && <ExternalDragGhost ext={draggingExternal} />}

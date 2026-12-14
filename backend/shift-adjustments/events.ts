@@ -26,6 +26,11 @@ export function toDateOnly(value: Date | string): string {
   return (s.includes("T") ? s.split("T")[0] : s).slice(0, 10);
 }
 
+/** The same watch, whatever the capitals. */
+export function sameWatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 /** The watch on duty for an Orange Day's shift (Day unless it says Night). */
 export function orangeDayWatch(day: string, dayNight: string | null | undefined): string | undefined {
   return watchForSlot(shiftSlot(day, dayNight === "Night" ? "night" : "day"))?.watch;

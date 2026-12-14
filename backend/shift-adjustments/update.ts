@@ -12,6 +12,7 @@ import {
   linkScheduledOrangeDay,
   loadAdjustment,
   orangeDayWatch,
+  sameWatch,
   spentReasonFor,
   toDateOnly,
 } from "./events";
@@ -50,6 +51,9 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
     if (req.overtime_hours !== undefined) {
       if (!isOvertime) throw APIError.invalidArgument("Hours worked can only be changed on overtime.");
       assertOvertimeHours(req.overtime_hours);
+    }
+    if (existing.type === "flexi_payback" && req.covering_watch !== undefined && sameWatch(req.covering_watch, existing.watch_unit)) {
+      throw APIError.invalidArgument(`That's their own watch (${existing.watch_unit}). Pick the watch they're covering.`);
     }
     if (isOvertime && req.covering_watch !== undefined && !req.covering_watch) {
       throw APIError.invalidArgument("Say which watch the overtime is with.");

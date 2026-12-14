@@ -416,20 +416,31 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   })();
 
   // Whose booking this is: the person being edited, otherwise the viewer.
-  const userWatch = editingAdj?.watch_unit ?? user?.watch_unit ?? "";
-  const subjectName = editingAdj?.user_name ?? user?.name;
+  // Whose booking this is: the person being edited, the person picked under
+  // "Log this for someone else", otherwise the viewer. "Another watch" lists
+  // leave out THEIR watch, not the logger's (John, Dec 2026: logging a flexi
+  // payback onto Blue for someone from Green, Blue wasn't offered).
+  const forPerson = forAnother ? forRoster.find(m => m.id === forUserId) : undefined;
+  const userWatch = editingAdj?.watch_unit ?? (forAnother && forWatch ? forWatch : user?.watch_unit ?? "");
+  const subjectName = editingAdj?.user_name ?? (forAnother ? forPerson?.name : user?.name);
   const otherWatches = WATCHES.filter(w => w !== userWatch);
 
   // Day or Night from the rota (council phone polish, Nov 2026), not always
   // "Day": the shift you're off follows your own watch's rota for that date,
   // a flexi payback the rota of the watch you're covering. Still changeable,
   // and an existing booking being edited keeps what it has.
-  const subjectWatch = forAnother && forWatch ? forWatch : userWatch;
+  const subjectWatch = userWatch;
   useEffect(() => {
     if (!open || editingId || editAdjustment) return;
     const dn = rotaDayNight(subjectWatch, startDate);
     if (dn) setOutboundShift(dn);
   }, [open, startDate, subjectWatch, editingId, editAdjustment]);
+  useEffect(() => {
+    if (!open || editingId || editAdjustment || !forAnother || !forWatch) return;
+    const mine = user?.watch_unit ?? "";
+    setInboundWatch(w => (w && w !== forWatch ? w : mine && mine !== forWatch ? mine : ""));
+    setCoverWatch(w => (w === forWatch ? "" : w));
+  }, [open, forAnother, forWatch, editingId, editAdjustment, user?.watch_unit]);
   useEffect(() => {
     if (!open || editingId || editAdjustment) return;
     const dn = rotaDayNight(inboundWatch, startDate);
@@ -489,12 +500,60 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
             {editingId ? "Edit Shift Adjustment" : "Log Shift Adjustment"}
           </DialogTitle>
           {userWatch && (
-            <p className="text-xs text-muted-foreground mt-0.5">{userWatch} Watch · {subjectName}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{userWatch} Watch · {subjectName ?? "pick who it's for"}</p>
           )}
         </DialogHeader>
 
         {/* Fills what the dialog has room for (less while a phone keyboard is up). */}
         <div className="min-h-0 flex-1 px-5 py-4 space-y-5 overflow-y-auto">
+
+          {/* ── Log for another user (WC/CC only, create mode only) ── */}
+          {isManager && !editingId && (
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={forAnother}
+                  onChange={e => { setForAnother(e.target.checked); setForWatch(""); setForUserId(""); }}
+                  className="h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="text-xs font-medium text-muted-foreground">Log this for someone else</span>
+              </label>
+
+              {forAnother && (
+                <div className="space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3">
+                  <Select value={forWatch} onValueChange={v => { setForWatch(v); setForUserId(""); }}>
+                    <SelectTrigger className="h-10 w-full text-sm">
+                      <SelectValue placeholder="Select their watch…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WATCHES.map(w => (
+                        <SelectItem key={w} value={w}>{w} Watch</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {forWatch && (
+                    <Select value={forUserId} onValueChange={setForUserId}>
+                      <SelectTrigger className="h-10 w-full text-sm">
+                        <SelectValue placeholder="Select person…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {forRoster.length === 0 && (
+                          <SelectItem value="_none" disabled>No members found</SelectItem>
+                        )}
+                        {forRoster.map(m => (
+                          <SelectItem key={m.id} value={m.id}>
+                            {m.name} {m.rank ? `· ${m.rank}` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ── Type selector (hidden in edit mode) ── */}
           {editingId && type ? (
@@ -693,7 +752,9 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                 <div className="space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/30 p-3">
                   <div className="flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-success" />
-                    <Label className="text-sm font-medium text-teal-700 dark:text-teal-300">Which watch are you covering?</Label>
+                    <Label className="text-sm font-medium text-teal-700 dark:text-teal-300">
+                      {forAnother && forPerson ? `Which watch is ${forPerson.name.split(" ")[0]} covering?` : "Which watch are you covering?"}
+                    </Label>
                   </div>
 
                   <Select value={inboundWatch} onValueChange={setInboundWatch}>
@@ -854,54 +915,6 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     <span className="text-lg font-bold text-emerald-700 dark:text-emerald-300 w-16 text-right">{toilHours}hrs</span>
                   </div>
                   <p className="text-[11px] text-muted-foreground">Minimum 4hrs, up to 16hrs (full night shift). Deducted from your TOIL balance.</p>
-                </div>
-              )}
-
-              {/* ── Log for another user (WC/CC only, create mode only) ── */}
-              {isManager && !editingId && (
-                <div className="space-y-3">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={forAnother}
-                      onChange={e => { setForAnother(e.target.checked); setForWatch(""); setForUserId(""); }}
-                      className="h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <span className="text-xs font-medium text-muted-foreground">Log this for another user</span>
-                  </label>
-
-                  {forAnother && (
-                    <div className="space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3">
-                      <Select value={forWatch} onValueChange={v => { setForWatch(v); setForUserId(""); }}>
-                        <SelectTrigger className="h-10 w-full text-sm">
-                          <SelectValue placeholder="Select their watch…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {WATCHES.map(w => (
-                            <SelectItem key={w} value={w}>{w} Watch</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      {forWatch && (
-                        <Select value={forUserId} onValueChange={setForUserId}>
-                          <SelectTrigger className="h-10 w-full text-sm">
-                            <SelectValue placeholder="Select person…" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {forRoster.length === 0 && (
-                              <SelectItem value="_none" disabled>No members found</SelectItem>
-                            )}
-                            {forRoster.map(m => (
-                              <SelectItem key={m.id} value={m.id}>
-                                {m.name} {m.rank ? `· ${m.rank}` : ""}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </div>
-                  )}
                 </div>
               )}
 

@@ -47079,15 +47079,22 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     }
     return true;
   })();
-  const userWatch = (editingAdj == null ? void 0 : editingAdj.watch_unit) ?? (user2 == null ? void 0 : user2.watch_unit) ?? "";
-  const subjectName = (editingAdj == null ? void 0 : editingAdj.user_name) ?? (user2 == null ? void 0 : user2.name);
+  const forPerson = forAnother ? forRoster.find((m) => m.id === forUserId) : void 0;
+  const userWatch = (editingAdj == null ? void 0 : editingAdj.watch_unit) ?? (forAnother && forWatch ? forWatch : (user2 == null ? void 0 : user2.watch_unit) ?? "");
+  const subjectName = (editingAdj == null ? void 0 : editingAdj.user_name) ?? (forAnother ? forPerson == null ? void 0 : forPerson.name : user2 == null ? void 0 : user2.name);
   const otherWatches = WATCHES$f.filter((w) => w !== userWatch);
-  const subjectWatch = forAnother && forWatch ? forWatch : userWatch;
+  const subjectWatch = userWatch;
   reactExports.useEffect(() => {
     if (!open || editingId || editAdjustment) return;
     const dn = rotaDayNight(subjectWatch, startDate);
     if (dn) setOutboundShift(dn);
   }, [open, startDate, subjectWatch, editingId, editAdjustment]);
+  reactExports.useEffect(() => {
+    if (!open || editingId || editAdjustment || !forAnother || !forWatch) return;
+    const mine = (user2 == null ? void 0 : user2.watch_unit) ?? "";
+    setInboundWatch((w) => w && w !== forWatch ? w : mine && mine !== forWatch ? mine : "");
+    setCoverWatch((w) => w === forWatch ? "" : w);
+  }, [open, forAnother, forWatch, editingId, editAdjustment, user2 == null ? void 0 : user2.watch_unit]);
   reactExports.useEffect(() => {
     if (!open || editingId || editAdjustment) return;
     const dn = rotaDayNight(inboundWatch, startDate);
@@ -47147,10 +47154,51 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
         userWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground mt-0.5", children: [
           userWatch,
           " Watch · ",
-          subjectName
+          subjectName ?? "pick who it's for"
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-0 flex-1 px-5 py-4 space-y-5 overflow-y-auto", children: [
+        isManager && !editingId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "checkbox",
+                checked: forAnother,
+                onChange: (e) => {
+                  setForAnother(e.target.checked);
+                  setForWatch("");
+                  setForUserId("");
+                },
+                className: "h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-medium text-muted-foreground", children: "Log this for someone else" })
+          ] }),
+          forAnother && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forWatch, onValueChange: (v) => {
+              setForWatch(v);
+              setForUserId("");
+            }, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select their watch…" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$f.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
+                w,
+                " Watch"
+              ] }, w)) })
+            ] }),
+            forWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forUserId, onValueChange: setForUserId, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select person…" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
+                forRoster.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "_none", disabled: true, children: "No members found" }),
+                forRoster.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: m.id, children: [
+                  m.name,
+                  " ",
+                  m.rank ? `· ${m.rank}` : ""
+                ] }, m.id))
+              ] })
+            ] })
+          ] })
+        ] }),
         editingId && type ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `flex items-center gap-2 rounded-xl border-2 px-3 py-2 ${TYPE_CONFIG[type].border} ${TYPE_CONFIG[type].bg}`, children: [
           (() => {
             const Icon2 = TYPE_CONFIG[type].icon;
@@ -47325,7 +47373,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           type === "flexi_payback" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-success" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: "Which watch are you covering?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: forAnother && forPerson ? `Which watch is ${forPerson.name.split(" ")[0]} covering?` : "Which watch are you covering?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: inboundWatch, onValueChange: setInboundWatch, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch…" }) }),
@@ -47496,47 +47544,6 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               ] })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "Minimum 4hrs, up to 16hrs (full night shift). Deducted from your TOIL balance." })
-          ] }),
-          isManager && !editingId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "input",
-                {
-                  type: "checkbox",
-                  checked: forAnother,
-                  onChange: (e) => {
-                    setForAnother(e.target.checked);
-                    setForWatch("");
-                    setForUserId("");
-                  },
-                  className: "h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-medium text-muted-foreground", children: "Log this for another user" })
-            ] }),
-            forAnother && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forWatch, onValueChange: (v) => {
-                setForWatch(v);
-                setForUserId("");
-              }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select their watch…" }) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$f.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
-                  w,
-                  " Watch"
-                ] }, w)) })
-              ] }),
-              forWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forUserId, onValueChange: setForUserId, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select person…" }) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
-                  forRoster.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "_none", disabled: true, children: "No members found" }),
-                  forRoster.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: m.id, children: [
-                    m.name,
-                    " ",
-                    m.rank ? `· ${m.rank}` : ""
-                  ] }, m.id))
-                ] })
-              ] })
-            ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Notes (optional)" }),
@@ -54691,9 +54698,9 @@ function isKeyboardEvent(event) {
     return false;
   }
   const {
-    KeyboardEvent
+    KeyboardEvent: KeyboardEvent2
   } = getWindow(event.target);
-  return KeyboardEvent && event instanceof KeyboardEvent;
+  return KeyboardEvent2 && event instanceof KeyboardEvent2;
 }
 function isTouchEvent(event) {
   if (!event) {
@@ -77569,6 +77576,37 @@ function DetachedCard({
     ] })
   ] }) });
 }
+let livePointer = null;
+function trackPointer(e) {
+  const t = "touches" in e ? e.touches[0] : e;
+  if (t) livePointer = { x: t.clientX, y: t.clientY };
+}
+function useLivePointer() {
+  reactExports.useEffect(() => {
+    const opts = { capture: true, passive: true };
+    const evs = ["pointerdown", "pointermove", "touchstart", "touchmove"];
+    evs.forEach((ev) => window.addEventListener(ev, trackPointer, opts));
+    return () => evs.forEach((ev) => window.removeEventListener(ev, trackPointer, opts));
+  }, []);
+}
+const dropUnderPointer = (args) => {
+  var _a3;
+  const p = livePointer;
+  if (!args.pointerCoordinates || !p) return rectIntersection(args);
+  for (const c of args.droppableContainers) {
+    const r2 = (_a3 = c.node.current) == null ? void 0 : _a3.getBoundingClientRect();
+    if (r2 && p.x >= r2.left && p.x <= r2.right && p.y >= r2.top && p.y <= r2.bottom) {
+      return [{ id: c.id, data: { droppableContainer: c, value: 1 } }];
+    }
+  }
+  return [];
+};
+const followFinger = ({ transform, activatorEvent }) => {
+  const start = activatorEvent ? getEventCoordinates(activatorEvent) : null;
+  const p = livePointer;
+  if (!start || !p || activatorEvent instanceof KeyboardEvent) return transform;
+  return { ...transform, x: p.x - start.x, y: p.y - start.y };
+};
 const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
 function RosterPanel({
   roster,
@@ -78398,6 +78436,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor)
   );
+  useLivePointer();
   const handleDragStart = (event) => {
     var _a4, _b4, _c3;
     const member = (_a4 = event.active.data.current) == null ? void 0 : _a4.member;
@@ -78598,7 +78637,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   }, [pendingExternal, assignedByUserId, entries, pendingAssignIds]);
   const dragMember = draggingMember ?? ((draggingExternal == null ? void 0 : draggingExternal.userId) ? memberById.get(draggingExternal.userId) ?? null : null);
   const isDragActive = !!draggingMember || !!draggingEntry || !!draggingExternal;
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(SickIdsContext.Provider, { value: sickIds ?? EMPTY_IDS, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(SickIdsContext.Provider, { value: sickIds ?? EMPTY_IDS, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, collisionDetection: dropUnderPointer, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
     canEdit && tapSelectedMember && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sticky top-16 z-20 md:top-20 mx-auto max-w-sm mb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 rounded-full bg-indigo-600 text-white shadow-lg px-4 py-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0", children: initials(tapSelectedMember.name) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
@@ -78847,7 +78886,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
         ] })
       )
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DragOverlay, { dropAnimation: null, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DragOverlay, { dropAnimation: null, modifiers: [followFinger], children: [
       draggingMember && /* @__PURE__ */ jsxRuntimeExports.jsx(TileCard, { member: draggingMember, isOverlay: true }),
       draggingEntry && /* @__PURE__ */ jsxRuntimeExports.jsx(SlotDragOverlay, { entry: draggingEntry }),
       draggingExternal && /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalDragGhost, { ext: draggingExternal })
