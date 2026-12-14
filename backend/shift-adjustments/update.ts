@@ -9,7 +9,9 @@ import {
   deleteAdjustmentEvents,
   financialYearOf,
   insertAdjustmentEvents,
+  linkScheduledOrangeDay,
   loadAdjustment,
+  orangeDayWatch,
   spentReasonFor,
   toDateOnly,
 } from "./events";
@@ -58,6 +60,13 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
     const newEnd = req.end_date !== undefined ? toDateOnly(req.end_date) : toDateOnly(existing.end_date);
     if (newEnd < newStart) {
       throw APIError.invalidArgument("End date must be on or after start date.");
+    }
+
+    // An Orange Day rides with the watch on duty that shift: it follows the
+    // date and Day/Night (and fills in on older bookings that never had one).
+    if (existing.type === "orange_day" && req.covering_watch === undefined) {
+      const riding = orangeDayWatch(newStart, req.shift_day_night ?? existing.shift_day_night);
+      if (riding && riding !== existing.covering_watch) req.covering_watch = riding;
     }
 
     // ── TOIL hours / balance check ───────────────────────────────────────────
@@ -176,6 +185,9 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
         );
       }
     }
+
+    // A moved Orange Day confirms the schedule's orange day on its new date.
+    if (affectsEvents) await linkScheduledOrangeDay(updated);
 
     // ── Keep the TOIL spent ledger row in step ───────────────────────────────
     if (isToil && newHours) {

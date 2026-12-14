@@ -40,6 +40,11 @@ export interface EquipmentItem {
   active: boolean;
   created_at: Date;
   updated_at: Date;
+  /** The last completed check's answer for it (the kit list only). */
+  last_status?: CheckItemStatus | null;
+  /** How many that check counted. */
+  last_quantity?: number | null;
+  last_checked_at?: Date | null;
 }
 
 export interface EquipmentCheck {

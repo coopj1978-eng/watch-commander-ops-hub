@@ -3,7 +3,7 @@ import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { createNotification } from "../notification/helpers";
 import type { ShiftAdjustment, ShiftAdjustmentType } from "./types";
-import { assertOvertimeHours, insertAdjustmentEvents, spentReasonFor } from "./events";
+import { assertOvertimeHours, insertAdjustmentEvents, linkScheduledOrangeDay, orangeDayWatch, spentReasonFor, toDateOnly } from "./events";
 
 export interface CreateShiftAdjustmentRequest {
   type: ShiftAdjustmentType;
@@ -82,6 +82,13 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       req.end_date = req.start_date;
     }
 
+    // An Orange Day is worked with the watch on duty that shift: it goes on
+    // that watch's crewing board, riding numbers and calendar, and their
+    // WC/CC are told.
+    if (req.type === "orange_day" && !req.covering_watch) {
+      req.covering_watch = orangeDayWatch(toDateOnly(req.start_date), req.shift_day_night);
+    }
+
     if (new Date(req.end_date) < new Date(req.start_date)) {
       throw APIError.invalidArgument("End date must be on or after start date.");
     }
@@ -130,6 +137,8 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
     } catch (err) {
       console.error("Failed to create shift adjustment calendar events:", err);
     }
+    // An orange day on their schedule that date is now confirmed by this.
+    await linkScheduledOrangeDay(adjustment);
 
     // ── TOIL Ledger — deduct hours ──────────────────────────────────────────────
     // Manual two-row transaction: the shift_adjustment row is already
@@ -195,14 +204,22 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
     // calendar and in the riding count either way.
     try {
       const isFlexiPayback = req.type === "flexi_payback";
+      const isOrangeDay = req.type === "orange_day";
       const notifyWatch = isFlexiPayback ? (req.covering_watch ?? userInfo.watch_unit) : userInfo.watch_unit;
+      // An Orange Day: the watch they're riding with, and their own.
+      const notifyWatches = [...new Set(
+        isOrangeDay && req.covering_watch ? [req.covering_watch, userInfo.watch_unit] : [notifyWatch],
+      )];
 
-      const wcUsers = db.query<{ id: string }>`
-        SELECT u.id FROM users u
-        JOIN user_alert_prefs p ON p.user_id = u.id AND p.bookings
-        WHERE u.role IN ('WC', 'CC') AND u.left_at IS NULL AND u.watch_unit = ${notifyWatch}
-          AND u.id != ${auth.userID}
-      `;
+      const wcUsers: { id: string }[] = [];
+      for (const w of notifyWatches) {
+        wcUsers.push(...await db.queryAll<{ id: string }>`
+          SELECT u.id FROM users u
+          JOIN user_alert_prefs p ON p.user_id = u.id AND p.bookings
+          WHERE u.role IN ('WC', 'CC') AND u.left_at IS NULL AND u.watch_unit = ${w}
+            AND u.id != ${auth.userID}
+        `);
+      }
 
       const typeLabel =
         req.type === "training"      ? "Training"      :
@@ -246,11 +263,13 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
         message += ` ${req.toil_hours}hrs TOIL used. Covered by ${coverLabel}.`;
       } else if (isFlexiPayback) {
         message += ` They will cover ${notifyWatch} Watch.`;
+      } else if (isOrangeDay && req.covering_watch) {
+        message += ` They'll be riding with ${req.covering_watch} Watch.`;
       } else if (isOvertime) {
         message += ` ${req.overtime_hours}hrs with ${req.covering_watch} Watch.`;
       }
 
-      for await (const wc of wcUsers) {
+      for (const wc of wcUsers) {
         await createNotification({
           user_id: wc.id,
           type: "general",

@@ -33,7 +33,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
 import { useSickOn } from "@/lib/absences";
@@ -425,7 +425,56 @@ interface PendingExternal {
   userId?: string;   // set for "from another watch" picks
   name: string;      // display name
   isCoS: boolean;    // true for from-another-watch
+  /** Their own watch, for someone picked from another watch. */
+  fromWatch?: string;
 }
+
+const NO_EXTRAS: PendingExternal[] = [];
+
+/**
+ * Crew added with "External / CoS" are kept per board (watch, date and
+ * shift) on this device, so they're still there after a reload, and still
+ * in the list after they've been taken off a seat.
+ */
+const EXTRAS_STORE = "crewing-board-extras";
+type ExtrasByBoard = Record<string, PendingExternal[]>;
+const boardKeyOf = (watch: string, date: string, shift: string) => `${watch}|${date}|${shift}`;
+
+function loadExtras(): ExtrasByBoard {
+  try {
+    const raw = JSON.parse(localStorage.getItem(EXTRAS_STORE) ?? "{}");
+    if (!raw || typeof raw !== "object") return {};
+    // A board more than a fortnight old is done with.
+    const cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    return Object.fromEntries(
+      Object.entries(raw).filter(([key, list]) => Array.isArray(list) && (key.split("|")[1] ?? "") >= cutoff),
+    ) as ExtrasByBoard;
+  } catch {
+    return {};
+  }
+}
+
+function saveExtras(all: ExtrasByBoard) {
+  try { localStorage.setItem(EXTRAS_STORE, JSON.stringify(all)); } catch { /* private window: this visit only */ }
+}
+
+/** Tap-selection id for someone added with "External / CoS". */
+const extTapId = (tempId: string) => `ext:${tempId}`;
+
+const INBOUND_LABEL = { flexi_payback: "Flexi PB", orange_day: "Orange Day", overtime: "Overtime" } as const;
+
+/** A stand-in record for a cover whose own watch's roster hasn't loaded. */
+function coverMember(id: string, name: string, watchUnit?: string): RosterMember {
+  return {
+    id, name, system_role: "FF", watch_unit: watchUnit, profile_watch: watchUnit,
+    ba: false, prps: false, driver_lgv: false, driver_erd: false,
+    oic: false, mass_decon: false, hooklift_operator: false,
+  };
+}
+
+/** Every other watch's roster, flattened (stable, for useQueries' combine). */
+const allMembers = (results: { data?: { members: RosterMember[] } }[]) =>
+  results.flatMap(r => r.data?.members ?? []);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DraggableTile — TileCard wrapped with @dnd-kit useDraggable
@@ -498,42 +547,79 @@ function DraggableTile({
 
 function ExternalRosterTile({
   pending,
+  member,
+  placedOn,
+  canEdit,
+  isTapSelected,
+  onTap,
   onDismiss,
 }: {
   pending: PendingExternal;
+  /** Their record, with qualifications, when they're someone in the app. */
+  member?: RosterMember;
+  /** Where they are on this board ("B10P1"), once placed. */
+  placedOn?: string;
+  canEdit: boolean;
+  isTapSelected: boolean;
+  onTap: () => void;
   onDismiss: (tempId: string) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const usable = canEdit && !placedOn;
+  // The tile stays put while it's dragged: the ghost in the DragOverlay
+  // follows the finger, so it isn't lost below the pumps on a phone.
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `external-${pending.tempId}`,
     data: { external: pending },
+    disabled: !usable,
   });
-  const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined;
+  const kind = pending.fromWatch ? `${pending.fromWatch} Watch` : pending.isCoS ? "Change of Shift" : "External";
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      {...listeners}
-      {...attributes}
-      className={`relative group w-[120px] rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 cursor-grab active:cursor-grabbing touch-none select-none ${isDragging ? "opacity-40 ring-2 ring-amber-300" : ""}`}
+      {...(usable ? listeners : {})}
+      {...(usable ? attributes : {})}
+      onClick={usable ? onTap : undefined}
+      aria-label={placedOn ? `${pending.name}, ${kind}, on ${placedOn}` : `${pending.name}, ${kind}. Tap, then tap a seat`}
+      className={`relative w-[120px] rounded-xl border-2 border-dashed px-3 py-2 space-y-1 select-none ${
+        placedOn
+          ? "border-border bg-muted/40 opacity-70"
+          : `border-amber-400 bg-amber-50 dark:bg-amber-950/30 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
+      } ${isTapSelected ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-background" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
-      {/* dismiss X */}
-      <button
-        onPointerDown={e => e.stopPropagation()}
-        onClick={() => onDismiss(pending.tempId)}
-        aria-label={`Take ${pending.name} off the list`}
-        className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
-      >
-        <X className="h-3 w-3 text-muted-foreground" />
-      </button>
-      <div className="flex items-center gap-1.5 mb-1">
+      {canEdit && (
+        <button
+          type="button"
+          onPointerDown={e => e.stopPropagation()}
+          onClick={e => { e.stopPropagation(); onDismiss(pending.tempId); }}
+          aria-label={`Take ${pending.name} off the list`}
+          className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
+        >
+          <X className="h-3 w-3 text-muted-foreground" />
+        </button>
+      )}
+      <div className="flex items-center gap-1.5">
         <div className="h-6 w-6 rounded-full bg-amber-700 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
-          {pending.name.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase()}
+          {initials(pending.name)}
         </div>
         <p className="text-xs font-semibold leading-tight truncate">{pending.name}</p>
       </div>
-      <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-400">
-        {pending.isCoS ? "Change of Shift" : "External"}
-      </span>
+      {member && <SkillBadges member={member} size="small" />}
+      <span className="block text-[9px] font-semibold text-amber-700 dark:text-amber-400">{kind}</span>
+      {placedOn && <p className="text-[9px] font-semibold text-muted-foreground leading-tight">On {placedOn}</p>}
+    </div>
+  );
+}
+
+/** The ghost that follows the finger while an External / CoS tile is dragged. */
+function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
+  return (
+    <div className="w-[120px] rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-3 py-2 shadow-xl ring-2 ring-indigo-400 rotate-3 scale-105">
+      <div className="flex items-center gap-1.5">
+        <div className="h-6 w-6 rounded-full bg-amber-700 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+          {initials(ext.name)}
+        </div>
+        <p className="text-xs font-semibold leading-tight truncate">{ext.name}</p>
+      </div>
     </div>
   );
 }
@@ -1358,6 +1444,8 @@ function RosterPanel({
   tapSelectedId,
   onTapMember,
   placedNames,
+  memberById,
+  extPlacedOn,
 }: {
   roster: RosterMember[];
   assignedByUserId: Map<string, CrewingEntry>;
@@ -1378,7 +1466,16 @@ function RosterPanel({
   onTapMember: (id: string | null) => void;
   /** Typed names already on this board (lower case) — a cover placed by name. */
   placedNames: Set<string>;
+  /** Everyone who can ride this board, with qualifications — the watch plus
+   *  covers and crew from other watches (their own watch's record). */
+  memberById: Map<string, RosterMember>;
+  /** External / CoS tiles already on the board → where ("B10P1"). */
+  extPlacedOn: Map<string, string>;
 }) {
+  const tapProps = (id: string) => ({
+    isTapSelected: tapSelectedId === id,
+    onTap: () => onTapMember(tapSelectedId === id ? null : id),
+  });
   const unassigned = roster.filter(m =>
     !assignedByUserId.has(m.id) && !pendingAssignIds.has(m.id) && !absentIds.has(m.id) && !adjustmentByUserId.has(m.id)
   );
@@ -1491,27 +1588,15 @@ function RosterPanel({
                 <div className="flex flex-wrap gap-2">
                   {h4hCovers.map((cover, i) => {
                     if (cover.userId) {
-                      // Person is in the system — fully draggable tile
-                      const syntheticMember: RosterMember = {
-                        id:          cover.userId,
-                        name:        cover.name,
-                        system_role: "FF",
-                        watch_unit:  undefined,
-                        profile_watch: undefined,
-                        ba:          false,
-                        prps:        false,
-                        driver_lgv:  false,
-                        driver_erd:  false,
-                        oic:               false,
-                        mass_decon:        false,
-                        hooklift_operator: false,
-                      };
+                      // Person is in the system: drag, or tap then tap a seat.
                       return (
                         <div key={cover.userId} className="flex flex-col items-center">
                           <DraggableTile
-                            member={syntheticMember}
+                            member={memberById.get(cover.userId) ?? coverMember(cover.userId, cover.name)}
                             assignedEntry={assignedByUserId.get(cover.userId)}
                             isAbsent={absentIds.has(cover.userId)}
+                            isPending={pendingAssignIds.has(cover.userId)}
+                            {...tapProps(cover.userId)}
                           />
                           <span className="text-[9px] font-bold text-purple-600 uppercase tracking-wide mt-0.5">
                             H4H Cover
@@ -1541,34 +1626,21 @@ function RosterPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Extra Cover ({inboundCovers.length})
                 </p>
-                <p className="text-[10px] text-muted-foreground mb-2">Drag to assign to an appliance slot</p>
+                <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
                 <div className="flex flex-wrap gap-2">
                   {inboundCovers.map((cover) => {
-                    // Build a synthetic RosterMember so DraggableTile can handle drag-and-drop
-                    const syntheticMember: RosterMember = {
-                      id:          cover.userId,
-                      name:        cover.name,
-                      system_role: "FF",
-                      watch_unit:  cover.watchUnit,
-                      profile_watch: cover.watchUnit,
-                      ba:          false,
-                      prps:        false,
-                      driver_lgv:  false,
-                      driver_erd:  false,
-                      oic:               false,
-                      mass_decon:        false,
-                      hooklift_operator: false,
-                    };
                     const isOrange = cover.type === "orange_day";
                     const isOvertime = cover.type === "overtime";
-                    const label    = isOvertime ? "Overtime" : isOrange ? "Orange Day" : "Flexi PB";
+                    const label    = INBOUND_LABEL[cover.type];
                     const textCls  = isOvertime ? "text-sky-600" : isOrange ? "text-orange-600" : "text-teal-600";
                     return (
                       <div key={cover.userId} className="flex flex-col items-center">
                         <DraggableTile
-                          member={syntheticMember}
+                          member={memberById.get(cover.userId) ?? coverMember(cover.userId, cover.name, cover.watchUnit)}
                           assignedEntry={assignedByUserId.get(cover.userId)}
                           isAbsent={absentIds.has(cover.userId)}
+                          isPending={pendingAssignIds.has(cover.userId)}
+                          {...tapProps(cover.userId)}
                         />
                         <span className={`text-[9px] font-bold uppercase tracking-wide mt-0.5 ${textCls}`}>
                           {label} · {cover.watchUnit}
@@ -1597,12 +1669,23 @@ function RosterPanel({
         {/* Pending external tiles */}
         {pendingExternal.length > 0 && (
           <div>
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
               External / CoS ({pendingExternal.length})
             </p>
-            <div className="flex flex-wrap gap-2">
+            {canEdit && pendingExternal.some(p => !extPlacedOn.has(p.tempId)) && (
+              <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
               {pendingExternal.map(p => (
-                <ExternalRosterTile key={p.tempId} pending={p} onDismiss={onDismissPending} />
+                <ExternalRosterTile
+                  key={p.tempId}
+                  pending={p}
+                  member={p.userId ? memberById.get(p.userId) : undefined}
+                  placedOn={extPlacedOn.get(p.tempId)}
+                  canEdit={canEdit}
+                  onDismiss={onDismissPending}
+                  {...tapProps(extTapId(p.tempId))}
+                />
               ))}
             </div>
           </div>
@@ -1640,7 +1723,7 @@ function ExternalDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onAdd: (userId: string | undefined, name: string | undefined, isCoS: boolean) => void;
+  onAdd: (userId: string | undefined, name: string | undefined, isCoS: boolean, fromWatch?: string) => void;
   currentWatch: string;
 }) {
   const [mode,          setMode]         = useState<"roster" | "freetext">("roster");
@@ -1672,7 +1755,7 @@ function ExternalDialog({
     if (!valid) return;
     if (mode === "roster") {
       const member = otherRoster.find(m => m.id === userId);
-      onAdd(userId, member?.name, true);
+      onAdd(userId, member?.name, true, selectedWatch);
     } else {
       onAdd(undefined, name.trim(), false);
     }
@@ -1747,7 +1830,7 @@ function ExternalDialog({
                     </SelectContent>
                   </Select>
                   <p className="text-[11px] text-muted-foreground">
-                    Covers as Change of Shift — linked to their profile
+                    Covers as Change of Shift — linked to their profile. Then tap a seat to put them in.
                   </p>
                 </div>
               )}
@@ -1775,7 +1858,7 @@ function ExternalDialog({
             <Button variant="outline" className="flex-1" onClick={handleClose}>Cancel</Button>
             <Button className="flex-1 gap-1.5" onClick={handleAdd} disabled={!valid}>
               <Plus className="h-3.5 w-3.5" />
-              Add to Pending
+              Add to the board
             </Button>
           </div>
         </div>
@@ -1934,11 +2017,23 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const [copyAsk,        setCopyAsk]        = useState(false);
 
   // Pending external tiles waiting to be dragged onto a slot
-  const [pendingExternal, setPendingExternal] = useState<PendingExternal[]>([]);
+  // Crew added with "External / CoS", per board, kept on this device.
+  const [extrasByBoard, setExtrasByBoard] = useState<ExtrasByBoard>(loadExtras);
+  const boardKey = boardKeyOf(watch, shiftDate, shiftType);
+  const pendingExternal = extrasByBoard[boardKey] ?? NO_EXTRAS;
+  const setPendingExternal = (change: (prev: PendingExternal[]) => PendingExternal[]) =>
+    setExtrasByBoard(all => {
+      const list = change(all[boardKey] ?? []);
+      const next = { ...all };
+      if (list.length) next[boardKey] = list; else delete next[boardKey];
+      saveExtras(next);
+      return next;
+    });
 
   // Track what is currently being dragged (for DragOverlay + drop logic)
   const [draggingMember, setDraggingMember] = useState<RosterMember | null>(null);
   const [draggingEntry,  setDraggingEntry]  = useState<CrewingEntry | null>(null);
+  const [draggingExternal, setDraggingExternal] = useState<PendingExternal | null>(null);
 
   // Map from slot ID → { appliance, slotIdx, role } for drop handling
   const slotMetaRef = useRef<Map<string, { appliance: Appliance; role: CrewRole }>>(new Map());
@@ -2267,12 +2362,49 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     return result;
   }, [inboundAdjData, currentShiftDN]);
 
+  // ── People on this board who aren't on the watch's roster ───────────────
+  // Someone added from another watch, an H4H / TOIL cover, extra cover.
+  // Their own watch's roster has their qualifications, so the seat warnings
+  // and the picker are right for them too.
+  const rosterIds = useMemo(() => new Set(roster.map(m => m.id)), [roster]);
+  const needOtherRosters = canEdit && (
+    pendingExternal.some(p => p.userId) || h4hCovers.some(c => c.userId) || inboundCovers.length > 0
+  );
+  const otherMembers = useQueries({
+    queries: WATCHES.filter(w => w !== watch).map(w => ({
+      queryKey: ["crewing-roster", w],
+      queryFn: () => backend.crewing.roster({ watch: w }),
+      enabled: needOtherRosters,
+      staleTime: 5 * 60_000,
+    })),
+    combine: allMembers,
+  });
+  const extras = useMemo(() => {
+    const real = new Map(otherMembers.map(m => [m.id, m]));
+    const out = new Map<string, { member: RosterMember; from: string; isCoS: boolean }>();
+    const add = (id: string, name: string, from: string, isCoS: boolean, watchUnit?: string) => {
+      if (rosterIds.has(id) || out.has(id)) return;
+      out.set(id, { member: real.get(id) ?? coverMember(id, name, watchUnit), from, isCoS });
+    };
+    for (const p of pendingExternal) {
+      if (p.userId) add(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
+    }
+    for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, "H4H cover", false);
+    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]} · ${c.watchUnit}`, false, c.watchUnit);
+    return out;
+  }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);
+  const boardMembers = useMemo(() => [...roster, ...[...extras.values()].map(x => x.member)], [roster, extras]);
+  const memberById   = useMemo(() => new Map(boardMembers.map(m => [m.id, m])), [boardMembers]);
+  const extraNotes   = useMemo(() => new Map([...extras].map(([id, x]) => [id, x.from])), [extras]);
+  /** Riding as a Change of Shift (picked from another watch). */
+  const cosIds       = useMemo(() => new Set([...extras].filter(([, x]) => x.isCoS).map(([id]) => id)), [extras]);
+
   // ── Who can't ride this shift, and why — for the picker and auto-crew ────
   const unavailable = useMemo(() => {
     const ADJ_NAME: Record<ShiftAdjType, string> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
     const sick = sickIds ?? EMPTY_IDS;
     const map = new Map<string, string>();
-    for (const m of roster) {
+    for (const m of boardMembers) {
       const e = assignedByUserId.get(m.id);
       if (e) {
         const seat = e.appliance === "detached" ? "Detached" : `On ${e.appliance.toUpperCase()}`;
@@ -2286,7 +2418,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       if (adj) map.set(m.id, ADJ_NAME[adj]);
     }
     return map;
-  }, [roster, assignedByUserId, pendingAssignIds, sickIds, absentIds, adjustmentByUserId]);
+  }, [boardMembers, assignedByUserId, pendingAssignIds, sickIds, absentIds, adjustmentByUserId]);
 
   // Canteen for this shift. Riding doesn't stop someone doing canteen, but
   // being off sick, on leave, away or detached does.
@@ -2308,15 +2440,15 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         }
       });
     });
-    const free = roster.filter(m => !unavailable.has(m.id));
+    const free = boardMembers.filter(m => !unavailable.has(m.id));
     const p = suggestCrew(seats, free);
     const bySlot = new Map<string, RosterMember>();
     p.picks.forEach(({ seat, member }) => {
-      const m = roster.find(r => r.id === member.id);
+      const m = memberById.get(member.id);
       if (m) bySlot.set(seat.key, m);
     });
     return { openSeats: seats, plan: p, planBySlot: bySlot };
-  }, [roster, unavailable, slotEntryMap]);
+  }, [boardMembers, memberById, unavailable, slotEntryMap]);
 
   const applyAutoCrew = async () => {
     setAutoBusy(true);
@@ -2326,7 +2458,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         await backend.crewing.add({
           watch, shift_date: shiftDate, shift_type: shiftType,
           appliance: seat.appliance, crew_role: seat.role,
-          user_id: member.id, is_change_of_shift: false,
+          user_id: member.id, is_change_of_shift: cosIds.has(member.id),
         });
         ok++;
       } catch { /* someone else changed the board — reported below */ }
@@ -2351,14 +2483,17 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const handleDragStart = (event: DragStartEvent) => {
     const member = event.active.data.current?.member as RosterMember | undefined;
     const entry  = event.active.data.current?.entry  as CrewingEntry | undefined;
+    const ext    = event.active.data.current?.external as PendingExternal | undefined;
     if (member) setDraggingMember(member);
     if (entry)  setDraggingEntry(entry);
+    if (ext)    setDraggingExternal(ext);
     setActiveSlotId(null); // close any open inline picker
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     setDraggingMember(null);
     setDraggingEntry(null);
+    setDraggingExternal(null);
 
     const { active, over } = event;
     if (!over) return;
@@ -2384,18 +2519,10 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     const meta = slotMetaRef.current.get(slotId);
     if (!meta) return;
 
-    // Case 2.5: dragging a pending external tile → assign to slot
+    // Case 2.5: dragging an External / CoS (or typed-name cover) tile → assign
     const ext = active.data.current?.external as PendingExternal | undefined;
     if (ext) {
-      addMut.mutate({
-        watch, shift_date: shiftDate, shift_type: shiftType,
-        appliance: meta.appliance, crew_role: meta.role,
-        user_id: ext.userId,
-        external_name: ext.userId ? undefined : ext.name,
-        is_change_of_shift: ext.isCoS,
-      });
-      // Remove from pending immediately (optimistic)
-      setPendingExternal(prev => prev.filter(p => p.tempId !== ext.tempId));
+      placeExternal(slotId, ext);
       return;
     }
 
@@ -2466,9 +2593,16 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       setTapSelectedId(null);
       return;
     }
+    if (tapSelectedId?.startsWith("ext:")) {
+      // Someone added with External / CoS.
+      const ext = pendingExternal.find(p => extTapId(p.tempId) === tapSelectedId);
+      if (ext) placeExternal(slotId, ext);
+      setTapSelectedId(null);
+      return;
+    }
     if (tapSelectedId) {
-      // Direct assign using the tap-selected member.
-      const member = roster.find(m => m.id === tapSelectedId);
+      // Direct assign using the tap-selected member (the watch, or a cover).
+      const member = memberById.get(tapSelectedId);
       if (!member) { setTapSelectedId(null); return; }
       handleSlotAssign(slotId, member.id, undefined, meta.role);
       setTapSelectedId(null);
@@ -2488,23 +2622,44 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   ) => {
     const meta = slotMetaRef.current.get(slotId);
     if (!meta) return;
-    if (userId) {
-      const member = roster.find(m => m.id === userId);
-      const qual = qualLabelForRole(role);
-      if (member && qual && memberMeetsSlotRole(member, role) === false) {
-        const why = seatWarning(member, role);
-        toast({
-          title: `${role === "driver" ? "Driver" : qual} qualification warning`,
-          description: `${member.name}: ${why ?? `not ${qual} qualified`}. Review before turnout.`,
-          action: updateAction(member, why),
-        });
-      }
-    }
+    if (userId) warnIfUnqualified(userId, role);
     addMut.mutate({
       watch, shift_date: shiftDate, shift_type: shiftType,
       appliance: meta.appliance, crew_role: role,
       user_id: userId, external_name: extName,
-      is_change_of_shift: !!extName,
+      is_change_of_shift: !!extName || (!!userId && cosIds.has(userId)),
+    });
+  };
+
+  const warnIfUnqualified = (userId: string, role: CrewRole) => {
+    const member = memberById.get(userId);
+    const qual = qualLabelForRole(role);
+    if (member && qual && memberMeetsSlotRole(member, role) === false) {
+      const why = seatWarning(member, role);
+      toast({
+        title: `${role === "driver" ? "Driver" : qual} qualification warning`,
+        description: `${member.name}: ${why ?? `not ${qual} qualified`}. Review before turnout.`,
+        // Their record is updated by their own watch's managers.
+        action: rosterIds.has(member.id) ? updateAction(member, why) : undefined,
+      });
+    }
+  };
+
+  /** Someone from the External / CoS list (or a typed-name cover) onto a seat. */
+  const placeExternal = (slotId: string, ext: PendingExternal) => {
+    const meta = slotMetaRef.current.get(slotId);
+    if (!meta) return;
+    if (ext.userId) {
+      if (allAssignedIds.has(ext.userId)) return;
+      warnIfUnqualified(ext.userId, meta.role);
+    }
+    addMut.mutate({
+      watch, shift_date: shiftDate, shift_type: shiftType,
+      appliance: meta.appliance, crew_role: meta.role,
+      user_id: ext.userId,
+      external_name: ext.userId ? undefined : ext.name,
+      // A typed-in name is a one-off: not carried to the next shift.
+      is_change_of_shift: ext.isCoS || !ext.userId,
     });
   };
 
@@ -2512,23 +2667,56 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     userId: string | undefined,
     name: string | undefined,
     isCoS: boolean,
+    fromWatch?: string,
   ) => {
-    setPendingExternal(prev => [...prev, {
+    setShowExtDialog(false);
+    const already = userId && pendingExternal.find(p => p.userId === userId);
+    const ext: PendingExternal = already || {
       tempId: String(Date.now()),
       userId: userId || undefined,
       name: name ?? (userId ? "External" : "Unknown"),
       isCoS,
-    }]);
-    setShowExtDialog(false);
+      fromWatch,
+    };
+    if (!already) setPendingExternal(prev => [...prev, ext]);
+    // Ready to place: the banner says "tap an empty slot".
+    if (!(ext.userId && allAssignedIds.has(ext.userId))) setTapSelectedId(extTapId(ext.tempId));
+  };
+
+  const dismissExternal = (tempId: string) => {
+    setPendingExternal(prev => prev.filter(p => p.tempId !== tempId));
+    if (tapSelectedId === extTapId(tempId)) setTapSelectedId(null);
   };
 
   const tapSelectedMember = tapSelectedId?.startsWith("cover:")
     ? { name: tapSelectedId.slice("cover:".length) }
-    : tapSelectedId ? roster.find(m => m.id === tapSelectedId) : null;
+    : tapSelectedId?.startsWith("ext:")
+    ? pendingExternal.find(p => extTapId(p.tempId) === tapSelectedId) ?? null
+    : tapSelectedId ? memberById.get(tapSelectedId) ?? null : null;
   const placedNames = useMemo(
     () => new Set(entries.filter(e => !e.user_id && e.external_name).map(e => e.external_name!.trim().toLowerCase())),
     [entries],
   );
+  // Typed-in names from External / CoS that aren't on a seat yet: one tap in the seat picker.
+  const unplacedExtNames = useMemo(
+    () => pendingExternal.filter(p => !p.userId && !placedNames.has(p.name.trim().toLowerCase())).map(p => p.name),
+    [pendingExternal, placedNames],
+  );
+  // Which External / CoS tiles are on the board already, and where.
+  const extPlacedOn = useMemo(() => {
+    const where = new Map<string, string>();
+    for (const p of pendingExternal) {
+      const e = p.userId
+        ? assignedByUserId.get(p.userId)
+        : entries.find(x => !x.user_id && x.external_name?.trim().toLowerCase() === p.name.trim().toLowerCase());
+      if (e) where.set(p.tempId, e.appliance === "detached" ? "Detached" : e.appliance.toUpperCase());
+      else if (p.userId && pendingAssignIds.has(p.userId)) where.set(p.tempId, "the board");
+    }
+    return where;
+  }, [pendingExternal, assignedByUserId, entries, pendingAssignIds]);
+  // The tile being dragged, for the seats' live qualification check.
+  const dragMember = draggingMember ?? (draggingExternal?.userId ? memberById.get(draggingExternal.userId) ?? null : null);
+  const isDragActive = !!draggingMember || !!draggingEntry || !!draggingExternal;
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -2568,14 +2756,14 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           watch={watch}
           onWatch={v => {
             const d = getSmartDefaults(v);
-            setWatch(v); setShiftDate(d.shiftDate); setShiftType(d.shiftType); setActiveSlotId(null);
+            setWatch(v); setShiftDate(d.shiftDate); setShiftType(d.shiftType); setActiveSlotId(null); setTapSelectedId(null);
           }}
           canChangeWatch={canEdit}
           date={shiftDate}
           type={shiftType}
           onChange={(d, t) => { setShiftDate(d); setShiftType(t); setActiveSlotId(null); setTapSelectedId(null); }}
           isNow={(() => { const d = getNowShift(watch); return d.shiftDate === shiftDate && d.shiftType === shiftType; })()}
-          onNow={() => { const d = getNowShift(watch); setShiftDate(d.shiftDate); setShiftType(d.shiftType); }}
+          onNow={() => { const d = getNowShift(watch); setShiftDate(d.shiftDate); setShiftType(d.shiftType); setTapSelectedId(null); }}
           canEdit={canEdit}
           onCopy={() => (entries.length > 0 ? setCopyAsk(true) : copyMut.mutate())}
           copyPending={copyMut.isPending}
@@ -2693,11 +2881,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
               <ApplianceSlotsCard
                 appliance="b10p1"
                 entries={b10p1}
-                roster={roster}
+                roster={boardMembers}
                 canEdit={canEdit}
                 activeSlotId={activeSlotId}
-                isDragActive={!!draggingMember || !!draggingEntry}
-                draggingMember={draggingMember}
+                isDragActive={isDragActive}
+                draggingMember={dragMember}
                 addPending={addMut.isPending}
                 onActivateSlot={handleSlotActivate}
                 onDeactivateSlot={() => setActiveSlotId(null)}
@@ -2709,11 +2897,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
               <ApplianceSlotsCard
                 appliance="b10p2"
                 entries={b10p2}
-                roster={roster}
+                roster={boardMembers}
                 canEdit={canEdit}
                 activeSlotId={activeSlotId}
-                isDragActive={!!draggingMember || !!draggingEntry}
-                draggingMember={draggingMember}
+                isDragActive={isDragActive}
+                draggingMember={dragMember}
                 addPending={addMut.isPending}
                 onActivateSlot={handleSlotActivate}
                 onDeactivateSlot={() => setActiveSlotId(null)}
@@ -2729,7 +2917,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 canEdit={canEdit}
                 showPicker={showDetached}
                 isPending={addMut.isPending}
-                isDragActive={!!draggingMember || !!draggingEntry}
+                isDragActive={isDragActive}
                 allAssignedIds={allAssignedIds}
                 onShowPicker={() => { setShowDetached(true); setActiveSlotId(null); }}
                 onHidePicker={() => setShowDetached(false)}
@@ -2759,11 +2947,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 watch={watch}
                 canEdit={canEdit}
                 pendingExternal={pendingExternal}
-                onDismissPending={tempId => setPendingExternal(prev => prev.filter(p => p.tempId !== tempId))}
+                onDismissPending={dismissExternal}
                 onExternalClick={() => setShowExtDialog(true)}
                 tapSelectedId={tapSelectedId}
                 placedNames={placedNames}
                 onTapMember={setTapSelectedId}
+                memberById={memberById}
+                extPlacedOn={extPlacedOn}
               />
             </div>}
           </div>
@@ -2774,6 +2964,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       <DragOverlay dropAnimation={null}>
         {draggingMember && <TileCard member={draggingMember} isOverlay />}
         {draggingEntry  && <SlotDragOverlay entry={draggingEntry} />}
+        {draggingExternal && <ExternalDragGhost ext={draggingExternal} />}
       </DragOverlay>
 
       {/* ── Choose someone for a seat ──────────────────────────────────── */}
@@ -2786,7 +2977,9 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
             open
             title={`${appl.toUpperCase()} · ${slot.label.replace(" (Optional)", "")}`}
             role={slot.role as SeatRole}
-            roster={roster}
+            roster={boardMembers}
+            notes={extraNotes}
+            externals={unplacedExtNames}
             unavailable={unavailable}
             suggestedId={planBySlot.get(activeSlotId)?.id}
             busy={addMut.isPending}

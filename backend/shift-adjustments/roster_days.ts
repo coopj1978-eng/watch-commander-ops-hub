@@ -260,6 +260,18 @@ export const confirmRosterDay = api<ConfirmRosterDayRequest, RosterDay>(
       details: { for: row.user_id, day: row.day, day_night: dn, with_watch: onDuty },
     });
     await tell(auth, who, `has confirmed the orange day on ${niceDay(row.day)} · ${dn}${onDuty ? ` (with ${onDuty} Watch)` : ""}.`, row.day);
+    // The watch they're riding with needs to know too: they'll be on its crewing board.
+    if (onDuty && onDuty.toLowerCase() !== row.watch.toLowerCase()) {
+      try {
+        await notifyWatchManagers(onDuty, [auth.userID, row.user_id], {
+          type: "general", title: `Orange Day: ${row.user_name}`,
+          message: `${row.user_name} (${row.watch} Watch) is riding with ${onDuty} Watch on ${niceDay(row.day)} · ${dn} Shift (Orange Day).`,
+          entity_type: "roster_day", link: `/calendar?date=${row.day}`,
+        });
+      } catch (err) {
+        console.error("orange day notification to the riding watch failed:", err);
+      }
+    }
     return (await loadDay(req.id))!;
   },
 );

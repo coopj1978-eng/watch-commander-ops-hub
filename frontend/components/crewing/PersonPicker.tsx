@@ -29,12 +29,16 @@ function Quals({ m }: { m: RosterMember }) {
 }
 
 export function PersonPicker({
-  open, title, role, roster, unavailable, suggestedId, busy, onPick, onExternal, onClose,
+  open, title, role, roster, notes, externals, unavailable, suggestedId, busy, onPick, onExternal, onClose,
 }: {
   open: boolean;
   title: string;
   role: SeatRole;
   roster: RosterMember[];
+  /** People who aren't on the watch → where they're from ("Green Watch", "H4H cover"). */
+  notes?: Map<string, string>;
+  /** Names added with External / CoS (other stations, agency) not on a seat yet. */
+  externals?: string[];
   /** People who can't take this seat → why (e.g. "On B10P2 · BA1", "Off sick"). */
   unavailable: Map<string, string>;
   suggestedId?: string;
@@ -58,6 +62,7 @@ export function PersonPicker({
       away: roster.filter((m) => unavailable.has(m.id) && match(m)).sort((a, b) => a.name.localeCompare(b.name)),
     };
   }, [roster, unavailable, q, role, suggestedId]);
+  const extMatches = (externals ?? []).filter((n) => !q || n.toLowerCase().includes(q.toLowerCase()));
 
   const Row = ({ m, warn, reason }: { m: RosterMember; warn?: boolean; reason?: string }) => (
     <li>
@@ -79,6 +84,11 @@ export function PersonPicker({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-medium">{m.name}</span>
+            {notes?.get(m.id) && (
+              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                {notes.get(m.id)}
+              </span>
+            )}
             {m.id === suggestedId && (
               <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                 Suggested
@@ -112,6 +122,31 @@ export function PersonPicker({
           <Input aria-label="Search the watch" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the watch" className="h-10 pl-9" />
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-2">
+          {extMatches.length > 0 && (
+            <section>
+              <div className="eyebrow px-2.5 pb-1">Added from another station</div>
+              <ul>
+                {extMatches.map((n) => (
+                  <li key={n}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onExternal(n)}
+                      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-muted active:bg-muted"
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                        {initials(n)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{n}</span>
+                        <span className="block text-xs text-muted-foreground">External · quals not in the hub</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {qualified.length > 0 && (
             <section>
               <div className="eyebrow px-2.5 pb-1">{QUAL[role]} qualified</div>
@@ -130,7 +165,7 @@ export function PersonPicker({
               <ul>{away.map((m) => <Row key={m.id} m={m} reason={unavailable.get(m.id)} />)}</ul>
             </section>
           )}
-          {!qualified.length && !other.length && !away.length && (
+          {!qualified.length && !other.length && !away.length && !extMatches.length && (
             <p className="px-2.5 py-6 text-center text-sm text-muted-foreground">Nobody on the watch matches “{q}”.</p>
           )}
         </div>

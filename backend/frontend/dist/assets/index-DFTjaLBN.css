@@ -3132,10 +3132,6 @@
     border-color: var(--color-orange-500);
   }
 
-  .border-primary {
-    border-color: var(--primary);
-  }
-
   .border-purple-200 {
     border-color: var(--color-purple-200);
   }
@@ -5793,10 +5789,6 @@
     .ring-\[var\(--hero-accent\)\]\/40 {
       --tw-ring-color: color-mix(in oklab, var(--hero-accent) 40%, transparent);
     }
-  }
-
-  .ring-amber-300 {
-    --tw-ring-color: var(--color-amber-300);
   }
 
   .ring-background {
@@ -9648,6 +9640,10 @@
 
   .dark\:text-muted-foreground:is(.dark *) {
     color: var(--muted-foreground);
+  }
+
+  .dark\:text-orange-200:is(.dark *) {
+    color: var(--color-orange-200);
   }
 
   .dark\:text-orange-300:is(.dark *) {

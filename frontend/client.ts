@@ -917,6 +917,15 @@ export namespace appliance {
         active: boolean
         "created_at": string
         "updated_at": string
+        /**
+         * The last completed check's answer for it (the kit list only).
+         */
+        "last_status"?: CheckItemStatus | null
+        /**
+         * How many that check counted.
+         */
+        "last_quantity"?: number | null
+        "last_checked_at"?: string | null
     }
 
     export interface ListAppliancesRequest {

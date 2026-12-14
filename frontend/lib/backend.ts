@@ -1,5 +1,6 @@
 import Client, { Local, Environment } from "~backend/client";
 import type { AuthDataGenerator } from "~backend/client";
+import { friendlyFetch } from "./friendlyFetch";
 
 const authGenerator: AuthDataGenerator = () => {
   const token = localStorage.getItem("auth_token");
@@ -15,7 +16,11 @@ const baseURL = typeof window !== "undefined" && window.location.hostname !== "l
   ? ""
   : Local;
 
-export const backendClient = new Client(baseURL, { auth: authGenerator });
+// "Failed to fetch" becomes "Couldn't reach the Station Hub…" in every toast.
+export const backendClient = new Client(baseURL, {
+  auth: authGenerator,
+  fetcher: friendlyFetch((input, init) => fetch(input, init)),
+});
 
 export default backendClient;
 
