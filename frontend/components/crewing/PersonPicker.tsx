@@ -29,12 +29,14 @@ function Quals({ m }: { m: RosterMember }) {
 }
 
 export function PersonPicker({
-  open, title, role, roster, unavailable, suggestedId, busy, onPick, onExternal, onClose,
+  open, title, role, roster, notes, unavailable, suggestedId, busy, onPick, onExternal, onClose,
 }: {
   open: boolean;
   title: string;
   role: SeatRole;
   roster: RosterMember[];
+  /** People who aren't on the watch → where they're from ("Green Watch", "H4H cover"). */
+  notes?: Map<string, string>;
   /** People who can't take this seat → why (e.g. "On B10P2 · BA1", "Off sick"). */
   unavailable: Map<string, string>;
   suggestedId?: string;
@@ -79,6 +81,11 @@ export function PersonPicker({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-medium">{m.name}</span>
+            {notes?.get(m.id) && (
+              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                {notes.get(m.id)}
+              </span>
+            )}
             {m.id === suggestedId && (
               <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                 Suggested
