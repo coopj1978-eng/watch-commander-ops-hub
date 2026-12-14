@@ -76007,6 +76007,7 @@ function PersonPicker({
   role,
   roster,
   notes,
+  externals,
   unavailable,
   suggestedId,
   busy,
@@ -76032,6 +76033,7 @@ function PersonPicker({
       away: roster.filter((m) => unavailable.has(m.id) && match2(m)).sort((a, b) => a.name.localeCompare(b.name))
     };
   }, [roster, unavailable, q, role, suggestedId]);
+  const extMatches = (externals ?? []).filter((n) => !q || n.toLowerCase().includes(q.toLowerCase()));
   const Row2 = ({ m, warn, reason }) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "button",
     {
@@ -76081,6 +76083,25 @@ function PersonPicker({
       /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Search the watch", value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search the watch", className: "h-10 pl-9" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-2", children: [
+      extMatches.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "eyebrow px-2.5 pb-1", children: "Added from another station" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { children: extMatches.map((n) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            disabled: busy,
+            onClick: () => onExternal(n),
+            className: "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-muted active:bg-muted",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300", children: initials$1(n) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate text-sm font-medium", children: n }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-muted-foreground", children: "External · quals not in the hub" })
+              ] })
+            ]
+          }
+        ) }, n)) })
+      ] }),
       qualified.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "eyebrow px-2.5 pb-1", children: [
           QUAL[role],
@@ -76100,7 +76121,7 @@ function PersonPicker({
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "eyebrow px-2.5 pb-1", children: "Can't ride this shift" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { children: away.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row2, { m, reason: unavailable.get(m.id) }, m.id)) })
       ] }),
-      !qualified.length && !other.length && !away.length && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "px-2.5 py-6 text-center text-sm text-muted-foreground", children: [
+      !qualified.length && !other.length && !away.length && !extMatches.length && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "px-2.5 py-6 text-center text-sm text-muted-foreground", children: [
         "Nobody on the watch matches “",
         q,
         "”."
@@ -78535,7 +78556,8 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       crew_role: meta.role,
       user_id: ext.userId,
       external_name: ext.userId ? void 0 : ext.name,
-      is_change_of_shift: ext.isCoS
+      // A typed-in name is a one-off: not carried to the next shift.
+      is_change_of_shift: ext.isCoS || !ext.userId
     });
   };
   const handleExternalAdd = (userId, name, isCoS, fromWatch) => {
@@ -78559,6 +78581,10 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   const placedNames = reactExports.useMemo(
     () => new Set(entries.filter((e) => !e.user_id && e.external_name).map((e) => e.external_name.trim().toLowerCase())),
     [entries]
+  );
+  const unplacedExtNames = reactExports.useMemo(
+    () => pendingExternal.filter((p) => !p.userId && !placedNames.has(p.name.trim().toLowerCase())).map((p) => p.name),
+    [pendingExternal, placedNames]
   );
   const extPlacedOn = reactExports.useMemo(() => {
     const where = /* @__PURE__ */ new Map();
@@ -78841,6 +78867,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
           role: slot.role,
           roster: boardMembers,
           notes: extraNotes,
+          externals: unplacedExtNames,
           unavailable,
           suggestedId: (_b4 = planBySlot.get(activeSlotId)) == null ? void 0 : _b4.id,
           busy: addMut.isPending,

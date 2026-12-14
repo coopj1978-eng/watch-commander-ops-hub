@@ -2658,7 +2658,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       appliance: meta.appliance, crew_role: meta.role,
       user_id: ext.userId,
       external_name: ext.userId ? undefined : ext.name,
-      is_change_of_shift: ext.isCoS,
+      // A typed-in name is a one-off: not carried to the next shift.
+      is_change_of_shift: ext.isCoS || !ext.userId,
     });
   };
 
@@ -2695,6 +2696,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const placedNames = useMemo(
     () => new Set(entries.filter(e => !e.user_id && e.external_name).map(e => e.external_name!.trim().toLowerCase())),
     [entries],
+  );
+  // Typed-in names from External / CoS that aren't on a seat yet: one tap in the seat picker.
+  const unplacedExtNames = useMemo(
+    () => pendingExternal.filter(p => !p.userId && !placedNames.has(p.name.trim().toLowerCase())).map(p => p.name),
+    [pendingExternal, placedNames],
   );
   // Which External / CoS tiles are on the board already, and where.
   const extPlacedOn = useMemo(() => {
@@ -2973,6 +2979,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
             role={slot.role as SeatRole}
             roster={boardMembers}
             notes={extraNotes}
+            externals={unplacedExtNames}
             unavailable={unavailable}
             suggestedId={planBySlot.get(activeSlotId)?.id}
             busy={addMut.isPending}
