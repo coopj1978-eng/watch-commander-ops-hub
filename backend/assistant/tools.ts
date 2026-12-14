@@ -376,9 +376,9 @@ const WHO_SEES_ABSENCE = "Absence records can only be seen by the WC and CCs on 
 
 const ABSENCE_HOW_TO_READ =
   "Sickness totals count approved sickness only, the way the hub's profile page does: overlapping bookings once, and a sickness that's still open (not booked back fit) up to today. " +
-  "duty_days = rostered shifts (day or night) missed, from their watch's rota; a sickness that fell only on rest days isn't counted as an absence. calendar_days counts every day. " +
-  "hub_triggers is the hub's own flag from its Settings, not the Attendance Management Handbook: check the figures against the Handbook's triggers yourself (search_knowledge), say which they meet, and what the Handbook says happens next. " +
-  "The hub doesn't record whether an absence was self-certified or unauthorised, or whether it was pregnancy- or disability-related (unless the reason says so). sick_line_uploaded only says whether a sick line (fit note) image is on the record; 'no' doesn't prove it was self-certified. Ask the person for anything you need that isn't here.";
+  "duty_days = rostered shifts (day or night) missed, from their watch's rota; the hub counts these as the Handbook's 'working days'. A sickness that fell only on rest days isn't counted as an absence. calendar_days counts every day. " +
+  "absence_triggers applies the Attendance Management Handbook's triggers (as set in the hub's Settings) to these figures. Confirm them against the Handbook (search_knowledge) and cite it, and say what it says happens next. " +
+  "The hub doesn't record whether an absence was self-certified or unauthorised, or whether it was pregnancy-related (the Handbook leaves that out of the triggers) unless the reason says so. sick_line_uploaded only says whether a sick line (fit note) image is on the record; 'no' doesn't prove it was self-certified. Ask the person for anything you need that isn't here.";
 
 async function absenceRecord(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
   const name = str(input.name);

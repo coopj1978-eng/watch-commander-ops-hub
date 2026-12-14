@@ -151,14 +151,12 @@ export function visibleAbsencesSql(viewer: AbsenceViewer, column: string, params
 }
 
 /**
- * Tell the person's own watch WC/CC they've crossed an absence trigger (each
- * rise, not every recalculation). No stage is named — that's the Station
- * Commander's decision for the attendance file. Never throws.
+ * Tell the person's own watch WC/CC they've reached the absence triggers
+ * (when they first reach them, not every recalculation). The Attendance
+ * Management Handbook says to arrange an Attendance Support Meeting then.
+ * Never throws.
  */
-export async function notifyTriggersHit(
-  personId: string,
-  totals: { episodes: number; days: number; further: boolean }
-): Promise<void> {
+export async function notifyTriggersHit(personId: string, met: string[]): Promise<void> {
   const row = await db.queryRow<{ name: string | null; email: string | null; watch: string | null }>`
     SELECT u.name, u.email, COALESCE(u.watch_unit, fp.watch) AS watch
     FROM users u
@@ -167,13 +165,10 @@ export async function notifyTriggersHit(
   `.catch(() => null);
   if (!row?.watch) return;
   const name = row.name || row.email?.split("@")[0] || "Someone on your watch";
-  const { episodes, days } = totals;
   await notifyWatchManagers(row.watch, [personId], {
     type: "sick_booking",
-    title: "Absence triggers hit — see profile",
-    message:
-      `${name} has hit ${totals.further ? "a further absence trigger" : "their absence triggers"}: ` +
-      `${episodes} sickness absence${episodes === 1 ? "" : "s"}, ${days} duty day${days === 1 ? "" : "s"} in 6 months.`,
+    title: "Absence triggers reached — ASM due",
+    message: `${name} has reached the absence triggers: ${met.join("; ")}. The Attendance Management Handbook says to arrange an Attendance Support Meeting as soon as possible.`,
     entity_type: "profile",
     entity_id: personId,
     link: `/people/${personId}`,

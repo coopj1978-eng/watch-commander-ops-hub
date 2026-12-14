@@ -8,383 +8,148 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { useIsWC } from "@/lib/rbac";
 import { Loader2, AlertTriangle, Lock } from "lucide-react";
+import { HANDBOOK_TRIGGERS, triggersSentence, type TriggerThresholds } from "~backend/lib/sicknessMath";
+
+// The absence triggers (SFRS Attendance Management Handbook, v8.0, page 12).
+// Reaching any one of them means an Attendance Support Meeting is due. The
+// hub doesn't set stages: the Capability stages are the manager's decision.
+
+const FIELDS: { key: keyof TriggerThresholds; window: "6 months" | "12 months"; label: string }[] = [
+  { key: "trigger_6m_instances", window: "6 months", label: "Separate absences" },
+  { key: "trigger_6m_days", window: "6 months", label: "Working days" },
+  { key: "trigger_12m_instances", window: "12 months", label: "Separate absences" },
+  { key: "trigger_12m_days", window: "12 months", label: "Working days" },
+];
+
+const fromSettings = (s: Partial<TriggerThresholds> | undefined): TriggerThresholds => ({
+  trigger_6m_instances: s?.trigger_6m_instances ?? HANDBOOK_TRIGGERS.trigger_6m_instances,
+  trigger_6m_days: s?.trigger_6m_days ?? HANDBOOK_TRIGGERS.trigger_6m_days,
+  trigger_12m_instances: s?.trigger_12m_instances ?? HANDBOOK_TRIGGERS.trigger_12m_instances,
+  trigger_12m_days: s?.trigger_12m_days ?? HANDBOOK_TRIGGERS.trigger_12m_days,
+});
+
+const same = (a: TriggerThresholds, b: TriggerThresholds) => FIELDS.every(({ key }) => a[key] === b[key]);
 
 export function AbsenceThresholds() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isWC = useIsWC();
 
-  const [thresholdDays, setThresholdDays] = useState<number>(10);
-  const [periodMonths, setPeriodMonths] = useState<number>(6);
-  
-  const [stage1Episodes, setStage1Episodes] = useState<number>(2);
-  const [stage1Days, setStage1Days] = useState<number>(5);
-  const [stage2Episodes, setStage2Episodes] = useState<number>(3);
-  const [stage2Days, setStage2Days] = useState<number>(10);
-  const [stage3Episodes, setStage3Episodes] = useState<number>(4);
-  const [stage3Days, setStage3Days] = useState<number>(15);
-
   const { data: settings, isLoading } = useQuery({
     queryKey: ["system-settings"],
     queryFn: async () => backend.settings.get(),
   });
 
+  const saved = fromSettings(settings);
+  const [values, setValues] = useState<TriggerThresholds>(saved);
   useEffect(() => {
-    if (settings) {
-      setThresholdDays(settings.absence_threshold_days);
-      setPeriodMonths(settings.absence_threshold_period_months);
-      setStage1Episodes(settings.trigger_stage1_episodes);
-      setStage1Days(settings.trigger_stage1_days);
-      setStage2Episodes(settings.trigger_stage2_episodes);
-      setStage2Days(settings.trigger_stage2_days);
-      setStage3Episodes(settings.trigger_stage3_episodes);
-      setStage3Days(settings.trigger_stage3_days);
-    }
+    if (settings) setValues(fromSettings(settings));
   }, [settings]);
 
-  const updateAbsenceMutation = useMutation({
-    mutationFn: async () => {
-      return await backend.settings.updateAbsenceThresholds({
-        absence_threshold_days: thresholdDays,
-        absence_threshold_period_months: periodMonths,
-      });
-    },
+  const save = useMutation({
+    mutationFn: async () => backend.settings.updateTriggerThresholds(values),
     onSuccess: () => {
-      toast({
-        title: "Thresholds updated",
-        description: "Absence trigger thresholds have been updated",
-      });
+      toast({ title: "Absence triggers saved", description: "Everyone's absences have been rechecked against them." });
       queryClient.invalidateQueries({ queryKey: ["system-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["cc-sickness-triggers"] });
     },
     onError: (error: any) => {
-      console.error(error);
-      toast({
-        title: "Error",
-        description: "Failed to update thresholds",
-        variant: "destructive",
-      });
+      toast({ title: "Couldn't save the triggers", description: error?.message || "Please try again.", variant: "destructive" });
     },
   });
 
-  const updateTriggerMutation = useMutation({
-    mutationFn: async () => {
-      return await backend.settings.updateTriggerThresholds({
-        trigger_stage1_episodes: stage1Episodes,
-        trigger_stage1_days: stage1Days,
-        trigger_stage2_episodes: stage2Episodes,
-        trigger_stage2_days: stage2Days,
-        trigger_stage3_episodes: stage3Episodes,
-        trigger_stage3_days: stage3Days,
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Trigger stages updated",
-        description: "Sickness trigger stages have been updated",
-      });
-      queryClient.invalidateQueries({ queryKey: ["system-settings"] });
-    },
-    onError: (error: any) => {
-      console.error(error);
-      toast({
-        title: "Error",
-        description: "Failed to update trigger stages",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSaveAbsence = () => {
-    if (thresholdDays < 1 || periodMonths < 1) {
-      toast({
-        title: "Invalid values",
-        description: "Days and months must be at least 1",
-        variant: "destructive",
-      });
-      return;
-    }
-    updateAbsenceMutation.mutate();
-  };
-
-  const handleSaveTriggers = () => {
-    if (
-      stage1Episodes < 1 || stage1Days < 1 ||
-      stage2Episodes < 1 || stage2Days < 1 ||
-      stage3Episodes < 1 || stage3Days < 1
-    ) {
-      toast({
-        title: "Invalid values",
-        description: "All values must be at least 1",
-        variant: "destructive",
-      });
-      return;
-    }
-    updateTriggerMutation.mutate();
-  };
-
-  const hasAbsenceChanges = settings && (
-    thresholdDays !== settings.absence_threshold_days ||
-    periodMonths !== settings.absence_threshold_period_months
-  );
-
-  const hasTriggerChanges = settings && (
-    stage1Episodes !== settings.trigger_stage1_episodes ||
-    stage1Days !== settings.trigger_stage1_days ||
-    stage2Episodes !== settings.trigger_stage2_episodes ||
-    stage2Days !== settings.trigger_stage2_days ||
-    stage3Episodes !== settings.trigger_stage3_episodes ||
-    stage3Days !== settings.trigger_stage3_days
-  );
+  const valid = FIELDS.every(({ key }) => Number.isInteger(values[key]) && values[key] >= 1 && values[key] <= 365);
+  const changed = !!settings && !same(values, saved);
+  const isHandbook = same(values, HANDBOOK_TRIGGERS);
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Absence Thresholds</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Absence triggers</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
-            Absence Trigger Thresholds
-          </CardTitle>
-          <CardDescription>
-            Configure when to flag excessive absences (rolling period)
-          </CardDescription>
-          {!isWC && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock className="h-4 w-4" />
-              <span>Read-only (Watch Commander access required)</span>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="threshold-days">Threshold (Days)</Label>
-              <Input
-                id="threshold-days"
-                type="number"
-                min="1"
-                value={thresholdDays}
-                onChange={(e) => setThresholdDays(parseInt(e.target.value) || 0)}
-                disabled={!isWC}
-              />
-              <p className="text-xs text-muted-foreground">
-                Trigger alert when absences exceed this many days
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="period-months">Rolling Period (Months)</Label>
-              <Input
-                id="period-months"
-                type="number"
-                min="1"
-                value={periodMonths}
-                onChange={(e) => setPeriodMonths(parseInt(e.target.value) || 0)}
-                disabled={!isWC}
-              />
-              <p className="text-xs text-muted-foreground">
-                Calculate absences over this rolling period
-              </p>
-            </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5" />
+          Absence triggers
+        </CardTitle>
+        <CardDescription>
+          From the Attendance Management Handbook (v8.0, page 12). When someone reaches any one of these, the hub flags
+          it on their profile and the dashboards, tells their watch's WC and CCs, and an Attendance Support Meeting (ASM)
+          is due. Approved sickness only. Working days are the rostered shifts (day or night) they missed.
+        </CardDescription>
+        {!isWC && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Lock className="h-4 w-4" />
+            <span>Read-only (Watch Commander access required)</span>
           </div>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(["6 months", "12 months"] as const).map((window) => (
+            <fieldset key={window} className="rounded-lg border p-4">
+              <legend className="px-1 text-sm font-semibold">Within a rolling {window}</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {FIELDS.filter((f) => f.window === window).map(({ key, label }) => (
+                  <div key={key} className="space-y-1.5">
+                    <Label htmlFor={key}>{label}</Label>
+                    <Input
+                      id={key}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={365}
+                      value={Number.isNaN(values[key]) ? "" : values[key]}
+                      onChange={(e) => setValues((v) => ({ ...v, [key]: parseInt(e.target.value, 10) }))}
+                      disabled={!isWC}
+                    />
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
 
-          <div className="p-4 bg-muted/50 rounded-lg">
-            <p className="text-sm font-medium mb-1">Current Configuration</p>
-            <p className="text-sm text-muted-foreground">
-              Alert will trigger when a firefighter has <strong>{thresholdDays} days</strong> or more 
-              of absence within a rolling <strong>{periodMonths}-month</strong> period
-            </p>
+        <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+          {valid ? (
+            <>
+              Triggers reached at <strong className="text-foreground">{triggersSentence(values)}</strong>.
+              {isHandbook ? " These are the Handbook's figures." : " These differ from the Handbook's figures."}
+            </>
+          ) : (
+            "Each trigger must be a whole number from 1 to 365."
+          )}
+        </p>
+
+        {isWC && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {!isHandbook && (
+              <Button variant="outline" onClick={() => setValues(HANDBOOK_TRIGGERS)} disabled={save.isPending}>
+                Use the Handbook's figures
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setValues(saved)} disabled={!changed || save.isPending}>
+              Reset
+            </Button>
+            <Button onClick={() => save.mutate()} disabled={!changed || !valid || save.isPending}>
+              {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save and recheck everyone
+            </Button>
           </div>
-
-          {isWC && (
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (settings) {
-                    setThresholdDays(settings.absence_threshold_days);
-                    setPeriodMonths(settings.absence_threshold_period_months);
-                  }
-                }}
-                disabled={!hasAbsenceChanges || updateAbsenceMutation.isPending}
-              >
-                Reset
-              </Button>
-              <Button
-                onClick={handleSaveAbsence}
-                disabled={!hasAbsenceChanges || updateAbsenceMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700"
-              >
-                {updateAbsenceMutation.isPending && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Save Changes
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
-            Sickness Trigger Stages (6-Month Rolling)
-          </CardTitle>
-          <CardDescription>
-            Trigger points from sickness absences and duty days lost (rostered shifts only) in the rolling period
-          </CardDescription>
-          {!isWC && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock className="h-4 w-4" />
-              <span>Read-only (Watch Commander access required)</span>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-4">
-            <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-              <h4 className="font-semibold mb-3 text-blue-600 dark:text-blue-400">Stage 1</h4>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="stage1-episodes">Episodes</Label>
-                  <Input
-                    id="stage1-episodes"
-                    type="number"
-                    min="1"
-                    value={stage1Episodes}
-                    onChange={(e) => setStage1Episodes(parseInt(e.target.value) || 0)}
-                    disabled={!isWC}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="stage1-days">Duty days</Label>
-                  <Input
-                    id="stage1-days"
-                    type="number"
-                    min="1"
-                    value={stage1Days}
-                    onChange={(e) => setStage1Days(parseInt(e.target.value) || 0)}
-                    disabled={!isWC}
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Triggers when episodes ≥ {stage1Episodes} OR days ≥ {stage1Days}
-              </p>
-            </div>
-
-            <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-              <h4 className="font-semibold mb-3 text-yellow-600 dark:text-yellow-400">Stage 2</h4>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="stage2-episodes">Episodes</Label>
-                  <Input
-                    id="stage2-episodes"
-                    type="number"
-                    min="1"
-                    value={stage2Episodes}
-                    onChange={(e) => setStage2Episodes(parseInt(e.target.value) || 0)}
-                    disabled={!isWC}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="stage2-days">Duty days</Label>
-                  <Input
-                    id="stage2-days"
-                    type="number"
-                    min="1"
-                    value={stage2Days}
-                    onChange={(e) => setStage2Days(parseInt(e.target.value) || 0)}
-                    disabled={!isWC}
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Triggers when episodes ≥ {stage2Episodes} OR days ≥ {stage2Days}
-              </p>
-            </div>
-
-            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg">
-              <h4 className="font-semibold mb-3 text-red-600 dark:text-red-400">Stage 3</h4>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="stage3-episodes">Episodes</Label>
-                  <Input
-                    id="stage3-episodes"
-                    type="number"
-                    min="1"
-                    value={stage3Episodes}
-                    onChange={(e) => setStage3Episodes(parseInt(e.target.value) || 0)}
-                    disabled={!isWC}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="stage3-days">Duty days</Label>
-                  <Input
-                    id="stage3-days"
-                    type="number"
-                    min="1"
-                    value={stage3Days}
-                    onChange={(e) => setStage3Days(parseInt(e.target.value) || 0)}
-                    disabled={!isWC}
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Triggers when episodes ≥ {stage3Episodes} OR days ≥ {stage3Days}
-              </p>
-            </div>
-          </div>
-
-          {isWC && (
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (settings) {
-                    setStage1Episodes(settings.trigger_stage1_episodes);
-                    setStage1Days(settings.trigger_stage1_days);
-                    setStage2Episodes(settings.trigger_stage2_episodes);
-                    setStage2Days(settings.trigger_stage2_days);
-                    setStage3Episodes(settings.trigger_stage3_episodes);
-                    setStage3Days(settings.trigger_stage3_days);
-                  }
-                }}
-                disabled={!hasTriggerChanges || updateTriggerMutation.isPending}
-              >
-                Reset
-              </Button>
-              <Button
-                onClick={handleSaveTriggers}
-                disabled={!hasTriggerChanges || updateTriggerMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700"
-              >
-                {updateTriggerMutation.isPending && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Save Changes
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

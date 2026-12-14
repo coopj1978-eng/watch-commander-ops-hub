@@ -1,15 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { monthsBefore, personAbsenceRecord, watchAbsenceLine, type AbsenceOptions, type AbsenceRecordRow } from "./absenceSummary";
-import { countDays, rollingSickness, triggerStageFor, type TriggerThresholds } from "./sicknessMath";
+import { HANDBOOK_TRIGGERS, checkSickness, countDays, rollingSickness, triggersMet, triggersSentence, type TriggerThresholds } from "./sicknessMath";
 import { watchShiftOn } from "./shiftRota";
 
 const TODAY = "2026-12-14";
 const label = (d: Date | string) => (typeof d === "string" ? d.slice(0, 10) : d.toISOString().slice(0, 10));
-const thresholds: TriggerThresholds = {
-  trigger_stage1_episodes: 2, trigger_stage1_days: 5,
-  trigger_stage2_episodes: 3, trigger_stage2_days: 10,
-  trigger_stage3_episodes: 4, trigger_stage3_days: 15,
-};
+const thresholds: TriggerThresholds = HANDBOOK_TRIGGERS;
 const noRota: AbsenceOptions = { today: TODAY, isDutyDay: undefined, thresholds, label };
 
 // Blue Watch: 21–24 Oct 2026 on (day, day, night, night), 25–28 Oct rest.
@@ -47,9 +43,12 @@ describe("one person's absence record", () => {
     expect(out.sickness_last_12_months).toEqual({ absences: 3, calendar_days: 10 + 2 + 7 });
   });
 
-  it("flags the hub's triggers from its own settings, without naming a stage", () => {
-    expect(out.hub_triggers).toMatch(/^Hit\. The hub flags triggers at 2 sickness absences or 5 days lost in 6 months/);
-    expect(out.hub_triggers).not.toMatch(/stage/i);
+  it("says which Handbook triggers are reached, without naming a stage", () => {
+    // 6 months: 2 absences, 9 days (trigger 6). 12 months: 3 absences, 19 days (trigger 8).
+    expect(out.absence_triggers).toBe(
+      "Reached: 9 working days in 6 months (trigger: 6); 19 working days in 12 months (trigger: 8). An Attendance Support Meeting is due."
+    );
+    expect(out.absence_triggers).not.toMatch(/stage/i);
   });
 
   it("lists the asked-for months newest first, with pending ones marked and not counted", () => {
@@ -89,11 +88,12 @@ describe("one person's absence record", () => {
     const rows = [row({ start_date: "2026-10-25", end_date: "2026-10-28" })];
     const r = personAbsenceRecord(rows, "2026-01-01", { ...noRota, isDutyDay: blueDuty });
     expect(r.sickness_last_6_months).toEqual({ absences: 0, duty_days: 0, calendar_days: 4 });
-    expect(r.hub_triggers).toMatch(/^Not hit/);
+    expect(r.absence_triggers).toBe(`Not reached. The triggers are ${triggersSentence()}.`);
   });
 
-  it("says so when the hub has no trigger settings", () => {
-    expect(personAbsenceRecord(record, TODAY, { ...noRota, thresholds: null }).hub_triggers).toMatch(/no trigger settings/);
+  it("uses the triggers saved in Settings", () => {
+    const strict = { ...thresholds, trigger_12m_days: 100, trigger_6m_days: 100 };
+    expect(personAbsenceRecord(record, TODAY, { ...noRota, thresholds: strict }).absence_triggers).toMatch(/^Not reached/);
   });
 });
 
@@ -109,12 +109,12 @@ describe("the watch summary", () => {
       off_sick_now: "since 2026-12-08",
       last_6_months: { absences: 2, calendar_days: 9 },
       last_12_months: { absences: 3, calendar_days: 19 },
-      hub_triggers_hit: true,
+      triggers_reached: ["9 working days in 6 months (trigger: 6)", "19 working days in 12 months (trigger: 8)"],
       back_to_work_interview_due: undefined,
     });
     const due = watchAbsenceLine([row({ start_date: "2026-12-01", end_date: "2026-12-01", btw_shift_label: "1st Day Wed 16 Dec" })], noRota)!;
     expect(due.back_to_work_interview_due).toBe("1st Day Wed 16 Dec");
-    expect(due.hub_triggers_hit).toBeUndefined();
+    expect(due.triggers_reached).toBeUndefined();
   });
 });
 
@@ -125,12 +125,24 @@ describe("sickness windows and triggers", () => {
     expect(rollingSickness(rows, TODAY, undefined, 12)).toEqual({ episodes: 1, days: 2 });
   });
 
-  it("triggerStageFor uses the highest stage reached", () => {
-    expect(triggerStageFor(1, 4, thresholds)).toBe("None");
-    expect(triggerStageFor(2, 0, thresholds)).toBe("Stage1");
-    expect(triggerStageFor(0, 10, thresholds)).toBe("Stage2");
-    expect(triggerStageFor(4, 0, thresholds)).toBe("Stage3");
-    expect(triggerStageFor(9, 99, null)).toBe("None");
+  it("the Handbook's triggers: 3 absences or 6 days in 6 months, 5 or 8 in 12", () => {
+    const none = { episodes: 0, days: 0 };
+    expect(triggersMet({ episodes: 2, days: 5 }, { episodes: 4, days: 7 })).toEqual([]);
+    expect(triggersMet({ episodes: 3, days: 3 }, { episodes: 3, days: 3 })).toEqual(["3 separate absences in 6 months (trigger: 3)"]);
+    expect(triggersMet({ episodes: 1, days: 6 }, { episodes: 1, days: 6 })).toEqual(["6 working days in 6 months (trigger: 6)"]);
+    expect(triggersMet(none, { episodes: 5, days: 5 })).toEqual(["5 separate absences in 12 months (trigger: 5)"]);
+    expect(triggersMet(none, { episodes: 2, days: 8 })).toEqual(["8 working days in 12 months (trigger: 8)"]);
+    expect(triggersMet({ episodes: 1, days: 1 }, { episodes: 1, days: 1 })).toEqual([]);
+  });
+
+  it("checkSickness looks at both windows", () => {
+    // Five one-day absences spread over the year: under the 6-month triggers, but 5 in 12 months.
+    const days = ["2026-01-05", "2026-03-02", "2026-05-04", "2026-07-06", "2026-11-02"];
+    const rows = days.map((d) => ({ start_date: d, end_date: d, returned_to_work_at: `${d}T18:00:00Z` }));
+    const c = checkSickness(rows, TODAY);
+    expect(c.six).toEqual({ episodes: 2, days: 2 });
+    expect(c.twelve).toEqual({ episodes: 5, days: 5 });
+    expect(c.met).toEqual(["5 separate absences in 12 months (trigger: 5)"]);
   });
 
   it("monthsBefore", () => {

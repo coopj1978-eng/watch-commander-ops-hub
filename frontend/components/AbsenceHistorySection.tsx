@@ -30,10 +30,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { CheckCircle2, FileImage, Heart, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileImage, Heart, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import type { AbsenceType } from "~backend/absence/types";
 import { invalidateAbsenceViews, localTodayIso } from "@/lib/absences";
-import { countDays, rollingSickness } from "~backend/lib/sicknessMath";
+import { HANDBOOK_TRIGGERS, checkSickness, countDays } from "~backend/lib/sicknessMath";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
 import { ukDate } from "@/lib/ukDate";
 
@@ -145,11 +145,19 @@ export function AbsenceHistorySection({
     onError: (err: any) => toast({ title: "Couldn't record the interview", description: err?.message, variant: "destructive" }),
   });
 
-  // Rolling 6-month totals — the same calculation the backend uses for
-  // sickness triggers, so this always agrees with the dashboard.
-  const totals = useMemo(
+  // The absence triggers in force (Admin → Absence; the Attendance
+  // Management Handbook's unless changed).
+  const { data: settings } = useQuery({
+    queryKey: ["system-settings"],
+    queryFn: () => backend.settings.get(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Rolling 6- and 12-month totals and the triggers they reach — the same
+  // calculation the backend uses, so this always agrees with the dashboard.
+  const check = useMemo(
     () =>
-      rollingSickness(
+      checkSickness(
         absences
           .filter((a) => a.type === "sickness" && a.status === "approved")
           .map((a) => ({
@@ -158,10 +166,21 @@ export function AbsenceHistorySection({
             returned_to_work_at: a.returned_to_work_at ?? null,
           })),
         localTodayIso(),
-        isDutyDay
+        isDutyDay,
+        settings?.trigger_6m_instances
+          ? {
+              trigger_6m_instances: settings.trigger_6m_instances,
+              trigger_6m_days: settings.trigger_6m_days,
+              trigger_12m_instances: settings.trigger_12m_instances,
+              trigger_12m_days: settings.trigger_12m_days,
+            }
+          : HANDBOOK_TRIGGERS
       ),
-    [absences, isDutyDay]
+    [absences, isDutyDay, settings]
   );
+  const dayWord = isDutyDay ? "working day" : "day";
+  const summary = (t: { episodes: number; days: number }) =>
+    `${t.episodes} sickness absence${t.episodes === 1 ? "" : "s"}, ${t.days} ${dayWord}${t.days === 1 ? "" : "s"} lost`;
 
   // ── Sick line photo ───────────────────────────────────────────────────────
   // The firefighter uploads it from their Home; this is where it's looked at.
@@ -241,13 +260,32 @@ export function AbsenceHistorySection({
           <div>
             <CardTitle>Absence History</CardTitle>
             <CardDescription>
-              Last 6 months: <strong>{totals.episodes} sickness absence{totals.episodes === 1 ? "" : "s"}</strong>,{" "}
-              <strong>{totals.days} duty day{totals.days === 1 ? "" : "s"}</strong> lost{isDutyDay ? " (rostered shifts only)" : ""}
+              Last 6 months: <strong>{summary(check.six)}</strong>
+              <br />
+              Last 12 months: <strong>{summary(check.twelve)}</strong>
+              {isDutyDay ? <span className="block text-xs">Working days are the rostered shifts they missed.</span> : null}
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
+        {check.met.length > 0 && (
+          <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold">Absence triggers reached — Attendance Support Meeting due</h3>
+              <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
+                {check.met.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-muted-foreground">
+                The Attendance Management Handbook says to arrange an ASM as soon as possible. Pregnancy-related sickness
+                doesn't count towards the triggers. Any Capability stage is the manager's decision.
+              </p>
+            </div>
+          </div>
+        )}
         {/* On a phone each absence is a few stacked lines (same cells, laid
             out as a wrapping row) so nothing scrolls sideways. */}
         <div className="overflow-x-auto">

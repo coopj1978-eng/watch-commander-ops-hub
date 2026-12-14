@@ -4,7 +4,7 @@
 // counted once, an open sickness counted up to today, approved sickness
 // only). Kept free of the database so it can be tested.
 import {
-  countDays, rollingSickness, triggerStageFor,
+  countDays, rollingSickness, triggersMet, triggersSentence,
   type DutyDayCheck, type SicknessRow, type TriggerThresholds,
 } from "./sicknessMath";
 
@@ -32,7 +32,7 @@ export interface AbsenceOptions {
   today: string;
   /** The person's watch rota, or undefined when their watch has none. */
   isDutyDay: DutyDayCheck;
-  thresholds: TriggerThresholds | null;
+  thresholds: TriggerThresholds;
   label: DayLabel;
 }
 
@@ -67,14 +67,16 @@ function sicknessTotals(rows: AbsenceRecordRow[], o: AbsenceOptions) {
   const counted = rows.filter((r) => r.type === "sickness" && r.status === "approved");
   const six = totals(counted, o, 6);
   const twelve = totals(counted, o, 12);
-  // The same rule the hub's own trigger flag uses: duty days when there's a rota.
-  const hit = triggerStageFor(six.absences, six.duty_days ?? six.calendar_days, o.thresholds) !== "None";
-  return { six, twelve, hit };
+  // The same rule the hub's own flag uses: working days are rostered shifts when there's a rota.
+  const asCheck = (t: SicknessTotals) => ({ episodes: t.absences, days: t.duty_days ?? t.calendar_days });
+  const met = triggersMet(asCheck(six), asCheck(twelve), o.thresholds);
+  return { six, twelve, met };
 }
 
-function triggerNote(hit: boolean, t: TriggerThresholds | null): string {
-  if (!t) return "The hub has no trigger settings saved, so it doesn't flag anyone.";
-  return `${hit ? "Hit" : "Not hit"}. The hub flags triggers at ${t.trigger_stage1_episodes} sickness absences or ${t.trigger_stage1_days} days lost in 6 months (its own setting, not the Handbook's).`;
+function triggerNote(met: string[], t: TriggerThresholds): string {
+  return met.length
+    ? `Reached: ${met.join("; ")}. An Attendance Support Meeting is due.`
+    : `Not reached. The triggers are ${triggersSentence(t)}.`;
 }
 
 const openSince = (rows: AbsenceRecordRow[], today: string) =>
@@ -85,7 +87,7 @@ const outstandingInterview = (rows: AbsenceRecordRow[]) =>
 
 /** One person's absence record: each absence since `listFrom`, then their sickness totals. */
 export function personAbsenceRecord(rows: AbsenceRecordRow[], listFrom: string, o: AbsenceOptions) {
-  const { six, twelve, hit } = sicknessTotals(rows, o);
+  const { six, twelve, met } = sicknessTotals(rows, o);
   const off = openSince(rows, o.today);
   const listed = rows
     .filter((r) => lastDay(r, o.today) >= listFrom)
@@ -95,7 +97,7 @@ export function personAbsenceRecord(rows: AbsenceRecordRow[], listFrom: string, 
     off_sick_now: off ? `Yes, since ${o.label(off.start_date)} (not booked back fit)` : "No",
     sickness_last_6_months: six,
     sickness_last_12_months: twelve,
-    hub_triggers: triggerNote(hit, o.thresholds),
+    absence_triggers: triggerNote(met, o.thresholds),
     absences: listed.map((r) => {
       const open = isOpen(r);
       const end = lastDay(r, o.today);
@@ -123,7 +125,7 @@ export function personAbsenceRecord(rows: AbsenceRecordRow[], listFrom: string, 
 
 /** One line of the watch summary, or null when there's nothing to report (no sickness in 12 months). */
 export function watchAbsenceLine(rows: AbsenceRecordRow[], o: AbsenceOptions) {
-  const { six, twelve, hit } = sicknessTotals(rows, o);
+  const { six, twelve, met } = sicknessTotals(rows, o);
   const off = openSince(rows, o.today);
   const interview = outstandingInterview(rows);
   if (!off && !interview && twelve.absences === 0 && twelve.calendar_days === 0) return null;
@@ -131,7 +133,7 @@ export function watchAbsenceLine(rows: AbsenceRecordRow[], o: AbsenceOptions) {
     off_sick_now: off ? `since ${o.label(off.start_date)}` : undefined,
     last_6_months: six,
     last_12_months: twelve,
-    hub_triggers_hit: hit || undefined,
+    triggers_reached: met.length ? met : undefined,
     back_to_work_interview_due: interview ? interview.btw_shift_label! : undefined,
   };
 }

@@ -1,4 +1,5 @@
-export type TriggerStage = "None" | "Stage1" | "Stage2" | "Stage3";
+/** "Hit" once they reach the Attendance Management Handbook's absence triggers (lib/sicknessMath.ts). */
+export type TriggerStage = "None" | "Hit";
 
 export type WatchUnit = "Green" | "Red" | "White" | "Blue" | "Amber" | "";
 

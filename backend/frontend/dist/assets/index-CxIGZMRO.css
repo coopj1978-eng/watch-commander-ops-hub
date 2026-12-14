@@ -3334,10 +3334,6 @@
     border-top-color: var(--color-green-500);
   }
 
-  .border-t-orange-500 {
-    border-top-color: var(--color-orange-500);
-  }
-
   .border-t-red-400 {
     border-top-color: var(--color-red-400);
   }
@@ -5570,10 +5566,6 @@
 
   .text-yellow-700 {
     color: var(--color-yellow-700);
-  }
-
-  .text-yellow-800 {
-    color: var(--color-yellow-800);
   }
 
   .normal-case {
