@@ -52,6 +52,21 @@ describe("what the page shows of a chat", () => {
   });
 });
 
+describe("files added to a message", () => {
+  it("shows each file (and where it's kept), not the note or its text", () => {
+    const items = chatItems([
+      { role: "user", content: [
+        { type: "text", text: "[Context] …" },
+        { type: "text", text: '[Attached file] "Overtime claim.docx" (document 57) — a Word file, 2 sections. The person saved it…' },
+        { type: "search_result", source: "hub:document/57", title: "Overtime claim — section 1 (document 57)", content: [{ type: "text", text: "Name" }], citations: { enabled: true } },
+        { type: "text", text: '[Attached file] "Rota.xlsx" — an Excel file, 1 sheet. It\'s only in this chat…' },
+        { type: "search_result", source: "chat:file/Rota.xlsx", title: "Rota.xlsx — sheet 1", content: [{ type: "text", text: "Blue" }], citations: { enabled: true } },
+      ] },
+    ] as any, []);
+    expect(items).toEqual([{ role: "user", text: "", files: [{ name: "Overtime claim.docx", document: 57 }, { name: "Rota.xlsx", document: null }] }]);
+  });
+});
+
 describe("the tools it's given", () => {
   it("each has a unique name and a closed, consistent schema", () => {
     const names = TOOLS.map((t) => t.name);

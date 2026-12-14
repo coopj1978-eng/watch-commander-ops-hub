@@ -366,3 +366,101 @@ export function missingWindow(sightings: CheckSighting[], reportedAt: Date | str
   const firstFound = sorted.find((s) => s.status !== "OK" && new Date(s.at).getTime() > after) ?? null;
   return { last_ok: lastOk, first_found: firstFound };
 }
+
+// ─── Files attached in a chat ────────────────────────────────────────────────
+// A PDF, Word or Excel file added to a message (John, Dec 2026: "I wanted to
+// add a Word doc … have it store it and bring it up for people to use"). Its
+// text goes in the message as citable search results, after a note saying
+// what it is and whether it's now kept in Documents.
+
+export const ATTACHED_PREFIX = "[Attached file]";
+/** Most text from attached files put in one message (about 30k tokens). */
+export const ATTACHED_TEXT_CHARS = 120_000;
+/** Most of one page, section or sheet put in a message. */
+const ATTACHED_PART_CHARS = 20_000;
+
+/** A file name safe to keep and show: no folders, quotes or control characters, at most 120 characters. */
+export function cleanFileName(name: string): string {
+  const t = String(name ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[/\\]/g, "_")
+    .replace(/["“”]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (t.length <= 120) return t || "document";
+  const ext = /\.[a-z0-9]{2,5}$/i.exec(t)?.[0] ?? "";
+  return `${t.slice(0, 120 - ext.length).trimEnd()}${ext}`;
+}
+
+/** The title a file gets in Documents: its name without the extension, tidied. */
+export function titleFromFileName(name: string): string {
+  const t = name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+  return t || "Document";
+}
+
+export interface AttachedText {
+  /** The file name, e.g. "Overtime claim.docx". */
+  name: string;
+  /** One string per page (PDF), section (Word) or sheet (Excel). */
+  parts: string[];
+  /** Where it's kept in Documents, if it is. */
+  document: { id: number; title: string; alreadyThere: boolean } | null;
+}
+
+type Block = Record<string, any>;
+
+const kindLabel = (name: string) => (/\.(docx|docm)$/i.test(name) ? "Word file" : /\.(xlsx|xlsm)$/i.test(name) ? "Excel file" : "PDF");
+
+/**
+ * An attached file as message blocks: the note, then each page, section or
+ * sheet as a search result (citable, and linked to Documents when it's kept
+ * there), using at most `budget` characters of its text.
+ */
+export function attachedFileBlocks(f: AttachedText, budget: number): { blocks: Block[]; used: number } {
+  const part = partName(f.name);
+  const doc = f.document;
+  const results: Block[] = [];
+  let used = 0;
+  let shown = 0;
+  let nonEmpty = 0;
+  f.parts.forEach((raw, i) => {
+    let text = cleanPageText(raw);
+    if (!text) return;
+    nonEmpty++;
+    if (used >= budget) return;
+    const keep = Math.min(text.length, ATTACHED_PART_CHARS, budget - used);
+    if (keep < text.length) text = `${text.slice(0, keep)}…`;
+    used += keep;
+    shown++;
+    results.push({
+      type: "search_result",
+      // Only a PDF can be opened at a page.
+      source: doc ? `hub:document/${doc.id}${part === "page" ? `#page=${i + 1}` : ""}` : `chat:file/${encodeURIComponent(f.name)}`,
+      title: doc ? `${doc.title} — ${part} ${i + 1} (document ${doc.id})` : `${f.name} — ${part} ${i + 1}`,
+      content: [{ type: "text", text }],
+      citations: { enabled: true },
+    });
+  });
+
+  const plural = (n: number) => `${n} ${part}${n === 1 ? "" : "s"}`;
+  let note = `${ATTACHED_PREFIX} "${f.name}"${doc ? ` (document ${doc.id})` : ""} — a ${kindLabel(f.name)}, ${plural(f.parts.length)}. `;
+  if (doc && doc.alreadyThere) {
+    note += `It was already in Documents as document ${doc.id} ("${doc.title}"), so it wasn't saved again; search_knowledge, read_document and read_form find it.`;
+  } else if (doc) {
+    note += `The person saved it to Documents as document ${doc.id} ("${doc.title}"): everyone on the hub can open it there, and search_knowledge, read_document and read_form find it.`;
+  } else {
+    note += "It's only in this chat (not saved to Documents), so all you have is its text below; read_document and read_form can't open it.";
+  }
+  if (shown < nonEmpty) {
+    note += ` It's long: only the first ${plural(shown)} with text are below${doc ? " — read_document has the rest" : ", so say what you couldn't see"}.`;
+  }
+  if (!results.length) note += " No text could be read from it.";
+  note += " Its text follows as search results; cite them.";
+  return { blocks: [{ type: "text", text: note }, ...results], used };
+}
+
+/** The file named in an attached-file note, and its Documents id if it's kept there. */
+export function parseAttachedNote(text: string): { name: string; document: number | null } | null {
+  const m = /^\[Attached file\] "([^"]+)"(?: \(document (\d+)\))?/.exec(text ?? "");
+  return m ? { name: m[1], document: m[2] ? Number(m[2]) : null } : null;
+}

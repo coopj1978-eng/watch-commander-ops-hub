@@ -3,7 +3,7 @@ import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { createNotification } from "../notification/helpers";
 import type { ShiftAdjustment, ShiftAdjustmentType } from "./types";
-import { assertOvertimeHours, insertAdjustmentEvents, linkScheduledOrangeDay, orangeDayWatch, spentReasonFor, toDateOnly } from "./events";
+import { assertOvertimeHours, insertAdjustmentEvents, linkScheduledOrangeDay, orangeDayWatch, sameWatch, spentReasonFor, toDateOnly } from "./events";
 
 export interface CreateShiftAdjustmentRequest {
   type: ShiftAdjustmentType;
@@ -47,6 +47,14 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
 
     if (!userInfo?.watch_unit) {
       throw APIError.failedPrecondition("The user must have a watch unit assigned before logging a shift adjustment.");
+    }
+
+    // A flexi payback is worked on another watch. Its own watch here means the
+    // wrong watch was picked, and it would reach nobody's board.
+    if (req.type === "flexi_payback" && sameWatch(req.covering_watch, userInfo.watch_unit)) {
+      throw APIError.invalidArgument(
+        `${userInfo.name} is on ${userInfo.watch_unit} Watch. Pick the watch they're covering, not their own.`,
+      );
     }
 
     if (req.type === "toil") {

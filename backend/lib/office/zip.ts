@@ -69,6 +69,16 @@ export function mimeFor(kind: FileKind, fileName: string): string {
   return MIME[kind];
 }
 
+/** The extensions a file of each kind may have (the first is the one added when it has none of them). */
+const EXTENSIONS: Record<FileKind, string[]> = {
+  pdf: ["pdf"], docx: ["docx", "docm"], xlsx: ["xlsx", "xlsm"], doc: ["doc", "dot"], xls: ["xls", "xlt"],
+};
+
+/** The file name with the right extension for its kind (kept if it already has a right one). */
+export function withExtension(name: string, kind: FileKind): string {
+  return EXTENSIONS[kind].includes(ext(name)) ? name : `${name}.${EXTENSIONS[kind][0]}`;
+}
+
 /** An opened Word or Excel file: its parts, in their original order. */
 export class OfficePackage {
   private constructor(private readonly parts: Map<string, Uint8Array>) {}

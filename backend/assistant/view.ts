@@ -2,6 +2,7 @@
 // page shows: each person's message, and each reply with its sources, what
 // the assistant looked at, and its cards. Images are counted, not sent back.
 // No Encore imports, so it can be unit-tested.
+import { ATTACHED_PREFIX, parseAttachedNote } from "../lib/assistantRules";
 
 export interface ProposalView {
   id: number;
@@ -21,11 +22,19 @@ export interface SourceView {
   quote: string;
 }
 
+export interface AttachedFileView {
+  name: string;
+  /** Its id in Documents, if it was saved there. */
+  document?: number | null;
+}
+
 export interface ChatItem {
   role: "user" | "assistant";
   /** Assistant text has [n] after each cited part, matching `sources`. */
   text: string;
   images?: number;
+  /** Files added to the message, with where they're kept in Documents. */
+  files?: AttachedFileView[];
   sources?: SourceView[];
   activity?: string[];
   proposals?: ProposalView[];
@@ -39,7 +48,7 @@ type Message = { role: string; content: string | Block[] };
 const blocks = (m: Message): Block[] => (typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content ?? []);
 
 /** Lines added by the hub to a person's message, not typed by them. */
-export const HUB_PREFIXES = ["[Context]", "[What happened to your earlier suggestions]", "[Tool limit]"];
+export const HUB_PREFIXES = ["[Context]", "[What happened to your earlier suggestions]", "[Tool limit]", ATTACHED_PREFIX];
 const isHubText = (t: string) => HUB_PREFIXES.some((p) => t.startsWith(p));
 
 const clip = (s: unknown, n = 60) => {
@@ -68,14 +77,15 @@ export function activityLabel(name: string, input: Record<string, any> = {}): st
   }
 }
 
-/** A person's message: just the parts they typed, and how many images. */
+/** A person's message: just the parts they typed, how many images, and the files they added. */
 function userItem(m: Message): ChatItem | null {
   const bs = blocks(m);
   if (bs.length && bs.every((b) => b.type === "tool_result")) return null;
   const text = bs.filter((b) => b.type === "text" && !isHubText(String(b.text ?? ""))).map((b) => b.text).join("\n\n").trim();
   const images = bs.filter((b) => b.type === "image").length;
-  if (!text && !images) return null;
-  return { role: "user", text, ...(images ? { images } : {}) };
+  const files = bs.flatMap((b) => (b.type === "text" ? [parseAttachedNote(String(b.text ?? ""))] : [])).filter((f): f is AttachedFileView & { document: number | null } => f !== null);
+  if (!text && !images && !files.length) return null;
+  return { role: "user", text, ...(images ? { images } : {}), ...(files.length ? { files } : {}) };
 }
 
 export function chatItems(messages: Message[], proposals: ProposalView[]): ChatItem[] {

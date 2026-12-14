@@ -47079,15 +47079,22 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     }
     return true;
   })();
-  const userWatch = (editingAdj == null ? void 0 : editingAdj.watch_unit) ?? (user2 == null ? void 0 : user2.watch_unit) ?? "";
-  const subjectName = (editingAdj == null ? void 0 : editingAdj.user_name) ?? (user2 == null ? void 0 : user2.name);
+  const forPerson = forAnother ? forRoster.find((m) => m.id === forUserId) : void 0;
+  const userWatch = (editingAdj == null ? void 0 : editingAdj.watch_unit) ?? (forAnother && forWatch ? forWatch : (user2 == null ? void 0 : user2.watch_unit) ?? "");
+  const subjectName = (editingAdj == null ? void 0 : editingAdj.user_name) ?? (forAnother ? forPerson == null ? void 0 : forPerson.name : user2 == null ? void 0 : user2.name);
   const otherWatches = WATCHES$f.filter((w) => w !== userWatch);
-  const subjectWatch = forAnother && forWatch ? forWatch : userWatch;
+  const subjectWatch = userWatch;
   reactExports.useEffect(() => {
     if (!open || editingId || editAdjustment) return;
     const dn = rotaDayNight(subjectWatch, startDate);
     if (dn) setOutboundShift(dn);
   }, [open, startDate, subjectWatch, editingId, editAdjustment]);
+  reactExports.useEffect(() => {
+    if (!open || editingId || editAdjustment || !forAnother || !forWatch) return;
+    const mine = (user2 == null ? void 0 : user2.watch_unit) ?? "";
+    setInboundWatch((w) => w && w !== forWatch ? w : mine && mine !== forWatch ? mine : "");
+    setCoverWatch((w) => w === forWatch ? "" : w);
+  }, [open, forAnother, forWatch, editingId, editAdjustment, user2 == null ? void 0 : user2.watch_unit]);
   reactExports.useEffect(() => {
     if (!open || editingId || editAdjustment) return;
     const dn = rotaDayNight(inboundWatch, startDate);
@@ -47147,10 +47154,51 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
         userWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground mt-0.5", children: [
           userWatch,
           " Watch · ",
-          subjectName
+          subjectName ?? "pick who it's for"
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-0 flex-1 px-5 py-4 space-y-5 overflow-y-auto", children: [
+        isManager && !editingId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "checkbox",
+                checked: forAnother,
+                onChange: (e) => {
+                  setForAnother(e.target.checked);
+                  setForWatch("");
+                  setForUserId("");
+                },
+                className: "h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-medium text-muted-foreground", children: "Log this for someone else" })
+          ] }),
+          forAnother && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forWatch, onValueChange: (v) => {
+              setForWatch(v);
+              setForUserId("");
+            }, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select their watch…" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$f.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
+                w,
+                " Watch"
+              ] }, w)) })
+            ] }),
+            forWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forUserId, onValueChange: setForUserId, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select person…" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
+                forRoster.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "_none", disabled: true, children: "No members found" }),
+                forRoster.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: m.id, children: [
+                  m.name,
+                  " ",
+                  m.rank ? `· ${m.rank}` : ""
+                ] }, m.id))
+              ] })
+            ] })
+          ] })
+        ] }),
         editingId && type ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `flex items-center gap-2 rounded-xl border-2 px-3 py-2 ${TYPE_CONFIG[type].border} ${TYPE_CONFIG[type].bg}`, children: [
           (() => {
             const Icon2 = TYPE_CONFIG[type].icon;
@@ -47325,7 +47373,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           type === "flexi_payback" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-success" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: "Which watch are you covering?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-teal-700 dark:text-teal-300", children: forAnother && forPerson ? `Which watch is ${forPerson.name.split(" ")[0]} covering?` : "Which watch are you covering?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: inboundWatch, onValueChange: setInboundWatch, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select watch…" }) }),
@@ -47496,47 +47544,6 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               ] })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "Minimum 4hrs, up to 16hrs (full night shift). Deducted from your TOIL balance." })
-          ] }),
-          isManager && !editingId && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "input",
-                {
-                  type: "checkbox",
-                  checked: forAnother,
-                  onChange: (e) => {
-                    setForAnother(e.target.checked);
-                    setForWatch("");
-                    setForUserId("");
-                  },
-                  className: "h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-medium text-muted-foreground", children: "Log this for another user" })
-            ] }),
-            forAnother && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forWatch, onValueChange: (v) => {
-                setForWatch(v);
-                setForUserId("");
-              }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select their watch…" }) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$f.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, children: [
-                  w,
-                  " Watch"
-                ] }, w)) })
-              ] }),
-              forWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: forUserId, onValueChange: setForUserId, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-10 w-full text-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select person…" }) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
-                  forRoster.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "_none", disabled: true, children: "No members found" }),
-                  forRoster.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: m.id, children: [
-                    m.name,
-                    " ",
-                    m.rank ? `· ${m.rank}` : ""
-                  ] }, m.id))
-                ] })
-              ] })
-            ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Notes (optional)" }),
@@ -54691,9 +54698,9 @@ function isKeyboardEvent(event) {
     return false;
   }
   const {
-    KeyboardEvent
+    KeyboardEvent: KeyboardEvent2
   } = getWindow(event.target);
-  return KeyboardEvent && event instanceof KeyboardEvent;
+  return KeyboardEvent2 && event instanceof KeyboardEvent2;
 }
 function isTouchEvent(event) {
   if (!event) {
@@ -77569,6 +77576,37 @@ function DetachedCard({
     ] })
   ] }) });
 }
+let livePointer = null;
+function trackPointer(e) {
+  const t = "touches" in e ? e.touches[0] : e;
+  if (t) livePointer = { x: t.clientX, y: t.clientY };
+}
+function useLivePointer() {
+  reactExports.useEffect(() => {
+    const opts = { capture: true, passive: true };
+    const evs = ["pointerdown", "pointermove", "touchstart", "touchmove"];
+    evs.forEach((ev) => window.addEventListener(ev, trackPointer, opts));
+    return () => evs.forEach((ev) => window.removeEventListener(ev, trackPointer, opts));
+  }, []);
+}
+const dropUnderPointer = (args) => {
+  var _a3;
+  const p = livePointer;
+  if (!args.pointerCoordinates || !p) return rectIntersection(args);
+  for (const c of args.droppableContainers) {
+    const r2 = (_a3 = c.node.current) == null ? void 0 : _a3.getBoundingClientRect();
+    if (r2 && p.x >= r2.left && p.x <= r2.right && p.y >= r2.top && p.y <= r2.bottom) {
+      return [{ id: c.id, data: { droppableContainer: c, value: 1 } }];
+    }
+  }
+  return [];
+};
+const followFinger = ({ transform, activatorEvent }) => {
+  const start = activatorEvent ? getEventCoordinates(activatorEvent) : null;
+  const p = livePointer;
+  if (!start || !p || activatorEvent instanceof KeyboardEvent) return transform;
+  return { ...transform, x: p.x - start.x, y: p.y - start.y };
+};
 const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
 function RosterPanel({
   roster,
@@ -78398,6 +78436,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor)
   );
+  useLivePointer();
   const handleDragStart = (event) => {
     var _a4, _b4, _c3;
     const member = (_a4 = event.active.data.current) == null ? void 0 : _a4.member;
@@ -78598,7 +78637,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   }, [pendingExternal, assignedByUserId, entries, pendingAssignIds]);
   const dragMember = draggingMember ?? ((draggingExternal == null ? void 0 : draggingExternal.userId) ? memberById.get(draggingExternal.userId) ?? null : null);
   const isDragActive = !!draggingMember || !!draggingEntry || !!draggingExternal;
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(SickIdsContext.Provider, { value: sickIds ?? EMPTY_IDS, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(SickIdsContext.Provider, { value: sickIds ?? EMPTY_IDS, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, collisionDetection: dropUnderPointer, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
     canEdit && tapSelectedMember && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sticky top-16 z-20 md:top-20 mx-auto max-w-sm mb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 rounded-full bg-indigo-600 text-white shadow-lg px-4 py-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0", children: initials(tapSelectedMember.name) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
@@ -78847,7 +78886,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
         ] })
       )
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DragOverlay, { dropAnimation: null, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DragOverlay, { dropAnimation: null, modifiers: [followFinger], children: [
       draggingMember && /* @__PURE__ */ jsxRuntimeExports.jsx(TileCard, { member: draggingMember, isOverlay: true }),
       draggingEntry && /* @__PURE__ */ jsxRuntimeExports.jsx(SlotDragOverlay, { entry: draggingEntry }),
       draggingExternal && /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalDragGhost, { ext: draggingExternal })
@@ -81438,6 +81477,58 @@ Tags: ${n.tags.join(", ")}` : ""
     ] })
   ] }) });
 }
+const MAX_DOCS = 3;
+const MAX_DOC_BYTES = 10 * 1024 * 1024;
+const MAX_SEND_CHARS = 28 * 1024 * 1024;
+const DOCUMENT_ACCEPT = [
+  ".pdf",
+  ".docx",
+  ".docm",
+  ".xlsx",
+  ".xlsm",
+  ".doc",
+  ".xls",
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+].join(",");
+function documentKind(name, type = "") {
+  var _a3, _b3;
+  const ext = ((_b3 = (_a3 = /\.([a-z0-9]+)$/i.exec(name ?? "")) == null ? void 0 : _a3[1]) == null ? void 0 : _b3.toLowerCase()) ?? "";
+  if (ext === "pdf") return "pdf";
+  if (ext === "docx" || ext === "docm") return "docx";
+  if (ext === "xlsx" || ext === "xlsm") return "xlsx";
+  if (ext === "doc" || ext === "dot") return "doc";
+  if (ext === "xls" || ext === "xlt") return "xls";
+  if (type === "application/pdf") return "pdf";
+  if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") return "docx";
+  if (type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") return "xlsx";
+  if (type === "application/msword") return "doc";
+  if (type === "application/vnd.ms-excel") return "xls";
+  return null;
+}
+function documentProblem(kind, size2) {
+  if (kind === "doc") return "That's an old Word file (.doc). Open it in Word, choose File → Save As → Word Document (.docx), and add that.";
+  if (kind === "xls") return "That's an old Excel file (.xls). Open it in Excel, choose File → Save As → Excel Workbook (.xlsx), and add that.";
+  if (size2 <= 0) return "That file is empty.";
+  if (size2 > MAX_DOC_BYTES) return "Files can be up to 10 MB. Upload bigger ones in Documents.";
+  return null;
+}
+function fileSizeLabel(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+function readAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r2 = new FileReader();
+    r2.onload = () => {
+      const s = String(r2.result ?? "");
+      resolve(s.slice(s.indexOf(",") + 1));
+    };
+    r2.onerror = () => reject(new Error("Couldn't read that file."));
+    r2.readAsDataURL(file);
+  });
+}
 const CHATS_KEY = ["assistant-chats"];
 const MAX_IMAGES = 4;
 const MAX_SIDE = 2e3;
@@ -81448,6 +81539,31 @@ const SUGGESTIONS = [
   "Put this in my calendar with a reminder the day before (add a screenshot)",
   "Fill in the overtime claim form for my shift last Saturday, ready to email"
 ];
+function FileKindIcon({ name, className }) {
+  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return /* @__PURE__ */ jsxRuntimeExports.jsx(FileSpreadsheet, { className: cn("h-4 w-4 shrink-0 text-green-600", className), "aria-hidden": "true" });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-blue-600" : "text-red-500", className), "aria-hidden": "true" });
+}
+function SentFile({ file }) {
+  const { toast: toast2 } = useToast();
+  const open = async () => {
+    if (!file.document) return;
+    const win = window.open("", "_blank");
+    try {
+      const { download_url } = await backendClient.policy.getDownloadUrl(file.document);
+      if (win) win.location.href = download_url;
+      else window.location.href = download_url;
+    } catch {
+      win == null ? void 0 : win.close();
+      toast2({ title: "Couldn't open the file", description: "It may have been removed from Documents.", variant: "destructive" });
+    }
+  };
+  const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(FileKindIcon, { name: file.name, className: "text-current" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: file.name }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 opacity-80", children: file.document ? "· in Documents" : "· this chat only" })
+  ] });
+  return file.document ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: open, className: "tap flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-left text-xs underline-offset-2 hover:underline", children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs", children: inner });
+}
 async function readImage(file) {
   var _a3;
   const { img, dataUrl: original } = await loadImageFile(file);
@@ -81526,7 +81642,10 @@ function AssistantMessage({ item, onChanged, onOpenNote }) {
   const sources = item.sources ?? [];
   const open = async (s) => {
     const t = sourceTarget(s.source);
-    if (!t) return;
+    if (!t) {
+      setLit(s.n);
+      return;
+    }
     if ("note" in t) {
       onOpenNote(t.note);
       return;
@@ -81588,7 +81707,10 @@ function AssistantPage() {
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
   const [text2, setText] = reactExports.useState("");
+  const { user: user2 } = useAuth();
+  const canSaveDocs = (user2 == null ? void 0 : user2.role) === "WC";
   const [images, setImages] = reactExports.useState([]);
+  const [docs, setDocs] = reactExports.useState([]);
   const [sentPreview, setSentPreview] = reactExports.useState(null);
   const [chatsOpen, setChatsOpen] = reactExports.useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = reactExports.useState(false);
@@ -81619,13 +81741,21 @@ function AssistantPage() {
     (_a4 = endRef.current) == null ? void 0 : _a4.scrollIntoView({ block: "end" });
   }, [items.length, working, sentPreview]);
   const send = useMutation({
-    mutationFn: (body2) => backendClient.assistant.send({ chat_id: chatId ?? void 0, text: body2.text, images: body2.images.map(({ media_type, data }) => ({ media_type, data })) }),
-    onMutate: (body2) => setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview) }),
+    mutationFn: (body2) => backendClient.assistant.send({
+      chat_id: chatId ?? void 0,
+      text: body2.text,
+      images: body2.images.map(({ media_type, data }) => ({ media_type, data })),
+      ...body2.docs.length ? {
+        files: body2.docs.map((d) => ({ name: d.name, data: d.data, save: canSaveDocs && d.save, ...d.save && d.category ? { category: d.category } : {} }))
+      } : {}
+    }),
+    onMutate: (body2) => setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview), files: body2.docs.map((d) => d.name) }),
     onSuccess: (view) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
       if (view.chat.id !== chatId) setParams({ chat: String(view.chat.id) });
       setText("");
       setImages([]);
+      setDocs([]);
       setSentPreview(null);
       qc.invalidateQueries({ queryKey: CHATS_KEY });
     },
@@ -81646,13 +81776,8 @@ function AssistantPage() {
       if (id === chatId) setParams({});
     }
   });
-  const addFiles = async (files) => {
+  const addPictures = async (list2) => {
     var _a4;
-    const list2 = Array.from(files).filter(isPictureFile);
-    if (!list2.length) {
-      toast2({ title: "Only pictures for now", description: "Add a screenshot or photo, or paste an email's text into the box." });
-      return;
-    }
     const room = MAX_IMAGES - images.length;
     if (list2.length > room) toast2({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
     const results = await Promise.allSettled(list2.slice(0, Math.max(0, room)).map(readImage));
@@ -81663,14 +81788,51 @@ function AssistantPage() {
       toast2({ title: "Couldn't add that picture", description: ((_a4 = failed.reason) == null ? void 0 : _a4.message) ?? "Try a screenshot instead.", variant: "destructive" });
     }
   };
-  const canSend = !send.isPending && !working && (text2.trim().length > 0 || images.length > 0) && ((_c2 = status.data) == null ? void 0 : _c2.switched_on) !== false;
+  const addDocuments = async (list2) => {
+    const room = MAX_DOCS - docs.length;
+    if (list2.length > room) toast2({ title: `Up to ${MAX_DOCS} files at a time` });
+    const read = [];
+    for (const file of list2.slice(0, Math.max(0, room))) {
+      const problem = documentProblem(documentKind(file.name, file.type), file.size);
+      if (problem) {
+        toast2({ title: `Couldn't add ${file.name}`, description: problem, variant: "destructive" });
+        continue;
+      }
+      try {
+        read.push({ name: file.name, size: file.size, data: await readAsBase64(file), save: canSaveDocs, category: "" });
+      } catch (e) {
+        toast2({ title: `Couldn't add ${file.name}`, description: e.message, variant: "destructive" });
+      }
+    }
+    if (read.length) setDocs((cur) => [...cur, ...read].slice(0, MAX_DOCS));
+  };
+  const addFiles = async (files) => {
+    const all = Array.from(files);
+    const pictures = all.filter(isPictureFile);
+    const documents = all.filter((f) => !isPictureFile(f) && documentKind(f.name, f.type));
+    if (!pictures.length && !documents.length) {
+      toast2({ title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file — or paste an email's text into the box." });
+      return;
+    }
+    if (pictures.length) await addPictures(pictures);
+    if (documents.length) await addDocuments(documents);
+  };
+  const updateDoc = (i, change) => setDocs((cur) => cur.map((d, j) => j === i ? { ...d, ...change } : d));
+  const canSend = !send.isPending && !working && (text2.trim().length > 0 || images.length > 0 || docs.length > 0) && ((_c2 = status.data) == null ? void 0 : _c2.switched_on) !== false;
   const submit = () => {
-    if (canSend) send.mutate({ text: text2.trim(), images });
+    if (!canSend) return;
+    const size2 = [...images, ...docs].reduce((n, f) => n + f.data.length, 0);
+    if (size2 > MAX_SEND_CHARS) {
+      toast2({ title: "That's too much to send at once", description: "Send the files in separate messages, or upload big ones in Documents.", variant: "destructive" });
+      return;
+    }
+    send.mutate({ text: text2.trim(), images, docs });
   };
   const newChat = () => {
     setParams({});
     setText("");
     setImages([]);
+    setDocs([]);
     setTimeout(() => {
       var _a4;
       return (_a4 = boxRef.current) == null ? void 0 : _a4.focus();
@@ -81718,18 +81880,26 @@ function AssistantPage() {
       ] }),
       chat.isError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm text-red-700 dark:text-red-300", children: "Couldn't load that chat. It may have been removed." }),
       items.map(
-        (it, i) => it.role === "user" ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground", children: [
-          it.images ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1 text-xs opacity-80", children: [
-            "📎 ",
-            it.images,
-            " screenshot",
-            it.images === 1 ? "" : "s"
-          ] }) : null,
-          it.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: it.text })
-        ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: openNote }) }, i)
+        (it, i) => {
+          var _a4;
+          return it.role === "user" ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground", children: [
+            it.images ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1 text-xs opacity-80", children: [
+              "📎 ",
+              it.images,
+              " screenshot",
+              it.images === 1 ? "" : "s"
+            ] }) : null,
+            ((_a4 = it.files) == null ? void 0 : _a4.length) ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1 flex flex-col items-start gap-1", children: it.files.map((f, j) => /* @__PURE__ */ jsxRuntimeExports.jsx(SentFile, { file: f }, j)) }) : null,
+            it.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: it.text })
+          ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: openNote }) }, i);
+        }
       ),
       sentPreview && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand/80 px-3.5 py-2 text-sm text-brand-foreground", children: [
         sentPreview.images.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1.5 flex flex-wrap gap-1.5", children: sentPreview.images.map((src, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src, alt: "", className: "h-16 w-16 rounded-lg object-cover" }, i)) }),
+        sentPreview.files.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1.5 flex flex-col items-start gap-1", children: sentPreview.files.map((name, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(FileKindIcon, { name, className: "text-current" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 truncate", children: name })
+        ] }, i)) }),
         sentPreview.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: sentPreview.text })
       ] }) }),
       (working || send.isPending) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "status", className: "flex items-center gap-2 text-sm text-muted-foreground", children: [
@@ -81809,13 +81979,50 @@ function AssistantPage() {
               }
             )
           ] }, i)) }),
+          docs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mb-2 space-y-1.5 px-1", "aria-label": "Files to send", children: docs.map((d, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "rounded-lg border border-border bg-muted/30 px-2.5 py-2 text-sm", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(FileKindIcon, { name: d.name }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 truncate font-medium", children: d.name }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: fileSizeLabel(d.size) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setDocs((cur) => cur.filter((_, j) => j !== i)),
+                  className: "relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground before:absolute before:-inset-2.5 before:content-['']",
+                  "aria-label": `Remove ${d.name}`,
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+                }
+              )
+            ] }),
+            canSaveDocs ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6 text-xs", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-center gap-2 py-1", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: d.save, onCheckedChange: (v) => updateDoc(i, { save: v === true }) }),
+                "Save to Documents for everyone"
+              ] }),
+              d.save && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "select",
+                {
+                  value: d.category,
+                  onChange: (e) => updateDoc(i, { category: e.target.value }),
+                  "aria-label": `Category for ${d.name}`,
+                  className: "h-8 rounded-md border border-input bg-background px-2 text-xs",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "", children: "No category" }),
+                    DOC_CATEGORIES.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: c, children: c }, c))
+                  ]
+                }
+              ),
+              !d.save && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "Only read in this chat" })
+            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 pl-6 text-xs text-muted-foreground", children: "Read in this chat only. A WC can save files to Documents." })
+          ] }, i)) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-end gap-1.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "input",
               {
                 ref: fileRef,
                 type: "file",
-                accept: "image/*",
+                accept: `image/*,${DOCUMENT_ACCEPT}`,
                 multiple: true,
                 className: "hidden",
                 onChange: (e) => {
@@ -81824,10 +82031,23 @@ function AssistantPage() {
                 }
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "ghost", size: "icon", className: "shrink-0", onClick: () => {
-              var _a4;
-              return (_a4 = fileRef.current) == null ? void 0 : _a4.click();
-            }, disabled: images.length >= MAX_IMAGES, "aria-label": "Add a screenshot", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ImagePlus, { className: "h-5 w-5" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Button,
+              {
+                type: "button",
+                variant: "ghost",
+                size: "icon",
+                className: "shrink-0",
+                onClick: () => {
+                  var _a4;
+                  return (_a4 = fileRef.current) == null ? void 0 : _a4.click();
+                },
+                disabled: images.length >= MAX_IMAGES && docs.length >= MAX_DOCS,
+                "aria-label": "Add a screenshot or file (PDF, Word, Excel)",
+                title: "Add a screenshot or file (PDF, Word, Excel)",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Paperclip, { className: "h-5 w-5" })
+              }
+            ),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Textarea,
               {
@@ -81835,7 +82055,7 @@ function AssistantPage() {
                 value: text2,
                 onChange: (e) => setText(e.target.value),
                 onPaste: (e) => {
-                  const files = Array.from(e.clipboardData.files ?? []).filter(isPictureFile);
+                  const files = Array.from(e.clipboardData.files ?? []).filter((f) => isPictureFile(f) || documentKind(f.name, f.type));
                   if (files.length) {
                     e.preventDefault();
                     addFiles(files);
@@ -81849,7 +82069,7 @@ function AssistantPage() {
                 },
                 rows: 1,
                 maxLength: 3e4,
-                placeholder: working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot",
+                placeholder: working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot or file",
                 "aria-label": "Message",
                 className: "max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
               }

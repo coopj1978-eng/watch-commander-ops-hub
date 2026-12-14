@@ -1230,10 +1230,18 @@ export namespace assistant {
         quote: string
     }
 
+    export interface AttachedFileView {
+        name: string
+        /** Its id in Documents, if it was saved there. */
+        document?: number | null
+    }
+
     export interface ChatItem {
         role: "user" | "assistant"
         text: string
         images?: number
+        /** Files added to the message, with where they're kept in Documents. */
+        files?: AttachedFileView[]
         sources?: SourceView[]
         activity?: string[]
         proposals?: ProposalView[]
@@ -1249,6 +1257,17 @@ export namespace assistant {
         "media_type": string
         /** base64, no data: prefix */
         data: string
+    }
+
+    export interface FileInput {
+        /** The file's name, e.g. "Overtime claim.docx". */
+        name: string
+        /** base64, no data: prefix: a PDF, Word (.docx) or Excel (.xlsx) file */
+        data: string
+        /** Also keep it in Documents, read into the knowledge base, for everyone to use (WC). */
+        save?: boolean
+        /** Its Documents category when it's kept, e.g. "Form" or "SOP". */
+        category?: string
     }
 
     export interface KnowledgeDocument {
@@ -1310,7 +1329,7 @@ export namespace assistant {
             return await resp.json() as ChatView
         }
 
-        public async send(params: { "chat_id"?: number, text: string, images?: ImageInput[] }): Promise<ChatView> {
+        public async send(params: { "chat_id"?: number, text: string, images?: ImageInput[], files?: FileInput[] }): Promise<ChatView> {
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/chats/send`, JSON.stringify(params))
             return await resp.json() as ChatView
         }

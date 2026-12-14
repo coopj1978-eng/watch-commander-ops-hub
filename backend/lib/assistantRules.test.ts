@@ -169,3 +169,79 @@ describe("when a J4 item went missing", () => {
     expect(w.last_ok).toBeNull();
   });
 });
+
+describe("files attached in a chat", () => {
+  it("cleans the file name and makes a title from it", async () => {
+    const { cleanFileName, titleFromFileName } = await import("./assistantRules");
+    expect(cleanFileName('../Overtime "claim"\u0007.docx')).toBe(".._Overtime 'claim'.docx");
+    expect(cleanFileName(`${"a".repeat(200)}.docx`)).toHaveLength(120);
+    expect(cleanFileName(`${"a".repeat(200)}.docx`).endsWith(".docx")).toBe(true);
+    expect(titleFromFileName("Return_to_work  form.docx")).toBe("Return to work form");
+    expect(titleFromFileName(".docx")).toBe("Document");
+  });
+
+  it("a saved Word file: a note, then each section as a citable result linked to Documents", async () => {
+    const { attachedFileBlocks, parseAttachedNote } = await import("./assistantRules");
+    const { blocks, used } = attachedFileBlocks(
+      { name: "Overtime claim.docx", parts: ["Name\nService number", "", "Signed"], document: { id: 57, title: "Overtime claim", alreadyThere: false } },
+      120_000
+    );
+    expect(blocks[0].type).toBe("text");
+    expect(blocks[0].text).toMatch(/^\[Attached file\] "Overtime claim\.docx" \(document 57\) — a Word file, 3 sections\./);
+    expect(blocks[0].text).toContain("saved it to Documents as document 57");
+    expect(parseAttachedNote(blocks[0].text)).toEqual({ name: "Overtime claim.docx", document: 57 });
+    const results = blocks.slice(1);
+    expect(results).toHaveLength(2); // the empty section is left out
+    expect(results[0]).toMatchObject({
+      type: "search_result", source: "hub:document/57", title: "Overtime claim — section 1 (document 57)",
+      content: [{ type: "text", text: "Name\nService number" }], citations: { enabled: true },
+    });
+    expect(results[1].title).toBe("Overtime claim — section 3 (document 57)");
+    expect(used).toBe("Name\nService number".length + "Signed".length);
+  });
+
+  it("a PDF links each page; a file already in Documents isn't saved again", async () => {
+    const { attachedFileBlocks } = await import("./assistantRules");
+    const { blocks } = attachedFileBlocks({ name: "SOP 4.pdf", parts: ["One", "Two"], document: { id: 9, title: "SOP 4", alreadyThere: true } }, 1000);
+    expect(blocks[0].text).toContain("already in Documents as document 9");
+    expect(blocks.slice(1).map((b) => b.source)).toEqual(["hub:document/9#page=1", "hub:document/9#page=2"]);
+  });
+
+  it("a file only in this chat, cut short when it's long", async () => {
+    const { attachedFileBlocks, parseAttachedNote } = await import("./assistantRules");
+    const { blocks, used } = attachedFileBlocks({ name: "Rota.xlsx", parts: ["a".repeat(30), "b".repeat(30), "c".repeat(30)], document: null }, 40);
+    expect(blocks[0].text).toContain("only in this chat");
+    expect(blocks[0].text).toContain("only the first 2 sheets with text are below, so say what you couldn't see");
+    expect(parseAttachedNote(blocks[0].text)).toEqual({ name: "Rota.xlsx", document: null });
+    expect(blocks.slice(1).map((b) => b.source)).toEqual(["chat:file/Rota.xlsx", "chat:file/Rota.xlsx"]);
+    expect(blocks[2].content[0].text).toBe(`${"b".repeat(10)}…`);
+    expect(used).toBe(40);
+  });
+
+  it("not an attached-file note", async () => {
+    const { parseAttachedNote } = await import("./assistantRules");
+    expect(parseAttachedNote("[Context] Asked by John")).toBeNull();
+  });
+});
+
+describe("a real Word and Excel file added to a chat", () => {
+  it("reads into citable results", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { readDocx } = await import("./office/docx");
+    const { readXlsx } = await import("./office/xlsx");
+    const { attachedFileBlocks } = await import("./assistantRules");
+    const dir = join(__dirname, "office", "fixtures");
+    for (const [file, read] of [["rtw-form.docx", readDocx], ["overtime-claim.xlsx", readXlsx]] as const) {
+      const parts = read(new Uint8Array(readFileSync(join(dir, file))));
+      const { blocks, used } = attachedFileBlocks({ name: file, parts, document: { id: 3, title: "T", alreadyThere: false } }, 120_000);
+      expect(blocks.length).toBeGreaterThan(1);
+      expect(used).toBeGreaterThan(20);
+      for (const b of blocks.slice(1)) {
+        expect(b.type).toBe("search_result");
+        expect(b.source).toBe("hub:document/3");
+        expect(b.content[0].text.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
