@@ -19613,12 +19613,23 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2x = [
+const __iconNode$2y = [
   ["path", { d: "M15 12H3", key: "6jk70r" }],
   ["path", { d: "M17 18H3", key: "1amg6g" }],
   ["path", { d: "M21 6H3", key: "1jwq7v" }]
 ];
-const AlignLeft = createLucideIcon("align-left", __iconNode$2x);
+const AlignLeft = createLucideIcon("align-left", __iconNode$2y);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2x = [
+  ["path", { d: "M12 5v14", key: "s699le" }],
+  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+];
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2x);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19626,10 +19637,12 @@ const AlignLeft = createLucideIcon("align-left", __iconNode$2x);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2w = [
-  ["path", { d: "M12 5v14", key: "s699le" }],
-  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+  ["path", { d: "M4 7h16", key: "6tx8e3" }],
+  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+  ["path", { d: "M20 17H4", key: "h6l3hr" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$2w);
+const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19637,12 +19650,10 @@ const ArrowDown = createLucideIcon("arrow-down", __iconNode$2w);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2v = [
-  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
-  ["path", { d: "M4 7h16", key: "6tx8e3" }],
-  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
-  ["path", { d: "M20 17H4", key: "h6l3hr" }]
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2v);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2v);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19650,10 +19661,12 @@ const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2v);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2u = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
+  ["path", { d: "M20 7H4", key: "zbl0bi" }],
+  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
+  ["path", { d: "M4 17h16", key: "g4d7ey" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2u);
+const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19661,12 +19674,10 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2u);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2t = [
-  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
-  ["path", { d: "M20 7H4", key: "zbl0bi" }],
-  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
-  ["path", { d: "M4 17h16", key: "g4d7ey" }]
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2t);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$2t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19674,10 +19685,10 @@ const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2t);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2s = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
 ];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$2s);
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19685,10 +19696,10 @@ const ArrowRight = createLucideIcon("arrow-right", __iconNode$2s);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2r = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2r);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$2r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19696,10 +19707,10 @@ const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2q = [
-  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
-  ["path", { d: "M12 19V5", key: "x0mq9r" }]
+  ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
+  ["path", { d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8", key: "7n84p3" }]
 ];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$2q);
+const AtSign = createLucideIcon("at-sign", __iconNode$2q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -43511,6 +43522,58 @@ function AlertDescription({
     }
   );
 }
+function normaliseEmail(email) {
+  return email.trim().toLowerCase();
+}
+function editDistance(a, b) {
+  if (a === b) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const KNOWN_DOMAINS = [
+  "firescotland.gov.uk",
+  "gmail.com",
+  "googlemail.com",
+  "hotmail.com",
+  "hotmail.co.uk",
+  "outlook.com",
+  "live.co.uk",
+  "yahoo.com",
+  "yahoo.co.uk",
+  "icloud.com",
+  "btinternet.com"
+];
+function emailTypoHint(email) {
+  const e = normaliseEmail(email);
+  const at = e.lastIndexOf("@");
+  if (at < 1) return null;
+  const local = e.slice(0, at);
+  const domain = e.slice(at + 1);
+  if (domain.length < 5 || KNOWN_DOMAINS.includes(domain)) return null;
+  let best = null;
+  for (const known of KNOWN_DOMAINS) {
+    const d = editDistance(domain, known);
+    if (d <= 2 && (!best || d < best.d)) best = { domain: known, d };
+  }
+  return best ? `${local}@${best.domain}` : null;
+}
+function EmailTypoHint({ email, onUse }) {
+  const hint = emailTypoHint(email);
+  if (!hint) return null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "status", className: "text-xs text-amber-700 dark:text-amber-400", children: [
+    "Did you mean",
+    " ",
+    /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => onUse(hint), className: "font-semibold underline underline-offset-2", children: hint }),
+    "?"
+  ] });
+}
 const WATCH_OPTIONS$1 = ["Green", "Red", "White", "Blue", "Amber"];
 const RANK_OPTIONS$1 = [
   { value: "Watch Commander", label: "Watch Commander" },
@@ -43651,10 +43714,11 @@ function AddPersonModal({ isOpen, onClose }) {
               type: "email",
               value: email,
               onChange: (e) => setEmail(e.target.value),
-              placeholder: "john.smith@fire.gov.uk",
+              placeholder: "john.smith@firescotland.gov.uk",
               required: true
             }
-          )
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(EmailTypoHint, { email, onUse: setEmail })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "watch", children: "Watch" }),
@@ -49691,6 +49755,16 @@ function useActiveTabInView(active) {
   }, [active]);
   return row;
 }
+const sameWatch = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+function mayIssueResetLink(caller, target) {
+  if (caller.id === target.id) return false;
+  if (caller.isAdmin) return true;
+  if (target.isAdmin) return false;
+  if (!sameWatch(caller.watch, target.watch)) return false;
+  if (caller.role === "WC") return target.role === "CC" || target.role === "FF";
+  if (caller.role === "CC") return target.role === "FF";
+  return false;
+}
 const RANKS$1 = ["Watch Commander", "Crew Commander", "Leading Firefighter", "Firefighter"];
 const WATCHES$f = ["Green", "Red", "White", "Blue", "Amber"];
 const shortDate$2 = (d) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -49705,13 +49779,14 @@ function ProfileDetail() {
   const { user: currentUser } = useAuth();
   const userId = paramUserId ?? (currentUser == null ? void 0 : currentUser.id);
   const backend = useBackend();
-  const canEdit = useCanEditProfiles();
+  const canEditByRole = useCanEditProfiles();
   useIsWC();
   const userRole = useUserRole();
   const isViewingOwnProfile = (currentUser == null ? void 0 : currentUser.id) === userId;
   const isManager = userRole === "WC" || userRole === "CC";
   const [editing, setEditing] = reactExports.useState(null);
   const [editedProfile, setEditedProfile] = reactExports.useState({});
+  const [editedUser, setEditedUser] = reactExports.useState({});
   const [showInviteDialog, setShowInviteDialog] = reactExports.useState(false);
   const [inviteLink, setInviteLink] = reactExports.useState("");
   const [showResetDialog, setShowResetDialog] = reactExports.useState(false);
@@ -49719,6 +49794,7 @@ function ProfileDetail() {
   const [showLeaving, setShowLeaving] = reactExports.useState(false);
   const [hoursView, setHoursView] = reactExports.useState(null);
   const isAdmin = useIsAdmin();
+  const canEdit = canEditByRole || isAdmin;
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: user2, isLoading: userLoading } = useQuery({
     queryKey: ["user", userId],
@@ -49779,11 +49855,13 @@ function ProfileDetail() {
   );
   const myIndex = watchmates.findIndex((p) => p.user.id === userId);
   const updateProfileMutation = useMutation({
-    mutationFn: async (data) => {
+    mutationFn: async ({ data, account }) => {
       if (!profile2) throw new Error("No profile found");
-      return await backend.profile.update(profile2.id, data);
+      if (Object.keys(account).length > 0) await backend.user.update(userId, { updates: account });
+      if (Object.keys(data).length > 0) await backend.profile.update(profile2.id, data);
     },
     onSuccess: async () => {
+      queryClient2.invalidateQueries({ queryKey: ["user", userId] });
       queryClient2.invalidateQueries({ queryKey: ["profile", userId] });
       queryClient2.invalidateQueries({ queryKey: ["skill-renewals"] });
       queryClient2.invalidateQueries({ queryKey: ["people"] });
@@ -49791,6 +49869,7 @@ function ProfileDetail() {
       toast2({ title: "Saved" });
       setEditing(null);
       setEditedProfile({});
+      setEditedUser({});
     },
     onError: (error) => {
       toast2({
@@ -49801,6 +49880,7 @@ function ProfileDetail() {
     }
   });
   const handleSaveProfile = () => {
+    var _a4;
     const profileUpdates = {};
     if (editedProfile.service_number !== void 0) profileUpdates.service_number = editedProfile.service_number;
     if (editedProfile.station !== void 0) profileUpdates.station = editedProfile.station;
@@ -49816,27 +49896,39 @@ function ProfileDetail() {
     if (editedProfile.mass_decon !== void 0) profileUpdates.mass_decon = editedProfile.mass_decon;
     if (editedProfile.hooklift_operator !== void 0) profileUpdates.hooklift_operator = editedProfile.hooklift_operator;
     if (editedProfile.watch !== void 0) profileUpdates.watch = editedProfile.watch === "_none" ? "" : editedProfile.watch;
-    if (Object.keys(profileUpdates).length === 0) {
+    if (editedProfile.hire_date !== void 0) profileUpdates.hire_date = editedProfile.hire_date;
+    const account = {};
+    if (editedUser.name !== void 0 && editedUser.name.trim() !== (user2 == null ? void 0 : user2.name)) account.name = editedUser.name.trim();
+    if (editedUser.email !== void 0 && editedUser.email.trim().toLowerCase() !== ((_a4 = user2 == null ? void 0 : user2.email) == null ? void 0 : _a4.toLowerCase())) account.email = editedUser.email.trim().toLowerCase();
+    if (account.name === "") {
+      toast2({ title: "A name can't be blank", variant: "destructive" });
+      return;
+    }
+    if (Object.keys(profileUpdates).length === 0 && Object.keys(account).length === 0) {
       setEditing(null);
       return;
     }
-    updateProfileMutation.mutate(profileUpdates);
+    updateProfileMutation.mutate({ data: profileUpdates, account });
   };
   const startEdit = (s) => {
     setEditedProfile({});
+    setEditedUser({});
     setEditing(s);
   };
   const cancelEdit = () => {
     setEditing(null);
     setEditedProfile({});
+    setEditedUser({});
   };
   const getDisplayValue = (key2) => {
     return editedProfile[key2] !== void 0 ? editedProfile[key2] : profile2 == null ? void 0 : profile2[key2];
   };
   const set = (patch) => setEditedProfile((e) => ({ ...e, ...patch }));
   const canEditField = (fieldName) => {
+    if (isAdmin) return true;
+    if (fieldName === "email") return false;
     if (userRole === "WC") return true;
-    if (userRole === "CC") return !["service_number", "station", "watch", "rank"].includes(fieldName);
+    if (userRole === "CC") return !["service_number", "station", "watch", "rank", "name", "hire_date"].includes(fieldName);
     if (userRole === "FF" && isViewingOwnProfile) {
       return ["phone", "emergency_contact_name", "emergency_contact_phone"].includes(fieldName);
     }
@@ -49963,12 +50055,62 @@ function ProfileDetail() {
     }, 60);
   };
   const adminActions = isAdmin && !!user2 && !isViewingOwnProfile;
-  const adminMenu = user2 && (canMove || adminActions) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
+  const editContact = () => {
+    openTab("overview");
+    startEdit("contact");
+    setTimeout(() => {
+      var _a4;
+      return (_a4 = document.getElementById("profile-contact")) == null ? void 0 : _a4.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
+  const canSendLink = !!user2 && !!currentUser && mayIssueResetLink(
+    { id: currentUser.id, role: userRole, isAdmin: currentUser.is_admin === true, watch: currentUser.watch_unit },
+    { id: user2.id, role: user2.role, isAdmin: user2.is_admin === true, watch: user2.watch_unit || (profile2 == null ? void 0 : profile2.watch) }
+  );
+  const sendInvite = async () => {
+    if (!user2) return;
+    try {
+      const result = await backend.admin.getInviteLink({ email: user2.email, frontend_url: window.location.origin });
+      if (result.already_active) {
+        toast2({ title: "Already registered", description: `${result.user_name} has already set up their account and can sign in normally.` });
+        return;
+      }
+      setInviteLink(result.invite_link);
+      setShowInviteDialog(true);
+      queryClient2.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (error) {
+      toast2({ title: "Error", description: (error == null ? void 0 : error.message) || "Failed to generate invite link", variant: "destructive" });
+    }
+  };
+  const sendReset = async () => {
+    if (!user2) return;
+    try {
+      const result = await backend.admin.getPasswordResetLink({ user_id: user2.id, frontend_url: window.location.origin });
+      setResetLink(result.reset_link);
+      setShowResetDialog(true);
+      queryClient2.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (error) {
+      toast2({ title: "Couldn't create a reset link", description: (error == null ? void 0 : error.message) || "Please try again.", variant: "destructive" });
+    }
+  };
+  const sendLink = () => (user2 == null ? void 0 : user2.has_password) ? sendReset() : sendInvite();
+  const resetAsked = searchParams.get("reset") === "1" && !!user2 && !isViewingOwnProfile;
+  const dismissReset = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("reset");
+    setSearchParams(next, { replace: true });
+  };
+  const adminMenu = user2 && (canMove || adminActions || canSendLink) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "More actions", className: "grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border hover:bg-muted", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, { className: "h-4 w-4" }) }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuContent, { align: "end", children: [
-      canMove && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { onSelect: editDetails, children: [
+      (canMove || adminActions) && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { onSelect: editDetails, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "mr-2 h-4 w-4" }),
-        " Change rank, watch or station"
+        " ",
+        adminActions ? "Change name, rank, watch or station" : "Change rank, watch or station"
+      ] }),
+      adminActions && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { onSelect: editContact, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(AtSign, { className: "mr-2 h-4 w-4" }),
+        " Change email or phone"
       ] }),
       adminActions && (user2.left_at ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
         DropdownMenuItem,
@@ -49992,48 +50134,16 @@ function ProfileDetail() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(UserX, { className: "mr-2 h-4 w-4" }),
         " Has left the station…"
       ] })),
-      !adminActions ? null : !user2.has_password ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        DropdownMenuItem,
-        {
-          onSelect: async () => {
-            try {
-              const result = await backend.admin.getInviteLink({ email: user2.email, frontend_url: window.location.origin });
-              if (result.already_active) {
-                toast2({ title: "Already registered", description: `${result.user_name} has already set up their account and can sign in normally.` });
-                return;
-              }
-              setInviteLink(result.invite_link);
-              setShowInviteDialog(true);
-            } catch (error) {
-              toast2({ title: "Error", description: (error == null ? void 0 : error.message) || "Failed to generate invite link", variant: "destructive" });
-            }
-          },
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "mr-2 h-4 w-4" }),
-            " Send invite link"
-          ]
-        }
-      ) : (
-        // Forgotten password — the admin sends a one-time link; they
-        // choose the new password themselves (the admin never sees it).
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          DropdownMenuItem,
-          {
-            onSelect: async () => {
-              try {
-                const result = await backend.admin.getPasswordResetLink({ user_id: user2.id, frontend_url: window.location.origin });
-                setResetLink(result.reset_link);
-                setShowResetDialog(true);
-              } catch (error) {
-                toast2({ title: "Couldn't create a reset link", description: (error == null ? void 0 : error.message) || "Please try again.", variant: "destructive" });
-              }
-            },
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "mr-2 h-4 w-4" }),
-              " Send password reset link"
-            ]
-          }
-        )
+      !canSendLink || user2.left_at ? null : !user2.has_password ? /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { onSelect: sendInvite, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "mr-2 h-4 w-4" }),
+        " Send invite link"
+      ] }) : (
+        // Forgotten password — a one-time link; they choose the new
+        // password themselves (whoever sends it never sees it).
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { onSelect: sendReset, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "mr-2 h-4 w-4" }),
+          " Send password reset link"
+        ] })
       )
     ] })
   ] }) : null;
@@ -50088,6 +50198,24 @@ function ProfileDetail() {
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
           }
         )
+      ] })
+    ] }),
+    resetAsked && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Password reset asked for", className: "flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "h-5 w-5 shrink-0" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 text-sm", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-semibold", children: [
+          user2.name.split(" ")[0],
+          " ",
+          user2.has_password ? "can't sign in and has asked for a reset link" : "has asked for their invite link"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-80", children: canSendLink ? `Make the link, then send it to them yourself (WhatsApp or text). Their email on the hub is ${user2.email}: check it's right.` : "Only the admin, or a manager senior to them on their watch, can make their link." })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+        canSendLink && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "sm", onClick: async () => {
+          await sendLink();
+          dismissReset();
+        }, children: user2.has_password ? "Make reset link" : "Make invite link" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "sm", variant: "ghost", onClick: dismissReset, children: "Not now" })
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -50167,7 +50295,8 @@ function ProfileDetail() {
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(ProfileSection, { id: "profile-details", title: "Details", ...sectionProps("details", canEdit && ["rank", "station", "watch", "service_number"].some(canEditField)), children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(ProfileSection, { id: "profile-details", title: "Details", ...sectionProps("details", canEdit && ["name", "rank", "station", "watch", "service_number", "hire_date"].some(canEditField)), children: [
+          editing === "details" && canEditField("name") && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Name", children: /* @__PURE__ */ jsxRuntimeExports.jsx("input", { "aria-label": "Name", className: inputCls, value: editedUser.name ?? (user2 == null ? void 0 : user2.name) ?? "", onChange: (e) => setEditedUser((u) => ({ ...u, name: e.target.value })) }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Rank", children: editableValue("details", "rank", profile2.rank || "—", /* @__PURE__ */ jsxRuntimeExports.jsxs("select", { className: selectCls, value: getDisplayValue("rank") || "", onChange: (e) => set({ rank: e.target.value }), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "", disabled: true, children: "Choose a rank" }),
             RANKS$1.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: r2, children: r2 }, r2)),
@@ -50192,16 +50321,49 @@ function ProfileDetail() {
             ] });
           })(),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Service number", children: editableValue("details", "service_number", /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: profile2.service_number || "—" }), /* @__PURE__ */ jsxRuntimeExports.jsx("input", { "aria-label": "Service number", className: cn(inputCls, "font-mono"), value: getDisplayValue("service_number") || "", onChange: (e) => set({ service_number: e.target.value }) })) }),
-          profile2.hire_date && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Started", children: shortDate$2(profile2.hire_date) })
+          (profile2.hire_date || editing === "details" && canEditField("hire_date")) && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Started", children: editableValue("details", "hire_date", shortDate$2(profile2.hire_date), /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              "aria-label": "Started",
+              type: "date",
+              className: inputCls,
+              value: (() => {
+                const v = getDisplayValue("hire_date");
+                return v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : "";
+              })(),
+              onChange: (e) => set({ hire_date: e.target.value || null })
+            }
+          )) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           ProfileSection,
           {
             title: "Contact",
-            ...sectionProps("contact", (canEdit || isViewingOwnProfile) && ["phone", "emergency_contact_name", "emergency_contact_phone"].some(canEditField)),
+            id: "profile-contact",
+            ...sectionProps("contact", (canEdit || isViewingOwnProfile) && ["phone", "email", "emergency_contact_name", "emergency_contact_phone"].some(canEditField)),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Phone", children: editableValue("contact", "phone", profile2.phone ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `tel:${profile2.phone.replace(/[^\d+]/g, "")}`, className: "tap font-mono hover:underline", children: profile2.phone }) : "—", /* @__PURE__ */ jsxRuntimeExports.jsx("input", { autoComplete: "off", "aria-label": "Phone", className: cn(inputCls, "font-mono"), type: "tel", inputMode: "tel", value: getDisplayValue("phone") || "", onChange: (e) => set({ phone: e.target.value }) })) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Email", children: (user2 == null ? void 0 : user2.email) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex max-w-full items-center gap-1", children: [
+              editing === "contact" && canEditField("email") ? (
+                // Stacked, full width: the whole address has to be visible on a
+                // phone, because a typo is usually right at the end (".gov.yk").
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1.5 border-b border-border/50 py-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("label", { htmlFor: "profile-email", className: "text-xs text-muted-foreground", children: "Email" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "input",
+                    {
+                      id: "profile-email",
+                      "aria-label": "Email",
+                      type: "email",
+                      autoComplete: "off",
+                      className: cn(inputCls, "w-full max-w-none text-left"),
+                      value: editedUser.email ?? (user2 == null ? void 0 : user2.email) ?? "",
+                      onChange: (e) => setEditedUser((u) => ({ ...u, email: e.target.value }))
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(EmailTypoHint, { email: editedUser.email ?? (user2 == null ? void 0 : user2.email) ?? "", onUse: (email) => setEditedUser((u) => ({ ...u, email })) }),
+                  editedUser.email !== void 0 && editedUser.email.trim().toLowerCase() !== ((user2 == null ? void 0 : user2.email) ?? "").toLowerCase() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "They'll sign in with this from now on, on every device." })
+                ] })
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsx(Field$2, { label: "Email", children: (user2 == null ? void 0 : user2.email) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex max-w-full items-center gap-1", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: `mailto:${user2.email}`, className: "truncate hover:underline", children: user2.email }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
@@ -58675,8 +58837,8 @@ function canEditTaskDetails(task2, user2, role) {
   if (!task2 || !(user2 == null ? void 0 : user2.id)) return false;
   if (task2.assigned_by === user2.id || task2.assigned_to_user_id === user2.id) return true;
   if (user2.is_admin) return true;
-  const sameWatch = !task2.watch_unit || task2.watch_unit.toLowerCase() === (user2.watch_unit ?? "").toLowerCase();
-  return (role === "WC" || role === "CC") && sameWatch;
+  const sameWatch2 = !task2.watch_unit || task2.watch_unit.toLowerCase() === (user2.watch_unit ?? "").toLowerCase();
+  return (role === "WC" || role === "CC") && sameWatch2;
 }
 function autoStatusFor(status, checklist, columnKeys) {
   if (checklist.length === 0) return null;
@@ -71794,7 +71956,8 @@ function InviteUserDialog({ open, onClose, onSuccess }) {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "iu-email", children: "Email" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { autoComplete: "off", id: "iu-email", type: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { autoComplete: "off", id: "iu-email", type: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(EmailTypoHint, { email, onUse: setEmail })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
@@ -83176,8 +83339,8 @@ function SignIn() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(BrandPanel, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-start justify-center px-6 py-10 sm:items-center sm:px-10", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-sm", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-8 space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "text-2xl font-semibold tracking-tight", children: view === "signin" ? "Sign in" : view === "forgot" ? "Reset your password" : emailActuallySent ? "Check your email" : "No link was sent" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: view === "signin" ? "Use the email your Watch Commander set up for you." : view === "forgot" ? "Enter your email and we'll send you a reset link." : emailActuallySent ? `We've sent a reset link to ${forgotEmail}` : "We couldn't email a reset link." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "text-2xl font-semibold tracking-tight", children: view === "signin" ? "Sign in" : view === "forgot" ? "Forgot your password?" : "Your Watch Commander's been asked" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: view === "signin" ? "Use the email your Watch Commander set up for you." : view === "forgot" ? "Enter the email you sign in with. We'll ask your Watch Commander to send you a reset link." : "They'll send you a link to choose a new password." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         view === "signin" && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSignIn, className: "space-y-4", children: [
@@ -83277,7 +83440,7 @@ function SignIn() {
               type: "submit",
               className: "w-full bg-brand text-brand-foreground hover:bg-brand/90 h-11 text-base font-medium",
               disabled: loading || !forgotEmail.trim(),
-              children: loading ? "Sending…" : "Send reset link"
+              children: loading ? "Asking…" : "Ask for a reset link"
             }
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -83294,19 +83457,16 @@ function SignIn() {
           )
         ] }),
         view === "forgot-sent" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 py-2 text-center", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `h-14 w-14 rounded-full flex items-center justify-center ${emailActuallySent ? "bg-green-100" : "bg-amber-100"}`, children: emailActuallySent ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheckBig, { className: "h-8 w-8 text-green-600" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-8 w-8 text-amber-600" }) }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-1.5", children: emailActuallySent ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-foreground font-medium", children: "Reset link sent!" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-14 w-14 rounded-full flex items-center justify-center bg-green-100", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheckBig, { className: "h-8 w-8 text-green-600" }) }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground", children: [
               "If ",
-              /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: forgotEmail }),
-              " is registered, you'll receive an email with a link to reset your password. Check your inbox and spam folder."
+              /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "text-foreground", children: forgotEmail }),
+              " is on The Station Hub, your Watch Commander has a message asking for your reset link. They'll send it to you by WhatsApp or text. It lasts 24 hours."
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "The link expires in 1 hour." })
-          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-foreground font-medium", children: "Ask for a reset link" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Ask whoever looks after The Station Hub at your station to send you one. It lasts 24 hours." })
-          ] }) }),
+            emailActuallySent && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "We've also emailed you a link. Check your inbox and spam folder. That one lasts 1 hour." }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Nothing after a day or so? Have a word with them on shift." })
+          ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
@@ -83416,7 +83576,8 @@ function SignUp() {
           ),
           isInviteFlow && /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" })
         ] }),
-        isInviteFlow && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "This email was set by your Watch Commander and cannot be changed here." })
+        isInviteFlow && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "This email was set by your Watch Commander and cannot be changed here." }),
+        !isInviteFlow && /* @__PURE__ */ jsxRuntimeExports.jsx(EmailTypoHint, { email, onUse: setEmail })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: "password", children: isInviteFlow ? "Choose a Password" : "Password" }),

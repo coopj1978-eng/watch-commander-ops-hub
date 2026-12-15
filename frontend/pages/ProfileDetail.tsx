@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  AtSign,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -44,6 +45,8 @@ import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { ProfileNotes } from "@/components/profile/ProfileNotes";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { useActiveTabInView } from "@/lib/useActiveTabInView";
+import EmailTypoHint from "@/components/EmailTypoHint";
+import { mayIssueResetLink } from "~backend/lib/resetRights";
 
 // A person's profile (redesigned Nov 2026, from John's "be bold" brief and a
 // look at Attio, Personio, HubSpot mobile and Sage record pages):
@@ -79,13 +82,15 @@ export default function ProfileDetail() {
   // If no URL param, fall back to the logged-in user's own profile
   const userId = paramUserId ?? currentUser?.id;
   const backend = useBackend();
-  const canEdit = useCanEditProfiles();
+  const canEditByRole = useCanEditProfiles();
   const isWC = useIsWC();
   const userRole = useUserRole();
   const isViewingOwnProfile = currentUser?.id === userId;
   const isManager = userRole === "WC" || userRole === "CC";
   const [editing, setEditing] = useState<Section | null>(null);
   const [editedProfile, setEditedProfile] = useState<Partial<FirefighterProfile>>({});
+  // Name and email live on the account, not the profile (the admin changes them).
+  const [editedUser, setEditedUser] = useState<{ name?: string; email?: string }>({});
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [inviteLink, setInviteLink] = useState("");
   const [showResetDialog, setShowResetDialog] = useState(false);
@@ -94,6 +99,7 @@ export default function ProfileDetail() {
   const [hoursView, setHoursView] = useState<"toil" | "h4h" | "adjustments" | null>(null);
   // Inviting people and sending reset links is the admin's job.
   const isAdmin = useIsAdmin();
+  const canEdit = canEditByRole || isAdmin;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data: user, isLoading: userLoading } = useQuery({
@@ -170,11 +176,13 @@ export default function ProfileDetail() {
   const myIndex = watchmates.findIndex((p) => p.user.id === userId);
 
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: UpdateProfileRequest) => {
+    mutationFn: async ({ data, account }: { data: UpdateProfileRequest; account: { name?: string; email?: string } }) => {
       if (!profile) throw new Error("No profile found");
-      return await backend.profile.update(profile.id, data as any);
+      if (Object.keys(account).length > 0) await backend.user.update(userId!, { updates: account });
+      if (Object.keys(data).length > 0) await backend.profile.update(profile.id, data as any);
     },
     onSuccess: async () => {
+      queryClient.invalidateQueries({ queryKey: ["user", userId] });
       queryClient.invalidateQueries({ queryKey: ["profile", userId] });
       queryClient.invalidateQueries({ queryKey: ["skill-renewals"] });
       queryClient.invalidateQueries({ queryKey: ["people"] });
@@ -182,6 +190,7 @@ export default function ProfileDetail() {
       toast({ title: "Saved" });
       setEditing(null);
       setEditedProfile({});
+      setEditedUser({});
     },
     onError: (error: any) => {
       toast({
@@ -208,21 +217,32 @@ export default function ProfileDetail() {
     if (editedProfile.mass_decon !== undefined) profileUpdates.mass_decon = editedProfile.mass_decon;
     if (editedProfile.hooklift_operator !== undefined) profileUpdates.hooklift_operator = editedProfile.hooklift_operator;
     if (editedProfile.watch !== undefined) profileUpdates.watch = ((editedProfile.watch as string) === "_none" ? "" : editedProfile.watch) as any;
+    if (editedProfile.hire_date !== undefined) profileUpdates.hire_date = editedProfile.hire_date;
 
-    if (Object.keys(profileUpdates).length === 0) {
+    const account: { name?: string; email?: string } = {};
+    if (editedUser.name !== undefined && editedUser.name.trim() !== user?.name) account.name = editedUser.name.trim();
+    if (editedUser.email !== undefined && editedUser.email.trim().toLowerCase() !== user?.email?.toLowerCase()) account.email = editedUser.email.trim().toLowerCase();
+    if (account.name === "") {
+      toast({ title: "A name can't be blank", variant: "destructive" });
+      return;
+    }
+
+    if (Object.keys(profileUpdates).length === 0 && Object.keys(account).length === 0) {
       setEditing(null);
       return;
     }
-    updateProfileMutation.mutate(profileUpdates);
+    updateProfileMutation.mutate({ data: profileUpdates, account });
   };
 
   const startEdit = (s: Section) => {
     setEditedProfile({});
+    setEditedUser({});
     setEditing(s);
   };
   const cancelEdit = () => {
     setEditing(null);
     setEditedProfile({});
+    setEditedUser({});
   };
 
   const getDisplayValue = <K extends keyof FirefighterProfile>(key: K): FirefighterProfile[K] => {
@@ -231,8 +251,12 @@ export default function ProfileDetail() {
   const set = (patch: Partial<FirefighterProfile>) => setEditedProfile((e) => ({ ...e, ...patch }));
 
   const canEditField = (fieldName: string): boolean => {
+    // The admin can change everything on anyone's profile (John, Dec 2026);
+    // an email is theirs alone to change — it's what people sign in with.
+    if (isAdmin) return true;
+    if (fieldName === "email") return false;
     if (userRole === "WC") return true;
-    if (userRole === "CC") return !["service_number", "station", "watch", "rank"].includes(fieldName);
+    if (userRole === "CC") return !["service_number", "station", "watch", "rank", "name", "hire_date"].includes(fieldName);
     if (userRole === "FF" && isViewingOwnProfile) {
       return ["phone", "emergency_contact_name", "emergency_contact_phone"].includes(fieldName);
     }
@@ -374,7 +398,54 @@ export default function ProfileDetail() {
     setTimeout(() => document.getElementById("profile-details")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
   };
   const adminActions = isAdmin && !!user && !isViewingOwnProfile;
-  const adminMenu = user && (canMove || adminActions) ? (
+  const editContact = () => {
+    openTab("overview");
+    startEdit("contact");
+    setTimeout(() => document.getElementById("profile-contact")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  };
+
+  // Reset and invite links: the admin, or a manager senior to them on their
+  // watch — "Forgot password?" asks them (lib/resetRights, Dec 2026).
+  const canSendLink = !!user && !!currentUser && mayIssueResetLink(
+    { id: currentUser.id, role: userRole, isAdmin: currentUser.is_admin === true, watch: currentUser.watch_unit },
+    { id: user.id, role: user.role, isAdmin: user.is_admin === true, watch: user.watch_unit || profile?.watch },
+  );
+  const sendInvite = async () => {
+    if (!user) return;
+    try {
+      const result = await backend.admin.getInviteLink({ email: user.email, frontend_url: window.location.origin });
+      if (result.already_active) {
+        toast({ title: "Already registered", description: `${result.user_name} has already set up their account and can sign in normally.` });
+        return;
+      }
+      setInviteLink(result.invite_link);
+      setShowInviteDialog(true);
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (error: any) {
+      toast({ title: "Error", description: error?.message || "Failed to generate invite link", variant: "destructive" });
+    }
+  };
+  const sendReset = async () => {
+    if (!user) return;
+    try {
+      const result = await backend.admin.getPasswordResetLink({ user_id: user.id, frontend_url: window.location.origin });
+      setResetLink(result.reset_link);
+      setShowResetDialog(true);
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (error: any) {
+      toast({ title: "Couldn't create a reset link", description: error?.message || "Please try again.", variant: "destructive" });
+    }
+  };
+  const sendLink = () => (user?.has_password ? sendReset() : sendInvite());
+  // Opened from the bell: "… can't sign in" (?reset=1).
+  const resetAsked = searchParams.get("reset") === "1" && !!user && !isViewingOwnProfile;
+  const dismissReset = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("reset");
+    setSearchParams(next, { replace: true });
+  };
+
+  const adminMenu = user && (canMove || adminActions || canSendLink) ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label="More actions" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border hover:bg-muted">
@@ -382,9 +453,14 @@ export default function ProfileDetail() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {canMove && (
+        {(canMove || adminActions) && (
           <DropdownMenuItem onSelect={editDetails}>
-            <Pencil className="mr-2 h-4 w-4" /> Change rank, watch or station
+            <Pencil className="mr-2 h-4 w-4" /> {adminActions ? "Change name, rank, watch or station" : "Change rank, watch or station"}
+          </DropdownMenuItem>
+        )}
+        {adminActions && (
+          <DropdownMenuItem onSelect={editContact}>
+            <AtSign className="mr-2 h-4 w-4" /> Change email or phone
           </DropdownMenuItem>
         )}
         {adminActions && (user.left_at ? (
@@ -407,38 +483,14 @@ export default function ProfileDetail() {
             <UserX className="mr-2 h-4 w-4" /> Has left the station…
           </DropdownMenuItem>
         ))}
-        {!adminActions ? null : !user.has_password ? (
-          <DropdownMenuItem
-            onSelect={async () => {
-              try {
-                const result = await backend.admin.getInviteLink({ email: user.email, frontend_url: window.location.origin });
-                if (result.already_active) {
-                  toast({ title: "Already registered", description: `${result.user_name} has already set up their account and can sign in normally.` });
-                  return;
-                }
-                setInviteLink(result.invite_link);
-                setShowInviteDialog(true);
-              } catch (error: any) {
-                toast({ title: "Error", description: error?.message || "Failed to generate invite link", variant: "destructive" });
-              }
-            }}
-          >
+        {!canSendLink || user.left_at ? null : !user.has_password ? (
+          <DropdownMenuItem onSelect={sendInvite}>
             <Send className="mr-2 h-4 w-4" /> Send invite link
           </DropdownMenuItem>
         ) : (
-          // Forgotten password — the admin sends a one-time link; they
-          // choose the new password themselves (the admin never sees it).
-          <DropdownMenuItem
-            onSelect={async () => {
-              try {
-                const result = await backend.admin.getPasswordResetLink({ user_id: user.id, frontend_url: window.location.origin });
-                setResetLink(result.reset_link);
-                setShowResetDialog(true);
-              } catch (error: any) {
-                toast({ title: "Couldn't create a reset link", description: error?.message || "Please try again.", variant: "destructive" });
-              }
-            }}
-          >
+          // Forgotten password — a one-time link; they choose the new
+          // password themselves (whoever sends it never sees it).
+          <DropdownMenuItem onSelect={sendReset}>
             <KeyRound className="mr-2 h-4 w-4" /> Send password reset link
           </DropdownMenuItem>
         )}
@@ -495,6 +547,28 @@ export default function ProfileDetail() {
             </Link>
           </span>
         </nav>
+      )}
+
+      {resetAsked && (
+        <section aria-label="Password reset asked for" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+          <KeyRound className="h-5 w-5 shrink-0" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">{user!.name.split(" ")[0]} {user!.has_password ? "can't sign in and has asked for a reset link" : "has asked for their invite link"}</p>
+            <p className="text-xs opacity-80">
+              {canSendLink
+                ? `Make the link, then send it to them yourself (WhatsApp or text). Their email on the hub is ${user!.email}: check it's right.`
+                : "Only the admin, or a manager senior to them on their watch, can make their link."}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {canSendLink && (
+              <Button size="sm" onClick={async () => { await sendLink(); dismissReset(); }}>
+                {user!.has_password ? "Make reset link" : "Make invite link"}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={dismissReset}>Not now</Button>
+          </div>
+        </section>
       )}
 
       <ProfileHero
@@ -570,7 +644,12 @@ export default function ProfileDetail() {
           </div>
 
           <div className="flex flex-col gap-4">
-            <ProfileSection id="profile-details" title="Details" {...sectionProps("details", canEdit && ["rank", "station", "watch", "service_number"].some(canEditField))}>
+            <ProfileSection id="profile-details" title="Details" {...sectionProps("details", canEdit && ["name", "rank", "station", "watch", "service_number", "hire_date"].some(canEditField))}>
+              {editing === "details" && canEditField("name") && (
+                <Field label="Name">
+                  <input aria-label="Name" className={inputCls} value={editedUser.name ?? user?.name ?? ""} onChange={(e) => setEditedUser((u) => ({ ...u, name: e.target.value }))} />
+                </Field>
+              )}
               <Field label="Rank">
                 {editableValue("details", "rank", profile.rank || "—", (
                   <select className={selectCls} value={getDisplayValue("rank") || ""} onChange={(e) => set({ rank: e.target.value })}>
@@ -617,18 +696,51 @@ export default function ProfileDetail() {
                   <input aria-label="Service number" className={cn(inputCls, "font-mono")} value={getDisplayValue("service_number") || ""} onChange={(e) => set({ service_number: e.target.value })} />
                 ))}
               </Field>
-              {profile.hire_date && <Field label="Started">{shortDate(profile.hire_date)}</Field>}
+              {(profile.hire_date || (editing === "details" && canEditField("hire_date"))) && (
+                <Field label="Started">
+                  {editableValue("details", "hire_date", shortDate(profile.hire_date), (
+                    <input
+                      aria-label="Started"
+                      type="date"
+                      className={inputCls}
+                      value={(() => { const v = getDisplayValue("hire_date") as unknown; return v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : ""; })()}
+                      onChange={(e) => set({ hire_date: (e.target.value || null) as any })}
+                    />
+                  ))}
+                </Field>
+              )}
             </ProfileSection>
 
             <ProfileSection
               title="Contact"
-              {...sectionProps("contact", (canEdit || isViewingOwnProfile) && ["phone", "emergency_contact_name", "emergency_contact_phone"].some(canEditField))}
+              id="profile-contact"
+              {...sectionProps("contact", (canEdit || isViewingOwnProfile) && ["phone", "email", "emergency_contact_name", "emergency_contact_phone"].some(canEditField))}
             >
               <Field label="Phone">
                 {editableValue("contact", "phone", profile.phone ? <a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.phone}</a> : "—", (
                   <input autoComplete="off" aria-label="Phone" className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" value={getDisplayValue("phone") || ""} onChange={(e) => set({ phone: e.target.value })} />
                 ))}
               </Field>
+              {editing === "contact" && canEditField("email") ? (
+                // Stacked, full width: the whole address has to be visible on a
+                // phone, because a typo is usually right at the end (".gov.yk").
+                <div className="flex flex-col gap-1.5 border-b border-border/50 py-2">
+                  <label htmlFor="profile-email" className="text-xs text-muted-foreground">Email</label>
+                  <input
+                    id="profile-email"
+                    aria-label="Email"
+                    type="email"
+                    autoComplete="off"
+                    className={cn(inputCls, "w-full max-w-none text-left")}
+                    value={editedUser.email ?? user?.email ?? ""}
+                    onChange={(e) => setEditedUser((u) => ({ ...u, email: e.target.value }))}
+                  />
+                  <EmailTypoHint email={editedUser.email ?? user?.email ?? ""} onUse={(email) => setEditedUser((u) => ({ ...u, email }))} />
+                  {editedUser.email !== undefined && editedUser.email.trim().toLowerCase() !== (user?.email ?? "").toLowerCase() && (
+                    <span className="text-xs text-muted-foreground">They'll sign in with this from now on, on every device.</span>
+                  )}
+                </div>
+              ) : (
               <Field label="Email">
                 {user?.email ? (
                   <span className="inline-flex max-w-full items-center gap-1">
@@ -644,6 +756,7 @@ export default function ProfileDetail() {
                   </span>
                 ) : "—"}
               </Field>
+              )}
               <Field label="Emergency contact">
                 {editableValue("contact", "emergency_contact_name", profile.emergency_contact_name || "—", (
                   <input aria-label="Emergency contact name" className={inputCls} placeholder="Name" value={getDisplayValue("emergency_contact_name") || ""} onChange={(e) => set({ emergency_contact_name: e.target.value })} />

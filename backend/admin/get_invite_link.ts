@@ -1,8 +1,8 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
-import { requireAdmin } from "../auth/admin";
 import db from "../db";
 import { issueSetPasswordLink } from "../lib/passwordLinks";
+import { clearResetAsks, requireResetRights } from "../lib/resetRequests";
 
 interface GetInviteLinkRequest {
   email: string;
@@ -19,11 +19,13 @@ interface GetInviteLinkResponse {
 const INVITE_VALID_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 // The admin sends this to someone they've added so they can choose their
-// own password. One-time code, 14 days; a newer invite or reset replaces it.
+// own password (and, since Dec 2026, a manager senior to them on their watch
+// when they ask from the sign-in page — lib/resetRights). One-time code,
+// 14 days; a newer invite or reset replaces it.
 export const getInviteLink = api<GetInviteLinkRequest, GetInviteLinkResponse>(
   { auth: true, expose: true, method: "POST", path: "/admin/get-invite-link" },
   async (req) => {
-    requireAdmin(getAuthData()!);
+    const auth = getAuthData()!;
 
     const existingUser = await db.queryRow<{ id: string; name: string; email: string; password_hash: string | null }>`
       SELECT id, name, email, password_hash FROM users WHERE LOWER(email) = LOWER(${req.email})
@@ -31,6 +33,7 @@ export const getInviteLink = api<GetInviteLinkRequest, GetInviteLinkResponse>(
     if (!existingUser) {
       throw APIError.notFound(`No user found with email ${req.email}. Please create their profile first.`);
     }
+    await requireResetRights(auth, existingUser.id);
 
     // Already has a password — they've signed up; send a reset link instead.
     if (existingUser.password_hash) {
@@ -38,6 +41,7 @@ export const getInviteLink = api<GetInviteLinkRequest, GetInviteLinkResponse>(
     }
 
     const inviteLink = await issueSetPasswordLink(existingUser.id, req.frontend_url, INVITE_VALID_MS, true);
+    await clearResetAsks(existingUser.id);
     return {
       invite_link: inviteLink,
       user_name: existingUser.name,
@@ -59,13 +63,13 @@ interface PasswordResetLinkResponse {
 
 const RESET_VALID_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-// For someone who has forgotten their password: the admin sends them a
-// one-time link (e.g. on WhatsApp) and they choose a new password. The admin
+// For someone who has forgotten their password: the admin (or a manager
+// senior to them on their watch — lib/resetRights) sends them a one-time link (e.g. on WhatsApp) and they choose a new password. The admin
 // never sees or sets it, and their old logins stop working once it's changed.
 export const getPasswordResetLink = api<PasswordResetLinkRequest, PasswordResetLinkResponse>(
   { auth: true, expose: true, method: "POST", path: "/admin/password-reset-link" },
   async (req) => {
-    requireAdmin(getAuthData()!);
+    await requireResetRights(getAuthData()!, req.user_id);
 
     const user = await db.queryRow<{ id: string; name: string; password_hash: string | null; left_at: Date | null }>`
       SELECT id, name, password_hash, left_at FROM users WHERE id = ${req.user_id}
@@ -76,6 +80,7 @@ export const getPasswordResetLink = api<PasswordResetLinkRequest, PasswordResetL
     }
 
     const link = await issueSetPasswordLink(user.id, req.frontend_url, RESET_VALID_MS, false);
+    await clearResetAsks(user.id);
     return { reset_link: link, user_name: user.name };
   }
 );

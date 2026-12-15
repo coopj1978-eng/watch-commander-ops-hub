@@ -3357,6 +3357,8 @@ export namespace localauth {
     export interface ForgotPasswordResponse {
         success: boolean
         "email_sent": boolean
+        /** Always true: their Watch Commander has been asked in the hub. */
+        "asked_manager": boolean
     }
 
     export interface ResetPasswordRequest {

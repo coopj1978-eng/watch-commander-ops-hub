@@ -5,7 +5,7 @@ import { getWatchShiftStatus } from "@/lib/shiftRota";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Shield, ArrowLeft, CheckCircle, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, CheckCircle, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 type View = "signin" | "forgot" | "forgot-sent";
@@ -136,12 +136,12 @@ export default function SignIn() {
         <div className="w-full max-w-sm">
           <div className="mb-8 space-y-1.5">
             <h1 className="text-2xl font-semibold tracking-tight">
-              {view === "signin" ? "Sign in" : view === "forgot" ? "Reset your password" : emailActuallySent ? "Check your email" : "No link was sent"}
+              {view === "signin" ? "Sign in" : view === "forgot" ? "Forgot your password?" : "Your Watch Commander's been asked"}
             </h1>
             <p className="text-sm text-muted-foreground">
               {view === "signin" ? "Use the email your Watch Commander set up for you."
-                : view === "forgot" ? "Enter your email and we'll send you a reset link."
-                : emailActuallySent ? `We've sent a reset link to ${forgotEmail}` : "We couldn't email a reset link."}
+                : view === "forgot" ? "Enter the email you sign in with. We'll ask your Watch Commander to send you a reset link."
+                : "They'll send you a link to choose a new password."}
             </p>
           </div>
 
@@ -227,7 +227,7 @@ export default function SignIn() {
                 className="w-full bg-brand text-brand-foreground hover:bg-brand/90 h-11 text-base font-medium"
                 disabled={loading || !forgotEmail.trim()}
               >
-                {loading ? "Sending…" : "Send reset link"}
+                {loading ? "Asking…" : "Ask for a reset link"}
               </Button>
               <button
                 type="button"
@@ -243,31 +243,19 @@ export default function SignIn() {
           {view === "forgot-sent" && (
             <div className="space-y-5 py-2 text-center">
               <div className="flex justify-center">
-                <div className={`h-14 w-14 rounded-full flex items-center justify-center ${emailActuallySent ? "bg-green-100" : "bg-amber-100"}`}>
-                  {emailActuallySent ? (
-                    <CheckCircle className="h-8 w-8 text-green-600" />
-                  ) : (
-                    <Shield className="h-8 w-8 text-amber-600" />
-                  )}
+                <div className="h-14 w-14 rounded-full flex items-center justify-center bg-green-100">
+                  <CheckCircle className="h-8 w-8 text-green-600" />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                {emailActuallySent ? (
-                  <>
-                    <p className="text-sm text-foreground font-medium">Reset link sent!</p>
-                    <p className="text-sm text-muted-foreground">
-                      If <strong>{forgotEmail}</strong> is registered, you'll receive an email with a link to reset your password. Check your inbox and spam folder.
-                    </p>
-                    <p className="text-xs text-muted-foreground">The link expires in 1 hour.</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm text-foreground font-medium">Ask for a reset link</p>
-                    <p className="text-sm text-muted-foreground">
-                      Ask whoever looks after The Station Hub at your station to send you one. It lasts 24 hours.
-                    </p>
-                  </>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  If <strong className="text-foreground">{forgotEmail}</strong> is on The Station Hub, your Watch Commander has a message asking for your reset link.
+                  They'll send it to you by WhatsApp or text. It lasts 24 hours.
+                </p>
+                {emailActuallySent && (
+                  <p className="text-sm text-muted-foreground">We've also emailed you a link. Check your inbox and spam folder. That one lasts 1 hour.</p>
                 )}
+                <p className="text-xs text-muted-foreground">Nothing after a day or so? Have a word with them on shift.</p>
               </div>
               <button
                 onClick={() => setView("signin")}

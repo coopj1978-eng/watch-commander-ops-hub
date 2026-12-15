@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle, Copy } from "lucide-react";
+import EmailTypoHint from "@/components/EmailTypoHint";
 
 const WATCHES = ["Red", "White", "Blue", "Green", "Amber"];
 const RANKS = ["Firefighter", "Leading Firefighter", "Crew Commander", "Watch Commander"];
@@ -131,6 +132,7 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
             <div className="space-y-1.5">
               <Label htmlFor="iu-email">Email</Label>
               <Input autoComplete="off" id="iu-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <EmailTypoHint email={email} onUse={setEmail} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
