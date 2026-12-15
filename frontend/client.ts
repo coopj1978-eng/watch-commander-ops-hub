@@ -3357,6 +3357,8 @@ export namespace localauth {
     export interface ForgotPasswordResponse {
         success: boolean
         "email_sent": boolean
+        /** Always true: their Watch Commander has been asked in the hub. */
+        "asked_manager": boolean
     }
 
     export interface ResetPasswordRequest {
@@ -5266,6 +5268,29 @@ export namespace task {
         tasks: ShiftTask[]
     }
 
+    /** One line of a shift's plan (task/shift.ts shiftPlan). */
+    export interface PlanItem {
+        kind: "check" | "routine" | "reference" | "watch"
+        title: string
+        /** A made card's status, or "Coming" for one still to come up. */
+        status: string
+        "task_id"?: number | null
+        "check_freq"?: string
+        "due_at"?: string | null
+        watch?: string | null
+        "assigned_to_name"?: string | null
+        "completed_by_name"?: string | null
+        carried?: boolean
+        /** The card, for one that's been made (opens it). */
+        task?: Task | null
+    }
+
+    export interface ShiftPlanResponse {
+        shift: ShiftInfo
+        when: "past" | "now" | "ahead"
+        items: PlanItem[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -5280,6 +5305,7 @@ export namespace task {
             this.list = this.list.bind(this)
             this.listColumns = this.listColumns.bind(this)
             this.shiftBoard = this.shiftBoard.bind(this)
+            this.shiftPlan = this.shiftPlan.bind(this)
             this.missedChecks = this.missedChecks.bind(this)
             this.listTemplates = this.listTemplates.bind(this)
             this.reorderColumns = this.reorderColumns.bind(this)
@@ -5352,6 +5378,12 @@ export namespace task {
             const query = makeRecord<string, string | string[]>({ watch: params.watch })
             const resp = await this.baseClient.callTypedAPI("GET", `/api/tasks/shift`, undefined, {query})
             return await resp.json() as ShiftBoardResponse
+        }
+
+        public async shiftPlan(params: { date: string; type: "day" | "night" }): Promise<ShiftPlanResponse> {
+            const query = makeRecord<string, string | string[]>({ date: params.date, type: params.type })
+            const resp = await this.baseClient.callTypedAPI("GET", `/api/tasks/shift-plan`, undefined, {query})
+            return await resp.json() as ShiftPlanResponse
         }
 
         public async listColumns(): Promise<ListColumnsResponse> {

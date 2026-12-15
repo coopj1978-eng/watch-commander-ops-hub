@@ -1,8 +1,9 @@
-import { api, Query } from "encore.dev/api";
+import { api, APIError, Query } from "encore.dev/api";
 import db from "../db";
-import { ensureStationChecks } from "../lib/stationChecks";
+import { CHECKS_LEAD_MS, ensureStationChecks, loadCheckTemplates, planStationChecks } from "../lib/stationChecks";
+import { referenceCardPlans } from "../lib/referenceRota";
 import { sendBackToWorkReminders } from "../lib/backToWork";
-import { shiftSlot, slotAt, slotForWatch, watchForSlot, type SlotType } from "../lib/shiftRota";
+import { addDaysIso, shiftSlot, slotAt, slotForWatch, ukParts, watchForSlot, type SlotType } from "../lib/shiftRota";
 import type { Task } from "./types";
 
 // The shift board (Oct 2026): everything the watch on duty should see this
@@ -104,9 +105,17 @@ export const shiftBoard = api<ShiftBoardRequest, ShiftBoardResponse>(
        LEFT JOIN handover_items hi ON hi.task_id = t.id
        LEFT JOIN handovers ho ON ho.id = hi.handover_id
        WHERE (
+         -- The station's checks and handover lines: on the board of the watch on
+         -- duty, and of the watch coming on once its shift is near (its checks
+         -- are made ahead). A card shows from its shift's start (available_at),
+         -- so the next shift's checks aren't on the watch going off's board (not
+         -- even once ticked off early), and a check due by the start isn't on
+         -- the board of the watch coming on.
          ($1::boolean AND t.source_type IN ('template', 'handover') AND t.watch_unit IS NULL AND (
-            (t.status NOT IN ('Done', 'Missed') AND t.created_at < $3)
-            OR (t.status = 'Done' AND t.completed_at >= $2)))
+            (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3
+               AND (t.source_type <> 'template' OR t.due_at IS NULL OR t.due_at > $2))
+            OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
+               AND (t.completed_at >= $2 OR t.available_at >= $2))))
          OR
          ($4::text IS NOT NULL AND LOWER(t.watch_unit) = LOWER($4::text) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover' AND (
             (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
@@ -125,11 +134,14 @@ export const shiftBoard = api<ShiftBoardRequest, ShiftBoardResponse>(
          -- A routine card stays with the watch it came round for, on every shift
          -- of theirs, until they've done it or its time is up (lib/stationChecks).
          ($4::text IS NOT NULL AND t.source_type = 'template' AND LOWER(t.watch_unit) = LOWER($4::text) AND (
-            (t.status NOT IN ('Done', 'Missed') AND t.created_at < $3)
-            OR (t.status = 'Done' AND t.completed_at >= $2)))
+            (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3)
+            OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
+               AND (t.completed_at >= $2 OR t.available_at >= $2))))
        )
        ORDER BY t.position ASC, t.created_at ASC`,
-      shift.on_duty, shift.start, shift.end, shift.watch
+      // A watch's next shift shows the station's checks once it's near.
+      shift.on_duty || new Date(shift.start).getTime() - now.getTime() <= CHECKS_LEAD_MS,
+      shift.start, shift.end, shift.watch
     );
 
     const tasks: ShiftTask[] = rows.map((t) => {
@@ -162,6 +174,175 @@ export const shiftBoard = api<ShiftBoardRequest, ShiftBoardResponse>(
     });
 
     return { shift, on_duty_watch: onDuty?.watch ?? null, tasks };
+  }
+);
+
+// ─── Any shift, looked at ahead or back ──────────────────────────────────────
+// John, Dec 2026: "I need a way to scroll through each shift to see what we
+// have that day." The Tasks page's shift strip asks for one shift at a time:
+// the checks, routine and reference cards it brings (made ones with how they
+// went; ones still to come worked out from the templates) and the watch's
+// own tasks on its board. The page adds the calendar's events itself.
+
+interface ShiftPlanRequest {
+  /** The day the shift starts, YYYY-MM-DD (a night belongs to the day it began). */
+  date: Query<string>;
+  /** "day" or "night". */
+  type: Query<string>;
+}
+
+export interface PlanItem {
+  kind: "check" | "routine" | "reference" | "watch";
+  title: string;
+  /** NotStarted / InProgress / Done / Missed (or a board column) for a card that's been made; "Coming" for one still to come up. */
+  status: string;
+  task_id?: number | null;
+  /** Checks: shift | daily | weekly | fortnightly | monthly | quarterly | annual | repeat | routine. */
+  check_freq?: string;
+  due_at?: Date | null;
+  /** Routine and reference cards: the watch whose card it is. */
+  watch?: string | null;
+  assigned_to_name?: string | null;
+  completed_by_name?: string | null;
+  /** A watch task due before this shift starts, still to do. */
+  carried?: boolean;
+  /** The card, for one that's been made (opens it). */
+  task?: Task | null;
+}
+
+export interface ShiftPlanResponse {
+  shift: ShiftInfo;
+  /** past: it's over; now: it's on; ahead: still to come. */
+  when: "past" | "now" | "ahead";
+  items: PlanItem[];
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const shiftPlan = api<ShiftPlanRequest, ShiftPlanResponse>(
+  { auth: true, expose: true, method: "GET", path: "/api/tasks/shift-plan" },
+  async (req) => {
+    const date = String(req.date ?? "");
+    const type = req.type === "night" ? "night" : req.type === "day" ? "day" : null;
+    if (!ISO_DATE.test(date) || !type) throw APIError.invalidArgument("Give the shift's date (YYYY-MM-DD) and day or night.");
+    const today = ukParts(new Date()).date;
+    if (date < addDaysIso(today, -62) || date > addDaysIso(today, 92)) {
+      throw APIError.invalidArgument("Shifts can be looked at up to two months back and three months ahead.");
+    }
+
+    const now = new Date();
+    const slot = shiftSlot(date, type);
+    const onDuty = watchForSlot(slot);
+    const when: ShiftPlanResponse["when"] = now >= slot.end ? "past" : now >= slot.start ? "now" : "ahead";
+    const shift: ShiftInfo = {
+      watch: onDuty?.watch ?? null, date, type,
+      label: onDuty?.label ?? (type === "day" ? "Day shift" : "Night shift"),
+      start: slot.start, end: slot.end, on_duty: when === "now",
+    };
+
+    // Cards made for this shift (a once-a-day card is on both of the day's shifts).
+    const made = await db.rawQueryAll<{
+      id: number; title: string; status: string; due_at: Date | null; watch_unit: string | null; tags: string[] | null;
+      completed_by_name: string | null; assigned_to_name: string | null; template_id: number; generated_for_shift: string;
+      per_shift: boolean | null; rrule: string | null; routine_slot: string | null;
+    }>(
+      `SELECT t.id::int AS id, t.title, t.status, t.due_at, t.watch_unit, t.tags, cu.name AS completed_by_name, au.name AS assigned_to_name,
+              i.template_id::int AS template_id, i.generated_for_shift, tt.per_shift, COALESCE(tt.rrule, t.rrule) AS rrule, tt.routine_slot
+       FROM task_template_instances i
+       JOIN tasks t ON t.id = i.task_id
+       LEFT JOIN task_templates tt ON tt.id = i.template_id
+       LEFT JOIN users cu ON cu.id = t.completed_by
+       LEFT JOIN users au ON au.id = t.assigned_to_user_id
+       WHERE i.generated_for_date = $1 AND i.generated_for_shift IN ($2, '')
+       ORDER BY t.position ASC, t.id ASC`,
+      date, type
+    );
+    const items: PlanItem[] = made.map((r) => {
+      const routine = !!r.routine_slot && r.routine_slot !== "every";
+      return {
+        kind: routine ? "routine" : "check",
+        title: r.title, status: r.status, task_id: r.id,
+        check_freq: checkFreq(r.per_shift, r.rrule, r.routine_slot),
+        due_at: r.due_at, watch: routine ? r.watch_unit : null,
+        assigned_to_name: r.assigned_to_name, completed_by_name: r.completed_by_name,
+      };
+    });
+
+    // Still to come: what the templates will make for it.
+    const templates = await loadCheckTemplates();
+    if (when !== "past") {
+      const have = new Set(made.map((r) => `${r.template_id}|${r.generated_for_shift}`));
+      for (const p of planStationChecks(templates, slot)) {
+        if (have.has(`${p.template.id}|${p.shiftKey}`)) continue;
+        const routine = !!p.template.routine_slot && p.template.routine_slot !== "every";
+        items.push({
+          kind: routine ? "routine" : "check", title: p.title, status: "Coming",
+          check_freq: checkFreq(p.template.per_shift, p.template.rrule, p.template.routine_slot),
+          due_at: p.due, watch: p.owner,
+        });
+      }
+    }
+
+    // Reference cards come up on the 1st Day of the holding watch's last tour of the period.
+    if (type === "day") {
+      for (const t of templates) {
+        if (t.reference_no === null) continue;
+        const cadence = t.reference_cadence ?? "";
+        for (const plan of referenceCardPlans(t.reference_no, cadence, date)) {
+          if (plan.tourStart !== date) continue;
+          const key = t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref";
+          const card = await db.rawQueryRow<{ id: number; status: string; completed_by_name: string | null; assigned_to_name: string | null }>(
+            `SELECT t.id::int AS id, t.status, cu.name AS completed_by_name, au.name AS assigned_to_name
+             FROM task_template_instances i JOIN tasks t ON t.id = i.task_id
+             LEFT JOIN users cu ON cu.id = t.completed_by
+             LEFT JOIN users au ON au.id = t.assigned_to_user_id
+             WHERE i.template_id = $1 AND i.generated_for_date = $2 AND i.generated_for_shift = $3`,
+            t.id, plan.period.start, key
+          );
+          if (!card && when === "past") continue;
+          items.push({
+            kind: "reference", title: t.title_template, status: card?.status ?? "Coming", task_id: card?.id ?? null,
+            check_freq: cadence, due_at: plan.due, watch: plan.watch,
+            assigned_to_name: card?.assigned_to_name ?? null, completed_by_name: card?.completed_by_name ?? null,
+          });
+        }
+      }
+    }
+
+    // The watch's own tasks: what's on its board that shift — due by its end
+    // (earlier ones carried) — or, once it's over, what was done on it.
+    if (onDuty) {
+      type Row = { id: number; title: string; status: string; due_at: Date | null; completed_by_name: string | null; assigned_to_name: string | null };
+      const cols = `t.id::int AS id, t.title, t.status, t.due_at, cu.name AS completed_by_name, au.name AS assigned_to_name
+        FROM tasks t LEFT JOIN users cu ON cu.id = t.completed_by LEFT JOIN users au ON au.id = t.assigned_to_user_id
+        WHERE LOWER(t.watch_unit) = LOWER($1) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'`;
+      const tasks = when === "past"
+        ? await db.rawQueryAll<Row>(
+            `SELECT ${cols} AND t.status = 'Done' AND t.completed_at >= $2 AND t.completed_at < $3 ORDER BY t.completed_at LIMIT 100`,
+            onDuty.watch, slot.start, slot.end
+          )
+        : await db.rawQueryAll<Row>(
+            `SELECT ${cols} AND t.status NOT IN ('Done', 'Missed') AND t.due_at IS NOT NULL AND t.due_at < $2 ORDER BY t.due_at, t.id LIMIT 100`,
+            onDuty.watch, slot.end
+          );
+      for (const t of tasks) {
+        items.push({
+          kind: "watch", title: t.title, status: t.status, task_id: t.id, due_at: t.due_at,
+          assigned_to_name: t.assigned_to_name, completed_by_name: t.completed_by_name,
+          carried: when !== "past" && !!t.due_at && new Date(t.due_at) < slot.start,
+        });
+      }
+    }
+
+    // The cards themselves, so tapping a line opens it.
+    const ids = items.map((i) => i.task_id).filter((id): id is number => typeof id === "number");
+    if (ids.length) {
+      const full = await db.rawQueryAll<Task>(`SELECT * /* tasks v102 */ FROM tasks WHERE id = ANY($1::bigint[])`, ids);
+      const byId = new Map(full.map((t) => [Number(t.id), t]));
+      for (const i of items) if (i.task_id) i.task = byId.get(i.task_id) ?? null;
+    }
+
+    return { shift, when, items };
   }
 );
 

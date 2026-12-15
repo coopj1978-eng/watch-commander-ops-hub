@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import db from "../db";
 import type { User } from "../user/types";
 import { logSignIn } from "../auth/login_logger";
+import { looksLikeEmail, normaliseEmail } from "../lib/emailCheck";
 import {
   rateLimit,
   resetRateLimit,
@@ -51,10 +52,12 @@ export const signUp = api<SignUpRequest, AuthResponse>(
   async (req) => {
     // Rate limit by IP — prevents scripted mass-signup.
     rateLimit(`signup:ip:${getRequestIp()}`, SIGNUP_LIMIT);
+    const email = normaliseEmail(req.email);
+    if (!looksLikeEmail(email)) throw APIError.invalidArgument("That doesn't look like an email address.");
 
     try {
       const existingUser = await db.queryRow<User>`
-        SELECT * FROM users WHERE LOWER(email) = LOWER(${req.email})
+        SELECT * FROM users WHERE LOWER(email) = LOWER(${email})
       `;
 
       // ── Account a WC already set up ───────────────────────────────────────
@@ -87,7 +90,7 @@ export const signUp = api<SignUpRequest, AuthResponse>(
         INSERT INTO users (id, email, name, password_hash, role, is_active)
         VALUES (
           ${userId},
-          ${req.email},
+          ${email},
           ${req.name},
           ${passwordHash},
           ${isFirstUser ? 'WC' : 'FF'},

@@ -105,7 +105,8 @@ export const update = api(
     const changed = (Object.keys(updates) as (keyof UpdateProfileRequest)[]).filter(
       (k) => updates[k] !== undefined
     );
-    if (auth.role !== "WC" && auth.role !== "CC") {
+    // The admin can change anything on anyone's profile (John, Dec 2026).
+    if (!auth.isAdmin && auth.role !== "WC" && auth.role !== "CC") {
       const owner = await db.queryRow<{ user_id: string }>`
         SELECT user_id FROM firefighter_profiles WHERE id = ${id}
       `;
@@ -119,7 +120,7 @@ export const update = api(
           `You can only change your phone and emergency contact. Ask your Watch Commander to change: ${locked.join(", ")}.`
         );
       }
-    } else if (auth.role === "CC") {
+    } else if (!auth.isAdmin && auth.role === "CC") {
       const locked = changed.filter((k) => WC_ONLY.has(k));
       if (locked.length > 0) {
         throw APIError.permissionDenied(`Only a Watch Commander can change: ${locked.join(", ")}.`);

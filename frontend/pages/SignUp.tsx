@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Shield, Lock } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import EmailTypoHint from "@/components/EmailTypoHint";
 
 export default function SignUp() {
   const [searchParams] = useSearchParams();
@@ -123,6 +124,7 @@ export default function SignUp() {
                   This email was set by your Watch Commander and cannot be changed here.
                 </p>
               )}
+              {!isInviteFlow && <EmailTypoHint email={email} onUse={setEmail} />}
             </div>
 
             <div className="space-y-2">

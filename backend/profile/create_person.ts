@@ -7,6 +7,7 @@ import { syncSkillsToDictionary } from "../dictionary/sync_skills";
 import type { FirefighterProfile } from "./types";
 import type { User } from "../user/types";
 import { pathwayView } from "../lib/driving";
+import { looksLikeEmail, normaliseEmail } from "../lib/emailCheck";
 
 interface CreatePersonRequest {
   name: string;
@@ -140,13 +141,16 @@ export const createPerson = api<CreatePersonRequest, CreatePersonResponse>(
     const auth = getAuthData()!;
     // Adding people is the admin's job (it had no check at all).
     requireAdmin(auth);
+    // Kept tidy: it's what they'll sign in with.
+    const email = normaliseEmail(req.email);
+    if (!looksLikeEmail(email)) throw APIError.invalidArgument("That doesn't look like an email address.");
 
     if (req.service_number) {
       await syncSkillsToDictionary([]);
     }
 
     const existingUser = await db.queryRow<DBUser>`
-      SELECT * FROM users WHERE LOWER(email) = LOWER(${req.email})
+      SELECT * FROM users WHERE LOWER(email) = LOWER(${email})
     `;
 
     let user: User;
@@ -159,7 +163,7 @@ export const createPerson = api<CreatePersonRequest, CreatePersonResponse>(
 
       if (existingProfile) {
         throw APIError.alreadyExists(
-          `A profile already exists for user with email ${req.email}`
+          `A profile already exists for user with email ${email}`
         );
       }
 
@@ -181,7 +185,7 @@ export const createPerson = api<CreatePersonRequest, CreatePersonResponse>(
         INSERT INTO users (id, email, name, role, watch_unit, rank, is_active)
         VALUES (
           ${userId},
-          ${req.email},
+          ${email},
           ${req.name},
           ${userRole},
           ${req.watch_unit || null},
@@ -239,7 +243,7 @@ export const createPerson = api<CreatePersonRequest, CreatePersonResponse>(
       details: {
         user_id: userId,
         name: req.name,
-        email: req.email,
+        email: email,
       },
     });
 

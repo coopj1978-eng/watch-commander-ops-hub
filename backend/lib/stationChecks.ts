@@ -3,7 +3,7 @@ import log from "encore.dev/log";
 import { rruleFiresOn } from "./rrule";
 import { routineRuleFires } from "./routine";
 import { referenceCardPeriod, referenceCardPlans, type ReferenceCardPlan } from "./referenceRota";
-import { addDaysIso, shiftSlot, slotAt, tourEnd, ukInstant, watchForSlot, type ShiftSlot } from "./shiftRota";
+import { addDaysIso, shiftSlot, slotAfter, slotAt, tourEnd, ukInstant, watchForSlot, type ShiftSlot, type SlotType } from "./shiftRota";
 
 /**
  * Station checks from templates (shift board, Oct 2026). Each active template
@@ -37,30 +37,54 @@ export function fillTitle(template: string, dateIso: string, shift: "day" | "nig
     .trim();
 }
 
-export async function ensureStationChecks(now: Date = new Date()): Promise<{ created: number }> {
-  const slot = slotAt(now);
-  const templates = await db.rawQueryAll<{
-    id: number;
-    title_template: string;
-    task_description: string | null;
-    category: string;
-    priority: string;
-    checklist: unknown;
-    rrule: string;
-    per_shift: boolean;
-    shift_only: "day" | "night" | null;
-    routine_slot: string | null;
-    routine_rule: string | null;
-    cover: string | null;
-    card_links: string[] | null;
-    reference_no: number | null;
-    created_by: string;
-    created_at: Date | null;
-  }>(`SELECT * FROM task_templates WHERE is_active = true`);
+/**
+ * How long before a shift starts its checks are made (John, Dec 2026: "I need
+ * it to appear at least 1hr before the new shift starts"). The job runs every
+ * hour at :05, so two hours makes sure they're up an hour before — the
+ * incoming watch sees them on their board; the watch on duty doesn't.
+ */
+export const CHECKS_LEAD_MS = 2 * 60 * 60 * 1000;
 
-  let created = 0;
+export interface CheckTemplate {
+  id: number;
+  title_template: string;
+  task_description: string | null;
+  category: string;
+  priority: string;
+  checklist: unknown;
+  rrule: string;
+  per_shift: boolean;
+  shift_only: "day" | "night" | null;
+  routine_slot: string | null;
+  routine_rule: string | null;
+  cover: string | null;
+  card_links: string[] | null;
+  reference_no: number | null;
+  reference_cadence: string | null;
+  created_by: string;
+  created_at: Date | null;
+}
+
+/** One card a template makes for a shift. */
+export interface CheckPlan {
+  template: CheckTemplate;
+  title: string;
+  /** "day" / "night" for an every-shift check; "" for one a day (or longer). */
+  shiftKey: "" | SlotType;
+  due: Date;
+  /** The watch a routine card belongs to; null for the station's checks. */
+  owner: string | null;
+}
+
+/**
+ * The cards the templates make for a shift (reference cards aside, which
+ * follow the reference rota). No database: the generator and the shift plan
+ * (what a shift will have, looked at ahead) both use it.
+ */
+export function planStationChecks(templates: CheckTemplate[], slot: ShiftSlot): CheckPlan[] {
+  const plans: CheckPlan[] = [];
   for (const t of templates) {
-    if (t.reference_no !== null) continue; // reference cards follow the reference rota (below)
+    if (t.reference_no !== null) continue; // reference cards follow the reference rota
     if (!rruleFiresOn(t.rrule, slot.date, t.created_at)) continue;
     // A weekday's night routine isn't made on the day shift, and vice versa.
     if (t.per_shift && t.shift_only && t.shift_only !== slot.type) continue;
@@ -100,55 +124,38 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
       }
       due = ukInstant(next ?? addDaysIso(slot.date, 1), 8);
     }
-
-    const exists = await db.rawQueryRow<{ id: number }>(
-      `SELECT id FROM task_template_instances WHERE template_id = $1 AND generated_for_date = $2 AND generated_for_shift = $3`,
-      t.id, slot.date, shiftKey
-    );
-    if (exists) continue;
-
-    const checklist = t.checklist ? (typeof t.checklist === "string" ? t.checklist : JSON.stringify(t.checklist)) : "[]";
-
-    // Card + instance row together; if a concurrent run already claimed this
-    // slot the instance insert returns nothing and our card is rolled back.
-    const tx = await db.begin();
-    try {
-      const task = await tx.rawQueryRow<{ id: number }>(
-        `INSERT INTO tasks (title, description, category, assigned_by, priority, checklist, rrule, status, watch_unit, source_type, due_at, tags, cover_colour, attachments)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'NotStarted', $11, 'template', $8, $9, $10, $12)
-         RETURNING id`,
-        fillTitle(t.title_template, slot.date, slot.type, t.per_shift), t.task_description ?? null, t.category, t.created_by, t.priority, checklist, t.rrule, due,
-        t.routine_slot ? ["routine"] : null, t.cover ?? null,
-        owner?.watch ?? null,
-        // The routine card's links come with it, every time.
-        t.card_links?.length ? t.card_links : null
-      );
-      const instance = task && await tx.rawQueryRow<{ id: number }>(
-        `INSERT INTO task_template_instances (template_id, task_id, generated_for_date, generated_for_shift)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (template_id, generated_for_date, generated_for_shift) DO NOTHING
-         RETURNING id`,
-        t.id, task.id, slot.date, shiftKey
-      );
-      if (!task || !instance) {
-        await tx.rollback();
-        continue;
-      }
-      await tx.rawExec(
-        `UPDATE tasks SET status = 'Missed', updated_at = NOW()
-         WHERE id IN (SELECT task_id FROM task_template_instances WHERE template_id = $1 AND task_id <> $2)
-           AND status NOT IN ('Done', 'Missed')`,
-        t.id, task.id
-      );
-      await tx.commit();
-      created++;
-    } catch (err) {
-      await tx.rollback().catch(() => {});
-      log.error("Station check generation failed", { template_id: t.id, error: String(err) });
-    }
+    plans.push({ template: t, title: fillTitle(t.title_template, slot.date, slot.type, t.per_shift), shiftKey, due, owner: owner?.watch ?? null });
   }
-  created += await ensureReferenceCards(slot);
-  if (created) log.info("Station checks made", { created, date: slot.date, shift: slot.type });
+  return plans;
+}
+
+export async function loadCheckTemplates(): Promise<CheckTemplate[]> {
+  return db.rawQueryAll<CheckTemplate>(`SELECT * FROM task_templates WHERE is_active = true`);
+}
+
+/** The shifts to make checks for now: this one, and the next once it's within CHECKS_LEAD_MS. */
+export function slotsToMake(now: Date): ShiftSlot[] {
+  const current = slotAt(now);
+  const next = slotAfter(current);
+  return next.start.getTime() - now.getTime() <= CHECKS_LEAD_MS ? [current, next] : [current];
+}
+
+export async function ensureStationChecks(now: Date = new Date()): Promise<{ created: number }> {
+  const templates = await loadCheckTemplates();
+  let created = 0;
+  for (const slot of slotsToMake(now)) {
+    // Made ahead of its shift: it shows from the shift's start, and the cards
+    // it follows are left until their own time is up (the sweep below), not
+    // marked missed while their watch still has time to do them.
+    const early = slot.start.getTime() > now.getTime();
+    let made = 0;
+    for (const p of planStationChecks(templates, slot)) {
+      if (await makeCheck(p, slot, early)) made++;
+    }
+    made += await ensureReferenceCards(slot);
+    if (made) log.info("Station checks made", { created: made, date: slot.date, shift: slot.type, early });
+    created += made;
+  }
 
   // A check whose time is up is Missed: an every-shift card when its shift
   // ends, a weekly routine card when its watch's 2nd Night ends, a daily, weekly
@@ -164,6 +171,60 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
     now
   ).catch((err) => log.error("Retiring expired station checks failed", { error: String(err) }));
   return { created };
+}
+
+/** Makes one planned card (and its instance row), unless it's been made already. */
+async function makeCheck(p: CheckPlan, slot: ShiftSlot, early: boolean): Promise<boolean> {
+  const t = p.template;
+  const exists = await db.rawQueryRow<{ id: number }>(
+    `SELECT id FROM task_template_instances WHERE template_id = $1 AND generated_for_date = $2 AND generated_for_shift = $3`,
+    t.id, slot.date, p.shiftKey
+  );
+  if (exists) return false;
+
+  const checklist = t.checklist ? (typeof t.checklist === "string" ? t.checklist : JSON.stringify(t.checklist)) : "[]";
+
+  // Card + instance row together; if a concurrent run already claimed this
+  // slot the instance insert returns nothing and our card is rolled back.
+  const tx = await db.begin();
+  try {
+    const task = await tx.rawQueryRow<{ id: number }>(
+      `INSERT INTO tasks (title, description, category, assigned_by, priority, checklist, rrule, status, watch_unit, source_type, due_at, tags, cover_colour, attachments, available_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'NotStarted', $11, 'template', $8, $9, $10, $12, $13)
+       RETURNING id`,
+      p.title, t.task_description ?? null, t.category, t.created_by, t.priority, checklist, t.rrule, p.due,
+      t.routine_slot ? ["routine"] : null, t.cover ?? null,
+      p.owner,
+      // The routine card's links come with it, every time.
+      t.card_links?.length ? t.card_links : null,
+      slot.start
+    );
+    const instance = task && await tx.rawQueryRow<{ id: number }>(
+      `INSERT INTO task_template_instances (template_id, task_id, generated_for_date, generated_for_shift)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (template_id, generated_for_date, generated_for_shift) DO NOTHING
+       RETURNING id`,
+      t.id, task.id, slot.date, p.shiftKey
+    );
+    if (!task || !instance) {
+      await tx.rollback();
+      return false;
+    }
+    if (!early) {
+      await tx.rawExec(
+        `UPDATE tasks SET status = 'Missed', updated_at = NOW()
+         WHERE id IN (SELECT task_id FROM task_template_instances WHERE template_id = $1 AND task_id <> $2)
+           AND status NOT IN ('Done', 'Missed')`,
+        t.id, task.id
+      );
+    }
+    await tx.commit();
+    return true;
+  } catch (err) {
+    await tx.rollback().catch(() => {});
+    log.error("Station check generation failed", { template_id: t.id, error: String(err) });
+    return false;
+  }
 }
 
 /**
@@ -215,7 +276,7 @@ async function ensureReferenceCards(slot: ShiftSlot): Promise<number> {
     ];
     for (const plan of plans) {
       if (plan.tourStart <= slot.date && slot.date <= addDaysIso(plan.tourStart, 3)) {
-        created += await makeReferenceCard(t, plan, t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref");
+        created += await makeReferenceCard(t, plan, t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref", slot.start);
       }
     }
   }
@@ -226,6 +287,7 @@ async function makeReferenceCard(
   t: { id: number; title_template: string; task_description: string | null; category: string; priority: string; checklist: unknown; rrule: string; created_by: string },
   plan: ReferenceCardPlan,
   key: string,
+  availableAt: Date,
 ): Promise<number> {
   const exists = await db.rawQueryRow<{ id: number }>(
     `SELECT id FROM task_template_instances WHERE template_id = $1 AND generated_for_date = $2 AND generated_for_shift = $3`,
@@ -237,11 +299,11 @@ async function makeReferenceCard(
   const tx = await db.begin();
   try {
     const task = await tx.rawQueryRow<{ id: number }>(
-      `INSERT INTO tasks (title, description, category, assigned_by, priority, checklist, rrule, status, watch_unit, source_type, due_at, tags)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'NotStarted', $8, 'template', $9, $10)
+      `INSERT INTO tasks (title, description, category, assigned_by, priority, checklist, rrule, status, watch_unit, source_type, due_at, tags, available_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'NotStarted', $8, 'template', $9, $10, $11)
        RETURNING id`,
       t.title_template, t.task_description ?? null, t.category, t.created_by, t.priority, checklist, t.rrule, plan.watch,
-      plan.due, ["reference"]
+      plan.due, ["reference"], availableAt
     );
     const instance = task && await tx.rawQueryRow<{ id: number }>(
       `INSERT INTO task_template_instances (template_id, task_id, generated_for_date, generated_for_shift)

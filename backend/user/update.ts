@@ -3,6 +3,7 @@ import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { logActivity } from "../logging/logger";
 import { toPublicUser, type UpdateUserRequest, type User } from "./types";
+import { looksLikeEmail, normaliseEmail } from "../lib/emailCheck";
 
 interface UpdateUserParams {
   id: string;
@@ -29,7 +30,7 @@ export const update = api<UpdateUserParams, User>(
     if (updates.role !== undefined && isSelf) {
       throw APIError.permissionDenied("You can't change your own role");
     }
-    if (!isSelf && !isWC && auth.role !== "CC") {
+    if (!isSelf && !isWC && auth.role !== "CC" && !auth.isAdmin) {
       throw APIError.permissionDenied("You can only update your own account");
     }
 
@@ -38,12 +39,22 @@ export const update = api<UpdateUserParams, User>(
     let paramIndex = 1;
 
     if (updates.email !== undefined) {
+      // Kept tidy and one per person: it's what they sign in with.
+      const email = normaliseEmail(updates.email);
+      if (!looksLikeEmail(email)) throw APIError.invalidArgument("That doesn't look like an email address.");
+      const taken = await db.queryRow<{ name: string }>`
+        SELECT name FROM users WHERE LOWER(email) = ${email} AND id <> ${id}
+      `;
+      if (taken) throw APIError.alreadyExists(`${taken.name} already uses that email.`);
       setClauses.push(`email = $${paramIndex++}`);
-      params.push(updates.email);
+      params.push(email);
     }
     if (updates.name !== undefined) {
+      const name = updates.name.trim().replace(/\s+/g, " ");
+      if (!name) throw APIError.invalidArgument("A name can't be blank.");
+      if (name.length > 100) throw APIError.invalidArgument("That name is too long.");
       setClauses.push(`name = $${paramIndex++}`);
-      params.push(updates.name);
+      params.push(name);
     }
     if (updates.role !== undefined) {
       setClauses.push(`role = $${paramIndex++}`);

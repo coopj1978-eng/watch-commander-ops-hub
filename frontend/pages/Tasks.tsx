@@ -15,6 +15,9 @@ import TaskTemplateManager from "@/components/TaskTemplateManager";
 import TaskSidePanel, { TaskUpcomingCard } from "@/components/TaskSidePanel";
 import RoutinePlanner from "@/components/tasks/RoutinePlanner";
 import ShiftProgress from "@/components/tasks/ShiftProgress";
+import ShiftStrip from "@/components/tasks/ShiftStrip";
+import ShiftPlanView from "@/components/tasks/ShiftPlanView";
+import { shiftAt, stripShifts, type StripShift } from "@/lib/shiftStrip";
 import { autoStatusFor, personTint, useIsPhone } from "@/lib/taskUi";
 import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
@@ -82,6 +85,22 @@ export default function Tasks() {
   const shiftTasks = useMemo(() => (shiftData?.tasks ?? []) as unknown as Task[], [shiftData]);
   const boardWatch = shift?.watch ?? user?.watch_unit;
   const myWatchOnDuty = !shiftData || (shiftData.on_duty_watch ?? "").toLowerCase() === (user?.watch_unit ?? "").toLowerCase();
+
+  // ── Every shift to scroll through (John, Dec 2026) ─────────────────────
+  // The board's own shift opens the live board; any other shift shows its
+  // plan — what was done, what's on, or what's coming up.
+  const [planShift, setPlanShift] = useState<StripShift | null>(null);
+  const nowShift = shiftAt(new Date());
+  const strip = useMemo(() => stripShifts(new Date()), [nowShift.key]);
+  const liveKey = shift ? `${shift.date}-${shift.type}` : nowShift.key;
+  const pickShift = (s: StripShift) => {
+    if (s.key === liveKey) { setPlanShift(null); return; }
+    // The shift on now, or your watch's next one, is a live board of its own.
+    const mineNext = strip.find((x) => x.end > new Date() && !!user?.watch_unit && (x.watch ?? "").toLowerCase() === user.watch_unit.toLowerCase());
+    if (s.key === nowShift.key) { setBoardView("duty"); setPlanShift(null); return; }
+    if (mineNext && s.key === mineNext.key) { setBoardView("mine"); setPlanShift(null); return; }
+    setPlanShift(s);
+  };
 
   // "For info" handover lines for the watch on this board: from the last
   // shift until they're marked read, plus anything kept on until a date.
@@ -499,8 +518,24 @@ export default function Tasks() {
           </div>
 
 
+          {/* ── Every shift: scroll back and ahead ──────────────────────────── */}
+          {viewMode === "board" && (
+            <ShiftStrip shifts={strip} selectedKey={planShift?.key ?? liveKey} nowKey={nowShift.key} myWatch={user?.watch_unit} onSelect={pickShift} compact={isPhone} />
+          )}
+
+          {viewMode === "board" && planShift && (
+            <ShiftPlanView
+              shift={planShift}
+              myWatch={user?.watch_unit}
+              isManager={canAssignTasks}
+              onOpenTask={(t) => setSelectedTask(t as unknown as Task)}
+              onBack={() => setPlanShift(null)}
+              compact={isPhone}
+            />
+          )}
+
           {/* ── Handover notes for this watch ───────────────────────────────── */}
-          {viewMode === "board" && handoverNotes.length > 0 && (
+          {viewMode === "board" && !planShift && handoverNotes.length > 0 && (
             <section aria-label="Handover notes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {handoverNotes.map((n) => {
                 const when = new Date(`${n.shift_date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -542,20 +577,20 @@ export default function Tasks() {
             </section>
           )}
 
-          {isPhone && viewMode === "board" && viewSwitch}
+          {isPhone && viewMode === "board" && !planShift && viewSwitch}
 
           {/* ── This shift: done against the clock ───────────────────────────── */}
-          {viewMode === "board" && shift && (
+          {viewMode === "board" && !planShift && shift && (
             <ShiftProgress shift={shift} stats={shiftStats} carriedOnly={filterOverdue} onToggleCarried={() => setFilterOverdue(!filterOverdue)} compact={isPhone} />
           )}
 
           {/* ── Phone: Upcoming and missed checks (tap to open) ──────────────── */}
-          {isPhone && watchName !== "Watch" && (
+          {isPhone && watchName !== "Watch" && !planShift && (
             <TaskUpcomingCard watch={watchName} tasks={tasks} onOpenTask={setSelectedTask} />
           )}
 
           {/* ── Search + filters (desktop board) ─────────────────────────────── */}
-          {viewMode === "board" && !isPhone && (
+          {viewMode === "board" && !planShift && !isPhone && (
             <div role="search" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
               <label style={{ flex: "0 1 300px", display: "flex", alignItems: "center", gap: 8, height: 40, padding: "0 12px", borderRadius: 12, background: "var(--cal-surface)", border: "1px solid var(--cal-line-2)", color: "var(--cal-muted)" }}>
                 <Search className="h-4 w-4" />
@@ -608,7 +643,7 @@ export default function Tasks() {
           )}
 
           {/* ── Board / List ─────────────────────────────────────────────────── */}
-          {viewMode === "board" ? (
+          {viewMode === "board" ? (planShift ? null : (
             <section
               aria-label="Board"
               style={isPhone ? undefined : {
@@ -631,7 +666,7 @@ export default function Tasks() {
                 userMap={userMap}
               />
             </section>
-          ) : (
+          )) : (
             <TaskList
               tasks={tasks}
               isLoading={isLoading}

@@ -22,6 +22,7 @@ interface AddPersonModalProps {
 }
 
 import { WatchDot } from "./WatchBadge";
+import EmailTypoHint from "@/components/EmailTypoHint";
 
 const WATCH_OPTIONS = ["Green", "Red", "White", "Blue", "Amber"];
 const RANK_OPTIONS = [
@@ -171,9 +172,10 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="john.smith@fire.gov.uk"
+                placeholder="john.smith@firescotland.gov.uk"
                 required
               />
+              <EmailTypoHint email={email} onUse={setEmail} />
             </div>
 
             <div className="space-y-2">
