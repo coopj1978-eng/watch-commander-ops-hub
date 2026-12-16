@@ -24,6 +24,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { EmptyState } from "@/components/EmptyState";
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 type WatchName = typeof WATCHES[number];
@@ -240,7 +241,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                     <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                       isNext ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"
                     }`}>{idx + 1}</span>
-                    <div className="h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                    <div className="h-8 w-8 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xs font-bold shrink-0">
                       {m.firefighter_name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -656,7 +657,7 @@ export default function Handover() {
                   onClick={() => setRotaWatch(w)}
                   className={`tap-chip px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
                     rotaWatch === w
-                      ? "bg-indigo-600 text-white border-indigo-600"
+                      ? "bg-brand text-brand-foreground border-brand"
                       : "bg-muted/50 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                   }`}
                 >
@@ -682,7 +683,7 @@ export default function Handover() {
                   onClick={() => { setWatchFilter(w); setLimit(PAGE_SIZE); }}
                   className={`tap-chip px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
                     watchFilter === w
-                      ? "bg-indigo-600 text-white border-indigo-600"
+                      ? "bg-brand text-brand-foreground border-brand"
                       : "bg-muted/50 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                   }`}
                 >
@@ -699,7 +700,7 @@ export default function Handover() {
 
           {/* Create Form — hidden on print */}
           {showForm && canWrite && (
-            <Card className="border-indigo-200 dark:border-indigo-900 handover-create-form">
+            <Card className="border-brand/25 dark:border-brand/30 handover-create-form">
               <CardHeader>
                 <CardTitle>New Handover Note</CardTitle>
                 <CardDescription>Record the end-of-watch handover for the incoming crew</CardDescription>
@@ -796,17 +797,13 @@ export default function Handover() {
               ))}
             </div>
           ) : handovers.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="py-16 text-center">
-                <ClipboardList className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="font-medium text-foreground">No handover notes yet</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {canWrite
-                    ? "Write the first handover note using the button above."
-                    : "No handovers have been recorded."}
-                </p>
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={ClipboardList}
+              title="No handover notes yet"
+              description={canWrite
+                ? "Write the first handover note using the button above."
+                : "No handovers have been recorded."}
+            />
           ) : (
             <div className="space-y-3">
               {handovers.map((h) => {
@@ -1034,7 +1031,7 @@ function TabButton({
       className={`
         flex shrink-0 items-center gap-2 whitespace-nowrap px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors
         ${active
-          ? "border-indigo-500 text-indigo-600 dark:text-indigo-400"
+          ? "border-brand text-brand"
           : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
         }
       `}

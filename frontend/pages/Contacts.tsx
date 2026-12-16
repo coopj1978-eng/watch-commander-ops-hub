@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderPlus, Pencil, Phone, Plus, Search, Trash2 } from "lucide-react";
+import { FolderPlus, Pencil, Phone, Plus, Search, Trash2, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { groupContacts, sectionNames, splitNumbers, type ContactLine } from "@/lib/contacts";
+import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Contacts — the station's regular phone numbers (John, Nov 2026): what was on
@@ -150,17 +151,17 @@ export default function Contacts() {
           The contacts couldn't be loaded. Pull down to refresh, or try again in a minute.
         </div>
       ) : lines.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <Phone className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-          <p className="font-medium">No numbers yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {canEdit ? "Add the numbers the station uses most: Control, staffing, the other stations." : "Your Watch or Crew Commander adds the station's numbers here."}
-          </p>
-        </div>
+        <EmptyState
+          icon={Phone}
+          title="No numbers yet"
+          description={canEdit ? "Add the numbers the station uses most: Control, staffing, the other stations." : "Your Watch or Crew Commander adds the station's numbers here."}
+        />
       ) : sections.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Nothing matches "{query.trim()}".
-        </div>
+        <EmptyState
+          icon={SearchX}
+          title={`Nothing matches "${query.trim()}"`}
+          action={<Button variant="outline" size="sm" onClick={() => setQuery("")}>Clear search</Button>}
+        />
       ) : (
         sections.map((s) => (
           <section key={s.section.toLowerCase()} aria-label={s.section} className="overflow-hidden rounded-xl border bg-card">

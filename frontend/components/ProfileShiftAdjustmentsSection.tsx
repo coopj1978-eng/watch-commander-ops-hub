@@ -336,7 +336,7 @@ export function ProfileShiftAdjustmentsSection({
                   {canManage && (
                     <button
                       onClick={() => setEditing(a)}
-                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-brand hover:bg-brand/5 dark:hover:bg-brand/10 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Edit adjustment"
                       aria-label={`Edit ${cfg.label} on ${dateStr}`}
                     >

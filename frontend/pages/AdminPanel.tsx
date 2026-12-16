@@ -52,7 +52,10 @@ import {
   GraduationCap,
   Flame,
   BookMarked,
+  SearchX,
+  History,
 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 
 // What firefighters (FF and RO) can open, phased in (John, 8 Nov 2026).
 // Home, My profile and Settings are always on; WC and CC see everything.
@@ -113,7 +116,7 @@ export default function AdminPanel() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
-          <ShieldCheck className="h-7 w-7 text-indigo-500 shrink-0" />
+          <ShieldCheck className="h-7 w-7 text-brand shrink-0" />
           Admin
         </h1>
         {canSetUpStation && (
@@ -244,7 +247,7 @@ function FeatureManagementTab() {
               </CardDescription>
             </div>
             {hasChanges && (
-              <Button onClick={handleSave} disabled={!isLoaded} className="bg-indigo-600 hover:bg-indigo-700">
+              <Button onClick={handleSave} disabled={!isLoaded} className="bg-brand text-brand-foreground hover:bg-brand/90">
                 <Save className="h-4 w-4 mr-2" />
                 Save Changes
               </Button>
@@ -290,9 +293,9 @@ function FeatureManagementTab() {
                       >
                         <div className="flex items-center gap-3">
                           <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${
-                            isOn ? "bg-indigo-100 dark:bg-indigo-900/30" : "bg-muted"
+                            isOn ? "bg-brand/10 dark:bg-brand/20" : "bg-muted"
                           }`}>
-                            <Icon className={`h-5 w-5 ${isOn ? "text-indigo-600 dark:text-indigo-400" : "text-muted-foreground/50"}`} />
+                            <Icon className={`h-5 w-5 ${isOn ? "text-brand" : "text-muted-foreground/50"}`} />
                           </div>
                           <div>
                             <Label htmlFor={`feature-${feature.key}`} className={`font-medium cursor-pointer ${!isOn && "text-muted-foreground"}`}>
@@ -477,8 +480,8 @@ function ActivityLogTab() {
               );
             })}
             {logs.length === 0 && (
-              <li className="py-8 text-center text-sm text-muted-foreground">
-                {hasFilters ? "No events match these filters" : "No activity logs yet"}
+              <li>
+                <EmptyState variant="plain" icon={hasFilters ? SearchX : History} title={hasFilters ? "No events match these filters" : "No activity logs yet"} />
               </li>
             )}
           </ul>
@@ -521,10 +524,8 @@ function ActivityLogTab() {
                 ))}
                 {logs.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8">
-                      <p className="text-muted-foreground">
-                        {hasFilters ? "No events match these filters" : "No activity logs yet"}
-                      </p>
+                    <TableCell colSpan={5}>
+                      <EmptyState variant="plain" icon={hasFilters ? SearchX : History} title={hasFilters ? "No events match these filters" : "No activity logs yet"} />
                     </TableCell>
                   </TableRow>
                 )}

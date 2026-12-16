@@ -594,9 +594,11 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 :root {
   --cal-bg: #f5f6fa; --cal-surface: #ffffff; --cal-surface-2: #f2f3f8; --cal-surface-3: #e7e9f1;
   --cal-ink: #111427; --cal-ink-2: #3f465e; --cal-muted: #5a6180; --cal-line: #e3e5ee; --cal-line-2: #cfd3e0;
-  --cal-brand: #4338ca; --cal-brand-soft: #eceefe; --cal-brand-text: #3730a3; --cal-now: #dc2626;
+  /* One brand colour (Dec 2026): Calendar and Tasks buttons use the hub's --brand,
+     not their own indigo, so every main button is the same colour. */
+  --cal-brand: var(--brand); --cal-brand-soft: #eceefe; --cal-brand-text: #3730a3; --cal-now: #dc2626;
   /* On a solid brand / danger fill, and the dimmed backdrop behind pop-ups (Dec 2026, W-11). */
-  --cal-on-brand: #ffffff; --cal-on-brand-soft: rgba(255,255,255,.22); --cal-danger-solid: #dc2626;
+  --cal-on-brand: var(--brand-foreground); --cal-on-brand-soft: rgba(255,255,255,.22); --cal-danger-solid: #dc2626;
   --cal-scrim: rgba(10,12,24,.45); --cal-scrim-faint: rgba(17,20,39,.05);
   --cal-shadow: 0 1px 2px rgba(17,20,39,.04), 0 6px 20px rgba(17,20,39,.05);
   --cal-pop: 0 28px 64px rgba(17,20,39,.22), 0 2px 6px rgba(17,20,39,.08);
@@ -636,7 +638,7 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .dark {
   --cal-bg: #0b0d18; --cal-surface: #141728; --cal-surface-2: #1b1f35; --cal-surface-3: #242943;
   --cal-ink: #eceefa; --cal-ink-2: #c3c8de; --cal-muted: #989eb9; --cal-line: #262b45; --cal-line-2: #363c5e;
-  --cal-brand: #5b5ff0; --cal-brand-soft: #22254a; --cal-brand-text: #c7cbff; --cal-now: #f87171;
+  --cal-brand: var(--brand); --cal-on-brand: var(--brand-foreground); --cal-brand-soft: #22254a; --cal-brand-text: #c7cbff; --cal-now: #f87171;
   --cal-scrim: rgba(0,0,0,.55); --cal-scrim-faint: rgba(0,0,0,.12);
   --cal-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.30);
   --cal-pop: 0 28px 64px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.04);

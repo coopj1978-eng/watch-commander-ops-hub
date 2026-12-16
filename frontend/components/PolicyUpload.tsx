@@ -323,7 +323,7 @@ export default function PolicyUpload({ open, onOpenChange }: PolicyUploadProps) 
           <Button
             onClick={handleSubmit}
             disabled={isUploading || !selectedFile || (!many && !title)}
-            className="bg-indigo-600 hover:bg-indigo-700"
+            className="bg-brand text-brand-foreground hover:bg-brand/90"
           >
             {isUploading ? (
               <>

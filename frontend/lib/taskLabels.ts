@@ -42,12 +42,17 @@ export const CARD_COVERS = [
   { id: "grad-rose",   name: "Rose",      bg: "linear-gradient(135deg,#fda4af,#f9a8d4,#d8b4fe)",          textDark: true  },
 ];
 
+/** A cover that is a picture (a link or an uploaded image) rather than a colour. */
+export function isPictureCover(cover: string | null | undefined): boolean {
+  return !!cover && (cover.startsWith("http") || cover.startsWith("data:"));
+}
+
 export function getCoverStyle(cover: string | undefined): { background: string; backgroundSize?: string; backgroundPosition?: string } | undefined {
   if (!cover) return undefined;
   const found = CARD_COVERS.find((c) => c.id === cover);
   if (found) return { background: found.bg };
   // HTTP URL or data URL — render as a cover image
-  if (cover.startsWith("http") || cover.startsWith("data:")) {
+  if (isPictureCover(cover)) {
     return {
       background: `url('${cover}') center/cover no-repeat`,
     };

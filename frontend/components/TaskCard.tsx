@@ -6,7 +6,7 @@ import { ArrowRightLeft, CalendarDays, Check, ChevronRight, ClipboardCheck, Exte
 import { LineLinkText } from "@/components/tasks/LineEditInput";
 import { taskLinks } from "@/lib/taskLinks";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
-import { getCoverStyle, getLabelById } from "@/lib/taskLabels";
+import { getCoverStyle, getLabelById, isPictureCover } from "@/lib/taskLabels";
 import { ChecklistBar, DueChip, Initials, LabelTag, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
 
 // Board card in the Claude Design Tasks layout: label tags + ⋯ menu on top,
@@ -472,7 +472,15 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
     : isCheck && referenceNo != null
     ? <ReferenceHeader refNo={referenceNo} cadence={(task as Task & { reference_cadence?: string }).reference_cadence} period={(task as Task & { reference_period?: string }).reference_period} cover={cover} />
     : null;
-  const coverStyle = routineHeader ? undefined : getCoverStyle(cover);
+  const ownCover = routineHeader ? undefined : getCoverStyle(cover);
+  // A picture keeps its full cover. A colour on its own is a thin band along
+  // the top edge (Dec 2026, John's UI review): it still marks the card without
+  // taking a block of the column. Drawn as a background layer so it follows
+  // the card's rounded corners.
+  const coverStyle = ownCover && isPictureCover(cover) ? ownCover : undefined;
+  const coverBand = ownCover && !coverStyle
+    ? (ownCover.background.includes("gradient(") ? ownCover.background : `linear-gradient(${ownCover.background}, ${ownCover.background})`)
+    : null;
   const linkUrl = (task as Task & { link_url?: string }).link_url;
   const link = isCheck && linkUrl && /^https:\/\//i.test(linkUrl) ? linkUrl : null;
   // Links someone put on the card: the first two open straight from the board.
@@ -507,8 +515,9 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
       onKeyDown={(e) => { if (e.key === "Enter" && !editingTitle) onClick?.(); }}
       className="cal-focus"
       style={{
-        background: "var(--cal-surface)", borderRadius: 16, boxShadow: "var(--cal-card-shadow)",
-        padding: coverStyle || routineHeader ? "8px 12px 12px" : "12px 12px 12px 14px",
+        background: coverBand ? `${coverBand} top / 100% 6px no-repeat, var(--cal-surface)` : "var(--cal-surface)",
+        borderRadius: 16, boxShadow: "var(--cal-card-shadow)",
+        padding: coverStyle || routineHeader ? "8px 12px 12px" : coverBand ? "15px 12px 12px 14px" : "12px 12px 12px 14px",
         display: "flex", flexDirection: "column", gap: 9, cursor: "pointer", color: "var(--cal-ink)",
         ...(done ? { opacity: 0.85 } : {}),
       }}

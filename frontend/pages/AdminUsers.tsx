@@ -163,7 +163,7 @@ export function AdminUsers() {
     );
   const statusBadges = (user: (typeof users)[number]) => (
     <>
-      {user.is_admin && !user.left_at && <Badge className="mr-1.5 bg-indigo-600">Admin</Badge>}
+      {user.is_admin && !user.left_at && <Badge className="mr-1.5 bg-brand text-brand-foreground">Admin</Badge>}
       {user.left_at ? (
         <Badge variant="outline">Left {new Date(user.left_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge>
       ) : user.is_active ? (

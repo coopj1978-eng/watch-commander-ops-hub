@@ -38,6 +38,7 @@ import {
   CircleDashed,
 } from "lucide-react";
 import type { bulletin } from "@/client";
+import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Bulletins — broadcast communication with read receipts.
@@ -168,17 +169,10 @@ function BulletinList({
   const bulletins = q.data?.bulletins ?? [];
 
   if (bulletins.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-muted-foreground">
-          <Megaphone className="h-10 w-10 mx-auto opacity-30 mb-3" />
-          <p className="text-sm font-medium">
-            {mode === "open"
-              ? "You're all caught up — nothing to read."
-              : "No bulletins posted yet."}
-          </p>
-        </CardContent>
-      </Card>
+    return mode === "open" ? (
+      <EmptyState icon={Megaphone} title="You're all caught up" description="Nothing new to read." />
+    ) : (
+      <EmptyState icon={Megaphone} title="No bulletins posted yet" />
     );
   }
 

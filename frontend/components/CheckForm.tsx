@@ -474,7 +474,7 @@ export default function CheckForm({
             <Button
               onClick={() => submitMutation.mutate()}
               disabled={submitMutation.isPending || checkItems.length === 0}
-              className="bg-indigo-600 hover:bg-indigo-700"
+              className="bg-brand text-brand-foreground hover:bg-brand/90"
             >
               {submitMutation.isPending ? "Submitting…" : "Complete check"}
             </Button>

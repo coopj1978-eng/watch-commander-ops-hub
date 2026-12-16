@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bell, Calendar as CalendarIcon, Download, FileText, Loader2, MoreHorizontal, Paperclip, Pencil, Plus, Trash2, X,
+  StickyNote,
 } from "lucide-react";
 import { useBackend } from "@/lib/rbac";
 import type { note as noteApi } from "@/client";
@@ -14,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { EmptyState } from "@/components/EmptyState";
 
 // The Notes & 1:1s tab (Nov 2026). Each note has a title — what it was about —
 // so the list reads at a glance, and the writer can edit or delete it. Notes
@@ -306,7 +308,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
           <Button
             onClick={() => createNote.mutate()}
             disabled={!newNote.note_text.trim() || createNote.isPending}
-            className="mt-3 w-full bg-indigo-600 hover:bg-indigo-700"
+            className="mt-3 w-full bg-brand text-brand-foreground hover:bg-brand/90"
           >
             <Plus className="mr-2 h-4 w-4" /> {createNote.isPending ? "Saving…" : "Add note"}
           </Button>
@@ -455,7 +457,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
             })}
           </ol>
         ) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">No notes yet.</p>
+          <EmptyState variant="plain" icon={StickyNote} title="No notes yet" />
         )}
       </section>
 

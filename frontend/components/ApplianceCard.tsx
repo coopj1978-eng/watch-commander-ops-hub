@@ -144,7 +144,7 @@ export default function ApplianceCard({
       <CardFooter className="gap-2 pt-3 border-t">
         <Button
           onClick={onStartCheck}
-          className="h-11 flex-1 bg-indigo-600 hover:bg-indigo-700 sm:h-9"
+          className="h-11 flex-1 bg-brand text-brand-foreground hover:bg-brand/90 sm:h-9"
         >
           <ClipboardCheck className="h-4 w-4 mr-2" />
           Start J4 Check

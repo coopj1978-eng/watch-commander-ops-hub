@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -33,9 +33,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Edit, Trash2, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, Edit, Trash2, AlertTriangle, CheckCircle2, XCircle, Award } from "lucide-react";
 import { drivingSkill } from "@/lib/qualifications";
 import { ukDate } from "@/lib/ukDate";
+import { EmptyState } from "@/components/EmptyState";
 
 interface SkillsTabProps {
   profileId: number;
@@ -277,11 +278,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
       {isLoading ? (
         <div>Loading skills…</div>
       ) : skills.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground">No skills recorded</p>
-          </CardContent>
-        </Card>
+        <EmptyState icon={Award} title="No skills recorded" />
       ) : (
         <Card>
           {/* On a phone each skill is a few stacked lines (same cells, placed

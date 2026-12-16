@@ -71,8 +71,8 @@ export default function SignUp() {
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="space-y-1 text-center pb-4">
           <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg">
-              <Shield className="h-9 w-9 text-white" />
+            <div className="h-16 w-16 rounded-2xl bg-brand flex items-center justify-center shadow-lg">
+              <Shield className="h-9 w-9 text-brand-foreground" />
             </div>
           </div>
           <CardTitle className="text-2xl font-bold">
@@ -158,7 +158,7 @@ export default function SignUp() {
 
             <Button
               type="submit"
-              className="w-full bg-indigo-600 hover:bg-indigo-700 h-11 text-base font-medium"
+              className="w-full bg-brand text-brand-foreground hover:bg-brand/90 h-11 text-base font-medium"
               disabled={loading}
             >
               {loading
@@ -171,7 +171,7 @@ export default function SignUp() {
               <button
                 type="button"
                 onClick={() => navigate("/sign-in")}
-                className="text-indigo-600 hover:underline font-medium"
+                className="text-brand hover:underline font-medium"
               >
                 Sign in
               </button>
