@@ -131,7 +131,7 @@ export function ActivityDrawer({
                   No HFSV records for this quarter yet.
                 </p>
                 {canLogHfsv && quarter && (
-                  <Button size="sm" onClick={() => seedMut.mutate()} disabled={seedMut.isPending} className="bg-indigo-600 hover:bg-indigo-700">
+                  <Button size="sm" onClick={() => seedMut.mutate()} disabled={seedMut.isPending} className="bg-brand text-brand-foreground hover:bg-brand/90">
                     {seedMut.isPending && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
                     Set Up 36 HFSV Records
                   </Button>

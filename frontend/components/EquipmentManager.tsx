@@ -33,6 +33,7 @@ import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, kitSections, lockersOf, moveItem, moveSection, shelvesOf } from "@/lib/kitList";
 import type { appliance } from "@/client";
+import { EmptyState } from "@/components/EmptyState";
 
 // The kit list editor (Nov 2026): an appliance's kit by locker (or cab) and
 // shelf, as the J4 folder has it and as the J4 check walks it. A WC or CC
@@ -218,9 +219,11 @@ export default function EquipmentManager({
           {isLoading ? (
             <p className="text-center py-8 text-muted-foreground">Loading the kit list…</p>
           ) : items.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-              Nothing on this appliance's kit list yet. Add the first item, and give it the locker or cab it's kept in.
-            </p>
+            <EmptyState
+              icon={Package}
+              title="Nothing on the kit list yet"
+              description="Add the first item, and give it the locker or cab it's kept in."
+            />
           ) : (
             sections.map((section) => {
               const open = isOpen(section.key);

@@ -46,7 +46,8 @@ export function MobileBottomNav({ onSearch, onChangePassword }: MobileBottomNavP
       <nav
         className={cn(
           "fixed bottom-0 left-0 right-0 z-50 md:hidden print:hidden",
-          "border-t border-border/60 bg-background/90 backdrop-blur-xl",
+          // Solid (Dec 2026): see-through, the page's words showed behind the labels.
+          "border-t border-border/60 bg-background",
           "pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.06)]",
         )}
         aria-label="Main navigation"

@@ -30,11 +30,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
-import { Upload, Download, Trash2, FileText, FileSpreadsheet, Search, Filter, Grid3x3, Table as TableIcon, BookOpen } from "lucide-react";
+import { Upload, Download, Trash2, FileText, FileSpreadsheet, Search, Filter, Grid3x3, Table as TableIcon, BookOpen, SearchX } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PolicyAckControls } from "@/components/PolicyAckControls";
 import { useAuth } from "@/App";
 import { ukDate } from "@/lib/ukDate";
+import { EmptyState } from "@/components/EmptyState";
 
 type ViewMode = "grid" | "table";
 
@@ -368,30 +369,28 @@ export default function Policies() {
       )}
 
       {!isLoading && filteredPolicies.length === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="py-16 text-center">
-            <FileText className="mx-auto h-10 w-10 mb-3 text-muted-foreground/40" />
-            <p className="font-medium text-foreground">
-              {activeFiltersCount > 0 || searchTerm
-                ? "No policies match the search criteria"
-                : "No policy documents uploaded yet"}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
-              {activeFiltersCount > 0 || searchTerm
-                ? "Try adjusting the filters or search term."
-                : "Upload PDF, Word or Excel documents to make them searchable."}
-            </p>
-            {canManage && !searchTerm && activeFiltersCount === 0 && (
+        activeFiltersCount > 0 || searchTerm ? (
+          <EmptyState
+            icon={SearchX}
+            title="No policies match the search criteria"
+            description="Try adjusting the filters or search term."
+          />
+        ) : (
+          <EmptyState
+            icon={FileText}
+            title="No policy documents uploaded yet"
+            description="Upload PDF, Word or Excel documents to make them searchable."
+            action={canManage ? (
               <Button
-                className="mt-5 bg-brand hover:bg-brand/90 text-brand-foreground"
+                className="bg-brand hover:bg-brand/90 text-brand-foreground"
                 onClick={() => setUploadDialogOpen(true)}
               >
                 <Upload className="h-4 w-4 mr-2" />
                 Upload your first policy
               </Button>
-            )}
-          </CardContent>
-        </Card>
+            ) : undefined}
+          />
+        )
       )}
 
       <PolicyUpload open={uploadDialogOpen} onOpenChange={setUploadDialogOpen} />

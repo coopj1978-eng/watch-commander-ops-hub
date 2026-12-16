@@ -496,7 +496,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       <DialogContent className="flex flex-col gap-0 sm:max-w-md p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-3 border-b border-border">
           <DialogTitle className="flex items-center gap-2 text-base">
-            <CalendarDays className="h-4 w-4 text-indigo-500" />
+            <CalendarDays className="h-4 w-4 text-brand" />
             {editingId ? "Edit Shift Adjustment" : "Log Shift Adjustment"}
           </DialogTitle>
           {userWatch && (
@@ -515,13 +515,13 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   type="checkbox"
                   checked={forAnother}
                   onChange={e => { setForAnother(e.target.checked); setForWatch(""); setForUserId(""); }}
-                  className="h-4 w-4 rounded border-border text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded border-border text-brand accent-brand focus:ring-brand"
                 />
                 <span className="text-xs font-medium text-muted-foreground">Log this for someone else</span>
               </label>
 
               {forAnother && (
-                <div className="space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 p-3">
+                <div className="space-y-2 rounded-xl border border-brand/25 dark:border-brand/30 bg-brand/5 dark:bg-brand/10 p-3">
                   <Select value={forWatch} onValueChange={v => { setForWatch(v); setForUserId(""); }}>
                     <SelectTrigger className="h-10 w-full text-sm">
                       <SelectValue placeholder="Select their watch…" />
@@ -578,7 +578,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                       flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center
                       ${selected
                         ? `${cfg.border} ${cfg.bg} ${cfg.color}`
-                        : "border-border text-muted-foreground hover:border-indigo-300 hover:bg-muted/40"}
+                        : "border-border text-muted-foreground hover:border-brand/40 hover:bg-muted/40"}
                     `}
                   >
                     <Icon className="h-5 w-5" />
@@ -603,7 +603,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                       flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center
                       ${selected
                         ? `${cfg.border} ${cfg.bg} ${cfg.color}`
-                        : "border-border text-muted-foreground hover:border-indigo-300 hover:bg-muted/40"}
+                        : "border-border text-muted-foreground hover:border-brand/40 hover:bg-muted/40"}
                     `}
                   >
                     <Icon className="h-5 w-5" />
@@ -629,7 +629,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     type="date"
                     value={startDate}
                     onChange={e => { setStartDate(e.target.value); if (e.target.value > endDate) setEndDate(e.target.value); }}
-                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-brand/60 focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 {/* Overtime is one shift, so it has no last day. */}
@@ -641,7 +641,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     value={endDate}
                     min={startDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="w-full h-10 rounded-lg border border-border px-2 text-sm bg-background outline-none focus:border-brand/60 focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 )}
@@ -1003,7 +1003,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     </div>
                     <button
                       onClick={() => startEditing(a)}
-                      className="shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-indigo-500 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      className="shrink-0 h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-brand pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Edit"
                     >
                       <Pencil className="h-3 w-3" />

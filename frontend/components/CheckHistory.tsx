@@ -35,6 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import backend from "@/lib/backend";
+import { EmptyState } from "@/components/EmptyState";
 
 interface CheckHistoryProps {
   appliances: { id: number; call_sign: string; name: string }[];
@@ -124,11 +125,11 @@ export default function CheckHistory({ appliances }: CheckHistoryProps) {
           ))}
         </div>
       ) : checks.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-16 text-center">
-          <Clock className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-          <p className="font-medium text-foreground">No checks recorded yet</p>
-          <p className="text-sm text-muted-foreground mt-1">Start a check from the Appliances tab to begin tracking equipment status.</p>
-        </div>
+        <EmptyState
+          icon={Clock}
+          title="No checks recorded yet"
+          description="Start a check from the Appliances tab to begin tracking equipment status."
+        />
       ) : (
         <div className="rounded-md border">
           <div className="overflow-x-auto">

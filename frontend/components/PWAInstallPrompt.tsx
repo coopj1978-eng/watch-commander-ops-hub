@@ -144,7 +144,7 @@ export default function PWAInstallPrompt() {
     >
       <div className="bg-card border border-border rounded-2xl shadow-xl p-4 space-y-3">
         <div className="flex items-start gap-3">
-          <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0">
+          <div className="h-10 w-10 rounded-xl bg-brand flex items-center justify-center text-brand-foreground shrink-0">
             <Smartphone className="h-5 w-5" />
           </div>
           <div className="flex-1 min-w-0">
@@ -197,7 +197,7 @@ export default function PWAInstallPrompt() {
             <button
               type="button"
               onClick={handleAndroidInstall}
-              className="flex-1 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+              className="flex-1 h-10 rounded-xl bg-brand hover:bg-brand/90 text-brand-foreground text-sm font-semibold"
             >
               Install
             </button>

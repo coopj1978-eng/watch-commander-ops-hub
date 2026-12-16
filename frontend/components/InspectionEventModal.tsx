@@ -324,7 +324,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             {isEditing
-              ? <><Pencil className="h-4 w-4 text-indigo-500" /> Edit Inspection Event</>
+              ? <><Pencil className="h-4 w-4 text-brand" /> Edit Inspection Event</>
               : <><CalendarPlus className="h-4 w-4 text-warning" /> New Inspection Event</>
             }
             {template && (
@@ -501,7 +501,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
                     onClick={() => setVisibility(v)}
                     className={`flex-1 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
                       visibility === v
-                        ? "bg-indigo-600 text-white border-indigo-600"
+                        ? "bg-brand text-brand-foreground border-brand"
                         : "border-border text-muted-foreground hover:bg-muted"
                     }`}
                   >
@@ -548,7 +548,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
               size="sm"
               disabled={!canSubmit || isPending}
               onClick={() => isEditing ? updateMutation.mutate() : createMutation.mutate()}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-brand text-brand-foreground hover:bg-brand/90"
             >
               {isPending ? (
                 <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />{isEditing ? "Saving…" : "Creating…"}</>

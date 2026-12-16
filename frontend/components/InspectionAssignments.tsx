@@ -21,6 +21,7 @@ import { useIsWC } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import type { inspection_plans } from "@/client";
+import { EmptyState } from "@/components/EmptyState";
 
 type WatchName = "Red" | "White" | "Green" | "Blue" | "Amber";
 type PlanType = "multistory" | "care_home" | "hydrant" | "operational";
@@ -368,19 +369,15 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
 
       {/* No data yet */}
       {!isLoading && !hasAnyAssignments && (
-        <Card className="border-dashed">
-          <CardContent className="py-16 text-center">
-            <Building2 className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="font-medium text-foreground">No assignments for {year}</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              {year > new Date().getFullYear()
-                ? `These appear by themselves on 1 January ${year}.`
-                : canManage
-                ? `Click "Generate ${year}" to create assignments from the Inspection Plans.`
-                : "No inspection assignments have been generated for this period yet."}
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Building2}
+          title={`No assignments for ${year}`}
+          description={year > new Date().getFullYear()
+            ? `These appear by themselves on 1 January ${year}.`
+            : canManage
+            ? `Use "Generate ${year}" to create assignments from the Inspection Plans.`
+            : "No inspection assignments have been generated for this period yet."}
+        />
       )}
 
       {/* Section cards */}

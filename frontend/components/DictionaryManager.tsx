@@ -220,7 +220,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
           <Button
             onClick={handleCreate}
             disabled={!newValue.trim() || createMutation.isPending}
-            className="bg-indigo-600 hover:bg-indigo-700"
+            className="bg-brand text-brand-foreground hover:bg-brand/90"
           >
             {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           </Button>

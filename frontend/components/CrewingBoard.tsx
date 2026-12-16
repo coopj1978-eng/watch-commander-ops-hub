@@ -363,20 +363,20 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
         flex items-center gap-2 rounded-lg border select-none transition-all px-2 py-1.5
         ${isOverlay ? "w-[230px]" : "w-full"}
         ${isOverlay
-          ? "shadow-xl ring-2 ring-indigo-400 bg-white dark:bg-gray-900 rotate-2"
+          ? "shadow-xl ring-2 ring-brand/70 bg-white dark:bg-gray-900 rotate-2"
           : isAbsent || adjustment
           ? "border-border bg-muted/40 opacity-60"
           : isAssigned
           ? "border-border bg-muted/50"
           : isDragging
-          ? "border-indigo-300 bg-indigo-50/60 dark:bg-indigo-950/30 opacity-50"
-          : "border-border bg-card hover:border-indigo-400 hover:shadow-sm"
+          ? "border-brand/40 bg-brand/5 dark:bg-brand/10 opacity-50"
+          : "border-border bg-card hover:border-brand/60 hover:shadow-sm"
         }
       `}
     >
       <div className={`
-        h-7 w-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0
-        ${isAbsent || adjustment ? "bg-muted-foreground/40" : isAssigned ? "bg-teal-700" : "bg-indigo-600"}
+        h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0
+        ${isAbsent || adjustment ? "bg-muted-foreground/40 text-white" : isAssigned ? "bg-teal-700 text-white" : "bg-brand text-brand-foreground"}
       `}>
         {initials(member.name)}
       </div>
@@ -528,7 +528,7 @@ function DraggableTile({
       // touch-none only on tiles that can be dragged — elsewhere it stops a
       // finger scrolling the page.
       className={`${disabled ? "cursor-default" : "cursor-grab active:cursor-grabbing touch-none"} rounded-xl transition-all ${
-        isTapSelected ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-background" : ""
+        isTapSelected ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""
       }`}
     >
       <TileCard
@@ -586,7 +586,7 @@ function ExternalRosterTile({
         placedOn
           ? "border-border bg-muted/40 opacity-70"
           : `border-amber-400 bg-amber-50 dark:bg-amber-950/30 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
-      } ${isTapSelected ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-background" : ""} ${isDragging ? "opacity-40" : ""}`}
+      } ${isTapSelected ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
       {canEdit && (
         <button
@@ -617,7 +617,7 @@ function ExternalRosterTile({
 /** The ghost that follows the finger while an External / CoS tile is dragged. */
 function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
   return (
-    <div className="w-[230px] flex items-center gap-2 rounded-lg border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-2 py-1.5 shadow-xl ring-2 ring-indigo-400 rotate-2">
+    <div className="w-[230px] flex items-center gap-2 rounded-lg border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-2 py-1.5 shadow-xl ring-2 ring-brand/70 rotate-2">
       <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
         {initials(ext.name)}
       </div>
@@ -664,9 +664,9 @@ function CoverNameTile({
         placed
           ? "border-border bg-muted/40 opacity-60"
           : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
-      } ${isTapSelected ? "ring-2 ring-indigo-500" : ""} ${isDragging ? "opacity-40" : ""}`}
+      } ${isTapSelected ? "ring-2 ring-brand" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
-      <div className="h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+      <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
         {initials(name)}
       </div>
       <div className="min-w-0 flex-1">
@@ -792,9 +792,9 @@ function SlotDropZone({
 function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
   const name = entry.user_name ?? entry.external_name ?? "Unknown";
   return (
-    <div className="rounded-xl border border-indigo-400 ring-2 ring-indigo-400 shadow-xl bg-white dark:bg-gray-900 rotate-1 scale-105 px-3 py-2 min-w-[160px] select-none">
+    <div className="rounded-xl border border-brand/70 ring-2 ring-brand/70 shadow-xl bg-white dark:bg-gray-900 rotate-1 scale-105 px-3 py-2 min-w-[160px] select-none">
       <div className="flex items-center gap-2">
-        <div className="h-7 w-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+        <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
           {initials(name)}
         </div>
         <div className="flex-1 min-w-0">
@@ -862,10 +862,10 @@ function DraggableFilledSlot({
         flex-1 flex items-center gap-2 min-w-0 rounded-lg px-2 py-1.5
         ${mine ? "bg-brand/10 ring-1 ring-inset ring-brand/40" : "bg-muted/40"}
         ${canEdit ? "cursor-grab active:cursor-grabbing touch-none" : ""}
-        ${isDragging ? "opacity-40 ring-2 ring-indigo-300" : ""}
+        ${isDragging ? "opacity-40 ring-2 ring-brand/50" : ""}
       `}
     >
-      <div className="h-6 w-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+      <div className="h-6 w-6 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
         {initials(name)}
       </div>
       <div className="flex-1 min-w-0">
@@ -1237,7 +1237,7 @@ function ApplianceSlotsCard({
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-indigo-500 shrink-0" />
+            <Truck className="h-4 w-4 text-brand shrink-0" />
             <CardTitle className="text-sm font-semibold">{APPLIANCE_LABELS[appliance]}</CardTitle>
           </div>
           <Badge
@@ -1535,7 +1535,7 @@ function RosterPanel({
     <Card className="gap-0 py-0 hover:translate-y-0 md:sticky md:top-[4.5rem] md:flex md:max-h-[calc(100dvh-5.5rem)] md:flex-col">
       <CardHeader className="pt-4 pb-3 px-4 shrink-0">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <Users className="h-4 w-4 text-indigo-500" />
+          <Users className="h-4 w-4 text-brand" />
           {watch} Watch Roster
           {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
         </CardTitle>
@@ -1822,7 +1822,7 @@ function ExternalDialog({
             <button
               onClick={() => { setMode("roster"); setName(""); }}
               className={`flex-1 py-2 font-medium transition-colors ${
-                mode === "roster" ? "bg-indigo-600 text-white" : "bg-background text-muted-foreground hover:bg-muted"
+                mode === "roster" ? "bg-brand text-brand-foreground" : "bg-background text-muted-foreground hover:bg-muted"
               }`}
             >
               From Another Watch
@@ -2776,7 +2776,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           Cancel clears the selection. */}
       {canEdit && tapSelectedMember && (
         <div className="sticky top-16 z-20 md:top-20 mx-auto max-w-sm mb-3">
-          <div className="flex items-center gap-3 rounded-full bg-indigo-600 text-white shadow-lg px-4 py-2.5">
+          <div className="flex items-center gap-3 rounded-full bg-brand text-brand-foreground shadow-lg px-4 py-2.5">
             <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0">
               {initials(tapSelectedMember.name)}
             </div>

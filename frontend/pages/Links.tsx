@@ -1,7 +1,7 @@
 import LibraryTabs from "@/components/library/LibraryTabs";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, FolderPlus, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowUpRight, FolderPlus, Link2, Pencil, Plus, Search, Trash2, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import type { library } from "@/client";
 import { useIsAdmin } from "@/lib/rbac";
@@ -16,6 +16,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { bySection, hostOf, isInternal, textMatches } from "@/lib/guideMarkup";
+import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Links — the systems and sites the station uses (John, Nov 2026). They were a
@@ -106,13 +107,17 @@ export default function Links() {
       ) : isError ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">The links couldn't be loaded. Try again in a minute.</div>
       ) : links.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <Link2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-          <p className="font-medium">No links yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Add the systems people open most: the rota, pay, training, SharePoint." : "The admin adds the station's regular links here."}</p>
-        </div>
+        <EmptyState
+          icon={Link2}
+          title="No links yet"
+          description={isAdmin ? "Add the systems people open most: the rota, pay, training, SharePoint." : "The admin adds the station's regular links here."}
+        />
       ) : sections.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nothing matches "{query.trim()}".</div>
+        <EmptyState
+          icon={SearchX}
+          title={`Nothing matches "${query.trim()}"`}
+          action={<Button variant="outline" size="sm" onClick={() => setQuery("")}>Clear search</Button>}
+        />
       ) : (
         sections.map((s) => (
           <section key={s.section.toLowerCase()} aria-label={s.section} className="space-y-2.5">

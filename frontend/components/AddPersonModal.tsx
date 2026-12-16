@@ -302,7 +302,7 @@ export default function AddPersonModal({ isOpen, onClose }: AddPersonModalProps)
             </Button>
             <Button
               type="submit"
-              className="bg-indigo-600 hover:bg-indigo-700"
+              className="bg-brand text-brand-foreground hover:bg-brand/90"
               disabled={createPersonMutation.isPending}
             >
               {createPersonMutation.isPending ? "Adding…" : "Add person"}

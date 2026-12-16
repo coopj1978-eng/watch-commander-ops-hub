@@ -883,7 +883,7 @@ const TTM_CSS = `
 .ttm-eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cal-muted)}
 .ttm-h1{margin:0;font-size:26px;line-height:1.2;font-weight:600;color:var(--cal-ink)}
 .ttm-sub{font-size:13px;color:var(--cal-ink-2)}
-.ttm-pill{flex:none;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 8px 0 18px;border-radius:999px;border:none;background:var(--cal-brand);color:#fff;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.ttm-pill{flex:none;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 8px 0 18px;border-radius:999px;border:none;background:var(--cal-brand);color:var(--cal-on-brand);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 .ttm-pill-plus{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
 .ttm-pill:hover,.ttm-primary:hover:not(:disabled){filter:brightness(1.08)}
 .ttm-close{flex:none;width:40px;height:40px;border-radius:12px;border:none;background:var(--cal-surface-2);color:var(--cal-ink-2);display:grid;place-items:center;cursor:pointer}
@@ -922,7 +922,7 @@ const TTM_CSS = `
 .ttm-sbtn[data-ghost]:hover{background:var(--cal-surface-2);color:var(--cal-ink)}
 .ttm-btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink);font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
 .ttm-btn:hover{background:var(--cal-surface-2)}
-.ttm-primary{height:44px;padding:0 22px;border-radius:12px;border:none;background:var(--cal-brand);color:#fff;font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
+.ttm-primary{height:44px;padding:0 22px;border-radius:12px;border:none;background:var(--cal-brand);color:var(--cal-on-brand);font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .ttm-primary:disabled{opacity:.6;cursor:not-allowed}
 .ttm-del{margin-right:auto;height:44px;padding:0 14px;border-radius:12px;border:none;background:transparent;color:var(--cal-danger-fg);font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .ttm-del:hover{background:var(--cal-danger-bg)}
@@ -973,7 +973,7 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
 .ttm-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .ttm-day{height:36px;padding:0;border-radius:9px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink-2);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .ttm-day:hover{color:var(--cal-ink)}
-.ttm-day[aria-pressed="true"]{background:var(--cal-brand);border-color:var(--cal-brand);color:#fff;font-weight:600}
+.ttm-day[aria-pressed="true"]{background:var(--cal-brand);border-color:var(--cal-brand);color:var(--cal-on-brand);font-weight:600}
 .ttm-every{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--cal-ink-2)}
 .ttm-step{flex:none;width:36px;height:36px;border-radius:9px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink);display:grid;place-items:center;cursor:pointer}
 .ttm-step:hover:not(:disabled){background:var(--cal-surface-3)}

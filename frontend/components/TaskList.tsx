@@ -2,9 +2,11 @@ import { dueDayDiff } from "@/lib/taskDue";
 import { useState } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Check, ChevronDown, Repeat, Search } from "lucide-react";
+import { Check, ChevronDown, Repeat, Search, ListTodo, SearchX } from "lucide-react";
 import { LabelTag, describeRRule, priorityKey, priorityLabel } from "@/lib/taskUi";
 import type { Task, TaskStatus, TaskPriority } from "~backend/task/types";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/EmptyState";
 
 interface TaskListProps {
   tasks: Task[];
@@ -206,6 +208,9 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
   };
 
   const emptyText = hasActiveFilters ? "No tasks match your filters" : "No tasks yet";
+  const clearFiltersButton = hasActiveFilters ? (
+    <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
+  ) : undefined;
 
   const rowGrid: React.CSSProperties = { display: "grid", gridTemplateColumns: COLS, gap: 16, alignItems: "center" };
 
@@ -280,9 +285,7 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
             <Skeleton key={i} className="h-[76px] w-full" style={{ borderRadius: 16, background: "var(--cal-surface-3)" }} />
           ))
         ) : filteredTasks.length === 0 ? (
-          <div style={{ border: "2px dashed var(--cal-line-2)", borderRadius: 16, padding: "36px 0", textAlign: "center", fontSize: 13, color: "var(--cal-muted)" }}>
-            {emptyText}
-          </div>
+          <EmptyState icon={hasActiveFilters ? SearchX : ListTodo} title={emptyText} action={clearFiltersButton} />
         ) : (
           filteredTasks.map((task) => {
             const due = dueInfo(task);
@@ -468,9 +471,9 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
               })
             ) : (
               <div role="row">
-                <span role="cell" style={{ display: "block", textAlign: "center", padding: "32px 0", fontSize: 13.5, color: "var(--cal-muted)" }}>
-                  {emptyText}
-                </span>
+                <div role="cell">
+                  <EmptyState variant="plain" icon={hasActiveFilters ? SearchX : ListTodo} title={emptyText} action={clearFiltersButton} />
+                </div>
               </div>
             )}
           </div>

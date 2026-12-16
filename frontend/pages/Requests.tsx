@@ -16,6 +16,7 @@ import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
 import { REQUEST_LABEL, STATUS_LABEL, dayText, requestsCsv, signedAs } from "@/lib/shiftRequests";
 import type { shift_adjustments } from "@/client";
 import { useActiveTabInView } from "@/lib/useActiveTabInView";
+import { EmptyState } from "@/components/EmptyState";
 
 // Flexi Day and Head for Head requests (Nov 2026), with no paper: asking, the
 // WC's review, and the record kept for audit. Everything else about a shift
@@ -64,12 +65,7 @@ function Group({ title, rows, onOpen, extra }: { title: string; rows: Req[]; onO
 }
 
 function Empty({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center">
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-    </div>
-  );
+  return <EmptyState icon={CalendarDays} title={title} description={body} />;
 }
 
 const Loading = () => <div className="space-y-2"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>;
@@ -349,7 +345,7 @@ export default function Requests() {
               onClick={() => update((n) => n.set("tab", t.key))}
               className={cn(
                 "flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors sm:px-4",
-                tab === t.key ? "border-indigo-500 text-indigo-600 dark:text-indigo-400" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                tab === t.key ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >
               {t.label}

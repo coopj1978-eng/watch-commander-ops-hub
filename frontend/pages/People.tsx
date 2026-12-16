@@ -6,7 +6,7 @@ import { useBackend, useCanViewPeople, useCanCreatePerson, useIsWatchCommander, 
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, ShieldAlert, Search, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Truck, Users, X, XCircle } from "lucide-react";
+import { AlertTriangle, ShieldAlert, Search, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Truck, Users, X, XCircle, SearchX } from "lucide-react";
 import AddPersonModal from "@/components/AddPersonModal";
 import ColumnsDrawer from "@/components/ColumnsDrawer";
 import { LogSickDialog } from "@/components/LogSickDialog";
@@ -42,6 +42,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { ukDate } from "@/lib/ukDate";
 import { drivingSkill } from "@/lib/qualifications";
 import { PATHWAY_FILTERS, isDriverSearch, matchesPathwayFilter } from "@/lib/driverPathway";
+import { EmptyState } from "@/components/EmptyState";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
 /** "?certs=expired" / "?certs=due": just the people with a certification in that state (from the Home alerts). */
@@ -369,6 +370,23 @@ export default function People() {
     return sortDirection === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />;
   };
 
+  // A sortable column heading is a real button, so it sorts from the keyboard
+  // too. (A plain function, not a component: a component made inside render is
+  // remounted on every sort and would drop the keyboard focus.)
+  const sortButton = (field: SortField, label: string) => (
+    <button
+      type="button"
+      onClick={() => handleSort(field)}
+      className="inline-flex items-center gap-1 rounded-sm uppercase hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {label} <SortIcon field={field} />
+    </button>
+  );
+  const ariaSort = (...fields: SortField[]) =>
+    fields.includes(sortField) ? (sortDirection === "asc" ? "ascending" : "descending") : undefined;
+  // On a computer the rank sits under the name instead of in its own column.
+  const rankInName = visibleColumns.name && visibleColumns.rank;
+
   const toggleFilter = (value: string, filters: string[], setFilters: (f: string[]) => void) => {
     if (filters.includes(value)) {
       setFilters(filters.filter(f => f !== value));
@@ -622,19 +640,14 @@ export default function People() {
             <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
-      ) : (
+      ) : filteredAndSortedPeople.length === 0 ? null : (
         <>
           {/* ── MOBILE: card list (hidden on md+) ─────────────────────────── */}
           <div className="md:hidden space-y-2">
             {filteredAndSortedPeople.map((person) => {
               const { user, profile } = person;
               const watch = user.watch_unit || profile?.watch;
-              const initials = user.name
-                ?.split(" ")
-                .map((p: string) => p[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase() ?? "?";
+              const initials = initialsOf(user.name);
               const isSick = !!sickToday?.has(user.id);
               return (
                 <div key={user.id} className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card">
@@ -643,7 +656,7 @@ export default function People() {
                     onClick={() => navigate(profileHref(user.id))}
                     className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60"
                   >
-                    <div className="h-11 w-11 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold shrink-0">
+                    <div className="h-11 w-11 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold shrink-0">
                       {initials}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -710,64 +723,47 @@ export default function People() {
               Uses the visual-refresh `plain` table style: mono uppercase
               headers, hairline borders, hover wash. The Table is wrapped
               in a card-flush div so the rounded outer frame still reads
-              against the page background. */}
+              against the page background.
+              Compact rows (Dec 2026): no cell runs past two short lines.
+              Rank sits under the name, skills keep to one line with
+              "+N more", so about twice as many people fit on a screen. */}
           <div className="card-flush hidden md:block">
             <div className="overflow-x-auto">
             <Table className="plain">
             <TableHeader>
               <TableRow>
                 {visibleColumns.name && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("name")}>
-                    <div className="flex items-center gap-1">
-                      Name <SortIcon field="name" />
-                    </div>
+                  <TableHead aria-sort={rankInName ? ariaSort("name", "rank") : ariaSort("name")}>
+                    {sortButton("name", "Name")}
+                    {rankInName && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-muted-foreground/50">/</span>
+                        {sortButton("rank", "Rank")}
+                      </>
+                    )}
                   </TableHead>
                 )}
                 {visibleColumns.watch && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("watch")}>
-                    <div className="flex items-center gap-1">
-                      Watch <SortIcon field="watch" />
-                    </div>
-                  </TableHead>
+                  <TableHead aria-sort={ariaSort("watch")}>{sortButton("watch", "Watch")}</TableHead>
                 )}
                 {visibleColumns.phone && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("phone")}>
-                    <div className="flex items-center gap-1">
-                      Phone <SortIcon field="phone" />
-                    </div>
-                  </TableHead>
+                  <TableHead aria-sort={ariaSort("phone")}>{sortButton("phone", "Phone")}</TableHead>
                 )}
                 {visibleColumns.email && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("email")}>
-                    <div className="flex items-center gap-1">
-                      Email <SortIcon field="email" />
-                    </div>
-                  </TableHead>
+                  <TableHead aria-sort={ariaSort("email")}>{sortButton("email", "Email")}</TableHead>
                 )}
-                {visibleColumns.rank && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("rank")}>
-                    <div className="flex items-center gap-1">
-                      Rank <SortIcon field="rank" />
-                    </div>
-                  </TableHead>
+                {visibleColumns.rank && !rankInName && (
+                  <TableHead aria-sort={ariaSort("rank")}>{sortButton("rank", "Rank")}</TableHead>
                 )}
                 {visibleColumns.staffNumber && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("staffNumber")}>
-                    <div className="flex items-center gap-1">
-                      Staff # <SortIcon field="staffNumber" />
-                    </div>
-                  </TableHead>
+                  <TableHead aria-sort={ariaSort("staffNumber")}>{sortButton("staffNumber", "Staff #")}</TableHead>
                 )}
                 {visibleColumns.niNumber && <TableHead>NI Number</TableHead>}
                 {visibleColumns.skills && <TableHead>Skills</TableHead>}
                 {visibleColumns.driverPathway && <TableHead>Driver Pathway</TableHead>}
                 {visibleColumns.absence && <TableHead>Absence (6m/1y)</TableHead>}
                 {visibleColumns.lastConversation && (
-                  <TableHead className="cursor-pointer" onClick={() => handleSort("lastConversation")}>
-                    <div className="flex items-center gap-1">
-                      Last Conv. <SortIcon field="lastConversation" />
-                    </div>
-                  </TableHead>
+                  <TableHead aria-sort={ariaSort("lastConversation")}>{sortButton("lastConversation", "Last Conv.")}</TableHead>
                 )}
                 {canLogSick && <TableHead className="w-28">Actions</TableHead>}
               </TableRow>
@@ -775,6 +771,17 @@ export default function People() {
             <TableBody>
               {filteredAndSortedPeople.map((person) => {
                 const { user, profile } = person;
+                const isSick = !!sickToday?.has(user.id);
+                const skills = profile?.skills ?? [];
+                const sickDays = profile?.rolling_sick_days || 0;
+                const sickEpisodes = profile?.rolling_sick_episodes || 0;
+                const pathway = profile?.driverPathway;
+                const pathwayDates = pathway
+                  ? [
+                      pathway.lgvPassedDate && `LGV ${ukDate(pathway.lgvPassedDate)}`,
+                      pathway.erdPassedDate && `ERD ${ukDate(pathway.erdPassedDate)}`,
+                    ].filter(Boolean).join(" · ")
+                  : "";
                 return (
                   <TableRow
                     key={user.id}
@@ -782,20 +789,40 @@ export default function People() {
                     onClick={() => navigate(profileHref(user.id))}
                   >
                     {visibleColumns.name && (
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {user.name}
-                          <CertBadge certs={certsByUser.get(user.id)} />
-                          {sickToday?.has(user.id) && (
-                            <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 border-red-500/20 gap-1 shrink-0">
-                              <Stethoscope className="h-3 w-3" /> Off Sick
-                            </Badge>
-                          )}
-                          {!user.is_active && !user.left_at && (
-                            <Badge variant="outline" className="text-xs bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
-                              Pending Login
-                            </Badge>
-                          )}
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand"
+                          >
+                            {initialsOf(user.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              {/* A real link, so the keyboard can reach each person too. */}
+                              <Link
+                                to={profileHref(user.id)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="rounded-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                {user.name}
+                              </Link>
+                              <CertBadge certs={certsByUser.get(user.id)} compact />
+                              {isSick && (
+                                <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-600 border-red-500/20 gap-1">
+                                  <Stethoscope className="h-2.5 w-2.5" /> Off Sick
+                                </Badge>
+                              )}
+                              {!user.is_active && !user.left_at && (
+                                <Badge variant="outline" className="text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
+                                  Pending Login
+                                </Badge>
+                              )}
+                            </div>
+                            {rankInName && profile?.rank && (
+                              <div className="text-xs text-muted-foreground">{profile.rank}</div>
+                            )}
+                          </div>
                         </div>
                       </TableCell>
                     )}
@@ -804,18 +831,20 @@ export default function People() {
                         {(user.watch_unit || profile?.watch) ? (
                           <WatchBadge watch={(user.watch_unit || profile?.watch)!} />
                         ) : (
-                          <span className="text-muted-foreground">-</span>
+                          <NoValue />
                         )}
                       </TableCell>
                     )}
                     {visibleColumns.phone && (
-                      <TableCell>{profile?.phone || "-"}</TableCell>
+                      <TableCell className="tabular-nums">{profile?.phone || <NoValue />}</TableCell>
                     )}
                     {visibleColumns.email && (
-                      <TableCell className="text-sm">{user.email}</TableCell>
+                      <TableCell>
+                        <span className="block max-w-[15rem] truncate" title={user.email}>{user.email}</span>
+                      </TableCell>
                     )}
-                    {visibleColumns.rank && (
-                      <TableCell>{profile?.rank || "-"}</TableCell>
+                    {visibleColumns.rank && !rankInName && (
+                      <TableCell>{profile?.rank || <NoValue />}</TableCell>
                     )}
                     {visibleColumns.staffNumber && (
                       <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -823,74 +852,66 @@ export default function People() {
                       </TableCell>
                     )}
                     {visibleColumns.niNumber && (
-                      <TableCell>{profile?.customFields?.niNumber || "-"}</TableCell>
+                      <TableCell>{profile?.customFields?.niNumber || <NoValue />}</TableCell>
                     )}
                     {visibleColumns.skills && (
                       <TableCell>
-                        <div className="flex flex-wrap gap-1 max-w-xs">
-                          {profile?.skills && profile.skills.length > 0 ? (
-                            <>
-                              {profile.skills.slice(0, 3).map((skill, idx) => (
-                                <Badge key={idx} variant="outline" className="text-xs">
-                                  {skill}
-                                </Badge>
-                              ))}
-                              {profile.skills.length > 3 && (
-                                <span className="text-xs text-muted-foreground">+{profile.skills.length - 3}</span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </div>
+                        {skills.length > 0 ? (
+                          <div className="flex items-center gap-1" title={skills.join(", ")}>
+                            {skills.slice(0, 2).map((skill, idx) => (
+                              <Badge key={`${skill}-${idx}`} variant="outline" className="max-w-[9rem] font-normal">
+                                <span className="truncate">{skill}</span>
+                              </Badge>
+                            ))}
+                            {skills.length > 2 && (
+                              <span className="whitespace-nowrap text-xs text-muted-foreground">
+                                +{skills.length - 2} more
+                                <span className="sr-only">: {skills.slice(2).join(", ")}</span>
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <NoValue />
+                        )}
                       </TableCell>
                     )}
                     {visibleColumns.driverPathway && (
                       <TableCell>
-                        {profile?.driverPathway ? (
-                          <div className="space-y-1">
-                            <Badge className={DRIVER_PATHWAY_COLORS[profile.driverPathway.status] || ""}>
-                              {DRIVER_PATHWAY_STATUS_LABELS[profile.driverPathway.status] || profile.driverPathway.status}
+                        {pathway ? (
+                          <div>
+                            <Badge className={DRIVER_PATHWAY_COLORS[pathway.status] || ""}>
+                              {DRIVER_PATHWAY_STATUS_LABELS[pathway.status] || pathway.status}
                             </Badge>
-                            {profile.driverPathway.lgvPassedDate && (
-                              <div className="text-xs text-muted-foreground">
-                                LGV: {ukDate(profile.driverPathway.lgvPassedDate)}
-                              </div>
-                            )}
-                            {profile.driverPathway.erdPassedDate && (
-                              <div className="text-xs text-muted-foreground">
-                                ERD: {ukDate(profile.driverPathway.erdPassedDate)}
-                              </div>
+                            {pathwayDates && (
+                              <div className="mt-0.5 text-xs text-muted-foreground">{pathwayDates}</div>
                             )}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">-</span>
+                          <NoValue />
                         )}
                       </TableCell>
                     )}
                     {visibleColumns.absence && (
-                      <TableCell>
-                        <div className="text-sm">
-                          <div>{profile?.rolling_sick_days || 0} duty days</div>
-                          <div className="text-xs text-muted-foreground">
-                            {profile?.rolling_sick_episodes || 0} episodes
-                          </div>
+                      <TableCell className="tabular-nums">
+                        <div>{sickDays} duty {sickDays === 1 ? "day" : "days"}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {sickEpisodes} {sickEpisodes === 1 ? "episode" : "episodes"}
                         </div>
                       </TableCell>
                     )}
                     {visibleColumns.lastConversation && (
                       <TableCell>
                         {profile?.lastConversation ? (
-                          <div className="text-sm max-w-xs">
+                          <div className="max-w-[14rem]">
                             <div className="font-medium">
                               {ukDate(profile.lastConversation.date)}
                             </div>
-                            <div className="text-xs text-muted-foreground truncate">
+                            <div className="truncate text-xs text-muted-foreground" title={profile.lastConversation.text}>
                               {profile.lastConversation.text}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">-</span>
+                          <NoValue />
                         )}
                       </TableCell>
                     )}
@@ -944,19 +965,28 @@ export default function People() {
       )}
 
       {filteredAndSortedPeople.length === 0 && !isLoading && (
-        <Card className="border-dashed">
-          <CardContent className="py-16 text-center">
-            <Users className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-            <p className="font-medium text-foreground">
-              {activeFiltersCount > 0 ? "No people match the filters" : "No people found"}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
-              {activeFiltersCount > 0
-                ? "Try adjusting the filters to see more results."
-                : "Add people to your watch to get started."}
-            </p>
-          </CardContent>
-        </Card>
+        activeFiltersCount > 0 || searchTerm.trim() || certFilter ? (
+          <EmptyState
+            icon={SearchX}
+            title="No people match"
+            description="Try another search or fewer filters."
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  clearFilters();
+                  setSearchTerm("");
+                  setCertFilter(null);
+                }}
+              >
+                Clear search and filters
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState icon={Users} title="No people found" description="Add people to your watch to get started." />
+        )
       )}
 
       <AddPersonModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} />
@@ -976,6 +1006,21 @@ export default function People() {
         person={logSickPerson}
       />
     </div>
+  );
+}
+
+/** "Iain Wilson" → "IW", for the round badge beside a name. */
+function initialsOf(name?: string | null): string {
+  return (name ?? "").split(" ").map((p) => p[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
+}
+
+/** An empty table cell: a dash on screen, "None" to a screen reader. */
+function NoValue() {
+  return (
+    <span className="text-muted-foreground">
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">None</span>
+    </span>
   );
 }
 

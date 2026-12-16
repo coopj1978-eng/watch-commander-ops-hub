@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tabs,
@@ -28,6 +27,7 @@ import { boardGroups, boardSummary, outstanding } from "@/lib/j4Board";
 import EquipmentManager from "@/components/EquipmentManager";
 import AddApplianceModal from "@/components/AddApplianceModal";
 import ReportDefectDialog from "@/components/ReportDefectDialog";
+import { EmptyState } from "@/components/EmptyState";
 
 export default function EquipmentChecks() {
   const isWC = useIsWatchCommander();
@@ -168,17 +168,13 @@ export default function EquipmentChecks() {
         {/* Appliances Tab */}
         <TabsContent value="appliances" className="mt-6">
           {appliances.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="py-16 text-center">
-                <Truck className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="font-medium text-foreground">No appliances configured yet</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {isWC
-                    ? "Click \"Add Appliance\" to register your first appliance."
-                    : "No appliances have been registered yet."}
-                </p>
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={Truck}
+              title="No appliances configured yet"
+              description={isWC
+                ? "Use \"Add Appliance\" to register your first appliance."
+                : "No appliances have been registered yet."}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {appliances.map((appliance) => (

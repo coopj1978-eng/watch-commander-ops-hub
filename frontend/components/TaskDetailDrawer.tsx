@@ -88,7 +88,7 @@ const CSS = `
 .tdd-ghost:hover:not(:disabled){background:var(--cal-surface-2)}
 .tdd-danger{border:none;background:transparent;color:var(--cal-danger-fg);cursor:pointer;transition:background-color .15s}
 .tdd-danger:hover{background:var(--cal-danger-bg)}
-.tdd-primary{border:none;background:var(--cal-brand);color:#ffffff;font-weight:600;cursor:pointer;white-space:nowrap}
+.tdd-primary{border:none;background:var(--cal-brand);color:var(--cal-on-brand);font-weight:600;cursor:pointer;white-space:nowrap}
 .tdd-primary:hover:not(:disabled){filter:brightness(1.08)}
 .tdd-primary:disabled{opacity:.45;cursor:default}
 .tdd-onimg{border:none;background:rgba(255,255,255,.92);color:#111427;cursor:pointer}

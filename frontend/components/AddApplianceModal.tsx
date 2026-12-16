@@ -156,7 +156,7 @@ export default function AddApplianceModal({
               !formData.name.trim() ||
               createMutation.isPending
             }
-            className="bg-indigo-600 hover:bg-indigo-700"
+            className="bg-brand text-brand-foreground hover:bg-brand/90"
           >
             {createMutation.isPending ? "Adding…" : "Add appliance"}
           </Button>

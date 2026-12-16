@@ -42,6 +42,7 @@ import {
   BarChart2,
 } from "lucide-react";
 import type { quarterly_report } from "@/client";
+import { EmptyState } from "@/components/EmptyState";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -185,7 +186,7 @@ function NewReportDialog({
               })
             }
             disabled={createMut.isPending || !wcName.trim()}
-            className="bg-indigo-600 hover:bg-indigo-700"
+            className="bg-brand text-brand-foreground hover:bg-brand/90"
           >
             {createMut.isPending ? "Creating…" : "Create Report"}
           </Button>
@@ -366,7 +367,7 @@ export default function Reports() {
             </p>
             <Button
               onClick={() => setShowNewDialog(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 gap-2 self-start sm:self-auto"
+              className="bg-brand text-brand-foreground hover:bg-brand/90 gap-2 self-start sm:self-auto"
             >
               <Plus className="h-4 w-4" />
               New Report
@@ -380,20 +381,20 @@ export default function Reports() {
               ))}
             </div>
           ) : allReports.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="py-16 text-center">
-                <ClipboardList className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="font-medium text-foreground">No quarterly reports yet</p>
-                <p className="text-sm text-muted-foreground mt-1">Create your first quarterly performance report to get started.</p>
+            <EmptyState
+              icon={ClipboardList}
+              title="No quarterly reports yet"
+              description="Create your first quarterly performance report to get started."
+              action={
                 <Button
                   onClick={() => setShowNewDialog(true)}
-                  className="mt-5 bg-indigo-600 hover:bg-indigo-700 gap-2"
+                  className="bg-brand text-brand-foreground hover:bg-brand/90 gap-2"
                 >
                   <Plus className="h-4 w-4" />
                   Create First Report
                 </Button>
-              </CardContent>
-            </Card>
+              }
+            />
           ) : (
             <div className="space-y-5">
               {isWcOrCc && userWatch && myReports.length > 0 && (
@@ -453,7 +454,7 @@ export default function Reports() {
               <Button
                 onClick={() => exportMutation.mutate(selectedTable)}
                 disabled={!selectedTable || exportMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700 w-full"
+                className="bg-brand text-brand-foreground hover:bg-brand/90 w-full"
               >
                 <FileSpreadsheet className="h-4 w-4 mr-2" />
                 {exportMutation.isPending ? "Exporting…" : "Export CSV"}
@@ -486,7 +487,7 @@ export default function Reports() {
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={!csvData.trim() || importMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700 w-full"
+                className="bg-brand text-brand-foreground hover:bg-brand/90 w-full"
               >
                 <Upload className="h-4 w-4 mr-2" />
                 {importMutation.isPending ? "Importing…" : "Import Staff"}

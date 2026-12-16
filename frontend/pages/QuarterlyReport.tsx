@@ -403,7 +403,7 @@ export default function QuarterlyReportPage() {
             {metCount}/{totalCount} complete
           </span>
           <Link to={`/reports/quarterly/${reportId}/print`} target="_blank">
-            <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+            <Button className="bg-brand text-brand-foreground hover:bg-brand/90 gap-2">
               <Printer className="h-4 w-4" />
               Generate Report
             </Button>

@@ -2,7 +2,7 @@ import LibraryTabs from "@/components/library/LibraryTabs";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Eye, ListChecks, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Eye, ListChecks, Pencil, Plus, Search, Trash2, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import type { library } from "@/client";
 import { useIsAdmin } from "@/lib/rbac";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { GuideBody } from "@/components/guides/GuideBody";
 import { bySection, stepCount, textMatches } from "@/lib/guideMarkup";
+import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Guides — the station's how-to guides (John, Nov 2026). They were ~30 Notion
@@ -164,10 +165,11 @@ export default function Guides() {
         {isLoading ? (
           <div className="space-y-3"><Skeleton className="h-9 w-2/3" /><Skeleton className="h-64 w-full rounded-2xl" /></div>
         ) : !open ? (
-          <div className="rounded-xl border border-dashed p-10 text-center">
-            <p className="font-medium">That guide isn't here</p>
-            <p className="mt-1 text-sm text-muted-foreground">It may have been removed or renamed. Look for it in the list.</p>
-          </div>
+          <EmptyState
+            icon={SearchX}
+            title="That guide isn't here"
+            description="It may have been removed or renamed. Look for it in the list."
+          />
         ) : (
           <article className="bento-item rounded-2xl border border-border/70 bg-card p-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">
@@ -215,13 +217,17 @@ export default function Guides() {
       ) : isError ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">The guides couldn't be loaded. Try again in a minute.</div>
       ) : guides.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <ListChecks className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-          <p className="font-medium">No guides yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Write the first one: a process people ask you about most." : "The admin writes the station's how-to guides here."}</p>
-        </div>
+        <EmptyState
+          icon={ListChecks}
+          title="No guides yet"
+          description={isAdmin ? "Write the first one: a process people ask you about most." : "The admin writes the station's how-to guides here."}
+        />
       ) : sections.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nothing matches "{query.trim()}".</div>
+        <EmptyState
+          icon={SearchX}
+          title={`Nothing matches "${query.trim()}"`}
+          action={<Button variant="outline" size="sm" onClick={() => setQuery("")}>Clear search</Button>}
+        />
       ) : (
         sections.map((s) => (
           <section key={s.section.toLowerCase()} aria-label={s.section} className="space-y-2.5">
