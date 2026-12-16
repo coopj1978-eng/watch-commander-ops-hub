@@ -34765,7 +34765,7 @@ function CommandPalette({ open, onOpenChange, onShowShortcuts }) {
         }
       }
     ];
-    const crew2 = (people ?? []).filter((p) => p.user.is_active !== false && p.user.name).map((p) => ({
+    const crew2 = (people ?? []).filter((p) => p.user.name).map((p) => ({
       id: `person:${p.user.id}`,
       group: "People",
       label: p.user.name,
@@ -36387,6 +36387,14 @@ function differenceInCalendarMonths(laterDate, earlierDate, options) {
   const monthsDiff = laterDate_.getMonth() - earlierDate_.getMonth();
   return yearsDiff * 12 + monthsDiff;
 }
+function differenceInCalendarYears(laterDate, earlierDate, options) {
+  const [laterDate_, earlierDate_] = normalizeDates(
+    options == null ? void 0 : options.in,
+    laterDate,
+    earlierDate
+  );
+  return laterDate_.getFullYear() - earlierDate_.getFullYear();
+}
 function differenceInDays(laterDate, earlierDate, options) {
   const [laterDate_, earlierDate_] = normalizeDates(
     options == null ? void 0 : options.in,
@@ -36461,6 +36469,20 @@ function differenceInMonths(laterDate, earlierDate, options) {
 function differenceInSeconds(laterDate, earlierDate, options) {
   const diff = differenceInMilliseconds(laterDate, earlierDate) / 1e3;
   return getRoundingMethod(options == null ? void 0 : options.roundingMethod)(diff);
+}
+function differenceInYears(laterDate, earlierDate, options) {
+  const [laterDate_, earlierDate_] = normalizeDates(
+    options == null ? void 0 : options.in,
+    laterDate,
+    earlierDate
+  );
+  const sign = compareAsc(laterDate_, earlierDate_);
+  const diff = Math.abs(differenceInCalendarYears(laterDate_, earlierDate_));
+  laterDate_.setFullYear(1584);
+  earlierDate_.setFullYear(1584);
+  const partial = compareAsc(laterDate_, earlierDate_) === -sign;
+  const result = sign * (diff - +partial);
+  return result === 0 ? 0 : result;
 }
 function startOfYear(date2, options) {
   const date_ = toDate(date2, options == null ? void 0 : options.in);
@@ -39388,30 +39410,126 @@ function OurReference() {
     ] })
   ] });
 }
+const CATEGORY_LABELS = {
+  BA: "Breathing Apparatus",
+  Ladders: "Ladders",
+  Hose: "Hose",
+  TIC: "Thermal Imaging",
+  PPE: "PPE",
+  Tools: "Tools",
+  Medical: "Medical",
+  Other: "Other"
+};
 const clean$1 = (s) => (s ?? "").trim();
+const order = (i) => i.sort_order ?? 0;
+function kitSections(items) {
+  const sorted = [...items].sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
+  const sections = /* @__PURE__ */ new Map();
+  for (const item of sorted) {
+    const locker = clean$1(item.locker);
+    const key2 = locker ? `locker:${locker.toLowerCase()}` : `type:${item.category}`;
+    let section2 = sections.get(key2);
+    if (!section2) {
+      section2 = {
+        key: key2,
+        name: locker || CATEGORY_LABELS[item.category] || item.category,
+        isLocker: !!locker,
+        shelves: [],
+        count: 0
+      };
+      sections.set(key2, section2);
+    }
+    const shelfName = locker ? clean$1(item.shelf) : "";
+    let shelf = section2.shelves.find((s) => s.name.toLowerCase() === shelfName.toLowerCase());
+    if (!shelf) {
+      shelf = { name: shelfName, items: [] };
+      section2.shelves.push(shelf);
+    }
+    shelf.items.push(item);
+    section2.count++;
+  }
+  const all = [...sections.values()];
+  return [...all.filter((s) => s.isLocker), ...all.filter((s) => !s.isLocker)];
+}
+function lockersOf(items) {
+  return kitSections(items).filter((s) => s.isLocker).map((s) => s.name);
+}
+function whereKept(item) {
+  return [clean$1(item.locker), clean$1(item.locker) ? clean$1(item.shelf) : ""].filter(Boolean).join(" · ");
+}
+const idsOf = (sections) => sections.flatMap((s) => s.shelves.flatMap((sh) => sh.items.map((i) => i.id)));
+function moveItem(sections, id, by) {
+  for (const section2 of sections) {
+    for (const shelf of section2.shelves) {
+      const at = shelf.items.findIndex((i) => i.id === id);
+      if (at < 0) continue;
+      const to = at + by;
+      if (to < 0 || to >= shelf.items.length) return null;
+      const ids2 = idsOf(sections);
+      const a = ids2.indexOf(id), b = ids2.indexOf(shelf.items[to].id);
+      [ids2[a], ids2[b]] = [ids2[b], ids2[a]];
+      return ids2;
+    }
+  }
+  return null;
+}
+function moveSection(sections, key2, by) {
+  const lockers = sections.filter((s) => s.isLocker);
+  const at = lockers.findIndex((s) => s.key === key2);
+  const to = at + by;
+  if (at < 0 || to < 0 || to >= lockers.length) return null;
+  const next = [...lockers];
+  [next[at], next[to]] = [next[to], next[at]];
+  return idsOf([...next, ...sections.filter((s) => !s.isLocker)]);
+}
+function shelvesOf(items, locker) {
+  const section2 = kitSections(items).find((s) => s.isLocker && s.name.trim().toLowerCase() === locker.trim().toLowerCase());
+  return section2 ? section2.shelves.map((s) => s.name).filter(Boolean) : [];
+}
+const clean = (s) => (s ?? "").trim();
+const MISSING_WORDS = /\b(missing|lost(?! (pressure|power|air|charge))|left (at|behind)|not on (the )?(appliance|pump|machine|truck|unit|run)|not returned|never returned)\b/i;
+const FAULT_WORDS = /\b(defective|broken|damaged|faulty|fault|repairs?|expired|out of test|failed|fails|leak(s|ing)?|cracked|torn|u\/s|unserviceable|not working)\b/i;
+function problemOf(title, detail) {
+  if (/^missing$/i.test(title)) return "Missing";
+  if (/^defective$/i.test(title)) return "Defective";
+  const text2 = `${title}. ${detail}`;
+  const missing = text2.search(MISSING_WORDS);
+  if (missing < 0) return "Defective";
+  const fault = text2.search(FAULT_WORDS);
+  return fault >= 0 && fault < missing ? "Defective" : "Missing";
+}
+const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function tidyRemarks(parts, problem) {
+  const lead = new RegExp(`^${problem}\\b[\\s.,:;–—-]*`, "i");
+  return parts.map((p) => clean(p)).filter((p) => p && !/^(missing|defective)\.?$/i.test(p) && !/^item marked as (missing|defective) during (a |the )?j4 check\.?$/i.test(p)).map((p) => capitalise(p.replace(lead, ""))).filter(Boolean).join(". ");
+}
 function boardLine(d) {
-  const title = clean$1(d.title);
-  const detail = clean$1(d.description);
+  const title = clean(d.title);
+  const detail = clean(d.description);
   let item;
-  let remarks;
+  let parts;
   if (d.defect_type === "equipment") {
-    item = clean$1(d.equipment_name) || title || "Equipment";
-    remarks = [title && title !== item ? title : "", detail].filter(Boolean).join(". ");
+    item = clean(d.equipment_name) || title || "Equipment";
+    parts = [title && title !== item ? title : "", detail];
   } else if (d.defect_type === "station") {
-    const where = clean$1(d.location);
+    const where = clean(d.location);
     item = title || where || "Station";
-    remarks = [where && where !== item ? where : "", detail].filter(Boolean).join(". ");
+    parts = [where && where !== item ? where : "", detail];
   } else {
     item = title || "Appliance";
-    remarks = detail;
+    parts = [detail];
   }
+  const problem = problemOf(title, detail);
   return {
     id: d.id,
     item,
-    remarks,
+    remarks: tidyRemarks(parts, problem),
+    problem,
+    where: whereKept({ locker: d.equipment_locker, shelf: d.equipment_shelf }),
+    cleared: d.resolved_at ?? null,
     status: d.status === "Ordered" ? "Ordered" : d.status === "Resolved" ? "Resolved" : "Open",
     j7: !!d.j7_raised,
-    watch: clean$1(d.watch) || null,
+    watch: clean(d.watch) || null,
     date: d.reported_at,
     reportedBy: d.reported_by_name,
     overdue: d.overdue,
@@ -39423,7 +39541,7 @@ function boardLine(d) {
 const typedIn = (title) => !!title && !/^(missing|defective)$/i.test(title);
 function kitState(d) {
   if (d.appliance_id === null || d.defect_type === "station") return null;
-  if (d.defect_type === "equipment" && d.equipment_item_id) return typedIn(clean$1(d.title)) ? "linked" : null;
+  if (d.defect_type === "equipment" && d.equipment_item_id) return typedIn(clean(d.title)) ? "linked" : null;
   return "unlinked";
 }
 function kitMatches(typed, items) {
@@ -39455,84 +39573,22 @@ function boardGroups(appliances, defects) {
   if (station.length) groups.push({ key: "station", heading: "Station", sub: "Building and bays", lines: station });
   return groups;
 }
+function problemSummary(lines) {
+  const missing = lines.filter((l) => l.problem === "Missing").length;
+  const defective = lines.length - missing;
+  return [missing ? `${missing} missing` : "", defective ? `${defective} defective` : ""].filter(Boolean).join(" · ");
+}
+function boardAge(date2, now = /* @__PURE__ */ new Date()) {
+  const from = new Date(date2);
+  const days = differenceInCalendarDays(now, from);
+  if (days <= 0) return "Today";
+  if (days < 90) return days === 1 ? "1 day" : `${days} days`;
+  const years = differenceInYears(now, from);
+  if (years >= 2) return `${years} years`;
+  return `${differenceInMonths(now, from)} months`;
+}
 function boardSummary(groups) {
   return groups.filter((g) => g.lines.length > 0).map((g) => `${g.lines.length} on ${g.heading === "Station" ? "the station" : g.heading}`).join(" · ");
-}
-const CATEGORY_LABELS = {
-  BA: "Breathing Apparatus",
-  Ladders: "Ladders",
-  Hose: "Hose",
-  TIC: "Thermal Imaging",
-  PPE: "PPE",
-  Tools: "Tools",
-  Medical: "Medical",
-  Other: "Other"
-};
-const clean = (s) => (s ?? "").trim();
-const order = (i) => i.sort_order ?? 0;
-function kitSections(items) {
-  const sorted = [...items].sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
-  const sections = /* @__PURE__ */ new Map();
-  for (const item of sorted) {
-    const locker = clean(item.locker);
-    const key2 = locker ? `locker:${locker.toLowerCase()}` : `type:${item.category}`;
-    let section2 = sections.get(key2);
-    if (!section2) {
-      section2 = {
-        key: key2,
-        name: locker || CATEGORY_LABELS[item.category] || item.category,
-        isLocker: !!locker,
-        shelves: [],
-        count: 0
-      };
-      sections.set(key2, section2);
-    }
-    const shelfName = locker ? clean(item.shelf) : "";
-    let shelf = section2.shelves.find((s) => s.name.toLowerCase() === shelfName.toLowerCase());
-    if (!shelf) {
-      shelf = { name: shelfName, items: [] };
-      section2.shelves.push(shelf);
-    }
-    shelf.items.push(item);
-    section2.count++;
-  }
-  const all = [...sections.values()];
-  return [...all.filter((s) => s.isLocker), ...all.filter((s) => !s.isLocker)];
-}
-function lockersOf(items) {
-  return kitSections(items).filter((s) => s.isLocker).map((s) => s.name);
-}
-function whereKept(item) {
-  return [clean(item.locker), clean(item.locker) ? clean(item.shelf) : ""].filter(Boolean).join(" · ");
-}
-const idsOf = (sections) => sections.flatMap((s) => s.shelves.flatMap((sh) => sh.items.map((i) => i.id)));
-function moveItem(sections, id, by) {
-  for (const section2 of sections) {
-    for (const shelf of section2.shelves) {
-      const at = shelf.items.findIndex((i) => i.id === id);
-      if (at < 0) continue;
-      const to = at + by;
-      if (to < 0 || to >= shelf.items.length) return null;
-      const ids2 = idsOf(sections);
-      const a = ids2.indexOf(id), b = ids2.indexOf(shelf.items[to].id);
-      [ids2[a], ids2[b]] = [ids2[b], ids2[a]];
-      return ids2;
-    }
-  }
-  return null;
-}
-function moveSection(sections, key2, by) {
-  const lockers = sections.filter((s) => s.isLocker);
-  const at = lockers.findIndex((s) => s.key === key2);
-  const to = at + by;
-  if (at < 0 || to < 0 || to >= lockers.length) return null;
-  const next = [...lockers];
-  [next[at], next[to]] = [next[to], next[at]];
-  return idsOf([...next, ...sections.filter((s) => !s.isLocker)]);
-}
-function shelvesOf(items, locker) {
-  const section2 = kitSections(items).find((s) => s.isLocker && s.name.trim().toLowerCase() === locker.trim().toLowerCase());
-  return section2 ? section2.shelves.map((s) => s.name).filter(Boolean) : [];
 }
 function useBoardDefects() {
   return useQuery({
@@ -39540,6 +39596,8 @@ function useBoardDefects() {
     queryFn: async () => (await backendClient.appliance.listDefects({})).defects
   });
 }
+const COLS_MANAGE = "xl:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,17rem)_5.5rem_6rem_3.5rem_6.5rem]";
+const COLS_VIEW = "xl:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,17rem)_5.5rem_6rem_3.5rem]";
 function J4Board() {
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
@@ -39559,12 +39617,16 @@ function J4Board() {
     [appliancesData, defects, view]
   );
   const shown = view === "board" ? groups : groups.filter((g) => g.lines.length > 0);
+  const cols = canManage ? COLS_MANAGE : COLS_VIEW;
   const update = useMutation({
-    mutationFn: ({ id, ...patch }) => backendClient.appliance.updateDefect(id, patch),
-    onSuccess: (_d2, vars) => {
+    mutationFn: ({ id, change }) => backendClient.appliance.updateDefect(id, change.patch),
+    onSuccess: (_d2, { id, item, change }) => {
       queryClient2.invalidateQueries({ queryKey: ["defects"] });
+      const undo = change.undo;
       toast2({
-        title: vars.status === "Resolved" ? "Cleared off the board" : vars.status === "Ordered" ? "Marked as ordered" : vars.status === "Open" ? "Back on the board" : vars.j7_raised ? "J7 ticked" : "J7 tick removed"
+        title: change.done,
+        description: item,
+        action: undo ? /* @__PURE__ */ jsxRuntimeExports.jsx(ToastAction, { altText: `Undo: ${change.done}`, onClick: () => update.mutate({ id, item, change: { patch: undo, done: "Put back as it was" } }), children: "Undo" }) : void 0
       });
     },
     onError: (e) => toast2({ title: "Couldn't update the board", description: e == null ? void 0 : e.message, variant: "destructive" })
@@ -39595,26 +39657,35 @@ function J4Board() {
           g.heading,
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 font-normal text-muted-foreground", children: g.sub })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: g.lines.length === 0 ? "Nothing outstanding" : `${g.lines.length} ${g.lines.length === 1 ? "line" : "lines"}` })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: g.lines.length === 0 ? "Nothing outstanding" : view === "board" ? problemSummary(g.lines) : `${g.lines.length} cleared` })
       ] }),
       g.lines.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4 text-green-600/70" }),
         "All kit accounted for."
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hidden grid-cols-[6.5rem_minmax(0,1fr)_5.5rem_4rem_17rem] gap-3 border-b px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:grid", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Date" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Item and remarks" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Watch" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "J7" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-right", children: canManage ? "Update" : "Status" })
-        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            "aria-hidden": "true",
+            className: cn("hidden gap-x-4 border-b px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground xl:grid", cols),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Item and remarks" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Where it lives" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Watch" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: view === "board" ? "Up for" : "Cleared" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "J7" }),
+              canManage && /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
+            ]
+          }
+        ),
         /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y", children: g.lines.map((line) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           Line,
           {
             line,
+            cols,
             canManage,
-            busy: update.isPending,
-            onUpdate: (patch) => update.mutate({ id: line.id, ...patch }),
+            onChange: (change) => update.mutate({ id: line.id, item: line.item, change }),
             onLink: () => setLinking(line)
           },
           line.id
@@ -39622,8 +39693,9 @@ function J4Board() {
       ] })
     ] }, g.key)),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
-      'Anyone can add a line with "Add to the board". A Watch or Crew Commander ticks the J7, marks it ordered and clears it when the kit is back',
-      canManage ? ", and can link a typed-in line to its item on the kit list so the J4 check starts that item as missing or defective." : "."
+      'Anyone can add a line with "Add to the board". A time in red has been up over 30 days.',
+      " ",
+      canManage ? "Tap a line to tick its J7, mark it ordered or clear it when the kit is back, or to link a typed-in line to its kit item so the J4 check starts that item as missing or defective." : "A Watch or Crew Commander ticks the J7, marks it ordered and clears it when the kit is back."
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       LinkKitDialog,
@@ -39739,119 +39811,174 @@ function LinkKitDialog({ line, taken, onClose }) {
     ] })
   ] }) });
 }
-function Line({
-  line,
-  canManage,
-  busy,
-  onUpdate,
-  onLink
-}) {
-  const date2 = new Date(line.date);
-  const days = differenceInDays(/* @__PURE__ */ new Date(), date2);
-  const isCleared = line.status === "Resolved";
-  const status = /* @__PURE__ */ jsxRuntimeExports.jsxs(
+const TAG = {
+  Missing: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+  Defective: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+};
+function ProblemTag({ problem, cleared }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
     "span",
     {
       className: cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
-        line.status === "Open" && "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
-        line.status === "Ordered" && "bg-muted text-foreground",
-        isCleared && "bg-muted text-muted-foreground"
+        "inline-flex w-[4.5rem] shrink-0 justify-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-4",
+        cleared ? "bg-muted text-muted-foreground" : TAG[problem]
       ),
+      children: problem
+    }
+  );
+}
+const shortDate$3 = (iso2) => {
+  const d = new Date(iso2);
+  return format(d, d.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? "d MMM" : "d MMM yy");
+};
+function Line({
+  line,
+  cols,
+  canManage,
+  onChange,
+  onLink
+}) {
+  const isCleared = line.status === "Resolved";
+  const since = format(new Date(line.date), "d MMM yyyy");
+  const where = line.where ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex min-w-0 items-start gap-1", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "mt-0.5 h-3 w-3 shrink-0", "aria-hidden": "true" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Kept in " }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: line.where })
+  ] }) : null;
+  const watch = line.watch ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: line.watch, size: "sm" }),
+    line.watch
+  ] }) : null;
+  const age = isCleared ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: line.cleared ? `Cleared ${shortDate$3(line.cleared)}` : "Cleared" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "span",
+    {
+      title: `On the board since ${since}`,
+      className: cn("inline-flex items-center gap-1 tabular-nums", line.overdue && "font-semibold text-red-700 dark:text-red-400"),
       children: [
-        line.status === "Ordered" && /* @__PURE__ */ jsxRuntimeExports.jsx(Package, { className: "h-3 w-3" }),
-        isCleared && /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3 w-3" }),
-        line.status === "Open" ? "Outstanding" : line.status === "Ordered" ? "Ordered" : "Cleared"
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3 w-3 shrink-0", "aria-hidden": "true" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Up for " }),
+        boardAge(line.date)
       ]
     }
   );
-  const j7 = canManage && !isCleared ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
-    "button",
-    {
-      type: "button",
-      role: "switch",
-      "aria-checked": line.j7,
-      "aria-label": `J7 for ${line.item}`,
-      disabled: busy,
-      onClick: () => onUpdate({ j7_raised: !line.j7 }),
-      className: cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors md:h-8",
-        line.j7 ? "border-transparent bg-foreground text-background" : "border-dashed text-muted-foreground hover:border-solid hover:text-foreground"
-      ),
-      children: [
-        line.j7 && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }),
-        "J7"
-      ]
-    }
-  ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("inline-flex items-center gap-1 text-xs", line.j7 ? "font-medium text-foreground" : "text-muted-foreground"), children: line.j7 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }),
-    " J7 in"
-  ] }) : "No J7" });
-  const watch = line.watch ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5 text-xs text-foreground", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: line.watch, size: "sm" }),
-    line.watch
-  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "—" });
-  const actions = canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-1.5 md:justify-end", children: [
-    line.status === "Open" && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", className: "h-9 gap-1 text-xs md:h-8", disabled: busy, onClick: () => onUpdate({ status: "Ordered" }), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Package, { className: "h-3.5 w-3.5" }),
-      " Ordered"
-    ] }),
-    !isCleared && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", className: "h-9 gap-1 text-xs md:h-8", disabled: busy, onClick: () => onUpdate({ status: "Resolved" }), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }),
-      " Clear"
-    ] }),
-    isCleared && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "ghost", className: "h-9 gap-1 text-xs text-muted-foreground md:h-8", disabled: busy, onClick: () => onUpdate({ status: "Open" }), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
-      " Put back"
-    ] })
-  ] });
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "px-4 py-3 md:grid md:grid-cols-[6.5rem_minmax(0,1fr)_5.5rem_4rem_17rem] md:items-center md:gap-3", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hidden text-sm tabular-nums md:block", children: [
-      format(date2, "d MMM yy"),
-      line.overdue && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs font-medium text-red-600 dark:text-red-400", children: [
-        days,
-        " days"
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: cn("min-w-0 break-words text-sm font-semibold", isCleared && "text-muted-foreground line-through"), children: line.item }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 md:hidden", children: status })
+  const j7 = isCleared ? null : line.j7 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-medium text-foreground", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", "aria-hidden": "true" }),
+    "J7 in"
+  ] }) : canManage ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "No J7" }) : null;
+  const ordered = line.status === "Ordered" ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-medium text-foreground", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Package, { className: "h-3 w-3", "aria-hidden": "true" }),
+    "Ordered"
+  ] }) : null;
+  const cells2 = (trailing) => /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ProblemTag, { problem: line.problem, cleared: isCleared }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block break-words text-sm leading-snug", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-semibold", isCleared && "text-muted-foreground"), children: line.item }),
+        line.remarks && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
+          " – ",
+          line.remarks
+        ] })
       ] }),
-      line.remarks && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 break-words text-sm text-muted-foreground", children: line.remarks }),
-      canManage && !isCleared && line.kit && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "button",
-        {
-          type: "button",
-          onClick: onLink,
-          className: "mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline md:min-h-7",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "h-3.5 w-3.5" }),
-            line.kit === "linked" ? "Change kit item" : "Link to a kit item"
-          ]
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:hidden", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs tabular-nums text-muted-foreground", children: [
-          format(date2, "d MMM yy"),
-          line.overdue && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "ml-1 font-medium text-red-600 dark:text-red-400", children: [
-            "· ",
-            days,
-            " days"
+      ordered && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1 hidden text-xs xl:block", children: ordered })
+    ] }),
+    trailing,
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground xl:hidden", children: [
+      where,
+      watch,
+      age,
+      j7,
+      ordered
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden min-w-0 text-xs text-muted-foreground xl:block", children: where ?? "—" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: watch ?? "—" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: age }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: isCleared ? "" : line.j7 ? j7 : "—" })
+  ] });
+  const row = cn(
+    "grid w-full items-start gap-x-3 gap-y-1.5 px-4 py-3 text-left xl:items-center xl:gap-x-4",
+    canManage ? "grid-cols-[4.5rem_minmax(0,1fr)_auto]" : "grid-cols-[4.5rem_minmax(0,1fr)]",
+    cols
+  );
+  if (!canManage) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: row, children: cells2() }) });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        type: "button",
+        className: cn(
+          row,
+          "group transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=open]:bg-muted/60"
+        ),
+        children: cells2(
+          // One Update menu per line: "⋯" on a phone, "Update" on a wider screen.
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { "aria-hidden": "true", className: "col-start-3 row-start-1 row-end-3 self-center xl:col-start-7 xl:row-end-2 xl:justify-self-end", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-8 w-8 place-items-center rounded-md text-muted-foreground group-hover:text-foreground sm:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, { className: "h-4 w-4" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "hidden h-8 items-center gap-1 rounded-md border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground sm:inline-flex", children: [
+              "Update",
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-3.5 w-3.5" })
+            ] })
           ] })
-        ] }),
-        watch,
-        j7
+        )
+      }
+    ) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuContent, { align: "end", className: "w-64", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuLabel, { className: "font-normal", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate font-semibold", children: line.item }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
+          "Up since ",
+          since,
+          line.reportedBy ? ` · ${line.reportedBy}` : ""
+        ] })
       ] }),
-      actions && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 md:hidden", children: actions })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "hidden md:block", children: watch }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "hidden md:block", children: j7 }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hidden items-center justify-end gap-2 md:flex", children: [
-      status,
-      actions
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuSeparator, {}),
+      isCleared ? /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { className: "min-h-10", onSelect: () => onChange({ patch: { status: "Open" }, done: "Back on the board" }), children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, {}),
+        "Put back on the board"
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          DropdownMenuCheckboxItem,
+          {
+            className: "min-h-10 before:pointer-events-none before:absolute before:left-[7px] before:top-1/2 before:size-4 before:-translate-y-1/2 before:rounded-[4px] before:border before:border-muted-foreground/60 before:content-['']",
+            checked: line.j7,
+            onCheckedChange: (on) => onChange({ patch: { j7_raised: !!on }, done: on ? "J7 ticked" : "J7 tick removed" }),
+            children: "J7 in"
+          }
+        ),
+        line.status === "Open" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          DropdownMenuItem,
+          {
+            className: "min-h-10",
+            onSelect: () => onChange({ patch: { status: "Ordered" }, done: "Marked as ordered", undo: { status: "Open" } }),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Package, {}),
+              "Mark as ordered"
+            ]
+          }
+        ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { className: "min-h-10", onSelect: () => onChange({ patch: { status: "Open" }, done: "No longer marked as ordered" }), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Package, {}),
+          "Not ordered after all"
+        ] }),
+        line.kit && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { className: "min-h-10", onSelect: onLink, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, {}),
+          line.kit === "linked" ? "Change kit item…" : "Link to a kit item…"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuSeparator, {}),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          DropdownMenuItem,
+          {
+            className: "min-h-10",
+            onSelect: () => onChange({ patch: { status: "Resolved" }, done: "Cleared off the board", undo: { status: line.status } }),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "text-emerald-600 dark:text-emerald-400" }),
+              "Clear it: the kit's back"
+            ]
+          }
+        )
+      ] })
     ] })
-  ] });
+  ] }) });
 }
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 function addDays$1(iso2, n) {

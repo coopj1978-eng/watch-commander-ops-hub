@@ -296,14 +296,16 @@ async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> 
     name: string; rank: string | null; role: string; watch_unit: string | null; profile_id: number | null;
     oic: boolean | null; ba: boolean | null; prps: boolean | null; mass_decon: boolean | null; hooklift_operator: boolean | null;
     driver_lgv: boolean | null; driver_erd: boolean | null; driver_pathway_status: string | null;
-    lgv_passed: string | null; erd_passed: string | null;
+    lgv_passed: string | null; erd_passed: string | null; signed_in: boolean;
   }>(
-    `SELECT u.name, u.rank, u.role, u.watch_unit, p.id::int AS profile_id,
+    `SELECT u.name, u.rank, u.role, u.watch_unit, p.id::int AS profile_id, u.is_active AS signed_in,
             p.oic, p.ba, p.prps, p.mass_decon, p.hooklift_operator, p.driver_lgv, p.driver_erd, p.driver_pathway_status,
             p.driver_pathway_lgv_passed_date::text AS lgv_passed, p.driver_pathway_erd_passed_date::text AS erd_passed
      FROM users u
      LEFT JOIN LATERAL (SELECT * FROM firefighter_profiles fp WHERE fp.user_id = u.id ORDER BY fp.id LIMIT 1) p ON true
-     WHERE u.is_active AND u.left_at IS NULL
+     -- Still at the station: someone who hasn't signed in yet is still on the
+     -- watch and can be crewed and booked (is_active only means signed in).
+     WHERE u.left_at IS NULL
        AND ($1::text = '' OR u.name ILIKE '%' || $1 || '%')
        AND ($2::text = '' OR lower(u.watch_unit) = lower($2))
        AND ($3::text = '' OR u.role = $3)
@@ -342,6 +344,7 @@ async function findPeople(input: Record<string, unknown>): Promise<ToolOutcome> 
           rank: r.rank ?? undefined,
           role: r.role,
           watch: r.watch_unit ?? undefined,
+          ...(r.signed_in ? {} : { account: "Hasn't signed in to the hub yet (Pending Login). Still at the station: can be booked, crewed and put on the rota." }),
           ...(r.profile_id === null
             ? { profile: "No profile in the hub, so no qualifications recorded." }
             : {
@@ -597,7 +600,9 @@ async function proposeFilledForm(input: Record<string, unknown>, ctx: ToolContex
 async function onePerson(name: string): Promise<PersonRef | null> {
   const clean = name.replace(/\s+/g, " ").trim();
   if (!clean) return null;
-  const active = `is_active AND left_at IS NULL`;
+  // Still at the station, signed in or not: someone who hasn't signed in yet
+  // (Pending Login) is still on the watch and can be booked or cover a shift.
+  const active = `left_at IS NULL`;
   const exact = await db.rawQueryAll<PersonRef>(`SELECT id, name FROM users WHERE ${active} AND lower(name) = lower($1)`, clean);
   if (exact.length === 1) return exact[0];
   const words = clean.toLowerCase().split(" ").filter((w) => w.length > 1);

@@ -2,6 +2,13 @@
 // One column per appliance, and on each line the date, the item, a J7 tick,
 // remarks and the watch that put it up. A line stays on the board until it's
 // cleared; "Ordered" means a replacement or repair is on its way.
+//
+// Each line also says whether the kit is Missing or Defective, where it lives
+// on the appliance, and how long it's been up (John, Dec 2026), so the board
+// reads at a glance.
+
+import { differenceInCalendarDays, differenceInMonths, differenceInYears } from "date-fns";
+import { whereKept } from "./kitList";
 
 export interface BoardDefect {
   id: number;
@@ -19,7 +26,14 @@ export interface BoardDefect {
   reported_at: string;
   reported_by_name: string;
   overdue: boolean;
+  /** Where the kit lives (null when the line isn't tied to kit, or it has no locker yet). */
+  equipment_locker?: string | null;
+  equipment_shelf?: string | null;
+  resolved_at?: string | null;
 }
+
+/** Missing: not on the appliance. Defective: there, but broken, out of test or away for repair. */
+export type Problem = "Missing" | "Defective";
 
 export interface BoardLine {
   id: number;
@@ -43,6 +57,11 @@ export interface BoardLine {
   kit: "unlinked" | "linked" | null;
   /** What was typed in, for finding its kit item. */
   typed: string;
+  problem: Problem;
+  /** Where the kit lives: "Front Cab", "Offside Front · Locker 7 · Shelf 6"; "" when not known. */
+  where: string;
+  /** When it came off the board (cleared lines only). */
+  cleared: string | null;
 }
 
 export interface BoardGroup {
@@ -55,28 +74,71 @@ export interface BoardGroup {
 
 const clean = (s: string | null | undefined) => (s ?? "").trim();
 
+// Words that mean the kit isn't there. "Lost pressure" is a fault, not missing kit.
+const MISSING_WORDS =
+  /\b(missing|lost(?! (pressure|power|air|charge))|left (at|behind)|not on (the )?(appliance|pump|machine|truck|unit|run)|not returned|never returned)\b/i;
+// Words that mean it's there but no good — only to tell which comes first.
+const FAULT_WORDS =
+  /\b(defective|broken|damaged|faulty|fault|repairs?|expired|out of test|failed|fails|leak(s|ing)?|cracked|torn|u\/s|unserviceable|not working)\b/i;
+
+/**
+ * Missing or Defective. A J4 check writes one of the two as the title; a line
+ * typed in by hand is Missing when it says so (whichever word comes first
+ * wins, so "Defective – strap missing" is Defective) and Defective otherwise.
+ */
+export function problemOf(title: string, detail: string): Problem {
+  if (/^missing$/i.test(title)) return "Missing";
+  if (/^defective$/i.test(title)) return "Defective";
+  const text = `${title}. ${detail}`;
+  const missing = text.search(MISSING_WORDS);
+  if (missing < 0) return "Defective";
+  const fault = text.search(FAULT_WORDS);
+  return fault >= 0 && fault < missing ? "Defective" : "Missing";
+}
+
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * The remarks without what the tag already says: a part that's only
+ * "Missing" or "Defective" (or the old "Item marked as Defective during J4
+ * check") goes, and "Defective away for repair" reads "Away for repair".
+ */
+function tidyRemarks(parts: string[], problem: Problem): string {
+  const lead = new RegExp(`^${problem}\\b[\\s.,:;–—-]*`, "i");
+  return parts
+    .map((p) => clean(p))
+    .filter((p) => p && !/^(missing|defective)\.?$/i.test(p) && !/^item marked as (missing|defective) during (a |the )?j4 check\.?$/i.test(p))
+    .map((p) => capitalise(p.replace(lead, "")))
+    .filter(Boolean)
+    .join(". ");
+}
+
 /** What the line is about, and what's wrong with it — as the board's Item and Remarks. */
 export function boardLine(d: BoardDefect): BoardLine {
   const title = clean(d.title);
   const detail = clean(d.description);
   let item: string;
-  let remarks: string;
+  let parts: string[];
   if (d.defect_type === "equipment") {
     // Kit from the appliance's list: the kit is the item, the rest is remarks.
     item = clean(d.equipment_name) || title || "Equipment";
-    remarks = [title && title !== item ? title : "", detail].filter(Boolean).join(". ");
+    parts = [title && title !== item ? title : "", detail];
   } else if (d.defect_type === "station") {
     const where = clean(d.location);
     item = title || where || "Station";
-    remarks = [where && where !== item ? where : "", detail].filter(Boolean).join(". ");
+    parts = [where && where !== item ? where : "", detail];
   } else {
     item = title || "Appliance";
-    remarks = detail;
+    parts = [detail];
   }
+  const problem = problemOf(title, detail);
   return {
     id: d.id,
     item,
-    remarks,
+    remarks: tidyRemarks(parts, problem),
+    problem,
+    where: whereKept({ locker: d.equipment_locker, shelf: d.equipment_shelf }),
+    cleared: d.resolved_at ?? null,
     status: d.status === "Ordered" ? "Ordered" : d.status === "Resolved" ? "Resolved" : "Open",
     j7: !!d.j7_raised,
     watch: clean(d.watch) || null,
@@ -151,6 +213,27 @@ export function boardGroups(
   const station = defects.filter((d) => d.appliance_id === null).sort(byDate).map(boardLine);
   if (station.length) groups.push({ key: "station", heading: "Station", sub: "Building and bays", lines: station });
   return groups;
+}
+
+/** "3 missing · 2 defective" — a block's header. */
+export function problemSummary(lines: { problem: Problem }[]): string {
+  const missing = lines.filter((l) => l.problem === "Missing").length;
+  const defective = lines.length - missing;
+  return [missing ? `${missing} missing` : "", defective ? `${defective} defective` : ""].filter(Boolean).join(" · ");
+}
+
+/**
+ * How long a line has been up: "Today", "1 day", "80 days", then "9 months"
+ * from three months on, and "2 years" from two years.
+ */
+export function boardAge(date: string | Date, now: Date = new Date()): string {
+  const from = new Date(date);
+  const days = differenceInCalendarDays(now, from);
+  if (days <= 0) return "Today";
+  if (days < 90) return days === 1 ? "1 day" : `${days} days`;
+  const years = differenceInYears(now, from);
+  if (years >= 2) return `${years} years`;
+  return `${differenceInMonths(now, from)} months`;
 }
 
 /** "3 on B10P1 · 2 on B10P2" — the one-line summary above the tabs. */

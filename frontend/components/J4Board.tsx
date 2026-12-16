@@ -1,17 +1,23 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { differenceInDays, format } from "date-fns";
-import { Check, CheckCircle2, Link2, Package, RotateCcw, Search } from "lucide-react";
+import { format } from "date-fns";
+import { Check, CheckCircle2, ChevronDown, Clock, Link2, MapPin, MoreHorizontal, Package, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
 import { WatchDot } from "@/components/WatchBadge";
 import { useIsCrewCommander } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
-import { boardGroups, kitMatches, outstanding, type BoardDefect, type BoardLine } from "@/lib/j4Board";
+import {
+  boardAge, boardGroups, kitMatches, outstanding, problemSummary, type BoardDefect, type BoardLine, type Problem,
+} from "@/lib/j4Board";
 import { kitSections, whereKept } from "@/lib/kitList";
 import type { appliance } from "@/client";
 
@@ -19,9 +25,13 @@ import type { appliance } from "@/client";
 // J4Board — the whiteboard in the office, in the app (John, Nov 2026).
 //
 // One block per appliance (an empty one still shows, as on the wall), then the
-// station. Each line: date · item · remarks · watch · J7. Everyone on station
-// can read it and add to it. A WC/CC ticks the J7, marks a line ordered, and
-// clears it when the kit is back.
+// station. Everyone on station can read it and add to it.
+//
+// Tidier lines (John, Dec 2026): each line is one short row: Missing or
+// Defective, the item and its remarks, where it lives, the watch, how long
+// it's been up and the J7. On a wide screen the rows line up in columns like
+// the wall; on a phone they stack. A WC/CC taps a line for one Update menu:
+// tick the J7, mark it ordered, link it to its kit item, or clear it.
 // ──────────────────────────────────────────────────────────────────────────────
 
 /** Every line, cleared ones included — the page header and the cards read the same list. */
@@ -31,6 +41,14 @@ export function useBoardDefects() {
     queryFn: async () => (await backend.appliance.listDefects({})).defects as unknown as BoardDefect[],
   });
 }
+
+type Patch = { status?: "Open" | "Ordered" | "Resolved"; j7_raised?: boolean };
+/** A change to a line, what the toast says, and how to undo it (when it can be). */
+type Change = { patch: Patch; done: string; undo?: Patch };
+
+// The wall's columns on a wide screen: tag · item · where · watch · up for · J7 (· update).
+const COLS_MANAGE = "xl:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,17rem)_5.5rem_6rem_3.5rem_6.5rem]";
+const COLS_VIEW = "xl:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,17rem)_5.5rem_6rem_3.5rem]";
 
 export default function J4Board() {
   const { toast } = useToast();
@@ -55,18 +73,21 @@ export default function J4Board() {
   );
   // Cleared: only the blocks with something in them.
   const shown = view === "board" ? groups : groups.filter((g) => g.lines.length > 0);
+  const cols = canManage ? COLS_MANAGE : COLS_VIEW;
 
   const update = useMutation({
-    mutationFn: ({ id, ...patch }: { id: number; status?: "Open" | "Ordered" | "Resolved"; j7_raised?: boolean }) =>
-      backend.appliance.updateDefect(id, patch),
-    onSuccess: (_d, vars) => {
+    mutationFn: ({ id, change }: { id: number; item: string; change: Change }) => backend.appliance.updateDefect(id, change.patch),
+    onSuccess: (_d, { id, item, change }) => {
       queryClient.invalidateQueries({ queryKey: ["defects"] });
+      const undo = change.undo;
       toast({
-        title:
-          vars.status === "Resolved" ? "Cleared off the board"
-          : vars.status === "Ordered" ? "Marked as ordered"
-          : vars.status === "Open" ? "Back on the board"
-          : vars.j7_raised ? "J7 ticked" : "J7 tick removed",
+        title: change.done,
+        description: item,
+        action: undo ? (
+          <ToastAction altText={`Undo: ${change.done}`} onClick={() => update.mutate({ id, item, change: { patch: undo, done: "Put back as it was" } })}>
+            Undo
+          </ToastAction>
+        ) : undefined,
       });
     },
     onError: (e: any) => toast({ title: "Couldn't update the board", description: e?.message, variant: "destructive" }),
@@ -116,7 +137,7 @@ export default function J4Board() {
               <span className="ml-2 font-normal text-muted-foreground">{g.sub}</span>
             </h3>
             <span className="shrink-0 text-xs text-muted-foreground">
-              {g.lines.length === 0 ? "Nothing outstanding" : `${g.lines.length} ${g.lines.length === 1 ? "line" : "lines"}`}
+              {g.lines.length === 0 ? "Nothing outstanding" : view === "board" ? problemSummary(g.lines) : `${g.lines.length} cleared`}
             </span>
           </header>
 
@@ -128,21 +149,26 @@ export default function J4Board() {
           ) : (
             <>
               {/* Column heads, as on the wall (wide screens only). */}
-              <div className="hidden grid-cols-[6.5rem_minmax(0,1fr)_5.5rem_4rem_17rem] gap-3 border-b px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:grid">
-                <span>Date</span>
+              <div
+                aria-hidden="true"
+                className={cn("hidden gap-x-4 border-b px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground xl:grid", cols)}
+              >
+                <span />
                 <span>Item and remarks</span>
+                <span>Where it lives</span>
                 <span>Watch</span>
+                <span>{view === "board" ? "Up for" : "Cleared"}</span>
                 <span>J7</span>
-                <span className="text-right">{canManage ? "Update" : "Status"}</span>
+                {canManage && <span />}
               </div>
               <ul className="divide-y">
                 {g.lines.map((line) => (
                   <Line
                     key={line.id}
                     line={line}
+                    cols={cols}
                     canManage={canManage}
-                    busy={update.isPending}
-                    onUpdate={(patch) => update.mutate({ id: line.id, ...patch })}
+                    onChange={(change) => update.mutate({ id: line.id, item: line.item, change })}
                     onLink={() => setLinking(line)}
                   />
                 ))}
@@ -153,8 +179,10 @@ export default function J4Board() {
       ))}
 
       <p className="text-xs text-muted-foreground">
-        Anyone can add a line with "Add to the board". A Watch or Crew Commander ticks the J7, marks it ordered and clears it when the kit is back
-        {canManage ? ", and can link a typed-in line to its item on the kit list so the J4 check starts that item as missing or defective." : "."}
+        Anyone can add a line with "Add to the board". A time in red has been up over 30 days.{" "}
+        {canManage
+          ? "Tap a line to tick its J7, mark it ordered or clear it when the kit is back, or to link a typed-in line to its kit item so the J4 check starts that item as missing or defective."
+          : "A Watch or Crew Commander ticks the J7, marks it ordered and clears it when the kit is back."}
       </p>
 
       <LinkKitDialog
@@ -295,129 +323,213 @@ function LinkKitDialog({ line, taken, onClose }: { line: BoardLine | null; taken
   );
 }
 
-function Line({
-  line, canManage, busy, onUpdate, onLink,
-}: {
-  line: BoardLine;
-  canManage: boolean;
-  busy: boolean;
-  onUpdate: (patch: { status?: "Open" | "Ordered" | "Resolved"; j7_raised?: boolean }) => void;
-  onLink: () => void;
-}) {
-  const date = new Date(line.date);
-  const days = differenceInDays(new Date(), date);
-  const isCleared = line.status === "Resolved";
+// Missing: red, the kit isn't there. Defective: amber, it's there but no good.
+const TAG: Record<Problem, string> = {
+  Missing: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+  Defective: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+};
 
-  const status = (
+function ProblemTag({ problem, cleared }: { problem: Problem; cleared: boolean }) {
+  return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
-        line.status === "Open" && "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
-        line.status === "Ordered" && "bg-muted text-foreground",
-        isCleared && "bg-muted text-muted-foreground",
+        "inline-flex w-[4.5rem] shrink-0 justify-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-4",
+        cleared ? "bg-muted text-muted-foreground" : TAG[problem],
       )}
     >
-      {line.status === "Ordered" && <Package className="h-3 w-3" />}
-      {isCleared && <CheckCircle2 className="h-3 w-3" />}
-      {line.status === "Open" ? "Outstanding" : line.status === "Ordered" ? "Ordered" : "Cleared"}
+      {problem}
     </span>
   );
+}
 
-  const j7 = canManage && !isCleared ? (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={line.j7}
-      aria-label={`J7 for ${line.item}`}
-      disabled={busy}
-      onClick={() => onUpdate({ j7_raised: !line.j7 })}
-      className={cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors md:h-8",
-        line.j7 ? "border-transparent bg-foreground text-background" : "border-dashed text-muted-foreground hover:border-solid hover:text-foreground",
-      )}
-    >
-      {line.j7 && <Check className="h-3.5 w-3.5" />}
-      J7
-    </button>
-  ) : (
-    <span className={cn("inline-flex items-center gap-1 text-xs", line.j7 ? "font-medium text-foreground" : "text-muted-foreground")}>
-      {line.j7 ? <><Check className="h-3.5 w-3.5" /> J7 in</> : "No J7"}
+/** "13 May" this year, "13 May 25" before it. */
+const shortDate = (iso: string) => {
+  const d = new Date(iso);
+  return format(d, d.getFullYear() === new Date().getFullYear() ? "d MMM" : "d MMM yy");
+};
+
+function Line({
+  line, cols, canManage, onChange, onLink,
+}: {
+  line: BoardLine;
+  cols: string;
+  canManage: boolean;
+  onChange: (change: Change) => void;
+  onLink: () => void;
+}) {
+  const isCleared = line.status === "Resolved";
+  const since = format(new Date(line.date), "d MMM yyyy");
+
+  // Each bit of the line, drawn once and placed twice: under the item on a
+  // phone, in its own column on a wide screen.
+  const where = line.where ? (
+    <span className="inline-flex min-w-0 items-start gap-1">
+      <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="sr-only">Kept in </span>
+      <span className="break-words">{line.where}</span>
     </span>
-  );
-
+  ) : null;
   const watch = line.watch ? (
-    <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
+    <span className="inline-flex items-center gap-1.5">
       <WatchDot watch={line.watch} size="sm" />
       {line.watch}
     </span>
+  ) : null;
+  const age = isCleared ? (
+    <span>{line.cleared ? `Cleared ${shortDate(line.cleared)}` : "Cleared"}</span>
   ) : (
-    <span className="text-xs text-muted-foreground">—</span>
+    <span
+      title={`On the board since ${since}`}
+      className={cn("inline-flex items-center gap-1 tabular-nums", line.overdue && "font-semibold text-red-700 dark:text-red-400")}
+    >
+      <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="sr-only">Up for </span>
+      {boardAge(line.date)}
+    </span>
+  );
+  // The J7 tick. "No J7" is a nudge for whoever puts one in, so only they see it.
+  const j7 = isCleared ? null : line.j7 ? (
+    <span className="inline-flex items-center gap-1 font-medium text-foreground">
+      <Check className="h-3 w-3" aria-hidden="true" />
+      J7 in
+    </span>
+  ) : canManage ? <span>No J7</span> : null;
+  const ordered = line.status === "Ordered" ? (
+    <span className="inline-flex items-center gap-1 font-medium text-foreground">
+      <Package className="h-3 w-3" aria-hidden="true" />
+      Ordered
+    </span>
+  ) : null;
+
+  // Phone and tablet: tag and item on top, the rest on one line under the
+  // whole row so it has the width. Wide screen: the wall's columns.
+  const cells = (trailing?: ReactNode): ReactNode => (
+    <>
+      <ProblemTag problem={line.problem} cleared={isCleared} />
+
+      <span className="min-w-0">
+        <span className="block break-words text-sm leading-snug">
+          <span className={cn("font-semibold", isCleared && "text-muted-foreground")}>{line.item}</span>
+          {line.remarks && <span className="text-muted-foreground"> – {line.remarks}</span>}
+        </span>
+        {/* Wide screen: Ordered sits with the item (the J7 column is only the tick). */}
+        {ordered && <span className="mt-1 hidden text-xs xl:block">{ordered}</span>}
+      </span>
+
+      {trailing}
+
+      <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground xl:hidden">
+        {where}
+        {watch}
+        {age}
+        {j7}
+        {ordered}
+      </span>
+
+      <span className="hidden min-w-0 text-xs text-muted-foreground xl:block">{where ?? "—"}</span>
+      <span className="hidden text-xs text-muted-foreground xl:block">{watch ?? "—"}</span>
+      <span className="hidden text-xs text-muted-foreground xl:block">{age}</span>
+      <span className="hidden text-xs text-muted-foreground xl:block">{isCleared ? "" : line.j7 ? j7 : "—"}</span>
+    </>
   );
 
-  const actions = canManage && (
-    <div className="flex flex-wrap gap-1.5 md:justify-end">
-      {line.status === "Open" && (
-        <Button size="sm" variant="outline" className="h-9 gap-1 text-xs md:h-8" disabled={busy} onClick={() => onUpdate({ status: "Ordered" })}>
-          <Package className="h-3.5 w-3.5" /> Ordered
-        </Button>
-      )}
-      {!isCleared && (
-        <Button size="sm" variant="outline" className="h-9 gap-1 text-xs md:h-8" disabled={busy} onClick={() => onUpdate({ status: "Resolved" })}>
-          <CheckCircle2 className="h-3.5 w-3.5" /> Clear
-        </Button>
-      )}
-      {isCleared && (
-        <Button size="sm" variant="ghost" className="h-9 gap-1 text-xs text-muted-foreground md:h-8" disabled={busy} onClick={() => onUpdate({ status: "Open" })}>
-          <RotateCcw className="h-3.5 w-3.5" /> Put back
-        </Button>
-      )}
-    </div>
+  // The Update button has a fixed place (top right on a phone, last column on
+  // a wide screen), so the other cells flow around it.
+  const row = cn(
+    "grid w-full items-start gap-x-3 gap-y-1.5 px-4 py-3 text-left xl:items-center xl:gap-x-4",
+    canManage ? "grid-cols-[4.5rem_minmax(0,1fr)_auto]" : "grid-cols-[4.5rem_minmax(0,1fr)]",
+    cols,
   );
+
+  if (!canManage) {
+    return (
+      <li>
+        <div className={row}>{cells()}</div>
+      </li>
+    );
+  }
 
   return (
-    <li className="px-4 py-3 md:grid md:grid-cols-[6.5rem_minmax(0,1fr)_5.5rem_4rem_17rem] md:items-center md:gap-3">
-      {/* Date */}
-      <div className="hidden text-sm tabular-nums md:block">
-        {format(date, "d MMM yy")}
-        {line.overdue && <span className="block text-xs font-medium text-red-600 dark:text-red-400">{days} days</span>}
-      </div>
-
-      {/* Item and remarks */}
-      <div className="min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <p className={cn("min-w-0 break-words text-sm font-semibold", isCleared && "text-muted-foreground line-through")}>{line.item}</p>
-          <span className="shrink-0 md:hidden">{status}</span>
-        </div>
-        {line.remarks && <p className="mt-0.5 break-words text-sm text-muted-foreground">{line.remarks}</p>}
-        {/* A typed-in line isn't tied to the kit list until someone says which item it is. */}
-        {canManage && !isCleared && line.kit && (
+    <li>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <button
             type="button"
-            onClick={onLink}
-            className="mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline md:min-h-7"
+            className={cn(
+              row,
+              "group transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=open]:bg-muted/60",
+            )}
           >
-            <Link2 className="h-3.5 w-3.5" />
-            {line.kit === "linked" ? "Change kit item" : "Link to a kit item"}
+            {cells(
+              // One Update menu per line: "⋯" on a phone, "Update" on a wider screen.
+              <span aria-hidden="true" className="col-start-3 row-start-1 row-end-3 self-center xl:col-start-7 xl:row-end-2 xl:justify-self-end">
+                <span className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground group-hover:text-foreground sm:hidden">
+                  <MoreHorizontal className="h-4 w-4" />
+                </span>
+                <span className="hidden h-8 items-center gap-1 rounded-md border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground sm:inline-flex">
+                  Update
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </span>
+              </span>,
+            )}
           </button>
-        )}
-        {/* Phone: date, watch and J7 on one line under the item. */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:hidden">
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {format(date, "d MMM yy")}
-            {line.overdue && <span className="ml-1 font-medium text-red-600 dark:text-red-400">· {days} days</span>}
-          </span>
-          {watch}
-          {j7}
-        </div>
-        {actions && <div className="mt-2 md:hidden">{actions}</div>}
-      </div>
-
-      <div className="hidden md:block">{watch}</div>
-      <div className="hidden md:block">{j7}</div>
-      <div className="hidden items-center justify-end gap-2 md:flex">
-        {status}
-        {actions}
-      </div>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel className="font-normal">
+            <span className="block truncate font-semibold">{line.item}</span>
+            <span className="block text-xs text-muted-foreground">
+              Up since {since}{line.reportedBy ? ` · ${line.reportedBy}` : ""}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {isCleared ? (
+            <DropdownMenuItem className="min-h-10" onSelect={() => onChange({ patch: { status: "Open" }, done: "Back on the board" })}>
+              <RotateCcw />
+              Put back on the board
+            </DropdownMenuItem>
+          ) : (
+            <>
+              <DropdownMenuCheckboxItem
+                // An empty box when it isn't ticked, so it reads as a tick box.
+                className="min-h-10 before:pointer-events-none before:absolute before:left-[7px] before:top-1/2 before:size-4 before:-translate-y-1/2 before:rounded-[4px] before:border before:border-muted-foreground/60 before:content-['']"
+                checked={line.j7}
+                onCheckedChange={(on) => onChange({ patch: { j7_raised: !!on }, done: on ? "J7 ticked" : "J7 tick removed" })}
+              >
+                J7 in
+              </DropdownMenuCheckboxItem>
+              {line.status === "Open" ? (
+                <DropdownMenuItem
+                  className="min-h-10"
+                  onSelect={() => onChange({ patch: { status: "Ordered" }, done: "Marked as ordered", undo: { status: "Open" } })}
+                >
+                  <Package />
+                  Mark as ordered
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem className="min-h-10" onSelect={() => onChange({ patch: { status: "Open" }, done: "No longer marked as ordered" })}>
+                  <Package />
+                  Not ordered after all
+                </DropdownMenuItem>
+              )}
+              {/* A typed-in line isn't tied to the kit list until someone says which item it is. */}
+              {line.kit && (
+                <DropdownMenuItem className="min-h-10" onSelect={onLink}>
+                  <Link2 />
+                  {line.kit === "linked" ? "Change kit item…" : "Link to a kit item…"}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="min-h-10"
+                onSelect={() => onChange({ patch: { status: "Resolved" }, done: "Cleared off the board", undo: { status: line.status } })}
+              >
+                <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />
+                Clear it: the kit's back
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
   );
 }

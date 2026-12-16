@@ -173,7 +173,8 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
     ];
 
     const crew: Entry[] = (people ?? [])
-      .filter((p) => p.user.is_active !== false && p.user.name)
+      // Everyone still at the station (the list leaves out leavers), signed in or not.
+      .filter((p) => p.user.name)
       .map((p) => ({
         id: `person:${p.user.id}`,
         group: "People",
