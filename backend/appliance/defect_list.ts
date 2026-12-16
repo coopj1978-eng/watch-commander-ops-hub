@@ -10,6 +10,8 @@ interface ListDefectsRequest {
 
 interface DefectRow extends EquipmentDefect {
   equipment_name: string;
+  equipment_locker: string | null;
+  equipment_shelf: string | null;
   appliance_call_sign: string;
   reported_by_name: string;
 }
@@ -21,10 +23,13 @@ export const listDefects = api<ListDefectsRequest, ListDefectsResponse>(
     // equipment item) and station-level defects (no equipment, no appliance)
     // still come back from this query. COALESCE the names to empty strings
     // to keep the API shape stable — the frontend already renders a blank
-    // when the name is missing.
+    // when the name is missing. The kit's locker and shelf say where to look
+    // on the J4 board (null for a line that isn't tied to kit).
     let query = `
       SELECT d.*,
         COALESCE(ei.name, '')      AS equipment_name,
+        ei.locker                  AS equipment_locker,
+        ei.shelf                   AS equipment_shelf,
         COALESCE(a.call_sign, '')  AS appliance_call_sign,
         u.name                     AS reported_by_name
       FROM equipment_defects d

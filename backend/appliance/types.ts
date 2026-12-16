@@ -203,5 +203,10 @@ export interface ListDefectsResponse {
   // equipment_name / appliance_call_sign are empty strings when the defect
   // isn't tied to a specific item or appliance (appliance-level and station-
   // level defects respectively). Kept as string for API-shape stability.
-  defects: (EquipmentDefect & { equipment_name: string; appliance_call_sign: string; reported_by_name: string; overdue: boolean })[];
+  // equipment_locker / equipment_shelf: where the kit lives (null when the
+  // line isn't tied to kit, or the kit has no locker yet).
+  defects: (EquipmentDefect & {
+    equipment_name: string; equipment_locker: string | null; equipment_shelf: string | null;
+    appliance_call_sign: string; reported_by_name: string; overdue: boolean;
+  })[];
 }

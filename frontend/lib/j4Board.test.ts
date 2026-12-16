@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardGroups, boardLine, boardSummary, kitMatches, outstanding, type BoardDefect } from "./j4Board";
+import { boardAge, boardGroups, boardLine, boardSummary, kitMatches, outstanding, problemOf, problemSummary, type BoardDefect } from "./j4Board";
 
 const base: BoardDefect = {
   id: 1,
@@ -28,15 +28,39 @@ describe("boardLine", () => {
     expect(boardLine(base)).toMatchObject({ item: "Tool box", remarks: "Replacement ordered", status: "Ordered", watch: "Blue", j7: false });
   });
 
-  it("kit from the list: the kit is the item, title and detail are the remarks", () => {
+  it("kit from the list: the kit is the item, the check's word is the tag, the detail is the remarks", () => {
     const line = boardLine({ ...base, defect_type: "equipment", equipment_name: "BA Set 1030", title: "Missing", description: "Not on the pump at 0800" });
     expect(line.item).toBe("BA Set 1030");
-    expect(line.remarks).toBe("Missing. Not on the pump at 0800");
+    expect(line.problem).toBe("Missing");
+    expect(line.remarks).toBe("Not on the pump at 0800");
   });
 
-  it("a line made by a J4 check has no title", () => {
+  it("an old J4 check line: the 'Item marked as…' text is only the tag", () => {
     const line = boardLine({ ...base, defect_type: "equipment", equipment_name: "13.5m ladder", title: null, description: "Item marked as Missing during J4 check", status: "Open" });
-    expect(line).toMatchObject({ item: "13.5m ladder", remarks: "Item marked as Missing during J4 check", status: "Open" });
+    expect(line).toMatchObject({ item: "13.5m ladder", problem: "Missing", remarks: "", status: "Open" });
+  });
+
+  it("remarks don't repeat the tag", () => {
+    const check = { ...base, defect_type: "equipment", equipment_name: "BA Set 193", title: "Defective" };
+    expect(boardLine({ ...check, description: "Defective away for repair" }).remarks).toBe("Away for repair");
+    expect(boardLine({ ...check, description: "away for repair" }).remarks).toBe("Away for repair");
+    expect(boardLine({ ...check, title: "Missing", equipment_name: "Salvage Sheets", description: "1 salvage sheet missing" }).remarks).toBe("1 salvage sheet missing");
+    // Typed in: the item, then a detail that's only the word.
+    expect(boardLine({ ...base, defect_type: "equipment", equipment_name: "Pager", title: "Pager", description: "Missing" })).toMatchObject({ problem: "Missing", remarks: "" });
+    expect(boardLine({ ...base, title: "Key and bar", description: "Defective. Reported 26/10" })).toMatchObject({ problem: "Defective", remarks: "Reported 26/10" });
+  });
+
+  it("where the kit lives, from its locker and shelf", () => {
+    const kit = { ...base, defect_type: "equipment", equipment_item_id: 7, equipment_name: "Gauntlets" };
+    expect(boardLine({ ...kit, equipment_locker: "Offside Front · Locker 7", equipment_shelf: "Shelf 6" }).where).toBe("Offside Front · Locker 7 · Shelf 6");
+    expect(boardLine({ ...kit, equipment_locker: "Front Cab", equipment_shelf: null }).where).toBe("Front Cab");
+    expect(boardLine({ ...kit, equipment_locker: null, equipment_shelf: "Shelf 2" }).where).toBe("");
+    expect(boardLine(base).where).toBe("");
+  });
+
+  it("a cleared line keeps when it came off", () => {
+    expect(boardLine({ ...base, status: "Resolved", resolved_at: "2026-12-01T09:00:00Z" }).cleared).toBe("2026-12-01T09:00:00Z");
+    expect(boardLine(base).cleared).toBeNull();
   });
 
   it("station: the place goes into the remarks", () => {
@@ -111,5 +135,48 @@ describe("a line and the kit list", () => {
     expect(kitMatches("Pager", kit).map((k) => k.name)).toEqual(["Pager"]);
     expect(kitMatches("Tool box", kit).map((k) => k.name)).toEqual(["Tool box"]);
     expect(kitMatches("Key and bar", kit)).toEqual([]);
+  });
+});
+
+describe("problemOf", () => {
+  it("a J4 check's own word", () => {
+    expect(problemOf("Missing", "")).toBe("Missing");
+    expect(problemOf("defective", "Strap missing")).toBe("Defective");
+  });
+
+  it("typed in: Missing when it says so, else Defective", () => {
+    expect(problemOf("Pager", "Missing")).toBe("Missing");
+    expect(problemOf("Torch", "Left at the incident on Friday")).toBe("Missing");
+    expect(problemOf("Electrical gauntlets", "Test expired")).toBe("Defective");
+    expect(problemOf("Hot air blower", "Broken bracket")).toBe("Defective");
+    expect(problemOf("Flow control system", "Away for repair")).toBe("Defective");
+    expect(problemOf("Hose reel", "Lost pressure at drill")).toBe("Defective");
+    expect(problemOf("", "")).toBe("Defective");
+  });
+
+  it("whichever word comes first", () => {
+    expect(problemOf("", "missing away for repair")).toBe("Missing");
+    expect(problemOf("Harness", "Defective – strap missing")).toBe("Defective");
+  });
+});
+
+describe("problemSummary", () => {
+  it("counts each, leaving out a nought", () => {
+    const l = (problem: "Missing" | "Defective") => ({ problem });
+    expect(problemSummary([l("Missing"), l("Defective"), l("Missing")])).toBe("2 missing · 1 defective");
+    expect(problemSummary([l("Defective")])).toBe("1 defective");
+    expect(problemSummary([])).toBe("");
+  });
+});
+
+describe("boardAge", () => {
+  const now = new Date("2026-12-16T19:00:00Z");
+  it("days, then months, then years", () => {
+    expect(boardAge("2026-12-16T08:00:00Z", now)).toBe("Today");
+    expect(boardAge("2026-12-15T23:00:00Z", now)).toBe("1 day");
+    expect(boardAge("2026-09-27T12:00:00Z", now)).toBe("80 days");
+    expect(boardAge("2026-03-06T12:00:00Z", now)).toBe("9 months");
+    expect(boardAge("2025-09-14T12:00:00Z", now)).toBe("15 months");
+    expect(boardAge("2024-11-01T12:00:00Z", now)).toBe("2 years");
   });
 });

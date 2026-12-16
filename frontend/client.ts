@@ -960,6 +960,8 @@ export namespace appliance {
          * equipment_name / appliance_call_sign are empty strings when the defect
          * isn't tied to a specific item or appliance (appliance-level and station-
          * level defects respectively). Kept as string for API-shape stability.
+         * equipment_locker / equipment_shelf: where the kit lives (null when the
+         * line isn't tied to kit, or the kit has no locker yet).
          */
         defects: {
             id: number
@@ -980,6 +982,8 @@ export namespace appliance {
             "created_at": string
             "updated_at": string
             "equipment_name": string
+            "equipment_locker": string | null
+            "equipment_shelf": string | null
             "appliance_call_sign": string
             "reported_by_name": string
             overdue: boolean

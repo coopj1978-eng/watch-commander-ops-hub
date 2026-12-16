@@ -80,7 +80,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "find_people",
-    description: "Find people at the station (active only): name, rank, role (WC, CC, FF), watch, driving (Driver, or where they are on the driver pathway, with the dates LGV and ERD were passed), crewing qualifications (OIC, BA, PRPS, Mass Decon, Hooklift / Prime Mover) and skills that have expired or are due within 90 days (such as the ERD refresher). Looking up one name, or with include_skills, it lists every skill with its dates. Use it to check a name before proposing a booking, list a watch, or answer who's a Driver, who can work the hooklift, or whose skills are due.",
+    description: "Find people at the station (everyone who hasn't left, including anyone who hasn't signed in to the hub yet, who can still be booked, crewed and put on the rota): name, rank, role (WC, CC, FF), watch, driving (Driver, or where they are on the driver pathway, with the dates LGV and ERD were passed), crewing qualifications (OIC, BA, PRPS, Mass Decon, Hooklift / Prime Mover) and skills that have expired or are due within 90 days (such as the ERD refresher). Looking up one name, or with include_skills, it lists every skill with its dates. Use it to check a name before proposing a booking, list a watch, or answer who's a Driver, who can work the hooklift, or whose skills are due.",
     input_schema: obj({
       name: s("All or part of a name. Leave out to list everyone (filtered by the rest)."),
       watch: s("Only this watch.", { enum: [...WATCH_NAMES] }),
