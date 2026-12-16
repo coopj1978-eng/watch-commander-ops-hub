@@ -63,6 +63,14 @@ describe("boardLine", () => {
     expect(boardLine(base).cleared).toBeNull();
   });
 
+  it("a cleared line says who cleared it", () => {
+    const line = boardLine({ ...base, status: "Resolved", resolved_at: "2026-12-01T09:00:00Z", resolved_by_name: " Iain Lowson " });
+    expect(line.clearedBy).toBe("Iain Lowson");
+    expect(boardLine({ ...base, status: "Resolved", resolved_at: "2026-12-01T09:00:00Z", resolved_by_name: null }).clearedBy).toBeNull();
+    // Back on the board: no one has cleared it.
+    expect(boardLine({ ...base, resolved_by_name: "Iain Lowson" }).clearedBy).toBeNull();
+  });
+
   it("station: the place goes into the remarks", () => {
     const line = boardLine({ ...base, defect_type: "station", appliance_id: null, title: "Bay door", location: "Bay 2", description: "Sticks half way" });
     expect(line.item).toBe("Bay door");

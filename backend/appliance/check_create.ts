@@ -4,6 +4,7 @@ import db from "../db";
 import { logActivity } from "../logging/logger";
 import { slotAt } from "../lib/shiftRota";
 import { statusAfterTick, tickJ4Lines, type TickItem } from "../lib/j4Tick";
+import { foundLineIds, stillOutItems } from "../lib/j4Found";
 import type { StartCheckRequest, EquipmentCheck, EquipmentCheckItem } from "./types";
 
 interface StartCheckResponse {
@@ -13,6 +14,8 @@ interface StartCheckResponse {
   defects_created: number;
   /** Missing or defective items that were on the board already (no second line). */
   already_on_board: number;
+  /** Board lines the check found back (or fixed), now cleared off the board. */
+  defects_cleared: number;
   /** J4 lines this check ticked on the shift's task cards. */
   task_lines_ticked: string[];
 }
@@ -21,6 +24,21 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
   { auth: true, expose: true, method: "POST", path: "/appliances/checks" },
   async (req) => {
     const auth = getAuthData()!;
+
+    // Every item has to be on this appliance's kit list. A check form once
+    // kept the last appliance's kit and saved B10P2's check as B10P1's.
+    const itemIds = [...new Set(req.items.map((i) => i.equipment_item_id))];
+    if (itemIds.length > 0) {
+      const elsewhere = await db.rawQueryRow<{ n: number }>(
+        `SELECT COUNT(*)::int AS n FROM equipment_items WHERE id = ANY($1::int[]) AND appliance_id <> $2`,
+        itemIds, req.appliance_id,
+      );
+      if ((elsewhere?.n ?? 0) > 0) {
+        throw APIError.invalidArgument(
+          "This check has kit from another appliance on it. Close it and start the check again from the right appliance.",
+        );
+      }
+    }
 
     // Create the check record
     const check = await db.queryRow<EquipmentCheck>`
@@ -73,6 +91,24 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
       }
     }
 
+    // Found it: this appliance's lines on the J4 board that the crew found
+    // back (or fixed) at this check come off the board, with the checker as
+    // the one who cleared them. Never a line for kit this check still says is
+    // missing or defective.
+    let cleared = 0;
+    const found = foundLineIds(req.found_defect_ids);
+    if (found.length > 0) {
+      const rows = await db.rawQueryAll<{ id: number }>(
+        `UPDATE equipment_defects
+            SET status = 'Resolved', resolved_at = NOW(), resolved_by = $1, updated_at = NOW()
+          WHERE id = ANY($2::int[]) AND appliance_id = $3 AND status <> 'Resolved'
+            AND (equipment_item_id IS NULL OR NOT (equipment_item_id = ANY($4::int[])))
+          RETURNING id`,
+        auth.userID, found, req.appliance_id, stillOutItems(req.items),
+      );
+      cleared = rows.length;
+    }
+
     // Tick the J4 line on this shift's cards. Never fails the check itself.
     let ticked: string[] = [];
     try {
@@ -92,6 +128,7 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
         total_items: req.items.length,
         defects_found: defectsCreated,
         already_on_board: alreadyOnBoard,
+        cleared_from_board: cleared,
         task_lines_ticked: ticked,
       },
     });
@@ -101,6 +138,7 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
       items: checkItems,
       defects_created: defectsCreated,
       already_on_board: alreadyOnBoard,
+      defects_cleared: cleared,
       task_lines_ticked: ticked,
     };
   }

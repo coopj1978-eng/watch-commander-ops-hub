@@ -39,6 +39,13 @@ export const reportDefect = api<ReportDefectRequest, EquipmentDefect>(
       if (!req.appliance_id || !req.equipment_item_id) {
         throw APIError.invalidArgument("equipment defects need both appliance_id and equipment_item_id");
       }
+      // The kit has to be on that appliance, so the line goes up on the right one.
+      const kit = await db.queryRow<{ id: number }>`
+        SELECT id FROM equipment_items WHERE id = ${req.equipment_item_id} AND appliance_id = ${req.appliance_id}
+      `;
+      if (!kit) {
+        throw APIError.invalidArgument("That kit item isn't on this appliance's list.");
+      }
     } else if (req.defect_type === "appliance") {
       if (!req.appliance_id) {
         throw APIError.invalidArgument("appliance defects need an appliance_id");

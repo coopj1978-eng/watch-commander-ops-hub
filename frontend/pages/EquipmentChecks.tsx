@@ -201,9 +201,10 @@ export default function EquipmentChecks() {
         </TabsContent>
       </Tabs>
 
-      {/* Check Form Modal */}
+      {/* Check Form Modal — one per appliance, so a check never starts with another's kit. */}
       {selectedApplianceId && (
         <CheckForm
+          key={selectedApplianceId}
           open={checkFormOpen}
           onOpenChange={setCheckFormOpen}
           applianceId={selectedApplianceId}

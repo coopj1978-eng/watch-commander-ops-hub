@@ -3879,6 +3879,16 @@
     }
   }
 
+  .bg-green-50\/70 {
+    background-color: #f0fdf4b3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-green-50\/70 {
+      background-color: color-mix(in oklab, var(--color-green-50) 70%, transparent);
+    }
+  }
+
   .bg-green-100 {
     background-color: var(--color-green-100);
   }
@@ -6772,6 +6782,10 @@
       background-color: var(--color-green-100);
     }
 
+    .hover\:bg-green-600:hover {
+      background-color: var(--color-green-600);
+    }
+
     .hover\:bg-green-700:hover {
       background-color: var(--color-green-700);
     }
@@ -8280,6 +8294,14 @@
 
     .sm\:min-w-10 {
       min-width: calc(var(--spacing) * 10);
+    }
+
+    .sm\:min-w-\[6\.5rem\] {
+      min-width: 6.5rem;
+    }
+
+    .sm\:min-w-\[8\.75rem\] {
+      min-width: 8.75rem;
     }
 
     .sm\:shrink-0 {
