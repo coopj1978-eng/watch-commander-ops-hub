@@ -165,10 +165,11 @@ export default function Guides() {
         {isLoading ? (
           <div className="space-y-3"><Skeleton className="h-9 w-2/3" /><Skeleton className="h-64 w-full rounded-2xl" /></div>
         ) : !open ? (
-          <div className="rounded-xl border border-dashed p-10 text-center">
-            <p className="font-medium">That guide isn't here</p>
-            <p className="mt-1 text-sm text-muted-foreground">It may have been removed or renamed. Look for it in the list.</p>
-          </div>
+          <EmptyState
+            icon={SearchX}
+            title="That guide isn't here"
+            description="It may have been removed or renamed. Look for it in the list."
+          />
         ) : (
           <article className="bento-item rounded-2xl border border-border/70 bg-card p-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">

@@ -69029,10 +69029,14 @@ function Guides() {
       isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-9 w-2/3" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-64 w-full rounded-2xl" })
-      ] }) : !open ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-dashed p-10 text-center", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium", children: "That guide isn't here" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "It may have been removed or renamed. Look for it in the list." })
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: "bento-item rounded-2xl border border-border/70 bg-card p-5 sm:p-7", children: [
+      ] }) : !open ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          icon: SearchX,
+          title: "That guide isn't here",
+          description: "It may have been removed or renamed. Look for it in the list."
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: "bento-item rounded-2xl border border-border/70 bg-card p-5 sm:p-7", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium text-muted-foreground", children: open.section }),
@@ -81369,11 +81373,7 @@ function HistoryPanel({
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: [...Array(3)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { className: "py-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-16 w-full" }) }) }, i)) });
   }
   if (records.length === 0) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { className: "border-dashed", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "py-16 text-center", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-10 w-10 mx-auto mb-3 text-muted-foreground/40" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium text-foreground", children: "No training history" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground mt-1", children: "Completed sessions will appear here." })
-    ] }) });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { icon: CircleCheck, title: "No training history", description: "Completed sessions will appear here." });
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [

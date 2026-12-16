@@ -771,15 +771,7 @@ function HistoryPanel({
 
   if (records.length === 0) {
     return (
-      <Card className="border-dashed">
-        <CardContent className="py-16 text-center">
-          <CheckCircle2 className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-          <p className="font-medium text-foreground">No training history</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            Completed sessions will appear here.
-          </p>
-        </CardContent>
-      </Card>
+      <EmptyState icon={CheckCircle2} title="No training history" description="Completed sessions will appear here." />
     );
   }
 
