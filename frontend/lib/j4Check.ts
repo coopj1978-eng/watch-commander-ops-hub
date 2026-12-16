@@ -1,13 +1,14 @@
 // The J4 check starts with the J4 board (John, Dec 2026): what's already up
-// for the appliance comes first, each with Found it / Still missing (Fixed /
-// Still defective for a defect), before the walk-round. Found it takes the
-// line off the board when the check is completed; anything left as it was
-// stays on the board, as before.
+// for the appliance comes first, before the walk-round, each with the
+// lockers' three answers — OK, Defect, Missing — what the board says now
+// reading "Still missing" or "Still defective". OK takes the line off the
+// board when the check is completed; the other problem (it's back, but it's
+// defective) changes what the line says; left as it was, it stays as before.
 
 import { boardLine, outstanding, type BoardDefect, type Problem } from "./j4Board";
 
 export interface BoardEntry {
-  /** "kit:<item id>" or "line:<line id>": stable for React and for the found ticks. */
+  /** "kit:<item id>" or "line:<line id>": stable for React and for a typed-in line's answer. */
   key: string;
   /** The board lines it stands for: one, or more when two lines are about the same kit. */
   lineIds: number[];
@@ -69,36 +70,85 @@ export function boardEntries(defects: BoardDefect[], applianceId: number, kitOrd
   return [...kit, ...loose];
 }
 
-/** The two answers for a line on the board. */
-export function answersFor(problem: Problem): { found: string; still: string } {
-  return problem === "Missing" ? { found: "Found it", still: "Still missing" } : { found: "Fixed", still: "Still defective" };
-}
+/** A line's answer at the check: back and OK, or (still, or now) missing or defective. */
+export type Answer = "OK" | Problem;
 
-/** "2 found", "1 fixed", "3 found or fixed": what comes off the board. */
-export function foundLabel(entries: { problem: Problem }[]): string {
-  const found = entries.filter((e) => e.problem === "Missing").length;
-  const fixed = entries.length - found;
-  if (found && fixed) return `${entries.length} found or fixed`;
-  return found ? `${found} found` : `${fixed} fixed`;
+/**
+ * The three answers for a line on the board, in the lockers' order and
+ * words (OK, Defect, Missing). What the board says now reads "Still …".
+ */
+export function answersFor(problem: Problem): { value: Answer; label: string }[] {
+  return [
+    { value: "OK", label: "OK" },
+    { value: "Defective", label: problem === "Defective" ? "Still defective" : "Defect" },
+    { value: "Missing", label: problem === "Missing" ? "Still missing" : "Missing" },
+  ];
 }
 
 /**
- * Whether the crew found it (or it's fixed): kit marked OK on the check, or
- * a typed-in line ticked Found it.
+ * A line's answer: kit carries it on its own row of the check, so the
+ * walk-round agrees; a typed-in line has its own. Until it's answered, it's
+ * what the board says.
  */
+export function answerOf(
+  entry: BoardEntry,
+  statusOf: (kitId: number) => string | undefined,
+  typed: ReadonlyMap<string, Answer>,
+): Answer {
+  if (entry.kitId == null) return typed.get(entry.key) ?? entry.problem;
+  const status = statusOf(entry.kitId);
+  return status === "OK" || status === "Missing" || status === "Defective" ? status : entry.problem;
+}
+
+/** The answer changes what the line says: still out, but the other problem. */
+export const changesProblem = (entry: { problem: Problem }, answer: Answer): boolean =>
+  answer !== "OK" && answer !== entry.problem;
+
+/** "2 OK": the lines that come off the board. */
+export function foundLabel(entries: unknown[]): string {
+  return `${entries.length} OK`;
+}
+
+/** "1 now defective", "2 now missing", "3 changed": lines the check changes. */
+export function changedLabel(answers: Answer[]): string {
+  const defective = answers.filter((a) => a === "Defective").length;
+  const missing = answers.length - defective;
+  if (defective && missing) return `${answers.length} changed`;
+  return defective ? `${defective} now defective` : `${missing} now missing`;
+}
+
+/** Whether the crew found it (or it's fixed): answered OK. */
 export function isFound(
   entry: BoardEntry,
   statusOf: (kitId: number) => string | undefined,
-  foundLines: ReadonlySet<number>,
+  typed: ReadonlyMap<string, Answer>,
 ): boolean {
-  return entry.kitId != null ? statusOf(entry.kitId) === "OK" : entry.lineIds.every((id) => foundLines.has(id));
+  return answerOf(entry, statusOf, typed) === "OK";
 }
 
 /** The lines that come off the board when the check is completed. */
 export function foundLineIds(
   entries: BoardEntry[],
   statusOf: (kitId: number) => string | undefined,
-  foundLines: ReadonlySet<number>,
+  typed: ReadonlyMap<string, Answer>,
 ): number[] {
-  return entries.filter((e) => isFound(e, statusOf, foundLines)).flatMap((e) => e.lineIds);
+  return entries.filter((e) => isFound(e, statusOf, typed)).flatMap((e) => e.lineIds);
+}
+
+/**
+ * Typed-in lines (no kit on the check's list) the crew found to be the other
+ * problem, for the check to change on the board, with what they wrote about
+ * it. Kit says so on its own row.
+ */
+export function changedDefects(
+  entries: BoardEntry[],
+  typed: ReadonlyMap<string, Answer>,
+  notes: ReadonlyMap<string, string>,
+): { id: number; problem: Problem; note?: string }[] {
+  return entries.flatMap((entry) => {
+    const answer = typed.get(entry.key);
+    if (entry.kitId != null || !answer || answer === "OK" || !changesProblem(entry, answer)) return [];
+    const note = (notes.get(entry.key) ?? "").trim();
+    return entry.lineIds.map((id) => (note ? { id, problem: answer, note } : { id, problem: answer }));
+  });
 }

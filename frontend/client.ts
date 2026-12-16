@@ -1024,6 +1024,29 @@ export namespace appliance {
          * check: they come off the board when the check is completed.
          */
         "found_defect_ids"?: number[]
+
+        /**
+         * Lines on the board with no kit on the check's list that the crew found
+         * to be the other problem: missing kit that's back but defective, or
+         * defective kit that's now gone. They say so from now on. (Kit on the
+         * list says so on its own row.)
+         */
+        "changed_defects"?: ChangedDefect[]
+    }
+
+    /**
+     * A line on the J4 board that a check found to be the other problem.
+     */
+    export interface ChangedDefect {
+        id: number
+        /**
+         * What's wrong now.
+         */
+        problem: "Missing" | "Defective"
+        /**
+         * What the crew wrote about it; it becomes the line's remarks.
+         */
+        note?: string
     }
 
     export interface StartCheckResponse {
@@ -1035,6 +1058,11 @@ export namespace appliance {
          * Board lines the check found back (or fixed), now cleared off the board.
          */
         "defects_cleared": number
+        /**
+         * Board lines the check found to be the other problem (back but defective,
+         * or defective and now gone), now saying so.
+         */
+        "defects_changed": number
         "task_lines_ticked": string[]
     }
 
