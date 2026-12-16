@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { H4HSummary } from "@/components/FFH4HBalanceWidget";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
@@ -21,7 +24,12 @@ import {
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 
-export default function ToilWidget() {
+/**
+ * TOIL on the WC home. With `withH4H` it becomes the "My hours" card: TOIL
+ * and the H4H balance side by side in one card (Dec 2026 — the two narrow
+ * cards next to each other wrapped every line and never lined up).
+ */
+export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
   const { user } = useAuth();
   const userRole = useUserRole();
   const isManager = ["WC", "CC"].includes(userRole);
@@ -128,12 +136,12 @@ export default function ToilWidget() {
 
   return (
     <>
-      <Card>
+      <Card className="@container">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-              TOIL
+            <CardTitle className="text-sm font-semibold">
+              {withH4H ? "My hours" : "TOIL"}
             </CardTitle>
           </div>
           <Button
@@ -142,25 +150,37 @@ export default function ToilWidget() {
             onClick={() => setEarnOpen(true)}
             className="h-7 text-xs gap-1"
           >
-            <Plus className="h-3.5 w-3.5" /> Log Hours
+            <Plus className="h-3.5 w-3.5" /> Log TOIL
           </Button>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {/* Balance — neutral; colour is kept for things that need doing. */}
-          <div className="flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums">{myBalance?.balance ?? 0}h</span>
-            <span className="text-sm text-muted-foreground">available</span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {myBalance?.total_earned ?? 0}h earned · {myBalance?.total_spent ?? 0}h used in {year}
-            </span>
-          </div>
-          {(myBalance?.pending_earned ?? 0) > 0 && (
-            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-              <Hourglass className="h-3.5 w-3.5" />
-              {myBalance!.pending_earned}hrs pending approval
+          {/* Balance — neutral; colour is kept for things that need doing.
+              With H4H: two even halves when the card is wide enough. */}
+          <div className={cn(withH4H && "grid gap-4 @[22rem]:grid-cols-2 @[22rem]:gap-0 @[22rem]:divide-x @[22rem]:divide-border/60")}>
+            <div className={cn(withH4H && "@[22rem]:pr-4")}>
+              {withH4H && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">TOIL</p>}
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-semibold tabular-nums">{myBalance?.balance ?? 0}h</span>
+                <span className="text-sm text-muted-foreground">available</span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {myBalance?.total_earned ?? 0}h earned · {myBalance?.total_spent ?? 0}h used in {year}
+              </p>
+              {(myBalance?.pending_earned ?? 0) > 0 && (
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                  <Hourglass className="h-3.5 w-3.5" />
+                  {myBalance!.pending_earned}h waiting for approval
+                </div>
+              )}
             </div>
-          )}
+            {withH4H && (
+              <div className="@[22rem]:pl-4">
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">H4H</p>
+                <H4HSummary />
+              </div>
+            )}
+          </div>
 
           {/* Pending approvals (WC/CC only). Any WC/CC can approve any
               pending entry, including ones they logged themselves —
@@ -200,24 +220,33 @@ export default function ToilWidget() {
             </div>
           )}
 
-          {/* Watch balances (WC/CC only) */}
+          {/* Watch balances (WC/CC only): one line a person, names cut short
+              rather than wrapping, numbers lined up on the right. */}
           {isManager && watchBalances.length > 0 && (
-            <div className="border-t border-border pt-3 space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Watch TOIL Balances
-              </p>
-              {watchBalances.map(b => (
-                <div key={b.user_id} className="flex items-center justify-between text-xs px-1">
-                  <span className="text-foreground">{b.user_name}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground">{b.total_earned}hrs earned</span>
-                    <span className="text-muted-foreground">{b.total_spent}hrs used</span>
-                    <Badge variant={b.balance > 0 ? "default" : "secondary"} className="text-[10px]">
-                      {b.balance}hrs
-                    </Badge>
-                  </div>
-                </div>
-              ))}
+            <div className="border-t border-border pt-3">
+              <table className="w-full text-xs">
+                <caption className="mb-1.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Watch TOIL balances
+                </caption>
+                <thead>
+                  <tr className="text-[11px] text-muted-foreground">
+                    <th scope="col" className="pb-1 text-left font-medium">Name</th>
+                    <th scope="col" className="pb-1 pl-3 text-right font-medium">Earned</th>
+                    <th scope="col" className="pb-1 pl-3 text-right font-medium">Used</th>
+                    <th scope="col" className="pb-1 pl-3 text-right font-medium">Left</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {watchBalances.map(b => (
+                    <tr key={b.user_id} className="border-t border-border/50">
+                      <td className="w-full max-w-0 truncate py-1.5 pr-2" title={b.user_name}>{b.user_name}</td>
+                      <td className="whitespace-nowrap py-1.5 pl-3 text-right font-mono tabular-nums text-muted-foreground">{b.total_earned}h</td>
+                      <td className="whitespace-nowrap py-1.5 pl-3 text-right font-mono tabular-nums text-muted-foreground">{b.total_spent}h</td>
+                      <td className={cn("whitespace-nowrap py-1.5 pl-3 text-right font-mono font-semibold tabular-nums", b.balance <= 0 && "text-muted-foreground")}>{b.balance}h</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
@@ -239,7 +268,7 @@ export default function ToilWidget() {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className={e.type === "earned" ? "text-emerald-600 font-semibold" : "text-blue-600 font-semibold"}>
-                      {e.type === "earned" ? "+" : "-"}{e.hours}hrs
+                      {e.type === "earned" ? "+" : "−"}{e.hours}h
                     </span>
                     {e.status === "pending" && <Badge variant="outline" className="text-[9px] px-1 py-0">pending</Badge>}
                     {e.status === "rejected" && <Badge variant="destructive" className="text-[9px] px-1 py-0">rejected</Badge>}
@@ -255,6 +284,15 @@ export default function ToilWidget() {
               <p className="text-xs">No TOIL recorded this year</p>
               <p className="text-xs text-muted-foreground/60 mt-0.5">Log hours earned from overtime or incident holdovers</p>
             </div>
+          )}
+
+          {withH4H && (
+            <Link
+              to="/profile"
+              className="flex items-center justify-end border-t border-border/40 pt-3 text-xs text-muted-foreground transition-colors hover:text-brand pointer-coarse:min-h-11"
+            >
+              H4H ledger →
+            </Link>
           )}
         </CardContent>
       </Card>
@@ -351,7 +389,7 @@ export default function ToilWidget() {
             )}
 
             <Button
-              className="w-full bg-emerald-600 hover:bg-emerald-700"
+              className="w-full bg-brand text-brand-foreground hover:bg-brand/90"
               disabled={!earnReason.trim() || !earnHours || Number(earnHours) <= 0 || earnMutation.isPending || (earnForAnother && !earnForUserId)}
               onClick={() => earnMutation.mutate()}
             >

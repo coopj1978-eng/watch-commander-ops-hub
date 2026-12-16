@@ -38814,6 +38814,10 @@ function thisMonth$1(dates, quarterTarget, now = /* @__PURE__ */ new Date()) {
     pace: Math.round(quarterTarget / 3)
   };
 }
+function needsName(title) {
+  const t = (title ?? "").trim();
+  return t === "" || /^#?\d+$/.test(t) || /^untitled(\s+engagement)?$/i.test(t) || /^(community\s+)?engagement\s*#?\d*$/i.test(t);
+}
 const MONTHS = ["Apr–Jun", "Jul–Sep", "Oct–Dec", "Jan–Mar"];
 const fyLabel = (fy) => `${fy}/${String(fy + 1).slice(2)}`;
 function fyQuarter(fy, q) {
@@ -39006,18 +39010,28 @@ function ReferenceHolder({ refNo, className }) {
 }
 const RING_COLOUR = {
   done: "text-success",
-  ahead: "text-foreground",
-  on: "text-foreground",
+  ahead: "text-brand",
+  on: "text-brand",
   behind: "text-warning",
   late: "text-destructive",
   missed: "text-destructive",
   upcoming: "text-muted-foreground/40",
   none: "text-muted-foreground/40"
 };
+const TRACK_COLOUR = {
+  done: "text-success/15",
+  ahead: "text-brand/15",
+  on: "text-brand/15",
+  behind: "text-warning/25",
+  late: "text-destructive/20",
+  missed: "text-destructive/20",
+  upcoming: "text-muted-foreground/15",
+  none: "text-muted-foreground/15"
+};
 const PILL = {
   done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  ahead: "bg-muted text-foreground",
-  on: "bg-muted text-foreground",
+  ahead: "bg-brand/10 text-brand dark:bg-brand/20",
+  on: "bg-brand/10 text-brand dark:bg-brand/20",
   behind: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
   late: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
   missed: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
@@ -39026,14 +39040,30 @@ const PILL = {
 };
 const BAR_COLOUR = {
   done: "bg-emerald-500",
-  ahead: "bg-foreground/70",
-  on: "bg-foreground/70",
+  ahead: "bg-brand",
+  on: "bg-brand",
   behind: "bg-amber-500",
   late: "bg-red-500",
   missed: "bg-red-500",
   upcoming: "bg-muted-foreground/30",
   none: "bg-muted-foreground/30"
 };
+const PACE_TEXT = {
+  done: "text-emerald-700 dark:text-emerald-400",
+  ahead: "text-brand",
+  on: "text-brand",
+  behind: "text-amber-700 dark:text-amber-400",
+  late: "text-red-600 dark:text-red-400",
+  missed: "text-red-600 dark:text-red-400",
+  upcoming: "text-muted-foreground",
+  none: "text-muted-foreground"
+};
+function showsPaceTick(pace2, target) {
+  return target > 0 && pace2.expected > 0 && (pace2.state === "behind" || pace2.state === "late" || pace2.state === "on" || pace2.state === "ahead");
+}
+function PaceTick({ className }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: cn("inline-block h-3 w-[3px] shrink-0 rounded-full bg-foreground/60 align-[-1px]", className) });
+}
 function PacePill({ state, label: label2 }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold", PILL[state]), children: label2 ?? PACE_LABEL[state] });
 }
@@ -39048,13 +39078,13 @@ function TargetRing({
   const r2 = (size2 - stroke) / 2;
   const c = 2 * Math.PI * r2;
   const pct = target > 0 ? Math.min(1, actual / target) : 0;
-  const showTick = target > 0 && (pace2.state === "behind" || pace2.state === "late" || pace2.state === "on" || pace2.state === "ahead") && pace2.expected > 0;
+  const showTick = showsPaceTick(pace2, target);
   const tickAngle = (Math.min(1, pace2.expected / Math.max(1, target)) * 360 - 90) * (Math.PI / 180);
   const inner = r2 - stroke / 2 - 2;
   const outer = r2 + stroke / 2 + 2;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative shrink-0", style: { width: size2, height: size2 }, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("svg", { width: size2, height: size2, "aria-hidden": true, className: "block", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("circle", { cx: size2 / 2, cy: size2 / 2, r: r2, fill: "none", stroke: "currentColor", strokeWidth: stroke, className: "text-muted-foreground/15" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("circle", { cx: size2 / 2, cy: size2 / 2, r: r2, fill: "none", stroke: "currentColor", strokeWidth: stroke, className: TRACK_COLOUR[pace2.state] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "circle",
         {
@@ -39096,9 +39126,10 @@ function TargetCard({
   ring,
   children,
   footer,
-  reference
+  reference,
+  id
 }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card shadow-sm", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { id, "aria-label": title, className: "flex min-w-0 scroll-mt-32 flex-col rounded-2xl border border-border/70 bg-card shadow-sm", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground/80", children: icon }),
@@ -39126,31 +39157,36 @@ function PaceLines({
   const perShift = shifts && shifts > 0 && pace2.remaining > 0 ? pace2.remaining / shifts : null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1 text-sm", children: [
     (pace2.state === "behind" || pace2.state === "late") && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: pace2.state === "late" ? "font-semibold text-red-600 dark:text-red-400" : "font-semibold text-amber-700 dark:text-amber-400", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("font-semibold", PACE_TEXT[pace2.state]), children: [
         pace2.behindBy,
         " behind"
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
-        " — should be ",
+        " · ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx(PaceTick, { className: "mr-1" }),
+        "should be ",
         pace2.expected,
         " by today"
       ] })
     ] }),
-    (pace2.state === "on" || pace2.state === "ahead") && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-muted-foreground", children: [
-      pace2.state === "ahead" ? "Ahead of" : "On",
-      " pace — ",
-      pace2.expected,
-      " expected by today"
+    (pace2.state === "on" || pace2.state === "ahead") && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-semibold", PACE_TEXT[pace2.state]), children: pace2.state === "ahead" ? "Ahead of pace" : "On pace" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
+        " · ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx(PaceTick, { className: "mr-1" }),
+        pace2.expected,
+        " expected by today"
+      ] })
     ] }),
-    pace2.state === "missed" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-semibold text-red-600 dark:text-red-400", children: [
+    pace2.state === "missed" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: cn("font-semibold", PACE_TEXT.missed), children: [
       "Missed by ",
       pace2.behindBy
     ] }),
-    pace2.state === "done" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-emerald-700 dark:text-emerald-400", children: "Target reached" }),
+    pace2.state === "done" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: cn("font-semibold", PACE_TEXT.done), children: "Target reached" }),
     pace2.remaining > 0 && pace2.state !== "missed" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-muted-foreground", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums text-foreground", children: pace2.remaining }),
       " ",
-      noun,
+      pace2.remaining === 1 ? noun.replace(/s$/, "") : noun,
       " to go",
       shifts !== null && pace2.state !== "upcoming" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
         " · ",
@@ -39183,6 +39219,41 @@ function MonthLine({ month, count: count2, pace: pace2, noun }) {
     " a month keeps pace"
   ] });
 }
+function TargetList({ finished, count: count2, noun, children }) {
+  const [open, setOpen] = reactExports.useState(false);
+  const seen = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    if (count2 === 0) return;
+    if (seen.current === false && finished) setOpen(true);
+    seen.current = finished;
+  }, [finished, count2]);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4 border-t border-border/60 pt-3", children: finished ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        "aria-expanded": open,
+        onClick: () => setOpen((o) => !o),
+        className: "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted/60 pointer-coarse:min-h-11",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5", strokeWidth: 3 }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium", children: [
+            "All ",
+            count2,
+            " ",
+            noun,
+            " done"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "ml-auto flex items-center gap-1 text-xs text-muted-foreground", children: [
+            open ? "Hide" : "Show",
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: cn("h-4 w-4 transition-transform", open && "rotate-180") })
+          ] })
+        ]
+      }
+    ),
+    open && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1", children })
+  ] }) : children });
+}
 function yearTime(year) {
   const now = Date.now();
   const s = new Date(year, 0, 1).getTime();
@@ -39200,10 +39271,7 @@ function Ring({ label: label2, done, target, p, note: note2, to }) {
       ] })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold", children: label2 }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(
-      "text-[11px] leading-tight",
-      p.state === "late" || p.state === "missed" ? "font-semibold text-red-600 dark:text-red-400" : p.state === "behind" ? "font-semibold text-amber-700 dark:text-amber-400" : p.state === "done" ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
-    ), children: word }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-[11px] leading-tight", PACE_TEXT[p.state], p.state !== "upcoming" && p.state !== "none" && "font-semibold"), children: word }),
     note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10.5px] text-muted-foreground", children: note2 })
   ] });
 }
@@ -39232,6 +39300,13 @@ function TargetRings() {
   const msDone = ((_b3 = msData == null ? void 0 : msData.totals) == null ? void 0 : _b3.complete) ?? 0;
   const msTotal = msDone + (((_c2 = msData == null ? void 0 : msData.totals) == null ? void 0 : _c2.pending) ?? 0);
   const hyMine = (_d2 = hy.data) == null ? void 0 : _d2.watches.find((w) => w.watch.toLowerCase() === watch.toLowerCase());
+  const hyDone = (hyMine == null ? void 0 : hyMine.done) ?? 0;
+  const hyTotal = (hyMine == null ? void 0 : hyMine.total) ?? 0;
+  const hfP = pace(hfDone, HFSV_TARGET_Q, t.elapsed, t.phase);
+  const cmP = pace(cmDone, COMMUNITY_TARGET_Q, t.elapsed, t.phase, tap >= COMMUNITY_TAP_MIN);
+  const msP = pace(msDone, msTotal, t.elapsed, t.phase);
+  const hyP = pace(hyDone, hyTotal, yt.elapsed, yt.phase);
+  const anyTick = showsPaceTick(hfP, HFSV_TARGET_Q) || showsPaceTick(cmP, COMMUNITY_TARGET_Q) || showsPaceTick(msP, msTotal) || showsPaceTick(hyP, hyTotal);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Targets", className: "@container rounded-2xl border border-border/70 bg-card p-4", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "Targets" }),
@@ -39245,30 +39320,14 @@ function TargetRings() {
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 grid grid-cols-2 gap-y-3 @[19rem]:grid-cols-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring, { label: "HFSV", done: hfDone, target: HFSV_TARGET_Q, p: pace(hfDone, HFSV_TARGET_Q, t.elapsed, t.phase), to: "/targets" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        Ring,
-        {
-          label: "Community",
-          done: cmDone,
-          target: COMMUNITY_TARGET_Q,
-          to: "/targets",
-          p: pace(cmDone, COMMUNITY_TARGET_Q, t.elapsed, t.phase, tap >= COMMUNITY_TAP_MIN),
-          note: `TAP ${tap}/${COMMUNITY_TAP_MIN}`
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring, { label: "Multi-story", done: msDone, target: msTotal, p: pace(msDone, msTotal, t.elapsed, t.phase), to: "/targets" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        Ring,
-        {
-          label: "Hydrants",
-          done: (hyMine == null ? void 0 : hyMine.done) ?? 0,
-          target: (hyMine == null ? void 0 : hyMine.total) ?? 0,
-          to: "/hydrants",
-          p: pace((hyMine == null ? void 0 : hyMine.done) ?? 0, (hyMine == null ? void 0 : hyMine.total) ?? 0, yt.elapsed, yt.phase),
-          note: `${year} route`
-        }
-      )
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring, { label: "HFSV", done: hfDone, target: HFSV_TARGET_Q, p: hfP, to: "/targets" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring, { label: "Community", done: cmDone, target: COMMUNITY_TARGET_Q, p: cmP, to: "/targets", note: `TAP ${tap}/${COMMUNITY_TAP_MIN}` }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring, { label: "Multi-story", done: msDone, target: msTotal, p: msP, to: "/targets" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring, { label: "Hydrants", done: hyDone, target: hyTotal, p: hyP, to: "/hydrants", note: `${year} route` })
+    ] }),
+    anyTick && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-3 flex items-center gap-1.5 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(PaceTick, {}),
+      " The tick on a ring is where we should be by today"
     ] })
   ] });
 }
@@ -40173,7 +40232,7 @@ function HfsvTile({ index: index2 }) {
           "span",
           {
             style: { "--i": 0, width: `${share * 100}%` },
-            className: cn("viz-seg block h-full rounded-full", behind ? "bg-amber-500" : "bg-foreground/80")
+            className: cn("viz-seg block h-full rounded-full", BAR_COLOUR[p.state])
           }
         ),
         t.phase === "now" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "absolute inset-y-0 w-0.5 bg-foreground/50", style: { left: `${Math.min(1, t.elapsed) * 100}%` } })
@@ -41622,6 +41681,68 @@ function CCDashboard() {
     ] })
   ] });
 }
+function H4HSummary() {
+  const { user: user2 } = useAuth();
+  const { data, isLoading } = useQuery({
+    queryKey: ["h4h-balance", user2 == null ? void 0 : user2.id],
+    queryFn: () => backendClient.h4h.list({ user_id: user2.id, status: "pending" }),
+    enabled: !!(user2 == null ? void 0 : user2.id)
+  });
+  const owedToMe = (data == null ? void 0 : data.owed_to_me) ?? [];
+  const iOwe = (data == null ? void 0 : data.i_owe) ?? [];
+  if (isLoading) return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Loading…" });
+  if (owedToMe.length + iOwe.length === 0) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-medium", children: "All square" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "No H4H shifts outstanding" })
+      ] })
+    ] });
+  }
+  const names = (list2, pick) => list2.slice(0, 3).map(pick).join(", ") + (list2.length > 3 ? ` +${list2.length - 3} more` : "");
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-green-200 bg-green-50 px-3 py-2 dark:border-green-800 dark:bg-green-950/40", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-2xl font-semibold tabular-nums text-green-700 dark:text-green-400", children: owedToMe.length }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium text-green-700 dark:text-green-400", children: "Owed to you" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-400", children: iOwe.length }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium text-amber-700 dark:text-amber-400", children: "You owe" })
+      ] })
+    ] }),
+    owedToMe.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "truncate text-xs text-muted-foreground", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-foreground", children: "Owes you:" }),
+      " ",
+      names(owedToMe, (e) => e.debtor_name)
+    ] }),
+    iOwe.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "truncate text-xs text-muted-foreground", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-foreground", children: "You owe:" }),
+      " ",
+      names(iOwe, (e) => e.creditor_name)
+    ] })
+  ] });
+}
+function FFH4HBalanceWidget() {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "flex flex-row items-center justify-between pb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeftRight, { className: "h-4 w-4 text-muted-foreground" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold text-muted-foreground uppercase tracking-wide", children: "H4H Balance" })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(H4HSummary, {}),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Link,
+        {
+          to: "/profile",
+          className: "flex items-center justify-end gap-1 mt-3 pt-3 pointer-coarse:min-h-11 border-t border-border/40 text-xs text-muted-foreground hover:text-brand transition-colors",
+          children: "View full ledger →"
+        }
+      )
+    ] })
+  ] });
+}
 function clamp(value, [min2, max2]) {
   return Math.min(max2, Math.max(min2, value));
 }
@@ -42896,7 +43017,7 @@ function SelectScrollDownButton({
   );
 }
 const WATCHES$k = ["Red", "White", "Green", "Blue", "Amber"];
-function ToilWidget() {
+function ToilWidget({ withH4H = false }) {
   var _a3;
   const { user: user2 } = useAuth();
   const userRole = useUserRole();
@@ -42986,11 +43107,11 @@ function ToilWidget() {
     month: "short"
   });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "@container", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between pb-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-muted-foreground" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold text-muted-foreground uppercase tracking-wide", children: "TOIL" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold", children: withH4H ? "My hours" : "TOIL" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Button,
@@ -43001,30 +43122,39 @@ function ToilWidget() {
             className: "h-7 text-xs gap-1",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
-              " Log Hours"
+              " Log TOIL"
             ]
           }
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-2xl font-semibold tabular-nums", children: [
-            (myBalance == null ? void 0 : myBalance.balance) ?? 0,
-            "h"
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn(withH4H && "grid gap-4 @[22rem]:grid-cols-2 @[22rem]:gap-0 @[22rem]:divide-x @[22rem]:divide-border/60"), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn(withH4H && "@[22rem]:pr-4"), children: [
+            withH4H && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground", children: "TOIL" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-2xl font-semibold tabular-nums", children: [
+                (myBalance == null ? void 0 : myBalance.balance) ?? 0,
+                "h"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: "available" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [
+              (myBalance == null ? void 0 : myBalance.total_earned) ?? 0,
+              "h earned · ",
+              (myBalance == null ? void 0 : myBalance.total_spent) ?? 0,
+              "h used in ",
+              year
+            ] }),
+            ((myBalance == null ? void 0 : myBalance.pending_earned) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Hourglass, { className: "h-3.5 w-3.5" }),
+              myBalance.pending_earned,
+              "h waiting for approval"
+            ] })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: "available" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "ml-auto text-xs text-muted-foreground", children: [
-            (myBalance == null ? void 0 : myBalance.total_earned) ?? 0,
-            "h earned · ",
-            (myBalance == null ? void 0 : myBalance.total_spent) ?? 0,
-            "h used in ",
-            year
+          withH4H && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "@[22rem]:pl-4", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground", children: "H4H" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(H4HSummary, {})
           ] })
-        ] }),
-        ((myBalance == null ? void 0 : myBalance.pending_earned) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Hourglass, { className: "h-3.5 w-3.5" }),
-          myBalance.pending_earned,
-          "hrs pending approval"
         ] }),
         isManager && pending.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-border pt-3 space-y-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-semibold text-amber-600 uppercase tracking-wide", children: [
@@ -43065,26 +43195,30 @@ function ToilWidget() {
             )
           ] }, e.id))
         ] }),
-        isManager && watchBalances.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-border pt-3 space-y-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-muted-foreground uppercase tracking-wide", children: "Watch TOIL Balances" }),
-          watchBalances.map((b) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs px-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground", children: b.user_name }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
-                b.total_earned,
-                "hrs earned"
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
-                b.total_spent,
-                "hrs used"
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { variant: b.balance > 0 ? "default" : "secondary", className: "text-[10px]", children: [
-                b.balance,
-                "hrs"
-              ] })
+        isManager && watchBalances.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-border pt-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full text-xs", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("caption", { className: "mb-1.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Watch TOIL balances" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "text-[11px] text-muted-foreground", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1 text-left font-medium", children: "Name" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1 pl-3 text-right font-medium", children: "Earned" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1 pl-3 text-right font-medium", children: "Used" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1 pl-3 text-right font-medium", children: "Left" })
+          ] }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { children: watchBalances.map((b) => /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-t border-border/50", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "w-full max-w-0 truncate py-1.5 pr-2", title: b.user_name, children: b.user_name }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "whitespace-nowrap py-1.5 pl-3 text-right font-mono tabular-nums text-muted-foreground", children: [
+              b.total_earned,
+              "h"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "whitespace-nowrap py-1.5 pl-3 text-right font-mono tabular-nums text-muted-foreground", children: [
+              b.total_spent,
+              "h"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap py-1.5 pl-3 text-right font-mono font-semibold tabular-nums", b.balance <= 0 && "text-muted-foreground"), children: [
+              b.balance,
+              "h"
             ] })
-          ] }, b.user_id))
-        ] }),
+          ] }, b.user_id)) })
+        ] }) }),
         recentEntries.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-border pt-3 space-y-1.5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-muted-foreground uppercase tracking-wide", children: "Recent" }),
           recentEntries.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs px-1 py-0.5", children: [
@@ -43094,9 +43228,9 @@ function ToilWidget() {
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 shrink-0", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: e.type === "earned" ? "text-emerald-600 font-semibold" : "text-blue-600 font-semibold", children: [
-                e.type === "earned" ? "+" : "-",
+                e.type === "earned" ? "+" : "−",
                 e.hours,
-                "hrs"
+                "h"
               ] }),
               e.status === "pending" && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-[9px] px-1 py-0", children: "pending" }),
               e.status === "rejected" && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "destructive", className: "text-[9px] px-1 py-0", children: "rejected" })
@@ -43107,7 +43241,15 @@ function ToilWidget() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-7 w-7 mx-auto mb-2 opacity-30" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs", children: "No TOIL recorded this year" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground/60 mt-0.5", children: "Log hours earned from overtime or incident holdovers" })
-        ] })
+        ] }),
+        withH4H && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Link,
+          {
+            to: "/profile",
+            className: "flex items-center justify-end border-t border-border/40 pt-3 text-xs text-muted-foreground transition-colors hover:text-brand pointer-coarse:min-h-11",
+            children: "H4H ledger →"
+          }
+        )
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: earnOpen, onOpenChange: (o) => {
@@ -43210,7 +43352,7 @@ function ToilWidget() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Button,
           {
-            className: "w-full bg-emerald-600 hover:bg-emerald-700",
+            className: "w-full bg-brand text-brand-foreground hover:bg-brand/90",
             disabled: !earnReason.trim() || !earnHours || Number(earnHours) <= 0 || earnMutation.isPending || earnForAnother && !earnForUserId,
             onClick: () => earnMutation.mutate(),
             children: earnMutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -43222,61 +43364,6 @@ function ToilWidget() {
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground text-center", children: "All TOIL entries need a WC or CC to authorise before they count." })
       ] })
     ] }) })
-  ] });
-}
-function FFH4HBalanceWidget() {
-  var _a3, _b3;
-  const { user: user2 } = useAuth();
-  const { data, isLoading } = useQuery({
-    queryKey: ["h4h-balance", user2 == null ? void 0 : user2.id],
-    queryFn: () => backendClient.h4h.list({ user_id: user2.id, status: "pending" }),
-    enabled: !!(user2 == null ? void 0 : user2.id)
-  });
-  const owedToMe = ((_a3 = data == null ? void 0 : data.owed_to_me) == null ? void 0 : _a3.length) ?? 0;
-  const iOwe = ((_b3 = data == null ? void 0 : data.i_owe) == null ? void 0 : _b3.length) ?? 0;
-  const total = owedToMe + iOwe;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "flex flex-row items-center justify-between pb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeftRight, { className: "h-4 w-4 text-muted-foreground" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold text-muted-foreground uppercase tracking-wide", children: "H4H Balance" })
-    ] }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
-      isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground text-center py-3", children: "Loading…" }) : total === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-2 text-sm", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4 text-muted-foreground" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: "All square" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: "— no H4H shifts outstanding" })
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 p-3 text-center", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-4xl font-bold text-green-600 dark:text-green-400", children: owedToMe }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-green-700 dark:text-green-400 mt-0.5 font-medium", children: "Owed to you" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-center", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-4xl font-bold text-amber-600 dark:text-amber-400", children: iOwe }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-amber-700 dark:text-amber-400 mt-0.5 font-medium", children: "You owe" })
-          ] })
-        ] }),
-        (data == null ? void 0 : data.i_owe) && data.i_owe.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
-          data.i_owe.slice(0, 3).map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs text-muted-foreground px-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: e.creditor_name }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 ml-2 text-warning font-medium", children: "owes you back" })
-          ] }, e.id)),
-          data.i_owe.length > 3 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground pl-1", children: [
-            "+",
-            data.i_owe.length - 3,
-            " more"
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        Link,
-        {
-          to: "/profile",
-          className: "flex items-center justify-end gap-1 mt-3 pt-3 pointer-coarse:min-h-11 border-t border-border/40 text-xs text-muted-foreground hover:text-brand transition-colors",
-          children: "View full ledger →"
-        }
-      )
-    ] })
   ] });
 }
 const WCH4HWidget = FFH4HBalanceWidget;
@@ -43293,8 +43380,8 @@ const RAIL_CARDS = [
   { id: "reference", label: "Our reference" },
   { id: "crew", label: "Crew" },
   { id: "contacts", label: "Contacts — the top of the Contacts page" },
-  { id: "h4h", label: "My H4H balance" },
-  { id: "toil", label: "My TOIL" },
+  { id: "toil", label: "My hours — TOIL" },
+  { id: "h4h", label: "My hours — H4H balance" },
   { id: "skills", label: "Skills & renewals (expiring soon is also in Needs you)" }
 ];
 const HIDDEN_DEFAULTS = ["skills"];
@@ -43382,10 +43469,7 @@ function WatchCommanderDashboard() {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-col gap-4 max-lg:contents lg:gap-5", children: [
         show("comingup") && /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 8, order: "max-lg:order-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ComingUp, {}) }),
-        (show("h4h") || show("toil")) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid items-start gap-4 max-lg:contents sm:grid-cols-2 lg:gap-5", children: [
-          show("h4h") && /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 11, order: "max-lg:order-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WCH4HWidget, {}) }),
-          show("toil") && /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 12, order: "max-lg:order-9", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ToilWidget, {}) })
-        ] })
+        show("toil") ? /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 11, order: "max-lg:order-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ToilWidget, { withH4H: show("h4h") }) }) : show("h4h") ? /* @__PURE__ */ jsxRuntimeExports.jsx(Cell, { i: 11, order: "max-lg:order-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WCH4HWidget, {}) }) : null
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "aside",
@@ -65652,11 +65736,12 @@ function SectionCard$1({
   isToggling,
   showQuarterCol
 }) {
-  const [expanded, setExpanded] = reactExports.useState(true);
   const Icon2 = config.icon;
   const total = items.length;
   const complete = items.filter((i) => i.status === "complete").length;
   const pct = total > 0 ? Math.round(complete / total * 100) : 0;
+  const finished = total > 0 && complete === total;
+  const [expanded, setExpanded] = reactExports.useState(!finished);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       CardHeader,
@@ -65673,20 +65758,36 @@ function SectionCard$1({
                 /* @__PURE__ */ jsxRuntimeExports.jsx(ReferenceHolder, { refNo: config.reference, className: "mt-1.5" })
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-right", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm font-semibold", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm font-semibold tabular-nums", children: [
                   complete,
                   " / ",
                   total
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs text-muted-foreground", children: "complete" })
+                finished ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5", strokeWidth: 3 }),
+                  " all done"
+                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs text-muted-foreground", children: "complete" })
               ] }),
-              expanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-4 w-4 text-muted-foreground" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 text-muted-foreground" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  "aria-expanded": expanded,
+                  "aria-label": `${expanded ? "Hide" : "Show"} ${config.label}`,
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    setExpanded((x) => !x);
+                  },
+                  className: "grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted pointer-coarse:h-11 pointer-coarse:w-11",
+                  children: expanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
+                }
+              )
             ] })
           ] }),
-          total > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 space-y-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Progress, { value: pct, className: "h-1.5" }),
+          total > 0 && !finished && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 space-y-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Progress, { value: pct, className: "h-1.5 bg-muted [&>[data-slot=progress-indicator]]:bg-brand" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between text-xs text-muted-foreground", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
                 pct,
@@ -65712,7 +65813,7 @@ function SectionCard$1({
       /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { children: items.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "tr",
         {
-          className: `border-b border-border last:border-0 transition-colors ${item.status === "complete" ? "opacity-60" : "hover:bg-muted/30"}`,
+          className: `border-b border-border last:border-0 transition-colors ${item.status === "complete" ? "" : "hover:bg-muted/30"}`,
           children: [
             canComplete && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2 pr-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
               Checkbox,
@@ -65723,10 +65824,16 @@ function SectionCard$1({
                 className: "cursor-pointer"
               }
             ) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: `py-2 ${item.status === "complete" ? "line-through text-muted-foreground" : ""}`, children: item.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: `py-2 ${item.status === "complete" ? "text-muted-foreground" : ""}`, children: item.label }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2 px-3 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(WatchBadge$1, { watch: item.watch }) }),
             config.isQuarterly && showQuarterCol && /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2 px-3 text-center text-xs text-muted-foreground", children: item.quarter ? CALENDAR_QUARTER_MONTHS[item.quarter - 1] : "—" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2 px-3 text-center", children: item.status === "complete" ? /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-xs bg-green-500/10 text-green-600 border-green-400/30", children: "Complete" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-xs bg-amber-500/10 text-amber-600 border-amber-400/30", children: "Pending" }) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2 px-3 text-center", children: item.status === "complete" ? (
+              // Plain text once it's done; only what's left gets a coloured badge.
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400", strokeWidth: 3 }),
+                item.completed_at ? `Done ${new Date(item.completed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Done"
+              ] })
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-xs bg-amber-500/10 text-amber-600 border-amber-400/30", children: "Pending" }) })
           ]
         },
         item.id
@@ -65855,7 +65962,13 @@ function InspectionAssignments({ year, quarter, exclude = [] }) {
             " complete"
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Progress, { value: overallPct, className: "h-2" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Progress,
+          {
+            value: overallPct,
+            className: `h-2 bg-muted ${overallPct === 100 ? "[&>[data-slot=progress-indicator]]:bg-emerald-500" : "[&>[data-slot=progress-indicator]]:bg-brand"}`
+          }
+        )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-2xl font-bold text-right", children: [
         overallPct,
@@ -65970,7 +66083,7 @@ function QuarterStrip({
           "aria-pressed": isSel,
           className: cn(
             "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
-            isSel ? "border-foreground shadow-md ring-1 ring-foreground" : "border-border/70 hover:border-foreground/30 hover:shadow-sm"
+            isSel ? "border-brand shadow-md ring-1 ring-brand" : "border-border/70 hover:border-brand/40 hover:shadow-sm"
           ),
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
@@ -65981,7 +66094,7 @@ function QuarterStrip({
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 text-sm text-muted-foreground", children: fq.months })
               ] }),
-              isNow ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-background", children: "Now" }) : time2.phase === "future" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-medium uppercase tracking-wider text-muted-foreground", children: "Upcoming" }) : null
+              isNow ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground", children: "Now" }) : time2.phase === "future" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-medium uppercase tracking-wider text-muted-foreground", children: "Upcoming" }) : null
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 space-y-2", children: rows.map((r2) => {
               const p = pace(r2.done, r2.target, time2.elapsed, time2.phase, r2.extra);
@@ -66000,6 +66113,59 @@ function QuarterStrip({
       );
     }) })
   ] });
+}
+function AddEngagementForm({
+  busy,
+  onAdd,
+  onCancel,
+  id = "new-engagement"
+}) {
+  const [name, setName] = reactExports.useState("");
+  const [tap, setTap] = reactExports.useState(false);
+  const typed = name.trim().length > 0;
+  const ok = typed && !needsName(name);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "form",
+    {
+      className: "flex w-full flex-col gap-2",
+      onSubmit: (e) => {
+        e.preventDefault();
+        if (ok && !busy) onAdd(name.trim(), tap);
+      },
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { htmlFor: id, className: "text-xs font-medium text-muted-foreground", children: "What was the engagement?" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Input,
+          {
+            id,
+            autoFocus: true,
+            value: name,
+            onChange: (e) => setName(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                onCancel();
+              }
+            },
+            placeholder: "e.g. Fire safety talk, Springburn Library",
+            className: "h-9 text-base sm:text-sm",
+            "aria-describedby": typed && !ok ? `${id}-hint` : void 0
+          }
+        ),
+        typed && !ok && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { id: `${id}-hint`, className: "text-xs text-amber-700 dark:text-amber-400", children: "Give it a name people will recognise, not just a number." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-center gap-2 text-sm pointer-coarse:min-h-11", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: tap, onCheckedChange: (v) => setTap(v === true) }),
+            "TAP engagement"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "ml-auto flex gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", size: "sm", variant: "ghost", onClick: onCancel, children: "Cancel" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "submit", size: "sm", disabled: !ok || busy, children: busy ? "Adding…" : "Add" })
+          ] })
+        ] })
+      ]
+    }
+  );
 }
 function ActivityDrawer({
   type,
@@ -66046,10 +66212,16 @@ function ActivityDrawer({
       invalidateTargetViews(qc);
     }
   });
+  const [adding, setAdding] = reactExports.useState(false);
   const createMut = useMutation({
-    mutationFn: (req) => backendClient.activity.create(req),
+    mutationFn: async ({ isTap, ...req }) => {
+      const rec = await backendClient.activity.create(req);
+      if (isTap) await backendClient.activity.update(rec.id, { is_tap: true });
+      return rec;
+    },
     onSuccess: () => {
       invalidateTargetViews(qc);
+      setAdding(false);
     },
     onError: () => toast2({ title: "Error", description: "Failed to create record", variant: "destructive" })
   });
@@ -66098,7 +66270,7 @@ function ActivityDrawer({
       ] })
     ] }) : items.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 py-1.5 border-b border-border last:border-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: item.completed, disabled: toggleMut.isPending || !canLogHfsv, onCheckedChange: () => toggleMut.mutate(item.id) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: `text-sm font-medium w-14 shrink-0 ${item.completed ? "line-through text-muted-foreground" : ""}`, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: `text-sm font-medium w-14 shrink-0 ${item.completed ? "text-muted-foreground" : ""}`, children: [
         "HFSV #",
         item.item_number
       ] }),
@@ -66124,12 +66296,13 @@ function ActivityDrawer({
             Input,
             {
               "aria-label": "Engagement name",
-              placeholder: "Engagement name",
-              className: "h-7 text-sm",
-              defaultValue: item.title ?? "",
+              placeholder: needsName(item.title) ? "Needs a name, e.g. Fire safety talk, Springburn Library" : "Engagement name",
+              className: cn("h-7 text-sm", needsName(item.title) && "border-amber-500/70"),
+              defaultValue: needsName(item.title) ? "" : item.title,
               disabled: !isWCOrCC,
               onBlur: (e) => {
-                if (e.target.value !== (item.title ?? "")) updateMut.mutate({ id: item.id, title: e.target.value });
+                const v = e.target.value.trim();
+                if (v && !needsName(v) && v !== item.title) updateMut.mutate({ id: item.id, title: v });
               }
             }
           ),
@@ -66189,24 +66362,22 @@ function ActivityDrawer({
         )
       ] }) }, item.id)),
       items.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground text-center py-6", children: "No community engagements added yet." }),
-      isWCOrCC && quarter && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        Button,
+      isWCOrCC && quarter && (adding ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-lg border border-border p-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        AddEngagementForm,
         {
-          variant: "outline",
-          size: "sm",
-          className: "mt-2 w-full gap-2",
-          disabled: createMut.isPending,
-          onClick: () => createMut.mutate({ type: "community", watch, financial_year, quarter }),
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
-            " Add Community Engagement"
-          ]
+          id: "drawer-new-engagement",
+          busy: createMut.isPending,
+          onCancel: () => setAdding(false),
+          onAdd: (title, isTap) => createMut.mutate({ type: "community", watch, financial_year, quarter, title, isTap })
         }
-      )
+      ) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", className: "mt-2 w-full gap-2", onClick: () => setAdding(true), children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
+        " Add Community Engagement"
+      ] }))
     ] }) })
   ] }) });
 }
-function HfsvCard({ watch, fq, canEdit }) {
+function HfsvCard({ watch, fq, canEdit, id }) {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
   const [logging, setLogging] = reactExports.useState(false);
@@ -66274,6 +66445,7 @@ function HfsvCard({ watch, fq, canEdit }) {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       TargetCard,
       {
+        id,
         reference: 5,
         icon: /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "h-[18px] w-[18px]" }),
         title: "Home fire safety visits",
@@ -66345,10 +66517,41 @@ function HfsvCard({ watch, fq, canEdit }) {
     drawer && /* @__PURE__ */ jsxRuntimeExports.jsx(ActivityDrawer, { type: "hfsv", watch, financial_year: fq.fy, quarter: fq.q, open: drawer, onClose: () => setDrawer(false), canEdit })
   ] });
 }
-function CommunityCard({ watch, fq, canEdit }) {
+function RenameInput({ item, onSave, onDone }) {
+  const cancelled = reactExports.useRef(false);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    Input,
+    {
+      autoFocus: true,
+      "aria-label": "Engagement name",
+      defaultValue: needsName(item.title) ? "" : item.title,
+      placeholder: "e.g. Fire safety talk, Springburn Library",
+      className: "h-8 min-w-0 flex-1 text-base sm:text-sm",
+      onKeyDown: (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          cancelled.current = true;
+          e.currentTarget.blur();
+        }
+      },
+      onBlur: (e) => {
+        const next = e.currentTarget.value.trim();
+        if (!cancelled.current && next && !needsName(next) && next !== item.title) onSave(next);
+        onDone();
+      }
+    }
+  );
+}
+function CommunityCard({ watch, fq, canEdit, id }) {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
   const [drawer, setDrawer] = reactExports.useState(false);
+  const [adding, setAdding] = reactExports.useState(false);
+  const [renaming, setRenaming] = reactExports.useState(null);
   const { data, isLoading } = useQuery({
     queryKey: ["activities", "community", watch, fq.fy, fq.q],
     queryFn: () => backendClient.activity.list({ type: "community", watch: watch || void 0, financial_year: fq.fy, quarter: fq.q }),
@@ -66357,25 +66560,36 @@ function CommunityCard({ watch, fq, canEdit }) {
   const items = (data == null ? void 0 : data.items) ?? [];
   const done = (data == null ? void 0 : data.total_completed) ?? items.filter((i) => i.completed).length;
   const tap = (data == null ? void 0 : data.total_tap_completed) ?? items.filter((i) => i.completed && i.is_tap).length;
+  const unnamed = items.filter((i) => needsName(i.title)).length;
   const time2 = quarterTime(fq);
   const p = pace(done, COMMUNITY_TARGET_Q, time2.elapsed, time2.phase, tap >= COMMUNITY_TAP_MIN);
   const toggle = useMutation({
-    mutationFn: (id) => backendClient.activity.toggle(id),
+    mutationFn: (id2) => backendClient.activity.toggle(id2),
     onSuccess: () => invalidateTargetViews(qc),
     onError: () => toast2({ title: "Couldn't update the engagement", variant: "destructive" })
   });
   const add2 = useMutation({
-    mutationFn: () => backendClient.activity.create({ type: "community", watch, financial_year: fq.fy, quarter: fq.q }),
+    mutationFn: async ({ title, isTap }) => {
+      const rec = await backendClient.activity.create({ type: "community", watch, financial_year: fq.fy, quarter: fq.q, title });
+      if (isTap) await backendClient.activity.update(rec.id, { is_tap: true });
+      return rec;
+    },
     onSuccess: () => {
       invalidateTargetViews(qc);
-      setDrawer(true);
+      setAdding(false);
     },
-    onError: () => toast2({ title: "Couldn't add an engagement", variant: "destructive" })
+    onError: () => toast2({ title: "Couldn't add the engagement", variant: "destructive" })
+  });
+  const rename = useMutation({
+    mutationFn: ({ id: id2, title }) => backendClient.activity.update(id2, { title }),
+    onSuccess: () => invalidateTargetViews(qc),
+    onError: () => toast2({ title: "Couldn't rename the engagement", variant: "destructive" })
   });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       TargetCard,
       {
+        id,
         reference: 5,
         icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-[18px] w-[18px]" }),
         title: "Community engagement",
@@ -66388,8 +66602,15 @@ function CommunityCard({ watch, fq, canEdit }) {
             COMMUNITY_TARGET_Q
           ] })
         ] }) }),
-        footer: /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          canEdit && time2.phase !== "future" && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", disabled: add2.isPending, onClick: () => add2.mutate(), children: [
+        footer: adding ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+          AddEngagementForm,
+          {
+            busy: add2.isPending,
+            onCancel: () => setAdding(false),
+            onAdd: (title, isTap) => add2.mutate({ title, isTap })
+          }
+        ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          canEdit && time2.phase !== "future" && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", onClick: () => setAdding(true), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "mr-1 h-4 w-4" }),
             " Add engagement"
           ] }),
@@ -66422,32 +66643,55 @@ function CommunityCard({ watch, fq, canEdit }) {
             }
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsx(PaceLines, { pace: p, noun: "engagements", shifts: null, watch }),
-          items.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-4 space-y-1 border-t border-border/60 pt-3", children: items.slice(0, 6).map((it) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-2.5 text-sm pointer-coarse:min-h-11", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                disabled: !canEdit || toggle.isPending,
-                onClick: () => toggle.mutate(it.id),
-                "aria-label": it.completed ? "Mark not done" : "Mark done",
-                className: cn(
-                  "tap grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors",
-                  it.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40 hover:border-foreground"
-                ),
-                children: it.completed && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5", strokeWidth: 3 })
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("min-w-0 flex-1 truncate", it.completed && "text-muted-foreground line-through"), children: it.title || "Untitled engagement" }),
-            it.is_tap && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300", children: "TAP" }),
-            it.engagement_date && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: new Date(it.engagement_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) })
-          ] }, it.id)) })
+          canEdit && unnamed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-2 text-sm text-amber-700 dark:text-amber-400", children: [
+            unnamed === 1 ? "1 engagement has" : `${unnamed} engagements have`,
+            " no proper name yet. Tap a name to change it."
+          ] }),
+          items.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(TargetList, { finished: p.state === "done" && items.every((i) => i.completed), count: items.length, noun: "engagements", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-1", children: items.slice(0, 6).map((it) => {
+            const unnamedItem = needsName(it.title);
+            const name = unnamedItem ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "italic text-muted-foreground", children: "No name yet" }) : it.title;
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-2.5 text-sm pointer-coarse:min-h-11", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  disabled: !canEdit || toggle.isPending,
+                  onClick: () => toggle.mutate(it.id),
+                  "aria-label": it.completed ? "Mark not done" : "Mark done",
+                  className: cn(
+                    "tap grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors",
+                    it.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40 hover:border-foreground"
+                  ),
+                  children: it.completed && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5", strokeWidth: 3 })
+                }
+              ),
+              renaming === it.id ? /* @__PURE__ */ jsxRuntimeExports.jsx(RenameInput, { item: it, onSave: (title) => rename.mutate({ id: it.id, title }), onDone: () => setRenaming(null) }) : canEdit ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setRenaming(it.id),
+                  title: "Change the name",
+                  className: cn(
+                    "min-w-0 flex-1 truncate rounded text-left decoration-muted-foreground/50 underline-offset-2 hover:underline pointer-coarse:min-h-11",
+                    it.completed && !unnamedItem && "text-muted-foreground"
+                  ),
+                  children: [
+                    name,
+                    unnamedItem && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-1.5 text-xs font-medium not-italic text-brand", children: "Name it" })
+                  ]
+                }
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("min-w-0 flex-1 truncate", it.completed && "text-muted-foreground"), children: name }),
+              it.is_tap && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300", children: "TAP" }),
+              it.engagement_date && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: new Date(it.engagement_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) })
+            ] }, it.id);
+          }) }) })
         ]
       }
     ),
     drawer && /* @__PURE__ */ jsxRuntimeExports.jsx(ActivityDrawer, { type: "community", watch, financial_year: fq.fy, quarter: fq.q, open: drawer, onClose: () => setDrawer(false) })
   ] });
 }
-function MultiStoryCard({ watch, fq, canEdit }) {
+function MultiStoryCard({ watch, fq, canEdit, id }) {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
   const period = multiStoryPeriod(fq);
@@ -66470,6 +66714,7 @@ function MultiStoryCard({ watch, fq, canEdit }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     TargetCard,
     {
+      id,
       reference: 3,
       icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Building2, { className: "h-[18px] w-[18px]" }),
       title: "Multi-story inspections",
@@ -66484,7 +66729,7 @@ function MultiStoryCard({ watch, fq, canEdit }) {
       ] }) }),
       children: total === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: isLoading ? "Loading…" : `No multi-story buildings for ${watch} Watch in ${fq.months}.` }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(PaceLines, { pace: p, noun: "buildings", shifts, watch }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-4 grid gap-1 border-t border-border/60 pt-3 sm:grid-cols-2", children: items.map((it) => {
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TargetList, { finished: done === total, count: total, noun: "buildings", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "grid gap-1 sm:grid-cols-2", children: items.map((it) => {
           const complete = it.status === "complete";
           return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
@@ -66507,16 +66752,16 @@ function MultiStoryCard({ watch, fq, canEdit }) {
                     children: complete && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5", strokeWidth: 3 })
                   }
                 ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("truncate", complete && "text-muted-foreground line-through"), children: it.label })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("truncate", complete && "text-muted-foreground"), children: it.label })
               ]
             }
           ) }, it.id);
-        }) })
+        }) }) })
       ] })
     }
   );
 }
-function HydrantCard({ watch, fq }) {
+function HydrantCard({ watch, fq, id }) {
   const year = fq.start.getFullYear();
   const { data, isLoading } = useQuery({
     queryKey: ["hydrants", "summary", year],
@@ -66536,6 +66781,7 @@ function HydrantCard({ watch, fq }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     TargetCard,
     {
+      id,
       reference: 2,
       icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-[18px] w-[18px]" }),
       title: "Hydrant inspections",
@@ -66576,7 +66822,7 @@ function MetricCell({ cell: cell2, label: label2 }) {
       cell2.extra && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-auto text-[10px] font-medium text-muted-foreground", children: cell2.extra })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("h-full rounded-full transition-[width] duration-700", BAR_COLOUR[cell2.p.state]), style: { width: `${pct}%` } }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("mt-1 h-4 text-[11px]", behind ? cell2.p.state === "behind" ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400" : "text-muted-foreground"), children: cell2.target === 0 ? "" : cell2.p.state === "done" ? "Done" : behind ? `${cell2.p.behindBy} behind` : cell2.p.state === "upcoming" ? "" : "On pace" })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn("mt-1 h-4 text-[11px]", PACE_TEXT[cell2.p.state]), children: cell2.target === 0 ? "" : cell2.p.state === "done" ? "Done" : behind ? `${cell2.p.behindBy} behind` : cell2.p.state === "upcoming" ? "" : "On pace" })
   ] });
 }
 function StationComparison({
@@ -66718,6 +66964,60 @@ function StationComparison({
     ] })
   ] });
 }
+const TARGET_SECTIONS = [
+  { id: "t-hfsv", label: "HFSV" },
+  { id: "t-community", label: "Community" },
+  { id: "t-multistory", label: "Multi-story" },
+  { id: "t-hydrants", label: "Hydrants" },
+  { id: "t-annual", label: "Inspections" }
+];
+function TargetJumps() {
+  const [active, setActive] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (hit) setActive(hit.target.id);
+      },
+      { rootMargin: "-140px 0px -55% 0px" }
+    );
+    for (const s of TARGET_SECTIONS) {
+      const el = document.getElementById(s.id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, []);
+  const jump = (id) => {
+    var _a3, _b3;
+    const reduce = (_a3 = window.matchMedia) == null ? void 0 : _a3.call(window, "(prefers-reduced-motion: reduce)").matches;
+    (_b3 = document.getElementById(id)) == null ? void 0 : _b3.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    setActive(id);
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "nav",
+    {
+      "aria-label": "Jump to a target",
+      className: "sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 -mx-4 -my-2 border-b border-border/60 bg-background/95 px-4 py-2 backdrop-blur-md md:-mx-8 md:px-8 lg:hidden print:hidden",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", children: TARGET_SECTIONS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "a",
+        {
+          href: `#${s.id}`,
+          "aria-current": active === s.id ? "location" : void 0,
+          onClick: (e) => {
+            e.preventDefault();
+            jump(s.id);
+          },
+          className: cn(
+            "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors",
+            active === s.id ? "border-brand bg-brand text-brand-foreground" : "border-border bg-card text-foreground hover:bg-muted"
+          ),
+          children: s.label
+        }
+      ) }, s.id)) })
+    }
+  );
+}
 function Targets() {
   const { user: user2 } = useAuth();
   const ownWatch = (user2 == null ? void 0 : user2.watch_unit) ?? "";
@@ -66815,6 +67115,7 @@ function Targets() {
         ] })
       ] })
     ] }),
+    !station && /* @__PURE__ */ jsxRuntimeExports.jsx(TargetJumps, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       QuarterStrip,
       {
@@ -66830,18 +67131,18 @@ function Targets() {
       /* @__PURE__ */ jsxRuntimeExports.jsx(StationComparison, { fq, ownWatch, onPick: (w) => select({ view: null, w }) })
     ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 lg:grid-cols-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(HfsvCard, { watch, fq, canEdit: canLogHfsv }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CommunityCard, { watch, fq, canEdit }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(MultiStoryCard, { watch, fq, canEdit }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(HydrantCard, { watch, fq })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(HfsvCard, { id: "t-hfsv", watch, fq, canEdit: canLogHfsv }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CommunityCard, { id: "t-community", watch, fq, canEdit }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(MultiStoryCard, { id: "t-multistory", watch, fq, canEdit }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(HydrantCard, { id: "t-hydrants", watch, fq })
       ] }),
-      !otherWatch && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      !otherWatch && /* @__PURE__ */ jsxRuntimeExports.jsx("section", { id: "t-annual", "aria-label": "Annual inspections", className: "scroll-mt-32", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         InspectionAssignments,
         {
           ...multiStoryPeriod(fq),
           exclude: ["multistory", "hydrant"]
         }
-      )
+      ) })
     ] })
   ] });
 }
@@ -67808,7 +68109,7 @@ function Hydrants() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "div",
           {
-            className: cn("absolute inset-y-0 left-0 rounded-full transition-[width]", p.state === "behind" || p.state === "late" ? "bg-amber-500" : p.state === "done" ? "bg-emerald-500" : "bg-brand"),
+            className: cn("absolute inset-y-0 left-0 rounded-full transition-[width]", BAR_COLOUR[p.state]),
             style: { width: `${total ? Math.round(done / total * 100) : 0}%` }
           }
         ),

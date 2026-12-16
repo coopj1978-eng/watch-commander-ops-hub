@@ -65,8 +65,8 @@ const RAIL_CARDS: { id: string; label: string }[] = [
   { id: "reference", label: "Our reference" },
   { id: "crew",     label: "Crew" },
   { id: "contacts", label: "Contacts — the top of the Contacts page" },
-  { id: "h4h",      label: "My H4H balance" },
-  { id: "toil",     label: "My TOIL" },
+  { id: "toil",     label: "My hours — TOIL" },
+  { id: "h4h",      label: "My hours — H4H balance" },
   { id: "skills",   label: "Skills & renewals (expiring soon is also in Needs you)" },
 ];
 const HIDDEN_DEFAULTS = ["skills"];
@@ -178,13 +178,14 @@ function WatchCommanderDashboard() {
           {/* The running order card came off Home on 26 Nov 2026 (John: it
               duplicated the hero's "This shift" list). */}
           {show("comingup") && <Cell i={8} order="max-lg:order-5"><ComingUp /></Cell>}
-          {/* Your own balances, side by side under the week ahead. */}
-          {(show("h4h") || show("toil")) && (
-            <div className="grid items-start gap-4 max-lg:contents sm:grid-cols-2 lg:gap-5">
-              {show("h4h") && <Cell i={11} order="max-lg:order-8"><WCH4HWidget /></Cell>}
-              {show("toil") && <Cell i={12} order="max-lg:order-9"><ToilWidget /></Cell>}
-            </div>
-          )}
+          {/* Your own balances under the week ahead: one "My hours" card with
+              TOIL and H4H side by side (Dec 2026 — two narrow cards wrapped
+              every line). Each still switches off on its own. */}
+          {show("toil") ? (
+            <Cell i={11} order="max-lg:order-8"><ToilWidget withH4H={show("h4h")} /></Cell>
+          ) : show("h4h") ? (
+            <Cell i={11} order="max-lg:order-8"><WCH4HWidget /></Cell>
+          ) : null}
         </div>
 
         <aside

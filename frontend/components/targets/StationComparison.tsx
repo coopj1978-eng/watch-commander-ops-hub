@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q } from "@/lib/targets";
 import { multiStoryPeriod, pace, quarterTime, type FyQuarter, type Pace } from "@/lib/quarters";
 import { WatchDot } from "@/components/WatchBadge";
-import { BAR_COLOUR } from "./TargetParts";
+import { BAR_COLOUR, PACE_TEXT } from "./TargetParts";
 
 // Every watch's targets side by side for one quarter — for WCs and CCs to see
 // how the station is doing (John, Nov 2026). Fixed watch order, never ranked:
@@ -35,7 +35,7 @@ function MetricCell({ cell, label }: { cell: Cell; label: string }) {
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
         <div className={cn("h-full rounded-full transition-[width] duration-700", BAR_COLOUR[cell.p.state])} style={{ width: `${pct}%` }} />
       </div>
-      <div className={cn("mt-1 h-4 text-[11px]", behind ? (cell.p.state === "behind" ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400") : "text-muted-foreground")}>
+      <div className={cn("mt-1 h-4 text-[11px]", PACE_TEXT[cell.p.state])}>
         {cell.target === 0 ? "" : cell.p.state === "done" ? "Done" : behind ? `${cell.p.behindBy} behind` : cell.p.state === "upcoming" ? "" : "On pace"}
       </div>
     </div>

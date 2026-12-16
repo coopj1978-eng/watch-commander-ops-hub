@@ -13,7 +13,7 @@ import { initialsOf } from "@/lib/taskUi";
 import { readHydrantWorkbooks } from "@/lib/hydrantWorkbook";
 import { ACTION_CODES, INSPECTION_CODES, NEEDS_COMMENT, isFault } from "@/lib/hydrantCodes";
 import { HydrantReport } from "@/components/hydrants/HydrantReport";
-import { PaceLines, PacePill } from "@/components/targets/TargetParts";
+import { BAR_COLOUR, PaceLines, PacePill } from "@/components/targets/TargetParts";
 import { STATION_WATCHES } from "@/components/targets/StationComparison";
 import { WatchDot } from "@/components/WatchBadge";
 import { useToast } from "@/components/ui/use-toast";
@@ -282,7 +282,7 @@ export default function Hydrants() {
             </div>
             <div className="relative h-2.5 rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Hydrants inspected">
               <div
-                className={cn("absolute inset-y-0 left-0 rounded-full transition-[width]", p.state === "behind" || p.state === "late" ? "bg-amber-500" : p.state === "done" ? "bg-emerald-500" : "bg-brand")}
+                className={cn("absolute inset-y-0 left-0 rounded-full transition-[width]", BAR_COLOUR[p.state])}
                 style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }}
               />
               {yp.phase === "now" && (

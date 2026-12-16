@@ -17,7 +17,7 @@ import { MonthLine, PaceLines, PacePill, TargetCard, TargetRing } from "./Target
 // nobody scrolls a list of 36 to find it; Undo puts it back. Anyone on the
 // watch can log their own watch's visits (John, 9 Nov 2026).
 
-export function HfsvCard({ watch, fq, canEdit }: { watch: string; fq: FyQuarter; canEdit: boolean }) {
+export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuarter; canEdit: boolean; id?: string }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [logging, setLogging] = useState(false);
@@ -91,6 +91,7 @@ export function HfsvCard({ watch, fq, canEdit }: { watch: string; fq: FyQuarter;
   return (
     <>
       <TargetCard
+        id={id}
         reference={5}
         icon={<Home className="h-[18px] w-[18px]" />}
         title="Home fire safety visits"

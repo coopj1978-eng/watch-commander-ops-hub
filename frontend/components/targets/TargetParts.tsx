@@ -1,16 +1,19 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReferenceHolder } from "@/components/references/ReferenceHolder";
 import { PACE_LABEL, type Pace, type PaceState } from "@/lib/quarters";
 
 // Shared pieces for the Targets page cards: the progress ring with a pace
-// marker, the status pill, and the card frame. Colour only shows a problem —
-// neutral when on pace, amber behind, red late/missed, green done.
+// marker, the status pill, and the card frame. One set of status colours,
+// used the same way on the Home rings, the quarter bars and the pills:
+// brand blue on pace, green done, amber a little behind, red late or missed,
+// grey not started.
 
 const RING_COLOUR: Record<PaceState, string> = {
   done: "text-success",
-  ahead: "text-foreground",
-  on: "text-foreground",
+  ahead: "text-brand",
+  on: "text-brand",
   behind: "text-warning",
   late: "text-destructive",
   missed: "text-destructive",
@@ -18,10 +21,24 @@ const RING_COLOUR: Record<PaceState, string> = {
   none: "text-muted-foreground/40",
 };
 
+// The unfilled part of the ring takes a faint wash of the same colour, so a
+// target that is behind with nothing done yet still reads as behind (it used
+// to be a plain grey ring).
+const TRACK_COLOUR: Record<PaceState, string> = {
+  done: "text-success/15",
+  ahead: "text-brand/15",
+  on: "text-brand/15",
+  behind: "text-warning/25",
+  late: "text-destructive/20",
+  missed: "text-destructive/20",
+  upcoming: "text-muted-foreground/15",
+  none: "text-muted-foreground/15",
+};
+
 const PILL: Record<PaceState, string> = {
   done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  ahead: "bg-muted text-foreground",
-  on: "bg-muted text-foreground",
+  ahead: "bg-brand/10 text-brand dark:bg-brand/20",
+  on: "bg-brand/10 text-brand dark:bg-brand/20",
   behind: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
   late: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
   missed: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
@@ -31,14 +48,36 @@ const PILL: Record<PaceState, string> = {
 
 export const BAR_COLOUR: Record<PaceState, string> = {
   done: "bg-emerald-500",
-  ahead: "bg-foreground/70",
-  on: "bg-foreground/70",
+  ahead: "bg-brand",
+  on: "bg-brand",
   behind: "bg-amber-500",
   late: "bg-red-500",
   missed: "bg-red-500",
   upcoming: "bg-muted-foreground/30",
   none: "bg-muted-foreground/30",
 };
+
+/** Text colour for a pace word: "21 behind", "On pace", "Done". */
+export const PACE_TEXT: Record<PaceState, string> = {
+  done: "text-emerald-700 dark:text-emerald-400",
+  ahead: "text-brand",
+  on: "text-brand",
+  behind: "text-amber-700 dark:text-amber-400",
+  late: "text-red-600 dark:text-red-400",
+  missed: "text-red-600 dark:text-red-400",
+  upcoming: "text-muted-foreground",
+  none: "text-muted-foreground",
+};
+
+/** Whether the ring draws its "where we should be by today" tick. */
+export function showsPaceTick(pace: Pace, target: number) {
+  return target > 0 && pace.expected > 0 && (pace.state === "behind" || pace.state === "late" || pace.state === "on" || pace.state === "ahead");
+}
+
+/** The ring's tick drawn inline, so text can point at it: "▍ should be 30 by today". */
+export function PaceTick({ className }: { className?: string }) {
+  return <span aria-hidden className={cn("inline-block h-3 w-[3px] shrink-0 rounded-full bg-foreground/60 align-[-1px]", className)} />;
+}
 
 export function PacePill({ state, label }: { state: PaceState; label?: string }) {
   return (
@@ -48,7 +87,8 @@ export function PacePill({ state, label }: { state: PaceState; label?: string })
   );
 }
 
-/** A progress ring; the small tick marks where the count should be by today. */
+/** A progress ring; the small tick marks where the count should be by today
+ *  (PaceTick draws the same mark inline for the text that explains it). */
 export function TargetRing({
   actual, target, pace, size = 116, stroke = 10, children,
 }: {
@@ -57,7 +97,7 @@ export function TargetRing({
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = target > 0 ? Math.min(1, actual / target) : 0;
-  const showTick = target > 0 && (pace.state === "behind" || pace.state === "late" || pace.state === "on" || pace.state === "ahead") && pace.expected > 0;
+  const showTick = showsPaceTick(pace, target);
   const tickAngle = (Math.min(1, pace.expected / Math.max(1, target)) * 360 - 90) * (Math.PI / 180);
   const inner = r - stroke / 2 - 2;
   const outer = r + stroke / 2 + 2;
@@ -65,7 +105,7 @@ export function TargetRing({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} aria-hidden className="block">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-muted-foreground/15" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={stroke} className={TRACK_COLOUR[pace.state]} />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)}
@@ -86,14 +126,16 @@ export function TargetRing({
 }
 
 export function TargetCard({
-  icon, title, subtitle, pill, ring, children, footer, reference,
+  icon, title, subtitle, pill, ring, children, footer, reference, id,
 }: {
   icon: ReactNode; title: string; subtitle?: ReactNode; pill?: ReactNode; ring: ReactNode; children?: ReactNode; footer?: ReactNode;
   /** The station reference that covers this work — shows who holds it. */
   reference?: number;
+  /** Anchor for the phone jump buttons on the Targets page. */
+  id?: string;
 }) {
   return (
-    <section className="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card shadow-sm">
+    <section id={id} aria-label={title} className="flex min-w-0 scroll-mt-32 flex-col rounded-2xl border border-border/70 bg-card shadow-sm">
       <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground/80">{icon}</span>
@@ -114,7 +156,7 @@ export function TargetCard({
   );
 }
 
-/** "Should be 12 by today — 7 behind" / "31 to go · 17 Blue shifts left ≈ 2 a shift". */
+/** "7 behind · ▍should be 12 by today" / "31 to go · 17 Blue shifts left ≈ 2 a shift". */
 export function PaceLines({
   pace, noun, shifts, watch,
 }: { pace: Pace; noun: string; shifts: number | null; watch: string }) {
@@ -123,22 +165,21 @@ export function PaceLines({
     <div className="space-y-1 text-sm">
       {(pace.state === "behind" || pace.state === "late") && (
         <p>
-          <span className={pace.state === "late" ? "font-semibold text-red-600 dark:text-red-400" : "font-semibold text-amber-700 dark:text-amber-400"}>
-            {pace.behindBy} behind
-          </span>
-          <span className="text-muted-foreground"> — should be {pace.expected} by today</span>
+          <span className={cn("font-semibold", PACE_TEXT[pace.state])}>{pace.behindBy} behind</span>
+          <span className="text-muted-foreground"> · <PaceTick className="mr-1" />should be {pace.expected} by today</span>
         </p>
       )}
       {(pace.state === "on" || pace.state === "ahead") && (
-        <p className="text-muted-foreground">
-          {pace.state === "ahead" ? "Ahead of" : "On"} pace — {pace.expected} expected by today
+        <p>
+          <span className={cn("font-semibold", PACE_TEXT[pace.state])}>{pace.state === "ahead" ? "Ahead of pace" : "On pace"}</span>
+          <span className="text-muted-foreground"> · <PaceTick className="mr-1" />{pace.expected} expected by today</span>
         </p>
       )}
-      {pace.state === "missed" && <p className="font-semibold text-red-600 dark:text-red-400">Missed by {pace.behindBy}</p>}
-      {pace.state === "done" && <p className="font-semibold text-emerald-700 dark:text-emerald-400">Target reached</p>}
+      {pace.state === "missed" && <p className={cn("font-semibold", PACE_TEXT.missed)}>Missed by {pace.behindBy}</p>}
+      {pace.state === "done" && <p className={cn("font-semibold", PACE_TEXT.done)}>Target reached</p>}
       {pace.remaining > 0 && pace.state !== "missed" && (
         <p className="text-muted-foreground">
-          <span className="font-mono tabular-nums text-foreground">{pace.remaining}</span> {noun} to go
+          <span className="font-mono tabular-nums text-foreground">{pace.remaining}</span> {pace.remaining === 1 ? noun.replace(/s$/, "") : noun} to go
           {shifts !== null && pace.state !== "upcoming" && (
             <>
               {" · "}
@@ -162,5 +203,48 @@ export function MonthLine({ month, count, pace, noun }: { month: string; count: 
       <span className="font-mono tabular-nums text-foreground">{count}</span> {count === 1 ? noun[0] : noun[1]}
       {" · "}{pace} a month keeps pace
     </p>
+  );
+}
+
+/**
+ * The frame round a card's checklist. Once every item is done the list folds
+ * to one line, "All 6 buildings done · Show", so finished work stops taking up
+ * the page. A list that gets finished while it's on screen stays open, so the
+ * item just ticked doesn't vanish under the person's finger.
+ */
+export function TargetList({ finished, count, noun, children }: { finished: boolean; count: number; noun: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const seen = useRef<boolean | null>(null); // finished-ness when the data first arrived
+  useEffect(() => {
+    if (count === 0) return;
+    if (seen.current === false && finished) setOpen(true);
+    seen.current = finished;
+  }, [finished, count]);
+
+  return (
+    <div className="mt-4 border-t border-border/60 pt-3">
+      {finished ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted/60 pointer-coarse:min-h-11"
+          >
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            </span>
+            <span className="font-medium">All {count} {noun} done</span>
+            <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+              {open ? "Hide" : "Show"}
+              <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+            </span>
+          </button>
+          {open && <div className="mt-1">{children}</div>}
+        </>
+      ) : (
+        children
+      )}
+    </div>
   );
 }
