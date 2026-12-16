@@ -30,6 +30,8 @@ export interface BoardDefect {
   equipment_locker?: string | null;
   equipment_shelf?: string | null;
   resolved_at?: string | null;
+  /** Who cleared it off the board: a WC or CC, or the crew at a J4 check. */
+  resolved_by_name?: string | null;
 }
 
 /** Missing: not on the appliance. Defective: there, but broken, out of test or away for repair. */
@@ -62,6 +64,8 @@ export interface BoardLine {
   where: string;
   /** When it came off the board (cleared lines only). */
   cleared: string | null;
+  /** Who cleared it (cleared lines only, when known). */
+  clearedBy: string | null;
 }
 
 export interface BoardGroup {
@@ -139,6 +143,7 @@ export function boardLine(d: BoardDefect): BoardLine {
     problem,
     where: whereKept({ locker: d.equipment_locker, shelf: d.equipment_shelf }),
     cleared: d.resolved_at ?? null,
+    clearedBy: d.resolved_at ? clean(d.resolved_by_name) || null : null,
     status: d.status === "Ordered" ? "Ordered" : d.status === "Resolved" ? "Resolved" : "Open",
     j7: !!d.j7_raised,
     watch: clean(d.watch) || null,

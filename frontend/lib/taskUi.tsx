@@ -213,15 +213,29 @@ export function tickTime(iso?: string): string {
   return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${hm}`;
 }
 
-/** True below the md breakpoint (phones) — for layouts that differ, not just restyle. */
-export function useIsPhone(): boolean {
-  const query = "(max-width: 767px)";
-  const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+/** Whether a media query matches now, kept up to date as the window changes. */
+function useMatches(query: string): boolean {
+  const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   useEffect(() => {
     const m = window.matchMedia(query);
-    const onChange = () => setIsPhone(m.matches);
+    const onChange = () => setMatches(m.matches);
+    onChange();
     m.addEventListener("change", onChange);
     return () => m.removeEventListener("change", onChange);
-  }, []);
-  return isPhone;
+  }, [query]);
+  return matches;
+}
+
+/** True below the md breakpoint (phones) — for layouts that differ, not just restyle. */
+export function useIsPhone(): boolean {
+  return useMatches("(max-width: 767px)");
+}
+
+/**
+ * True when a screen is too narrow for a whole week side by side (under
+ * 1100px): seven day columns there leave a line only a few letters wide, so
+ * the weekly routine shows a day at a time instead.
+ */
+export function useIsNarrowForWeek(): boolean {
+  return useMatches("(max-width: 1099px)");
 }

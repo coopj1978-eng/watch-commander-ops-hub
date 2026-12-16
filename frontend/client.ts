@@ -962,6 +962,7 @@ export namespace appliance {
          * level defects respectively). Kept as string for API-shape stability.
          * equipment_locker / equipment_shelf: where the kit lives (null when the
          * line isn't tied to kit, or the kit has no locker yet).
+         * resolved_by_name: who cleared it off the board (null while it's on).
          */
         defects: {
             id: number
@@ -986,6 +987,7 @@ export namespace appliance {
             "equipment_shelf": string | null
             "appliance_call_sign": string
             "reported_by_name": string
+            "resolved_by_name": string | null
             overdue: boolean
         }[]
     }
@@ -1017,6 +1019,11 @@ export namespace appliance {
         watch: WatchType
         items: CheckItemInput[]
         notes?: string
+        /**
+         * Lines on this appliance's J4 board the crew found back (or fixed) at the
+         * check: they come off the board when the check is completed.
+         */
+        "found_defect_ids"?: number[]
     }
 
     export interface StartCheckResponse {
@@ -1024,6 +1031,10 @@ export namespace appliance {
         items: EquipmentCheckItem[]
         "defects_created": number
         "already_on_board": number
+        /**
+         * Board lines the check found back (or fixed), now cleared off the board.
+         */
+        "defects_cleared": number
         "task_lines_ticked": string[]
     }
 

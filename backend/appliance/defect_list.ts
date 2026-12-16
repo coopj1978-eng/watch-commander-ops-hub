@@ -14,6 +14,7 @@ interface DefectRow extends EquipmentDefect {
   equipment_shelf: string | null;
   appliance_call_sign: string;
   reported_by_name: string;
+  resolved_by_name: string | null;
 }
 
 export const listDefects = api<ListDefectsRequest, ListDefectsResponse>(
@@ -24,18 +25,21 @@ export const listDefects = api<ListDefectsRequest, ListDefectsResponse>(
     // still come back from this query. COALESCE the names to empty strings
     // to keep the API shape stable — the frontend already renders a blank
     // when the name is missing. The kit's locker and shelf say where to look
-    // on the J4 board (null for a line that isn't tied to kit).
+    // on the J4 board (null for a line that isn't tied to kit), and a cleared
+    // line says who cleared it (a WC or CC, or the crew at a J4 check).
     let query = `
       SELECT d.*,
         COALESCE(ei.name, '')      AS equipment_name,
         ei.locker                  AS equipment_locker,
         ei.shelf                   AS equipment_shelf,
         COALESCE(a.call_sign, '')  AS appliance_call_sign,
-        u.name                     AS reported_by_name
+        u.name                     AS reported_by_name,
+        r.name                     AS resolved_by_name
       FROM equipment_defects d
       LEFT JOIN equipment_items ei ON ei.id = d.equipment_item_id
       LEFT JOIN appliances a       ON a.id  = d.appliance_id
       JOIN users u                 ON u.id  = d.reported_by
+      LEFT JOIN users r            ON r.id  = d.resolved_by
     `;
     const params: any[] = [];
     const conditions: string[] = [];

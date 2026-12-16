@@ -6,6 +6,8 @@ import {
   XCircle,
   ClipboardCheck,
   ChevronDown,
+  Clock,
+  MapPin,
 } from "lucide-react";
 import {
   Dialog,
@@ -25,8 +27,9 @@ import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { currentDayNight } from "@/lib/shiftRota";
-import { useBoardDefects } from "@/components/J4Board";
-import { outstanding } from "@/lib/j4Board";
+import { ProblemTag, useBoardDefects } from "@/components/J4Board";
+import { boardAge, type Problem } from "@/lib/j4Board";
+import { answersFor, boardEntries, foundLabel, foundLineIds, isFound, type BoardEntry } from "@/lib/j4Check";
 import { format } from "date-fns";
 import { kitSections } from "@/lib/kitList";
 
@@ -45,6 +48,8 @@ interface CheckItemState {
   notes: string;
   /** Already on the J4 board (since this date) — it starts as missing or defective, not OK. */
   onBoardSince?: string;
+  /** What the board says is wrong with it. */
+  boardProblem?: Problem;
   /** How many the last check counted, when it found some missing or defective. */
   lastCount?: number;
 }
@@ -93,6 +98,10 @@ export default function CheckForm({
   const [initialized, setInitialized] = useState(false);
   // Which lockers are open; null until one is opened or closed by hand.
   const [opened, setOpened] = useState<Set<string> | null>(null);
+  // What's already on the J4 board for this appliance, shown first; and the
+  // typed-in lines ticked Found it (kit carries its answer on its own row).
+  const [entries, setEntries] = useState<BoardEntry[]>([]);
+  const [foundLines, setFoundLines] = useState<Set<number>>(() => new Set());
 
   const { data: equipmentData, isLoading } = useQuery({
     queryKey: ["equipment", applianceId],
@@ -105,25 +114,31 @@ export default function CheckForm({
     enabled: open,
   });
 
-  // What's already on the J4 board for this appliance's kit: those items
-  // start as missing or defective, so the check agrees with the board.
+  // What's already on the J4 board for this appliance: it comes first, and
+  // its kit starts as missing or defective, so the check agrees with the board.
   const { data: boardDefects, isLoading: boardLoading } = useBoardDefects();
 
-  // Initialize check items when equipment data loads
-  if (equipmentData?.items && boardDefects && !initialized) {
-    const onBoard = new Map(
-      boardDefects
-        .filter((d) => outstanding(d) && d.defect_type === "equipment" && d.appliance_id === applianceId)
-        .map((d) => [d.equipment_item_id, d] as const),
-    );
+  // Initialize check items when equipment data loads — only while the check is
+  // open. Set up while closed, it kept the last appliance's kit, and the next
+  // appliance's check showed (and saved) that kit instead (Dec 2026).
+  if (open && equipmentData?.items && boardDefects && !initialized) {
+    // The board's lines in walk-round order: locker by locker, as the folder has it.
+    const kitOrder = kitSections(equipmentData.items).flatMap((s) => s.shelves.flatMap((sh) => sh.items.map((i) => i.id)));
+    const onBoard = boardEntries(boardDefects, applianceId, kitOrder);
+    const byKit = new Map(onBoard.filter((e) => e.kitId != null).map((e) => [e.kitId!, e] as const));
+    setEntries(onBoard);
+    setFoundLines(new Set());
     setCheckItems(
       equipmentData.items.map((item) => {
-        const line = onBoard.get(item.id);
-        const missing = !!line && /missing/i.test(`${line.title ?? ""} ${line.description}`);
-        // Still missing: start at what the last check counted (1 of 2), not 0.
+        const entry = byKit.get(item.id);
+        const missing = entry?.problem === "Missing";
+        // Part of it still missing (1 of 2 cylinders): start at what the last
+        // check counted, not 0. None, or all of it, says nothing: older checks
+        // left the count full when they marked an item missing.
         const lastCount =
-          line && item.last_status && item.last_status !== "OK" && item.last_quantity != null
-            ? Math.min(Math.max(item.last_quantity, 0), item.quantity)
+          missing && item.last_status === "Missing" && item.last_quantity != null &&
+          item.last_quantity > 0 && item.last_quantity < item.quantity
+            ? item.last_quantity
             : undefined;
         return {
           equipment_item_id: item.id,
@@ -134,10 +149,11 @@ export default function CheckForm({
           sort_order: item.sort_order ?? 0,
           serial_number: item.serial_number,
           expected_quantity: item.quantity,
-          status: line ? (missing ? ("Missing" as const) : ("Defective" as const)) : ("OK" as const),
-          quantity_checked: line && missing ? (lastCount ?? 0) : item.quantity,
+          status: entry ? entry.problem : ("OK" as const),
+          quantity_checked: missing ? (lastCount ?? 0) : item.quantity,
           notes: "",
-          onBoardSince: line?.reported_at,
+          onBoardSince: entry?.since,
+          boardProblem: entry?.problem,
           lastCount,
         };
       })
@@ -152,9 +168,16 @@ export default function CheckForm({
       setCheckItems([]);
       setNotes("");
       setOpened(null);
+      setEntries([]);
+      setFoundLines(new Set());
     }
     onOpenChange(isOpen);
   };
+
+  // Each kit item's answer, for the lines from the board.
+  const statusById = new Map(checkItems.map((item) => [item.equipment_item_id, item.status] as const));
+  const statusOf = (kitId: number) => statusById.get(kitId);
+  const foundEntries = entries.filter((e) => isFound(e, statusOf, foundLines));
 
   const submitMutation = useMutation({
     mutationFn: async () => {
@@ -168,6 +191,8 @@ export default function CheckForm({
           quantity_checked: item.quantity_checked,
           notes: item.notes || undefined,
         })),
+        // Found it: these come off the J4 board.
+        found_defect_ids: foundLineIds(entries, statusOf, foundLines),
       });
     },
     onSuccess: (data) => {
@@ -176,11 +201,13 @@ export default function CheckForm({
       // The check ticks its line on this shift's task card.
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       const added = data.defects_created;
+      const cleared = data.defects_cleared ?? 0;
       const ticked = (data.task_lines_ticked ?? []).length > 0;
       toast({
         title: `J4 check complete · ${applianceName}`,
         description: [
           `${checkItems.length} items checked.`,
+          cleared > 0 ? `${cleared} cleared off the J4 board.` : "",
           added > 0 ? `${added} ${added === 1 ? "item" : "items"} added to the J4 board.` : "",
           ticked ? "Ticked on this shift's task card." : "",
         ].filter(Boolean).join(" "),
@@ -191,6 +218,8 @@ export default function CheckForm({
       console.error("Failed to submit check:", error);
       toast({
         title: "Failed to submit check",
+        // The hub says why, e.g. kit from another appliance on the check.
+        description: error instanceof Error && error.message ? error.message : undefined,
         variant: "destructive",
       });
     },
@@ -219,14 +248,44 @@ export default function CheckForm({
   // The kit as the J4 folder has it: by locker (or cab), then shelf. Kit with
   // no locker yet is grouped by its type, as before.
   const indexOf = new Map(checkItems.map((item, index) => [item.equipment_item_id, index] as const));
+
+  // Found it / Still missing on a line from the board. Kit carries the answer
+  // on its own row, so the walk-round agrees; a typed-in line has a tick.
+  const answer = (entry: BoardEntry, found: boolean) => {
+    if (isFound(entry, statusOf, foundLines) === found) return;
+    if (entry.kitId == null) {
+      setFoundLines((prev) => {
+        const next = new Set(prev);
+        for (const id of entry.lineIds) {
+          if (found) next.add(id);
+          else next.delete(id);
+        }
+        return next;
+      });
+      return;
+    }
+    const index = indexOf.get(entry.kitId);
+    if (index === undefined) return;
+    const item = checkItems[index];
+    updateItem(
+      index,
+      found
+        ? { status: "OK", quantity_checked: item.expected_quantity }
+        : { status: entry.problem, quantity_checked: entry.problem === "Missing" ? (item.lastCount ?? 0) : item.expected_quantity },
+    );
+  };
+
   const sections = kitSections(checkItems);
   const issuesIn = (items: CheckItemState[]) => items.filter((i) => i.status !== "OK").length;
+  // New: missing or defective, and not on the board already.
+  const newIssuesIn = (items: CheckItemState[]) => items.filter((i) => i.status !== "OK" && !i.onBoardSince).length;
   // A long list (a whole pump) opens a locker at a time; a short one shows
-  // everything. Lockers with something missing or defective start open.
+  // everything. What's on the board is answered first, at the top, so it
+  // doesn't open its locker.
   const longList = checkItems.length > LONG_LIST;
   const startsOpen = (key: string) => {
     const section = sections.find((x) => x.key === key);
-    return !longList || (!!section && issuesIn(section.shelves.flatMap((sh) => sh.items)) > 0);
+    return !longList || (!!section && newIssuesIn(section.shelves.flatMap((sh) => sh.items)) > 0);
   };
   const isOpen = (key: string) => (opened ? opened.has(key) : startsOpen(key));
   const toggleSection = (key: string) =>
@@ -237,9 +296,9 @@ export default function CheckForm({
       return next;
     });
 
-  const defectiveCount = checkItems.filter(
-    (i) => i.status === "Defective" || i.status === "Missing"
-  ).length;
+  // The footer: what this check adds to the board, and what it takes off.
+  const newIssues = newIssuesIn(checkItems);
+  const loading = isLoading || boardLoading;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -252,11 +311,27 @@ export default function CheckForm({
             <span className="min-w-0 break-words">J4 check · {applianceName}</span>
           </DialogTitle>
           <DialogDescription>
-            Mark each item. Anything defective or missing goes on the J4 board, and finishing the check ticks it off on this shift's task card.
+            {entries.length > 0
+              ? "Start with what's on the J4 board, then go round the lockers. Finishing the check updates the board and ticks this shift's task card."
+              : "Mark each item. Anything defective or missing goes on the J4 board, and finishing the check ticks it off on this shift's task card."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-w-0 space-y-6 py-4">
+          {/* What's on the board comes first: found, fixed or still out. */}
+          {!loading && entries.length > 0 && (
+            <OnTheBoard
+              entries={entries}
+              found={(entry) => isFound(entry, statusOf, foundLines)}
+              itemOf={(entry) => (entry.kitId == null ? undefined : checkItems[indexOf.get(entry.kitId) ?? -1])}
+              onAnswer={answer}
+              onCount={(entry, count) => {
+                const index = entry.kitId == null ? undefined : indexOf.get(entry.kitId);
+                if (index !== undefined) updateItem(index, { quantity_checked: count });
+              }}
+            />
+          )}
+
           {/* Shift — from the rota, changeable */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -292,7 +367,7 @@ export default function CheckForm({
           </div>
 
           {/* The kit, locker by locker */}
-          {isLoading || boardLoading ? (
+          {loading ? (
             <p className="text-muted-foreground text-center py-8">
               Loading equipment...
             </p>
@@ -300,8 +375,8 @@ export default function CheckForm({
             <>
             {longList && (
               <p className="text-sm text-muted-foreground">
-                {checkItems.length} items in {sections.length} lockers and cabs. Everything starts as OK — open a locker to mark
-                anything missing or defective.
+                {checkItems.length} items in {sections.length} lockers and cabs. Everything{entries.length > 0 ? " else" : ""} starts
+                as OK. Open a locker to mark anything missing or defective.
               </p>
             )}
             {sections.map((section) => {
@@ -407,9 +482,9 @@ export default function CheckForm({
                       </div>
 
                       {item.onBoardSince && (
-                        <p className="mt-2 text-xs text-muted-foreground">
+                        <p className={cn("mt-2 text-xs", item.status === "OK" ? "font-medium text-green-700 dark:text-green-400" : "text-muted-foreground")}>
                           {item.status === "OK"
-                            ? "This is on the J4 board. If it's back, tell your Watch or Crew Commander so they can clear it."
+                            ? `${item.boardProblem === "Defective" ? "Fixed" : "Found"}: it comes off the J4 board when you finish the check.`
                             : `On the J4 board since ${format(new Date(item.onBoardSince), "d MMM")}. It won't be added again.${
                                 item.lastCount !== undefined ? ` Last check: ${item.lastCount} of ${item.expected_quantity}.` : ""
                               }`}
@@ -460,10 +535,16 @@ export default function CheckForm({
             width: side by side all three are wider than the screen, and that
             used to push the whole form off the right-hand edge. */}
         <DialogFooter className="sticky bottom-0 -mx-6 min-w-0 flex-col gap-2 border-t bg-background px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 empty:hidden">
-            {defectiveCount > 0 && (
+          {/* What finishing the check does to the board: new lines on, found ones off. */}
+          <div className="flex min-w-0 flex-wrap gap-1.5 empty:hidden">
+            {newIssues > 0 && (
               <Badge variant="destructive">
-                {defectiveCount} issue{defectiveCount !== 1 ? "s" : ""} found
+                {newIssues} new {newIssues === 1 ? "issue" : "issues"}
+              </Badge>
+            )}
+            {foundEntries.length > 0 && (
+              <Badge className="border-transparent bg-green-600 text-white hover:bg-green-600">
+                {foundLabel(foundEntries)}
               </Badge>
             )}
           </div>
@@ -482,5 +563,148 @@ export default function CheckForm({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Still out: a soft red or amber, so a list of lines left as they were stays
+// calm; Found it / Fixed is the strong green.
+const STILL: Record<Problem, string> = {
+  Missing: "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300",
+  Defective: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300",
+};
+
+/** "Up for 15 months", "Up today". */
+const upFor = (since: string) => {
+  const age = boardAge(since);
+  return age === "Today" ? "Up today" : `Up for ${age}`;
+};
+
+/**
+ * The J4 check's first list (John, Dec 2026): what's already on the board for
+ * this appliance, each with Found it / Still missing (Fixed / Still defective),
+ * so it gets looked for before the walk-round. Found it takes the line off
+ * the board when the check is finished; still out, it stays as it was.
+ */
+function OnTheBoard({
+  entries, found, itemOf, onAnswer, onCount,
+}: {
+  entries: BoardEntry[];
+  found: (entry: BoardEntry) => boolean;
+  itemOf: (entry: BoardEntry) => CheckItemState | undefined;
+  onAnswer: (entry: BoardEntry, found: boolean) => void;
+  onCount: (entry: BoardEntry, count: number) => void;
+}) {
+  const done = entries.filter(found);
+  return (
+    <section aria-labelledby="j4-board-first" className="rounded-xl border border-border">
+      <div className="flex items-start justify-between gap-3 px-3 py-2.5">
+        <div className="min-w-0">
+          <h3 id="j4-board-first" className="font-semibold leading-snug">
+            Already on the J4 board · {entries.length}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Look for these first. Anything found or fixed comes off the board when you finish the check.
+          </p>
+        </div>
+        {done.length > 0 && (
+          <span className="shrink-0 rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">
+            {foundLabel(done)}
+          </span>
+        )}
+      </div>
+      <ul className="divide-y divide-border border-t border-border">
+        {entries.map((entry) => {
+          const isFoundNow = found(entry);
+          const item = itemOf(entry);
+          const labels = answersFor(entry.problem);
+          // Part of it gone (2 of 4 cylinders): how many are there now.
+          const counts = !isFoundNow && entry.problem === "Missing" && !!item && item.expected_quantity > 1;
+          const StillIcon = entry.problem === "Missing" ? XCircle : AlertTriangle;
+          return (
+            <li key={entry.key} className={cn("p-3 transition-colors", isFoundNow && "bg-green-50/70 dark:bg-green-950/20")}>
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-2">
+                    <ProblemTag problem={entry.problem} cleared={isFoundNow} />
+                    <p className="min-w-0 break-words text-sm leading-snug">
+                      <span className="font-semibold">{entry.item}</span>
+                      {entry.remarks && <span className="text-muted-foreground"> – {entry.remarks}</span>}
+                    </p>
+                  </div>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {entry.where && (
+                      <span className="inline-flex min-w-0 items-start gap-1">
+                        <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="sr-only">Kept in </span>
+                        <span className="break-words">{entry.where}</span>
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {upFor(entry.since)}
+                    </span>
+                    {!isFoundNow && item?.lastCount !== undefined && (
+                      <span>Last check: {item.lastCount} of {item.expected_quantity}</span>
+                    )}
+                  </p>
+                </div>
+                <div role="radiogroup" aria-label={`${entry.item}: ${labels.found} or ${labels.still.toLowerCase()}`} className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={isFoundNow}
+                    onClick={() => onAnswer(entry, true)}
+                    className={cn(
+                      // One width for each answer, so the buttons line up down the list.
+                      "flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors sm:min-w-[6.5rem]",
+                      isFoundNow ? "border-green-600 bg-green-600 text-white" : "border-border text-foreground hover:bg-muted",
+                    )}
+                  >
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {labels.found}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={!isFoundNow}
+                    onClick={() => onAnswer(entry, false)}
+                    className={cn(
+                      "flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors sm:min-w-[8.75rem]",
+                      !isFoundNow ? STILL[entry.problem] : "border-border text-foreground hover:bg-muted",
+                    )}
+                  >
+                    <StillIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {labels.still}
+                  </button>
+                </div>
+              </div>
+              {counts && item && (
+                <div className="mt-2.5 flex items-center gap-2">
+                  <Label htmlFor={`board-qty-${entry.key}`} className="text-xs text-muted-foreground">
+                    How many are there?
+                  </Label>
+                  <Input
+                    id={`board-qty-${entry.key}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={item.expected_quantity}
+                    value={item.quantity_checked}
+                    onChange={(e) => onCount(entry, Math.max(0, parseInt(e.target.value) || 0))}
+                    className="h-10 w-16 text-center"
+                  />
+                  <span className="text-xs text-muted-foreground">/ {item.expected_quantity}</span>
+                </div>
+              )}
+              {isFoundNow && (
+                <p className="mt-2 text-xs font-medium text-green-700 dark:text-green-400">
+                  Comes off the board when you finish the check.
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -63,7 +63,9 @@ export function RoutineHeader({
     <div
       aria-hidden
       style={{
-        position: "relative", height, borderRadius: radius, overflow: "hidden", flex: "none",
+        // At least this tall, and taller when a narrow card wraps the label
+        // ("Monthly · 1st Tue") rather than cutting off its first line.
+        position: "relative", minHeight: height, borderRadius: radius, overflow: "hidden", flex: "none",
         background: headerBackground(cover, PATTERN[rule ?? "weekly"] ?? PATTERN.weekly, a, b),
         color: "#fff", display: "flex", flexDirection: "column", justifyContent: "flex-end",
         padding: compact ? "6px 10px" : "8px 12px",
@@ -80,9 +82,12 @@ export function RoutineHeader({
       >
         {small}
       </span>
+      {/* A line tall enough for the tail of the "y", and one that mustn't
+          shrink: it's cut off for "…" on a long name, so squeezed into the
+          header it cut "Monday" to "Mondav". */}
       <span
         style={{
-          position: "relative", fontSize: compact ? 17 : 26, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.05,
+          position: "relative", flexShrink: 0, fontSize: compact ? 17 : 26, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.25,
           textShadow: "0 1px 2px rgba(0,0,0,.25)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
         }}
       >

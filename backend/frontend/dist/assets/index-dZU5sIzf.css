@@ -2020,7 +2020,15 @@
     flex: none;
   }
 
-  .flex-shrink-0, .shrink-0 {
+  .flex-shrink-0 {
+    flex-shrink: 0;
+  }
+
+  .shrink {
+    flex-shrink: 1;
+  }
+
+  .shrink-0 {
     flex-shrink: 0;
   }
 
@@ -3876,6 +3884,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-green-50\/50 {
       background-color: color-mix(in oklab, var(--color-green-50) 50%, transparent);
+    }
+  }
+
+  .bg-green-50\/70 {
+    background-color: #f0fdf4b3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-green-50\/70 {
+      background-color: color-mix(in oklab, var(--color-green-50) 70%, transparent);
     }
   }
 
@@ -6772,6 +6790,10 @@
       background-color: var(--color-green-100);
     }
 
+    .hover\:bg-green-600:hover {
+      background-color: var(--color-green-600);
+    }
+
     .hover\:bg-green-700:hover {
       background-color: var(--color-green-700);
     }
@@ -8280,6 +8302,14 @@
 
     .sm\:min-w-10 {
       min-width: calc(var(--spacing) * 10);
+    }
+
+    .sm\:min-w-\[6\.5rem\] {
+      min-width: 6.5rem;
+    }
+
+    .sm\:min-w-\[8\.75rem\] {
+      min-width: 8.75rem;
     }
 
     .sm\:shrink-0 {
@@ -11491,6 +11521,36 @@ table.plain tbody tr:last-child td {
   .rp-item .rp-del {
     opacity: 1;
   }
+}
+
+.rp-line-more {
+  opacity: 0;
+  background: none;
+}
+
+.rp-item:hover .rp-line-more, .rp-item:focus-within .rp-line-more, .rp-line-more[data-state="open"] {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .rp-line-more {
+    background: var(--cal-surface);
+    box-shadow: -8px 0 6px -2px var(--cal-surface);
+    position: absolute;
+    top: 2px;
+    right: 0;
+  }
+}
+
+@media (hover: none) {
+  .rp-line-more {
+    opacity: 1;
+  }
+}
+
+.cal-menu-item[data-disabled] {
+  opacity: .4;
+  cursor: default;
 }
 
 @media (min-width: 768px) {

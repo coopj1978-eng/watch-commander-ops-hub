@@ -153,6 +153,11 @@ export interface StartCheckRequest {
   watch: WatchType;
   items: CheckItemInput[];
   notes?: string;
+  /**
+   * Lines on this appliance's J4 board the crew found back (or fixed) at the
+   * check: they come off the board when the check is completed.
+   */
+  found_defect_ids?: number[];
 }
 
 export interface CheckItemInput {
@@ -205,8 +210,9 @@ export interface ListDefectsResponse {
   // level defects respectively). Kept as string for API-shape stability.
   // equipment_locker / equipment_shelf: where the kit lives (null when the
   // line isn't tied to kit, or the kit has no locker yet).
+  // resolved_by_name: who cleared it off the board (null while it's on).
   defects: (EquipmentDefect & {
     equipment_name: string; equipment_locker: string | null; equipment_shelf: string | null;
-    appliance_call_sign: string; reported_by_name: string; overdue: boolean;
+    appliance_call_sign: string; reported_by_name: string; resolved_by_name: string | null; overdue: boolean;
   })[];
 }

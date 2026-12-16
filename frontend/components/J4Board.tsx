@@ -329,7 +329,8 @@ const TAG: Record<Problem, string> = {
   Defective: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
 };
 
-function ProblemTag({ problem, cleared }: { problem: Problem; cleared: boolean }) {
+/** The board's red Missing / amber Defective tag (the J4 check shows it too). */
+export function ProblemTag({ problem, cleared = false }: { problem: Problem; cleared?: boolean }) {
   return (
     <span
       className={cn(
@@ -375,8 +376,12 @@ function Line({
       {line.watch}
     </span>
   ) : null;
+  // A cleared line says who took it off: a WC or CC, or the crew at a J4 check.
   const age = isCleared ? (
-    <span>{line.cleared ? `Cleared ${shortDate(line.cleared)}` : "Cleared"}</span>
+    <span className="min-w-0 break-words">
+      {line.cleared ? `Cleared ${shortDate(line.cleared)}` : "Cleared"}
+      {line.clearedBy && <span className="xl:block"> by {line.clearedBy}</span>}
+    </span>
   ) : (
     <span
       title={`On the board since ${since}`}
@@ -480,6 +485,11 @@ function Line({
             <span className="block text-xs text-muted-foreground">
               Up since {since}{line.reportedBy ? ` · ${line.reportedBy}` : ""}
             </span>
+            {isCleared && line.cleared && (
+              <span className="block text-xs text-muted-foreground">
+                Cleared {format(new Date(line.cleared), "d MMM yyyy")}{line.clearedBy ? ` · ${line.clearedBy}` : ""}
+              </span>
+            )}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {isCleared ? (
