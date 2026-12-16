@@ -1,4 +1,4 @@
-// web-design-drag-alternative: each check has Move up / Move down buttons; dragging is mouse-only
+// web-design-drag-alternative: each check has Move up / Move down (its own buttons, or in its ⋯ in the week grid); dragging is mouse-only
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,9 +7,9 @@ import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, ExternalLink, GripVert
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import { rewordLine, useIsPhone } from "@/lib/taskUi";
+import { rewordLine, useIsNarrowForWeek, useIsPhone } from "@/lib/taskUi";
 import { CARD_COVERS } from "@/lib/taskLabels";
-import { formatTaskLink, taskLinks, tidyUrl } from "@/lib/taskLinks";
+import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import { DAY_NAMES, RULE_OPTIONS, ruleLabel } from "@/lib/routineRules";
 import { RoutineHeader } from "@/components/tasks/RoutineHeader";
 import type { TaskTemplate } from "~backend/task/types";
@@ -104,6 +104,8 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   const { toast } = useToast();
   const qc = useQueryClient();
   const isPhone = useIsPhone();
+  // Too narrow for seven readable day columns: a day at a time, with tabs.
+  const oneDay = useIsNarrowForWeek();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
@@ -279,7 +281,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
   if (!open) return null;
 
-  const cell = (slot: string, opts: { title?: React.ReactNode; row?: boolean; minHeight?: number }) => (
+  const cell = (slot: string, opts: { title?: React.ReactNode; row?: boolean; minHeight?: number; compact?: boolean }) => (
     <SlotCell
       key={slot}
       slot={slot}
@@ -289,6 +291,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
       title={opts.title}
       row={opts.row}
       minHeight={opts.minHeight}
+      compact={opts.compact}
       onAddCard={() => addCard(slot)}
       onPatch={(key, patch) => patchCard(slot, key, patch)}
       onRemoveCard={(key) => removeCard(slot, key)}
@@ -361,7 +364,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                 ),
               })}
 
-              {isPhone ? (
+              {oneDay ? (
                 <>
                   <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--cal-surface-3)" }}>
                     {DAYS.map((d) => {
@@ -388,9 +391,12 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                     })}
                   </div>
                   {SHIFTS.map((s) => cell(`${phoneDay}-${s.key}`, { title: <ShiftTitle shift={s} />, minHeight: 100 }))}
-                  <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, fontSize: 14 }}>
-                    <Repeat className="h-4 w-4" /> Other checks{otherChecks ? ` (${otherChecks})` : ""}
-                  </button>
+                  {/* Wider than a phone, the header has this button already. */}
+                  {isPhone && (
+                    <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, fontSize: 14 }}>
+                      <Repeat className="h-4 w-4" /> Other checks{otherChecks ? ` (${otherChecks})` : ""}
+                    </button>
+                  )}
                 </>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "84px repeat(7, minmax(0, 1fr))", gap: 8, alignItems: "start" }}>
@@ -407,7 +413,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                   {SHIFTS.map((s) => (
                     <Fragment key={s.key}>
                       <div style={{ paddingTop: 12 }}><ShiftTitle shift={s} stacked /></div>
-                      {DAYS.map((d) => cell(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90 }))}
+                      {DAYS.map((d) => cell(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90, compact: true }))}
                     </Fragment>
                   ))}
                 </div>
@@ -448,6 +454,8 @@ interface CellProps {
   title?: React.ReactNode;
   row?: boolean;
   minHeight?: number;
+  /** In the week grid: each line gets one ⋯ instead of its own buttons, so the wording has room. */
+  compact?: boolean;
   onAddCard: () => void;
   onPatch: (key: string, patch: Partial<PlanCard>) => void;
   onRemoveCard: (key: string) => void;
@@ -512,7 +520,7 @@ function SlotCell(p: CellProps) {
 }
 
 /** A routine card: header, name, ⋯ (how often, header, copy, delete), and its items. */
-function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
+function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
   const isPhone = useIsPhone();
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
@@ -570,7 +578,7 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
         boxShadow: dropOnCard ? "0 0 0 2px var(--cal-brand)" : "var(--cal-shadow)",
       }}
     >
-      <RoutineHeader slot={slot} rule={card.rule} name={card.name} cover={card.cover} height={48} radius={10} />
+      <RoutineHeader slot={slot} rule={card.rule} name={card.name} cover={card.cover} height={52} radius={10} />
 
       <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 2px" }}>
         {renaming ? (
@@ -727,14 +735,18 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
               onDragEnd={onDragEnd}
               onDragOver={(e) => { if (!drag) return; e.preventDefault(); e.stopPropagation(); onDragOver(card.key, idx); }}
               style={{
-                display: "flex", alignItems: "center", gap: 4, borderRadius: 8, padding: "0 2px 0 2px", minHeight: isPhone ? 38 : 28,
+                display: "flex", alignItems: compact ? "flex-start" : "center", gap: 4, borderRadius: 8, padding: compact ? "2px 0" : "0 2px 0 2px", minHeight: isPhone ? 38 : 28,
                 opacity: dragging ? 0.4 : 1, boxShadow: before ? "0 -2px 0 var(--cal-brand)" : undefined,
                 cursor: canManage && !isPhone ? "grab" : undefined,
+                // In the week grid: no grip or bullet (the wording needs the
+                // room), so a hairline keeps wrapped lines apart; the ⋯ sits
+                // over the line's end while it's pointed at.
+                ...(compact ? { position: "relative" as const, borderTop: idx > 0 ? "1px solid var(--cal-line)" : undefined } : {}),
               }}
             >
-              {canManage && !isPhone
+              {!compact && (canManage && !isPhone
                 ? <GripVertical aria-hidden className="h-3.5 w-3.5" style={{ color: "var(--cal-line-2)", flex: "none" }} />
-                : <span aria-hidden style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--cal-ink-2)", margin: "0 5px", flex: "none" }} />}
+                : <span aria-hidden style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--cal-ink-2)", margin: "0 5px", flex: "none" }} />)}
               {editingIdx === idx ? (
                 <LineEditInput
                   value={label}
@@ -765,14 +777,33 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
                   style={{ flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", borderRadius: 6, font: "inherit", color: "inherit", fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0", cursor: "text" }}
                 >
                   {label}
+                  {/* The week grid has no link button to show a line has a link: a small mark does. */}
+                  {compact && linkOf(card.links, label) && (
+                    <>
+                      <Link2 aria-hidden="true" style={{ display: "inline", width: 12, height: 12, marginLeft: 4, verticalAlign: "-2px", color: "var(--cal-brand-text)" }} />
+                      <span className="sr-only"> (has a link)</span>
+                    </>
+                  )}
                 </button>
               ) : (
                 <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0" }}>{label}</span>
               )}
-              {canManage && editingIdx !== idx && linkIdx !== idx && (
+              {compact && canManage && editingIdx !== idx && linkIdx !== idx && (
+                <LineMenu
+                  label={label}
+                  url={linkOf(card.links, label)}
+                  first={idx === 0}
+                  last={idx === card.items.length - 1}
+                  onReword={() => setEditingIdx(idx)}
+                  onLink={() => setLinkIdx(idx)}
+                  onMove={(to) => onMoveItem(card.key, idx, to === "up" ? idx - 1 : idx + 1)}
+                  onRemove={() => onRemoveItem(card.key, idx)}
+                />
+              )}
+              {!compact && canManage && editingIdx !== idx && linkIdx !== idx && (
                 <LineLinkButton label={label} url={linkOf(card.links, label)} onClick={() => setLinkIdx(idx)} size={isPhone ? 30 : 22} />
               )}
-              {canManage && editingIdx !== idx && linkIdx !== idx && card.items.length > 1 && (
+              {!compact && canManage && editingIdx !== idx && linkIdx !== idx && card.items.length > 1 && (
                 <>
                   <button
                     type="button"
@@ -796,7 +827,7 @@ function CardEditor({ slot, card, canManage, onPatch, onRemoveCard, onCopyCard, 
                   </button>
                 </>
               )}
-              {canManage && editingIdx !== idx && linkIdx !== idx && (
+              {!compact && canManage && editingIdx !== idx && linkIdx !== idx && (
                 <button
                   type="button"
                   aria-label={`Remove "${label}"`}
@@ -923,6 +954,76 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * A line's options in the week grid (Dec 2026): seven day columns leave no
+ * room for a line's own link, move and remove buttons (with them the wording
+ * was a letter wide), so one ⋯ holds them all.
+ */
+function LineMenu({ label, url, first, last, onReword, onLink, onMove, onRemove }: {
+  label: string;
+  url?: string;
+  first: boolean;
+  last: boolean;
+  onReword: () => void;
+  onLink: () => void;
+  onMove: (to: "up" | "down") => void;
+  onRemove: () => void;
+}) {
+  // Reword and the link open a box on the line itself: the focus stays in
+  // that box, not back on this ⋯ (which has gone by then).
+  const toBox = useRef(false);
+  const item = (onSelect: () => void, opensBox = false) => () => { toBox.current = opensBox; onSelect(); };
+  return (
+    <Menu.Root>
+      <Menu.Trigger asChild>
+        <button
+          type="button"
+          aria-label={`Options for "${label}"`}
+          title="Reword, link, move or remove"
+          className="rp-line-more cal-focus"
+          style={{ width: 22, height: 22, borderRadius: 6, border: "none", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+        >
+          <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content
+          align="end"
+          sideOffset={4}
+          collisionPadding={12}
+          className="cal-menu"
+          style={{ zIndex: 70, minWidth: 210 }}
+          onCloseAutoFocus={(e) => { if (toBox.current) { e.preventDefault(); toBox.current = false; } }}
+        >
+          <Menu.Item className="cal-menu-item" onSelect={item(onReword, true)}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Reword
+          </Menu.Item>
+          <Menu.Item className="cal-menu-item" onSelect={item(onLink, true)}>
+            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {url ? `Change link · ${linkHost(url)}` : "Add a link"}
+            </span>
+          </Menu.Item>
+          {!(first && last) && (
+            <>
+              <Menu.Item className="cal-menu-item" disabled={first} onSelect={item(() => onMove("up"))}>
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> Move up
+              </Menu.Item>
+              <Menu.Item className="cal-menu-item" disabled={last} onSelect={item(() => onMove("down"))}>
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> Move down
+              </Menu.Item>
+            </>
+          )}
+          <Menu.Separator className="cal-menu-sep" />
+          <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={item(onRemove)}>
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+          </Menu.Item>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 

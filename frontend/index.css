@@ -707,6 +707,16 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .rp-item .rp-del { opacity: 0; }
 .rp-item:hover .rp-del, .rp-item:focus-within .rp-del { opacity: 1; }
 @media (hover: none) { .rp-item .rp-del { opacity: 1; } }
+/* The week grid's one ⋯ per line: shown while the line is pointed at or in
+   use, over the end of its first line, so the wording keeps the card's whole
+   width. On a touch screen it's always there, in its own space. */
+.rp-line-more { opacity: 0; background: transparent; }
+.rp-item:hover .rp-line-more, .rp-item:focus-within .rp-line-more, .rp-line-more[data-state="open"] { opacity: 1; }
+@media (hover: hover) {
+  .rp-line-more { position: absolute; top: 2px; right: 0; background: var(--cal-surface); box-shadow: -8px 0 6px -2px var(--cal-surface); }
+}
+@media (hover: none) { .rp-line-more { opacity: 1; } }
+.cal-menu-item[data-disabled] { opacity: .4; cursor: default; }
 /* .cal-btn sets display, so Tailwind's md:hidden can't hide it — use this. */
 @media (min-width: 768px) { .cal-phone-only { display: none; } }
 
