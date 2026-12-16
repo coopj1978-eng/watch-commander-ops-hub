@@ -31,3 +31,13 @@ export function thisMonth(dates: (string | null | undefined)[], quarterTarget: n
     pace: Math.round(quarterTarget / 3),
   };
 }
+
+/**
+ * A community engagement saved without a real name: blank, just a number
+ * ("1", "2" — what the old add button left behind), or "Untitled". The card
+ * flags these so whoever logs targets can give them a proper name.
+ */
+export function needsName(title: string | null | undefined): boolean {
+  const t = (title ?? "").trim();
+  return t === "" || /^#?\d+$/.test(t) || /^untitled(\s+engagement)?$/i.test(t) || /^(community\s+)?engagement\s*#?\d*$/i.test(t);
+}

@@ -7,6 +7,7 @@ import { HfsvCard } from "@/components/targets/HfsvCard";
 import { CommunityCard } from "@/components/targets/CommunityCard";
 import { HydrantCard, MultiStoryCard } from "@/components/targets/InspectionCards";
 import { STATION_WATCHES, StationComparison } from "@/components/targets/StationComparison";
+import { TargetJumps } from "@/components/targets/TargetJumps";
 import { currentFyQuarter, fyLabel, fyQuarter, multiStoryPeriod, quarterTime, shiftsLeft, type QuarterNo } from "@/lib/quarters";
 
 // Targets — one financial quarter at a time (Nov 2026 redesign).
@@ -99,6 +100,9 @@ export default function Targets() {
         </div>
       )}
 
+      {/* ── Phone and tablet: jump buttons that stay under the top bar ──── */}
+      {!station && <TargetJumps />}
+
       {/* ── The year: pick a quarter ───────────────────────────────────── */}
       <QuarterStrip
         watch={watch}
@@ -115,18 +119,20 @@ export default function Targets() {
         <>
           {/* ── This quarter's targets ─────────────────────────────────── */}
           <div className="grid gap-4 lg:grid-cols-2">
-            <HfsvCard watch={watch} fq={fq} canEdit={canLogHfsv} />
-            <CommunityCard watch={watch} fq={fq} canEdit={canEdit} />
-            <MultiStoryCard watch={watch} fq={fq} canEdit={canEdit} />
-            <HydrantCard watch={watch} fq={fq} />
+            <HfsvCard id="t-hfsv" watch={watch} fq={fq} canEdit={canLogHfsv} />
+            <CommunityCard id="t-community" watch={watch} fq={fq} canEdit={canEdit} />
+            <MultiStoryCard id="t-multistory" watch={watch} fq={fq} canEdit={canEdit} />
+            <HydrantCard id="t-hydrants" watch={watch} fq={fq} />
           </div>
 
           {/* ── Annual inspections (care homes, operational) ──────────────── */}
           {!otherWatch && (
-            <InspectionAssignments
-              {...multiStoryPeriod(fq)}
-              exclude={["multistory", "hydrant"]}
-            />
+            <section id="t-annual" aria-label="Annual inspections" className="scroll-mt-32">
+              <InspectionAssignments
+                {...multiStoryPeriod(fq)}
+                exclude={["multistory", "hydrant"]}
+              />
+            </section>
           )}
         </>
       )}

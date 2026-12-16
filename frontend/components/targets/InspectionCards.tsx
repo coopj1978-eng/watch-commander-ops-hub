@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { multiStoryPeriod, pace as paceOf, quarterTime, shiftsLeft, type FyQuarter } from "@/lib/quarters";
 import { useToast } from "@/components/ui/use-toast";
-import { PaceLines, PacePill, TargetCard, TargetRing } from "./TargetParts";
+import { PaceLines, PacePill, TargetCard, TargetList, TargetRing } from "./TargetParts";
 
 // Multi-story and hydrant targets. Multi-story buildings come from the
 // inspection plan for this watch and calendar quarter (the months on screen),
 // ticked right here (the only place they're listed). The hydrant route is
 // annual, by calendar year, and ticked hydrant by hydrant on the Hydrants page.
 
-export function MultiStoryCard({ watch, fq, canEdit }: { watch: string; fq: FyQuarter; canEdit: boolean }) {
+export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuarter; canEdit: boolean; id?: string }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const period = multiStoryPeriod(fq);
@@ -39,7 +39,8 @@ export function MultiStoryCard({ watch, fq, canEdit }: { watch: string; fq: FyQu
 
   return (
     <TargetCard
-        reference={3}
+      id={id}
+      reference={3}
       icon={<Building2 className="h-[18px] w-[18px]" />}
       title="Multi-story inspections"
       subtitle={`Inspection programme · Q${period.quarter} ${period.year} · ${fq.months}`}
@@ -60,7 +61,8 @@ export function MultiStoryCard({ watch, fq, canEdit }: { watch: string; fq: FyQu
       ) : (
         <>
           <PaceLines pace={p} noun="buildings" shifts={shifts} watch={watch} />
-          <ul className="mt-4 grid gap-1 border-t border-border/60 pt-3 sm:grid-cols-2">
+          <TargetList finished={done === total} count={total} noun="buildings">
+            <ul className="grid gap-1 sm:grid-cols-2">
             {items.map((it) => {
               const complete = it.status === "complete";
               return (
@@ -82,19 +84,20 @@ export function MultiStoryCard({ watch, fq, canEdit }: { watch: string; fq: FyQu
                     >
                       {complete && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                     </span>
-                    <span className={cn("truncate", complete && "text-muted-foreground line-through")}>{it.label}</span>
+                    <span className={cn("truncate", complete && "text-muted-foreground")}>{it.label}</span>
                   </button>
                 </li>
               );
             })}
           </ul>
+          </TargetList>
         </>
       )}
     </TargetCard>
   );
 }
 
-export function HydrantCard({ watch, fq }: { watch: string; fq: FyQuarter }) {
+export function HydrantCard({ watch, fq, id }: { watch: string; fq: FyQuarter; id?: string }) {
   // The route is per calendar year — the one this quarter falls in — and
   // comes from the station's rota and route sheets (pages/Hydrants.tsx).
   const year = fq.start.getFullYear();
@@ -118,7 +121,8 @@ export function HydrantCard({ watch, fq }: { watch: string; fq: FyQuarter }) {
 
   return (
     <TargetCard
-        reference={2}
+      id={id}
+      reference={2}
       icon={<Flame className="h-[18px] w-[18px]" />}
       title="Hydrant inspections"
       subtitle={mine ? `${mine.label} · ${year} route` : `Annual route · ${year}`}

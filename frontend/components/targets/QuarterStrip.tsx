@@ -99,7 +99,7 @@ export function QuarterStrip({
               aria-pressed={isSel}
               className={cn(
                 "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
-                isSel ? "border-foreground shadow-md ring-1 ring-foreground" : "border-border/70 hover:border-foreground/30 hover:shadow-sm",
+                isSel ? "border-brand shadow-md ring-1 ring-brand" : "border-border/70 hover:border-brand/40 hover:shadow-sm",
               )}
             >
               <div className="flex items-baseline justify-between gap-2">
@@ -108,7 +108,7 @@ export function QuarterStrip({
                   <span className="ml-2 text-sm text-muted-foreground">{fq.months}</span>
                 </div>
                 {isNow ? (
-                  <span className="rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-background">Now</span>
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">Now</span>
                 ) : time.phase === "future" ? (
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Upcoming</span>
                 ) : null}

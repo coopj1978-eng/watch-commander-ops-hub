@@ -14,6 +14,7 @@ import { useCountUp } from "@/lib/useCountUp";
 import { useCanOpen } from "@/lib/navigation";
 import { HFSV_TARGET_Q } from "@/lib/targets";
 import { currentFyQuarter, pace, quarterTime } from "@/lib/quarters";
+import { BAR_COLOUR } from "@/components/targets/TargetParts";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // PulseTiles — four "at a glance" tiles under the shift panel (Nov 2026).
@@ -370,7 +371,7 @@ function HfsvTile({ index }: { index: number }) {
       <div className="relative h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${done} of ${HFSV_TARGET_Q} visits`}>
         <span
           style={{ "--i": 0, width: `${share * 100}%` } as CSSProperties}
-          className={cn("viz-seg block h-full rounded-full", behind ? "bg-amber-500" : "bg-foreground/80")}
+          className={cn("viz-seg block h-full rounded-full", BAR_COLOUR[p.state])}
         />
         {/* Where the count should be by today. */}
         {t.phase === "now" && (

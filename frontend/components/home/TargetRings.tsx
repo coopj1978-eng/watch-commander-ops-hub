@@ -5,7 +5,7 @@ import type { activity, hydrants, inspection_plans } from "@/client";
 import { useAuth } from "@/App";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q } from "@/lib/targets";
 import { PACE_LABEL, currentFyQuarter, multiStoryPeriod, pace, quarterTime, type Pace } from "@/lib/quarters";
-import { TargetRing } from "@/components/targets/TargetParts";
+import { PACE_TEXT, PaceTick, TargetRing, showsPaceTick } from "@/components/targets/TargetParts";
 import { cn } from "@/lib/utils";
 
 // The watch's four targets as rings (Nov 2026) — the dashboard's at-a-glance
@@ -34,12 +34,7 @@ function Ring({ label, done, target, p, note, to }: { label: string; done: numbe
         </span>
       </TargetRing>
       <span className="text-xs font-semibold">{label}</span>
-      <span className={cn(
-        "text-[11px] leading-tight",
-        p.state === "late" || p.state === "missed" ? "font-semibold text-red-600 dark:text-red-400"
-          : p.state === "behind" ? "font-semibold text-amber-700 dark:text-amber-400"
-            : p.state === "done" ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-muted-foreground",
-      )}>
+      <span className={cn("text-[11px] leading-tight", PACE_TEXT[p.state], p.state !== "upcoming" && p.state !== "none" && "font-semibold")}>
         {word}
       </span>
       {note && <span className="text-[10.5px] text-muted-foreground">{note}</span>}
@@ -73,6 +68,13 @@ export function TargetRings() {
   const msDone = msData?.totals?.complete ?? 0;
   const msTotal = msDone + (msData?.totals?.pending ?? 0);
   const hyMine = (hy.data as hydrants.HydrantSummaryResponse | undefined)?.watches.find((w) => w.watch.toLowerCase() === watch.toLowerCase());
+  const hyDone = hyMine?.done ?? 0;
+  const hyTotal = hyMine?.total ?? 0;
+  const hfP = pace(hfDone, HFSV_TARGET_Q, t.elapsed, t.phase);
+  const cmP = pace(cmDone, COMMUNITY_TARGET_Q, t.elapsed, t.phase, tap >= COMMUNITY_TAP_MIN);
+  const msP = pace(msDone, msTotal, t.elapsed, t.phase);
+  const hyP = pace(hyDone, hyTotal, yt.elapsed, yt.phase);
+  const anyTick = showsPaceTick(hfP, HFSV_TARGET_Q) || showsPaceTick(cmP, COMMUNITY_TARGET_Q) || showsPaceTick(msP, msTotal) || showsPaceTick(hyP, hyTotal);
 
   return (
     <section aria-label="Targets" className="@container rounded-2xl border border-border/70 bg-card p-4">
@@ -84,19 +86,16 @@ export function TargetRings() {
       </div>
       {/* Four across when the card is wide enough, two by two in a narrow column. */}
       <div className="mt-3 grid grid-cols-2 gap-y-3 @[19rem]:grid-cols-4">
-        <Ring label="HFSV" done={hfDone} target={HFSV_TARGET_Q} p={pace(hfDone, HFSV_TARGET_Q, t.elapsed, t.phase)} to="/targets" />
-        <Ring
-          label="Community" done={cmDone} target={COMMUNITY_TARGET_Q} to="/targets"
-          p={pace(cmDone, COMMUNITY_TARGET_Q, t.elapsed, t.phase, tap >= COMMUNITY_TAP_MIN)}
-          note={`TAP ${tap}/${COMMUNITY_TAP_MIN}`}
-        />
-        <Ring label="Multi-story" done={msDone} target={msTotal} p={pace(msDone, msTotal, t.elapsed, t.phase)} to="/targets" />
-        <Ring
-          label="Hydrants" done={hyMine?.done ?? 0} target={hyMine?.total ?? 0} to="/hydrants"
-          p={pace(hyMine?.done ?? 0, hyMine?.total ?? 0, yt.elapsed, yt.phase)}
-          note={`${year} route`}
-        />
+        <Ring label="HFSV" done={hfDone} target={HFSV_TARGET_Q} p={hfP} to="/targets" />
+        <Ring label="Community" done={cmDone} target={COMMUNITY_TARGET_Q} p={cmP} to="/targets" note={`TAP ${tap}/${COMMUNITY_TAP_MIN}`} />
+        <Ring label="Multi-story" done={msDone} target={msTotal} p={msP} to="/targets" />
+        <Ring label="Hydrants" done={hyDone} target={hyTotal} p={hyP} to="/hydrants" note={`${year} route`} />
       </div>
+      {anyTick && (
+        <p className="mt-3 flex items-center gap-1.5 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
+          <PaceTick /> The tick on a ring is where we should be by today
+        </p>
+      )}
     </section>
   );
 }

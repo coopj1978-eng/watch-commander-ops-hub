@@ -5,20 +5,66 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-export default function FFH4HBalanceWidget() {
-  const { user } = useAuth();
+// Your H4H (hour for hour) balance: shifts owed to you and shifts you owe.
+// H4HSummary is the body on its own, so the Home "My hours" card can sit it
+// beside the TOIL balance (Dec 2026: the two narrow cards side by side wrapped
+// "All square — no H4H shifts outstanding" over three lines).
 
+export function H4HSummary() {
+  const { user } = useAuth();
   const { data, isLoading } = useQuery({
     queryKey: ["h4h-balance", user?.id],
     queryFn: () => backend.h4h.list({ user_id: user!.id, status: "pending" }),
     enabled: !!user?.id,
   });
 
-  const owedToMe = data?.owed_to_me?.length ?? 0;
-  const iOwe     = data?.i_owe?.length     ?? 0;
-  const total    = owedToMe + iOwe;
+  const owedToMe = data?.owed_to_me ?? [];
+  const iOwe = data?.i_owe ?? [];
 
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
+  if (owedToMe.length + iOwe.length === 0) {
+    return (
+      <div className="flex items-start gap-2">
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <p className="text-sm font-medium">All square</p>
+          <p className="text-xs text-muted-foreground">No H4H shifts outstanding</p>
+        </div>
+      </div>
+    );
+  }
+
+  const names = (list: typeof iOwe, pick: (e: (typeof iOwe)[number]) => string) =>
+    list.slice(0, 3).map(pick).join(", ") + (list.length > 3 ? ` +${list.length - 3} more` : "");
+
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 dark:border-green-800 dark:bg-green-950/40">
+          <p className="font-mono text-2xl font-semibold tabular-nums text-green-700 dark:text-green-400">{owedToMe.length}</p>
+          <p className="text-xs font-medium text-green-700 dark:text-green-400">Owed to you</p>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
+          <p className="font-mono text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-400">{iOwe.length}</p>
+          <p className="text-xs font-medium text-amber-700 dark:text-amber-400">You owe</p>
+        </div>
+      </div>
+      {owedToMe.length > 0 && (
+        <p className="truncate text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">Owes you:</span> {names(owedToMe, (e) => e.debtor_name)}
+        </p>
+      )}
+      {iOwe.length > 0 && (
+        <p className="truncate text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">You owe:</span> {names(iOwe, (e) => e.creditor_name)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function FFH4HBalanceWidget() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-3">
@@ -31,45 +77,7 @@ export default function FFH4HBalanceWidget() {
       </CardHeader>
 
       <CardContent>
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground text-center py-3">Loading…</p>
-        ) : total === 0 ? (
-          <p className="flex items-center gap-2 text-sm">
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium">All square</span>
-            <span className="text-muted-foreground">— no H4H shifts outstanding</span>
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {/* Stat row */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 p-3 text-center">
-                <p className="text-4xl font-bold text-green-600 dark:text-green-400">{owedToMe}</p>
-                <p className="text-xs text-green-700 dark:text-green-400 mt-0.5 font-medium">Owed to you</p>
-              </div>
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-center">
-                <p className="text-4xl font-bold text-amber-600 dark:text-amber-400">{iOwe}</p>
-                <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5 font-medium">You owe</p>
-              </div>
-            </div>
-
-            {/* Quick list of names */}
-            {data?.i_owe && data.i_owe.length > 0 && (
-              <div className="space-y-1">
-                {data.i_owe.slice(0, 3).map((e) => (
-                  <div key={e.id} className="flex items-center justify-between text-xs text-muted-foreground px-1">
-                    <span className="truncate">{e.creditor_name}</span>
-                    <span className="shrink-0 ml-2 text-warning font-medium">owes you back</span>
-                  </div>
-                ))}
-                {data.i_owe.length > 3 && (
-                  <p className="text-xs text-muted-foreground pl-1">+{data.i_owe.length - 3} more</p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
+        <H4HSummary />
         <Link
           to="/profile"
           className="flex items-center justify-end gap-1 mt-3 pt-3 pointer-coarse:min-h-11 border-t border-border/40 text-xs text-muted-foreground hover:text-brand transition-colors"

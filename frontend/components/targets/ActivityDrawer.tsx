@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import backend from "@/lib/backend";
@@ -11,7 +12,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { useAuth } from "@/App";
 import { useToast } from "@/components/ui/use-toast";
-import { COMMUNITY_TAP_MIN } from "@/lib/targets";
+import { COMMUNITY_TAP_MIN, needsName } from "@/lib/targets";
+import { cn } from "@/lib/utils";
+import { AddEngagementForm } from "./AddEngagementForm";
 
 // Every HFSV slot / community engagement for one watch and quarter, editable
 // by WCs and CCs — and HFSV by anyone on that watch (John, 9 Nov 2026; the
@@ -74,11 +77,16 @@ export function ActivityDrawer({
     },
   });
 
+  const [adding, setAdding] = useState(false);
   const createMut = useMutation({
-    mutationFn: (req: { type: ActivityType; watch: string; financial_year: number; quarter: number; title?: string }) =>
-      backend.activity.create(req),
+    mutationFn: async ({ isTap, ...req }: { type: ActivityType; watch: string; financial_year: number; quarter: number; title?: string; isTap?: boolean }) => {
+      const rec = await backend.activity.create(req);
+      if (isTap) await backend.activity.update(rec.id, { is_tap: true });
+      return rec;
+    },
     onSuccess: () => {
       invalidateTargetViews(qc); // every card, Year at a Glance and the dashboard
+      setAdding(false);
     },
     onError: () => toast({ title: "Error", description: "Failed to create record", variant: "destructive" }),
   });
@@ -141,7 +149,7 @@ export function ActivityDrawer({
               items.map(item => (
                 <div key={item.id} className="flex items-center gap-3 py-1.5 border-b border-border last:border-0">
                   <Checkbox checked={item.completed} disabled={toggleMut.isPending || !canLogHfsv} onCheckedChange={() => toggleMut.mutate(item.id)} />
-                  <span className={`text-sm font-medium w-14 shrink-0 ${item.completed ? "line-through text-muted-foreground" : ""}`}>
+                  <span className={`text-sm font-medium w-14 shrink-0 ${item.completed ? "text-muted-foreground" : ""}`}>
                     HFSV #{item.item_number}
                   </span>
                   <Input aria-label="Address"
@@ -166,8 +174,15 @@ export function ActivityDrawer({
                     <div className="flex items-start gap-2">
                       <Checkbox checked={item.completed} disabled={toggleMut.isPending || !isWCOrCC} onCheckedChange={() => toggleMut.mutate(item.id)} className="mt-0.5" />
                       <div className="flex-1 space-y-2">
-                        <Input aria-label="Engagement name" placeholder="Engagement name" className="h-7 text-sm" defaultValue={item.title ?? ""} disabled={!isWCOrCC}
-                          onBlur={e => { if (e.target.value !== (item.title ?? "")) updateMut.mutate({ id: item.id, title: e.target.value }); }} />
+                        {/* A blank or number-only name ("1", "2") shows empty with a nudge; a blank box never wipes a name. */}
+                        <Input aria-label="Engagement name"
+                          placeholder={needsName(item.title) ? "Needs a name, e.g. Fire safety talk, Springburn Library" : "Engagement name"}
+                          className={cn("h-7 text-sm", needsName(item.title) && "border-amber-500/70")}
+                          defaultValue={needsName(item.title) ? "" : item.title} disabled={!isWCOrCC}
+                          onBlur={e => {
+                            const v = e.target.value.trim();
+                            if (v && !needsName(v) && v !== item.title) updateMut.mutate({ id: item.id, title: v });
+                          }} />
                         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer w-fit">
                           <Checkbox
                             checked={item.is_tap}
@@ -198,12 +213,20 @@ export function ActivityDrawer({
                 {items.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-6">No community engagements added yet.</p>
                 )}
-                {isWCOrCC && quarter && (
-                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2" disabled={createMut.isPending}
-                    onClick={() => createMut.mutate({ type: "community", watch, financial_year, quarter })}>
+                {isWCOrCC && quarter && (adding ? (
+                  <div className="rounded-lg border border-border p-3">
+                    <AddEngagementForm
+                      id="drawer-new-engagement"
+                      busy={createMut.isPending}
+                      onCancel={() => setAdding(false)}
+                      onAdd={(title, isTap) => createMut.mutate({ type: "community", watch, financial_year, quarter, title, isTap })}
+                    />
+                  </div>
+                ) : (
+                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2" onClick={() => setAdding(true)}>
                     <Plus className="h-3.5 w-3.5" /> Add Community Engagement
                   </Button>
-                )}
+                ))}
               </>
             )}
           </div>
