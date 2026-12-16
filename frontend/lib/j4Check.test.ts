@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { answersFor, boardEntries, foundLabel, foundLineIds, isFound } from "./j4Check";
+import {
+  answerOf,
+  answersFor,
+  boardEntries,
+  changedDefects,
+  changedLabel,
+  changesProblem,
+  foundLabel,
+  foundLineIds,
+  isFound,
+  type Answer,
+} from "./j4Check";
 import type { BoardDefect } from "./j4Board";
 
 const line = (over: Partial<BoardDefect>): BoardDefect => ({
@@ -74,21 +85,30 @@ describe("boardEntries", () => {
 });
 
 describe("answersFor", () => {
-  it("found or still missing; fixed or still defective", () => {
-    expect(answersFor("Missing")).toEqual({ found: "Found it", still: "Still missing" });
-    expect(answersFor("Defective")).toEqual({ found: "Fixed", still: "Still defective" });
+  it("the lockers' three answers, what the board says reading Still …", () => {
+    expect(answersFor("Missing")).toEqual([
+      { value: "OK", label: "OK" },
+      { value: "Defective", label: "Defect" },
+      { value: "Missing", label: "Still missing" },
+    ]);
+    expect(answersFor("Defective").map((a) => a.label)).toEqual(["OK", "Still defective", "Missing"]);
   });
 });
 
-describe("foundLabel", () => {
-  it("says found for missing kit, fixed for defects, both when there are both", () => {
-    expect(foundLabel([{ problem: "Missing" }, { problem: "Missing" }])).toBe("2 found");
-    expect(foundLabel([{ problem: "Defective" }])).toBe("1 fixed");
-    expect(foundLabel([{ problem: "Missing" }, { problem: "Defective" }, { problem: "Missing" }])).toBe("3 found or fixed");
+describe("labels", () => {
+  it("counts the lines coming off the board", () => {
+    expect(foundLabel([1, 2])).toBe("2 OK");
+  });
+
+  it("says what the changed lines become", () => {
+    expect(changedLabel(["Defective"])).toBe("1 now defective");
+    expect(changedLabel(["Missing", "Missing"])).toBe("2 now missing");
+    expect(changedLabel(["Missing", "Defective", "Defective"])).toBe("3 changed");
   });
 });
 
-describe("found lines", () => {
+describe("answers", () => {
+  // Pager: kit, missing (line 5). Dosimeter: kit, defective (16). Hot air blower: typed in, defective (9).
   const entries = boardEntries(
     [
       line({ id: 5, equipment_item_id: 31, equipment_name: "Pager" }),
@@ -100,14 +120,45 @@ describe("found lines", () => {
   );
   const status: Record<number, string> = { 31: "OK", 34: "Defective" };
   const statusOf = (id: number) => status[id];
+  const none = new Map<string, Answer>();
 
-  it("kit counts as found when the check marks it OK; a typed-in line when it's ticked", () => {
-    expect(entries.map((e) => isFound(e, statusOf, new Set([9])))).toEqual([true, false, true]);
-    expect(entries.map((e) => isFound(e, statusOf, new Set()))).toEqual([true, false, false]);
+  it("kit's answer is its own row's, a typed-in line's its own; unanswered, what the board says", () => {
+    expect(entries.map((e) => answerOf(e, statusOf, none))).toEqual(["OK", "Defective", "Defective"]);
+    expect(entries.map((e) => answerOf(e, () => undefined, new Map([["line:9", "Missing"]])))).toEqual([
+      "Missing",
+      "Defective",
+      "Missing",
+    ]);
   });
 
-  it("only the found lines come off the board", () => {
-    expect(foundLineIds(entries, statusOf, new Set([9]))).toEqual([5, 9]);
-    expect(foundLineIds(entries, () => "Missing", new Set())).toEqual([]);
+  it("kit counts as found when the check marks it OK; a typed-in line when it's answered OK", () => {
+    expect(entries.map((e) => isFound(e, statusOf, new Map([["line:9", "OK"]])))).toEqual([true, false, true]);
+    expect(entries.map((e) => isFound(e, statusOf, none))).toEqual([true, false, false]);
+  });
+
+  it("only the OK lines come off the board", () => {
+    expect(foundLineIds(entries, statusOf, new Map([["line:9", "OK"]]))).toEqual([5, 9]);
+    expect(foundLineIds(entries, () => "Missing", none)).toEqual([]);
+  });
+
+  it("only the other problem changes a line", () => {
+    const [pager] = entries;
+    expect(changesProblem(pager, "Defective")).toBe(true);
+    expect(changesProblem(pager, "Missing")).toBe(false);
+    expect(changesProblem(pager, "OK")).toBe(false);
+  });
+
+  it("typed-in lines found to be the other problem go with the check, note and all; kit says so on its own row", () => {
+    const answers = new Map<string, Answer>([
+      ["line:9", "Missing"],
+      ["kit:31", "Defective"],
+    ]);
+    expect(changedDefects(entries, answers, new Map([["line:9", " Away for repair "]]))).toEqual([
+      { id: 9, problem: "Missing", note: "Away for repair" },
+    ]);
+    expect(changedDefects(entries, answers, new Map())).toEqual([{ id: 9, problem: "Missing" }]);
+    // Left as the board says, or OK: nothing to change.
+    expect(changedDefects(entries, new Map([["line:9", "Defective"]]), new Map())).toEqual([]);
+    expect(changedDefects(entries, new Map([["line:9", "OK"]]), new Map())).toEqual([]);
   });
 });

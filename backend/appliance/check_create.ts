@@ -5,7 +5,15 @@ import { logActivity } from "../logging/logger";
 import { slotAt } from "../lib/shiftRota";
 import { statusAfterTick, tickJ4Lines, type TickItem } from "../lib/j4Tick";
 import { foundLineIds, stillOutItems } from "../lib/j4Found";
+import { changedLines, linesToSwitch, switchedLine, type Problem } from "../lib/j4Problem";
 import type { StartCheckRequest, EquipmentCheck, EquipmentCheckItem } from "./types";
+
+/** A line on the J4 board, as much as changing its problem needs. */
+interface BoardWording {
+  id: number;
+  title: string | null;
+  description: string | null;
+}
 
 interface StartCheckResponse {
   check: EquipmentCheck;
@@ -16,6 +24,11 @@ interface StartCheckResponse {
   already_on_board: number;
   /** Board lines the check found back (or fixed), now cleared off the board. */
   defects_cleared: number;
+  /**
+   * Board lines the check found to be the other problem (back but defective,
+   * or defective and now gone), now saying so.
+   */
+  defects_changed: number;
   /** J4 lines this check ticked on the shift's task cards. */
   task_lines_ticked: string[];
 }
@@ -58,6 +71,16 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
     const checkItems: EquipmentCheckItem[] = [];
     let defectsCreated = 0;
     let alreadyOnBoard = 0;
+    // Lines on the board now saying the other problem.
+    const changed = new Set<number>();
+    const changeLine = async (line: BoardWording, to: Problem, note?: string) => {
+      const next = switchedLine(line, to, note);
+      await db.exec`
+        UPDATE equipment_defects SET title = ${next.title}, description = ${next.description}, updated_at = NOW()
+        WHERE id = ${line.id} AND status <> 'Resolved'
+      `;
+      changed.add(line.id);
+    };
 
     for (const item of req.items) {
       const checkItem = await db.queryRow<EquipmentCheckItem>`
@@ -72,13 +95,18 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
         // Missing or defective: onto the J4 board — once. The same item is
         // found missing every shift until it's back, and that's still one line.
         if (item.status === "Defective" || item.status === "Missing") {
-          const onBoard = await db.queryRow<{ id: number }>`
-            SELECT id FROM equipment_defects
+          const onBoard = await db.queryAll<BoardWording & { appliance_id: number | null }>`
+            SELECT id, appliance_id, title, description FROM equipment_defects
             WHERE equipment_item_id = ${item.equipment_item_id} AND status <> 'Resolved'
-            LIMIT 1
           `;
-          if (onBoard) {
+          if (onBoard.length > 0) {
             alreadyOnBoard++;
+            // Back, but now the other problem ("it's there, but it's
+            // defective"): the same line says so from now on.
+            const here = onBoard.filter((line) => line.appliance_id === req.appliance_id);
+            for (const line of linesToSwitch(here, item.status)) {
+              await changeLine(line, item.status, item.notes);
+            }
           } else {
             await db.exec`
               INSERT INTO equipment_defects (check_item_id, equipment_item_id, appliance_id, reported_by, title, description, status, watch)
@@ -91,12 +119,33 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
       }
     }
 
-    // Found it: this appliance's lines on the J4 board that the crew found
-    // back (or fixed) at this check come off the board, with the checker as
+    // Lines typed in on the board, with no kit on this check's list, that the
+    // crew found to be the other problem. Kit on the list said so on its own
+    // row, above.
+    const typedChanges = changedLines(req.changed_defects);
+    if (typedChanges.length > 0) {
+      const rows = await db.rawQueryAll<BoardWording>(
+        `SELECT id, title, description FROM equipment_defects
+          WHERE id = ANY($1::int[]) AND appliance_id = $2 AND status <> 'Resolved'
+            AND (equipment_item_id IS NULL OR NOT (equipment_item_id = ANY($3::int[])))`,
+        typedChanges.map((c) => c.id), req.appliance_id, req.items.map((i) => i.equipment_item_id),
+      );
+      const wanted = new Map(typedChanges.map((c) => [c.id, c] as const));
+      for (const row of rows) {
+        const want = wanted.get(row.id);
+        if (!want || changed.has(row.id)) continue;
+        for (const line of linesToSwitch([row], want.problem)) {
+          await changeLine(line, want.problem, want.note);
+        }
+      }
+    }
+
+    // OK (found back, or fixed): this appliance's lines on the J4 board that
+    // the crew found at this check come off the board, with the checker as
     // the one who cleared them. Never a line for kit this check still says is
-    // missing or defective.
+    // missing or defective, nor one it just changed.
     let cleared = 0;
-    const found = foundLineIds(req.found_defect_ids);
+    const found = foundLineIds(req.found_defect_ids).filter((id) => !changed.has(id));
     if (found.length > 0) {
       const rows = await db.rawQueryAll<{ id: number }>(
         `UPDATE equipment_defects
@@ -129,6 +178,7 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
         defects_found: defectsCreated,
         already_on_board: alreadyOnBoard,
         cleared_from_board: cleared,
+        changed_on_board: [...changed],
         task_lines_ticked: ticked,
       },
     });
@@ -139,6 +189,7 @@ export const startCheck = api<StartCheckRequest, StartCheckResponse>(
       defects_created: defectsCreated,
       already_on_board: alreadyOnBoard,
       defects_cleared: cleared,
+      defects_changed: changed.size,
       task_lines_ticked: ticked,
     };
   }

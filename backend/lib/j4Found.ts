@@ -1,6 +1,7 @@
-// The J4 check's "Found it" (John, Dec 2026): the check starts with what's
-// already on the J4 board for the appliance, and anything the crew finds back
-// on it (or fixed) comes off the board when the check is completed.
+// The J4 check's OK (John, Dec 2026 — it said "Found it" at first): the check
+// starts with what's already on the J4 board for the appliance, and anything
+// the crew finds back on it (or fixed) comes off the board when the check is
+// completed.
 
 /** More lines than one check can clear: far more than any board holds. */
 export const MAX_FOUND = 500;

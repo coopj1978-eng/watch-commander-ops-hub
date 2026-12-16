@@ -3473,6 +3473,16 @@
     }
   }
 
+  .bg-amber-50\/70 {
+    background-color: #fffbebb3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-amber-50\/70 {
+      background-color: color-mix(in oklab, var(--color-amber-50) 70%, transparent);
+    }
+  }
+
   .bg-amber-100 {
     background-color: var(--color-amber-100);
   }
@@ -4170,6 +4180,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-red-50\/60 {
       background-color: color-mix(in oklab, var(--color-red-50) 60%, transparent);
+    }
+  }
+
+  .bg-red-50\/70 {
+    background-color: #fef2f2b3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-red-50\/70 {
+      background-color: color-mix(in oklab, var(--color-red-50) 70%, transparent);
     }
   }
 
@@ -6670,6 +6690,10 @@
       }
     }
 
+    .hover\:bg-amber-600:hover {
+      background-color: var(--color-amber-600);
+    }
+
     .hover\:bg-amber-700:hover {
       background-color: var(--color-amber-700);
     }
@@ -8304,14 +8328,6 @@
       min-width: calc(var(--spacing) * 10);
     }
 
-    .sm\:min-w-\[6\.5rem\] {
-      min-width: 6.5rem;
-    }
-
-    .sm\:min-w-\[8\.75rem\] {
-      min-width: 8.75rem;
-    }
-
     .sm\:shrink-0 {
       flex-shrink: 0;
     }
@@ -8688,6 +8704,18 @@
       max-width: 420px;
     }
 
+    .md\:min-w-\[5\.5rem\] {
+      min-width: 5.5rem;
+    }
+
+    .md\:min-w-\[8\.75rem\] {
+      min-width: 8.75rem;
+    }
+
+    .md\:min-w-\[9\.25rem\] {
+      min-width: 9.25rem;
+    }
+
     .md\:flex-1 {
       flex: 1;
     }
@@ -8698,6 +8726,10 @@
 
     .md\:flex-none {
       flex: none;
+    }
+
+    .md\:shrink-0 {
+      flex-shrink: 0;
     }
 
     .md\:scroll-mb-28 {

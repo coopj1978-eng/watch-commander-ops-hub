@@ -74881,19 +74881,40 @@ function boardEntries(defects, applianceId, kitOrder) {
   return [...kit, ...loose];
 }
 function answersFor(problem) {
-  return problem === "Missing" ? { found: "Found it", still: "Still missing" } : { found: "Fixed", still: "Still defective" };
+  return [
+    { value: "OK", label: "OK" },
+    { value: "Defective", label: problem === "Defective" ? "Still defective" : "Defect" },
+    { value: "Missing", label: problem === "Missing" ? "Still missing" : "Missing" }
+  ];
 }
+function answerOf(entry, statusOf, typed) {
+  if (entry.kitId == null) return typed.get(entry.key) ?? entry.problem;
+  const status = statusOf(entry.kitId);
+  return status === "OK" || status === "Missing" || status === "Defective" ? status : entry.problem;
+}
+const changesProblem = (entry, answer) => answer !== "OK" && answer !== entry.problem;
 function foundLabel(entries) {
-  const found = entries.filter((e) => e.problem === "Missing").length;
-  const fixed = entries.length - found;
-  if (found && fixed) return `${entries.length} found or fixed`;
-  return found ? `${found} found` : `${fixed} fixed`;
+  return `${entries.length} OK`;
 }
-function isFound(entry, statusOf, foundLines) {
-  return entry.kitId != null ? statusOf(entry.kitId) === "OK" : entry.lineIds.every((id) => foundLines.has(id));
+function changedLabel(answers) {
+  const defective = answers.filter((a) => a === "Defective").length;
+  const missing = answers.length - defective;
+  if (defective && missing) return `${answers.length} changed`;
+  return defective ? `${defective} now defective` : `${missing} now missing`;
 }
-function foundLineIds(entries, statusOf, foundLines) {
-  return entries.filter((e) => isFound(e, statusOf, foundLines)).flatMap((e) => e.lineIds);
+function isFound(entry, statusOf, typed) {
+  return answerOf(entry, statusOf, typed) === "OK";
+}
+function foundLineIds(entries, statusOf, typed) {
+  return entries.filter((e) => isFound(e, statusOf, typed)).flatMap((e) => e.lineIds);
+}
+function changedDefects(entries, typed, notes) {
+  return entries.flatMap((entry) => {
+    const answer = typed.get(entry.key);
+    if (entry.kitId != null || !answer || answer === "OK" || !changesProblem(entry, answer)) return [];
+    const note2 = (notes.get(entry.key) ?? "").trim();
+    return entry.lineIds.map((id) => note2 ? { id, problem: answer, note: note2 } : { id, problem: answer });
+  });
 }
 const STATUS_BUTTONS = [
   { value: "OK", label: "OK", Icon: CircleCheck, on: "border-green-600 bg-green-600 text-white" },
@@ -74923,7 +74944,8 @@ function CheckForm({
   const [initialized, setInitialized] = reactExports.useState(false);
   const [opened, setOpened] = reactExports.useState(null);
   const [entries, setEntries] = reactExports.useState([]);
-  const [foundLines, setFoundLines] = reactExports.useState(() => /* @__PURE__ */ new Set());
+  const [lineAnswers, setLineAnswers] = reactExports.useState(() => /* @__PURE__ */ new Map());
+  const [lineNotes, setLineNotes] = reactExports.useState(() => /* @__PURE__ */ new Map());
   const { data: equipmentData, isLoading } = useQuery({
     queryKey: ["equipment", applianceId],
     queryFn: async () => {
@@ -74940,7 +74962,8 @@ function CheckForm({
     const onBoard = boardEntries(boardDefects, applianceId, kitOrder);
     const byKit = new Map(onBoard.filter((e) => e.kitId != null).map((e) => [e.kitId, e]));
     setEntries(onBoard);
-    setFoundLines(/* @__PURE__ */ new Set());
+    setLineAnswers(/* @__PURE__ */ new Map());
+    setLineNotes(/* @__PURE__ */ new Map());
     setCheckItems(
       equipmentData.items.map((item) => {
         const entry = byKit.get(item.id);
@@ -74973,13 +74996,16 @@ function CheckForm({
       setNotes("");
       setOpened(null);
       setEntries([]);
-      setFoundLines(/* @__PURE__ */ new Set());
+      setLineAnswers(/* @__PURE__ */ new Map());
+      setLineNotes(/* @__PURE__ */ new Map());
     }
     onOpenChange(isOpen2);
   };
   const statusById = new Map(checkItems.map((item) => [item.equipment_item_id, item.status]));
   const statusOf = (kitId) => statusById.get(kitId);
-  const foundEntries = entries.filter((e) => isFound(e, statusOf, foundLines));
+  const answerFor = (entry) => answerOf(entry, statusOf, lineAnswers);
+  const foundEntries = entries.filter((e) => answerFor(e) === "OK");
+  const changedAnswers = entries.map(answerFor).filter((a, i) => changesProblem(entries[i], a));
   const submitMutation = useMutation({
     mutationFn: async () => {
       return await backendClient.appliance.startCheck({
@@ -74992,8 +75018,10 @@ function CheckForm({
           quantity_checked: item.quantity_checked,
           notes: item.notes || void 0
         })),
-        // Found it: these come off the J4 board.
-        found_defect_ids: foundLineIds(entries, statusOf, foundLines)
+        // OK: these come off the J4 board.
+        found_defect_ids: foundLineIds(entries, statusOf, lineAnswers),
+        // Typed-in lines now the other problem (kit says so on its own row).
+        changed_defects: changedDefects(entries, lineAnswers, lineNotes)
       });
     },
     onSuccess: (data) => {
@@ -75002,12 +75030,14 @@ function CheckForm({
       queryClient2.invalidateQueries({ queryKey: ["tasks"] });
       const added = data.defects_created;
       const cleared = data.defects_cleared ?? 0;
+      const changed = data.defects_changed ?? 0;
       const ticked = (data.task_lines_ticked ?? []).length > 0;
       toast2({
         title: `J4 check complete · ${applianceName}`,
         description: [
           `${checkItems.length} items checked.`,
           cleared > 0 ? `${cleared} cleared off the J4 board.` : "",
+          changed > 0 ? `${changed} changed on the J4 board.` : "",
           added > 0 ? `${added} ${added === 1 ? "item" : "items"} added to the J4 board.` : "",
           ticked ? "Ticked on this shift's task card." : ""
         ].filter(Boolean).join(" ")
@@ -75039,26 +75069,32 @@ function CheckForm({
     );
   };
   const indexOf = new Map(checkItems.map((item, index2) => [item.equipment_item_id, index2]));
-  const answer = (entry, found) => {
-    if (isFound(entry, statusOf, foundLines) === found) return;
+  const answer = (entry, to) => {
+    if (answerFor(entry) === to) return;
     if (entry.kitId == null) {
-      setFoundLines((prev) => {
-        const next = new Set(prev);
-        for (const id of entry.lineIds) {
-          if (found) next.add(id);
-          else next.delete(id);
-        }
-        return next;
-      });
+      setLineAnswers((prev) => new Map(prev).set(entry.key, to));
       return;
     }
     const index2 = indexOf.get(entry.kitId);
     if (index2 === void 0) return;
     const item = checkItems[index2];
-    updateItem(
-      index2,
-      found ? { status: "OK", quantity_checked: item.expected_quantity } : { status: entry.problem, quantity_checked: entry.problem === "Missing" ? item.lastCount ?? 0 : item.expected_quantity }
-    );
+    updateItem(index2, {
+      status: to,
+      // All there unless it's missing; still missing starts at what the last check counted.
+      quantity_checked: to !== "Missing" ? item.expected_quantity : entry.problem === "Missing" ? item.lastCount ?? 0 : 0
+    });
+  };
+  const noteOf = (entry) => {
+    var _a3;
+    return entry.kitId == null ? lineNotes.get(entry.key) ?? "" : ((_a3 = checkItems[indexOf.get(entry.kitId) ?? -1]) == null ? void 0 : _a3.notes) ?? "";
+  };
+  const writeNote = (entry, text2) => {
+    if (entry.kitId == null) {
+      setLineNotes((prev) => new Map(prev).set(entry.key, text2));
+      return;
+    }
+    const index2 = indexOf.get(entry.kitId);
+    if (index2 !== void 0) updateItem(index2, { notes: text2 });
   };
   const sections = kitSections(checkItems);
   const issuesIn = (items) => items.filter((i) => i.status !== "OK").length;
@@ -75093,9 +75129,11 @@ function CheckForm({
         OnTheBoard,
         {
           entries,
-          found: (entry) => isFound(entry, statusOf, foundLines),
+          answerOf: answerFor,
           itemOf: (entry) => entry.kitId == null ? void 0 : checkItems[indexOf.get(entry.kitId) ?? -1],
           onAnswer: answer,
+          noteOf,
+          onNote: writeNote,
           onCount: (entry, count2) => {
             const index2 = entry.kitId == null ? void 0 : indexOf.get(entry.kitId);
             if (index2 !== void 0) updateItem(index2, { quantity_checked: count2 });
@@ -75235,7 +75273,16 @@ function CheckForm({
                           value
                         )) })
                       ] }),
-                      item.onBoardSince && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: cn("mt-2 text-xs", item.status === "OK" ? "font-medium text-green-700 dark:text-green-400" : "text-muted-foreground"), children: item.status === "OK" ? `${item.boardProblem === "Defective" ? "Fixed" : "Found"}: it comes off the J4 board when you finish the check.` : `On the J4 board since ${format(new Date(item.onBoardSince), "d MMM")}. It won't be added again.${item.lastCount !== void 0 ? ` Last check: ${item.lastCount} of ${item.expected_quantity}.` : ""}` }),
+                      item.onBoardSince && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "p",
+                        {
+                          className: cn(
+                            "mt-2 text-xs",
+                            item.status === "OK" ? "font-medium text-green-700 dark:text-green-400" : item.status !== item.boardProblem ? NOW_TEXT[item.status] : "text-muted-foreground"
+                          ),
+                          children: item.status === "OK" ? "Marked OK: it comes off the J4 board when you finish the check." : item.status !== item.boardProblem ? `Now ${item.status.toLowerCase()}: its line on the J4 board changes when you finish the check.` : `On the J4 board since ${format(new Date(item.onBoardSince), "d MMM")}. It won't be added again.${item.lastCount !== void 0 ? ` Last check: ${item.lastCount} of ${item.expected_quantity}.` : ""}`
+                        }
+                      ),
                       (item.status === "Defective" || item.status === "Missing") && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
                         Input,
                         {
@@ -75275,7 +75322,8 @@ function CheckForm({
           " new ",
           newIssues === 1 ? "issue" : "issues"
         ] }),
-        foundEntries.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "border-transparent bg-green-600 text-white hover:bg-green-600", children: foundLabel(foundEntries) })
+        foundEntries.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "border-transparent bg-green-600 text-white hover:bg-green-600", children: foundLabel(foundEntries) }),
+        changedAnswers.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "border-transparent bg-amber-600 text-white hover:bg-amber-600", children: changedLabel(changedAnswers) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2 max-sm:[&>*]:flex-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: () => handleOpenChange(false), children: "Cancel" }),
@@ -75296,18 +75344,32 @@ const STILL = {
   Missing: "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300",
   Defective: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
 };
+const ANSWER_STYLE = Object.fromEntries(STATUS_BUTTONS.map((b) => [b.value, b]));
+const ANSWER_WIDTH = {
+  OK: "md:min-w-[5.5rem]",
+  Defective: "md:min-w-[9.25rem]",
+  Missing: "md:min-w-[8.75rem]"
+};
+const NOW_TEXT = {
+  Missing: "font-medium text-red-700 dark:text-red-400",
+  Defective: "font-medium text-amber-800 dark:text-amber-300"
+};
 const upFor = (since) => {
   const age = boardAge(since);
   return age === "Today" ? "Up today" : `Up for ${age}`;
 };
 function OnTheBoard({
   entries,
-  found,
+  answerOf: answerOf2,
   itemOf,
   onAnswer,
+  noteOf,
+  onNote,
   onCount
 }) {
-  const done = entries.filter(found);
+  const answers = entries.map(answerOf2);
+  const done = answers.filter((a) => a === "OK");
+  const changed = answers.filter((a, i) => changesProblem(entries[i], a));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": "j4-board-first", className: "rounded-xl border border-border", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3 px-3 py-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
@@ -75315,107 +75377,124 @@ function OnTheBoard({
           "Already on the J4 board · ",
           entries.length
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Look for these first. Anything found or fixed comes off the board when you finish the check." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "Look for these first. OK takes a line off the board when you finish the check." })
       ] }),
-      done.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300", children: foundLabel(done) })
+      (done.length > 0 || changed.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-col items-end gap-1", children: [
+        done.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300", children: foundLabel(done) }),
+        changed.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200", children: changedLabel(changed) })
+      ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border border-t border-border", children: entries.map((entry) => {
-      const isFoundNow = found(entry);
+    /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border border-t border-border", children: entries.map((entry, i) => {
+      const answer = answers[i];
+      const isOK = answer === "OK";
+      const changedTo = answer !== "OK" && changesProblem(entry, answer) ? answer : null;
       const item = itemOf(entry);
-      const labels = answersFor(entry.problem);
-      const counts = !isFoundNow && entry.problem === "Missing" && !!item && item.expected_quantity > 1;
-      const StillIcon = entry.problem === "Missing" ? CircleX : TriangleAlert;
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: cn("p-3 transition-colors", isFoundNow && "bg-green-50/70 dark:bg-green-950/20"), children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(ProblemTag, { problem: entry.problem, cleared: isFoundNow }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "min-w-0 break-words text-sm leading-snug", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: entry.item }),
-                entry.remarks && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
-                  " – ",
-                  entry.remarks
+      const counts = answer === "Missing" && !!item && item.expected_quantity > 1;
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "li",
+        {
+          className: cn(
+            "p-3 transition-colors",
+            isOK && "bg-green-50/70 dark:bg-green-950/20",
+            changedTo && (changedTo === "Defective" ? "bg-amber-50/70 dark:bg-amber-950/20" : "bg-red-50/70 dark:bg-red-950/20")
+          ),
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-2.5 md:flex-row md:items-center md:gap-4", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ProblemTag, { problem: isOK ? entry.problem : answer, cleared: isOK }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "min-w-0 break-words text-sm leading-snug", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: entry.item }),
+                    entry.remarks && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
+                      " – ",
+                      entry.remarks
+                    ] })
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground", children: [
+                  entry.where && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex min-w-0 items-start gap-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "mt-0.5 h-3 w-3 shrink-0", "aria-hidden": "true" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Kept in " }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: entry.where })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3 w-3 shrink-0", "aria-hidden": "true" }),
+                    upFor(entry.since)
+                  ] }),
+                  !isOK && (item == null ? void 0 : item.lastCount) !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                    "Last check: ",
+                    item.lastCount,
+                    " of ",
+                    item.expected_quantity
+                  ] })
                 ] })
-              ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { role: "radiogroup", "aria-label": `${entry.item}: OK, defect or missing`, className: "grid grid-cols-3 gap-1.5 md:flex md:shrink-0", children: answersFor(entry.problem).map(({ value, label: label2 }) => {
+                const { Icon: Icon2, on, label: word } = ANSWER_STYLE[value];
+                const chosen = answer === value;
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    role: "radio",
+                    "aria-checked": chosen,
+                    onClick: () => onAnswer(entry, value),
+                    className: cn(
+                      "flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 text-sm font-medium transition-colors sm:px-3",
+                      ANSWER_WIDTH[value],
+                      chosen ? value !== "OK" && value === entry.problem ? STILL[value] : on : "border-border text-foreground hover:bg-muted"
+                    ),
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4 shrink-0", "aria-hidden": "true" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sm:hidden", children: word }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: label2 })
+                    ]
+                  },
+                  value
+                );
+              }) })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground", children: [
-              entry.where && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex min-w-0 items-start gap-1", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "mt-0.5 h-3 w-3 shrink-0", "aria-hidden": "true" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Kept in " }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: entry.where })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3 w-3 shrink-0", "aria-hidden": "true" }),
-                upFor(entry.since)
-              ] }),
-              !isFoundNow && (item == null ? void 0 : item.lastCount) !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-                "Last check: ",
-                item.lastCount,
-                " of ",
+            counts && item && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2.5 flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: `board-qty-${entry.key}`, className: "text-xs text-muted-foreground", children: "How many are there?" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Input,
+                {
+                  id: `board-qty-${entry.key}`,
+                  type: "number",
+                  inputMode: "numeric",
+                  min: 0,
+                  max: item.expected_quantity,
+                  value: item.quantity_checked,
+                  onChange: (e) => onCount(entry, Math.max(0, parseInt(e.target.value) || 0)),
+                  className: "h-10 w-16 text-center"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-muted-foreground", children: [
+                "/ ",
                 item.expected_quantity
               ] })
+            ] }),
+            isOK && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-xs font-medium text-green-700 dark:text-green-400", children: "Comes off the board when you finish the check." }),
+            changedTo && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 space-y-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: cn("text-xs", NOW_TEXT[changedTo]), children: [
+                "Changes to ",
+                changedTo.toLowerCase(),
+                " on the board when you finish the check."
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Input,
+                {
+                  "aria-label": changedTo === "Defective" ? `${entry.item}: what's wrong with it` : `${entry.item}: where it is`,
+                  placeholder: changedTo === "Defective" ? "What's wrong with it? (optional)" : "Where is it? (optional)",
+                  value: noteOf(entry),
+                  onChange: (e) => onNote(entry, e.target.value)
+                }
+              )
             ] })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "radiogroup", "aria-label": `${entry.item}: ${labels.found} or ${labels.still.toLowerCase()}`, className: "grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                role: "radio",
-                "aria-checked": isFoundNow,
-                onClick: () => onAnswer(entry, true),
-                className: cn(
-                  // One width for each answer, so the buttons line up down the list.
-                  "flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors sm:min-w-[6.5rem]",
-                  isFoundNow ? "border-green-600 bg-green-600 text-white" : "border-border text-foreground hover:bg-muted"
-                ),
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4 shrink-0", "aria-hidden": "true" }),
-                  labels.found
-                ]
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                role: "radio",
-                "aria-checked": !isFoundNow,
-                onClick: () => onAnswer(entry, false),
-                className: cn(
-                  "flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors sm:min-w-[8.75rem]",
-                  !isFoundNow ? STILL[entry.problem] : "border-border text-foreground hover:bg-muted"
-                ),
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(StillIcon, { className: "h-4 w-4 shrink-0", "aria-hidden": "true" }),
-                  labels.still
-                ]
-              }
-            )
-          ] })
-        ] }),
-        counts && item && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2.5 flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { htmlFor: `board-qty-${entry.key}`, className: "text-xs text-muted-foreground", children: "How many are there?" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Input,
-            {
-              id: `board-qty-${entry.key}`,
-              type: "number",
-              inputMode: "numeric",
-              min: 0,
-              max: item.expected_quantity,
-              value: item.quantity_checked,
-              onChange: (e) => onCount(entry, Math.max(0, parseInt(e.target.value) || 0)),
-              className: "h-10 w-16 text-center"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-muted-foreground", children: [
-            "/ ",
-            item.expected_quantity
-          ] })
-        ] }),
-        isFoundNow && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-xs font-medium text-green-700 dark:text-green-400", children: "Comes off the board when you finish the check." })
-      ] }, entry.key);
+          ]
+        },
+        entry.key
+      );
     }) })
   ] });
 }
