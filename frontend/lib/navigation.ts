@@ -149,7 +149,7 @@ export const CREW_ACTIONS: QuickAction[] = [
 
 /**
  * Whether the signed-in person may open a menu item. The feature switches
- * (Admin → Feature management) only apply to firefighters (FF and RO): a WC,
+ * (Admin → What firefighters see) only apply to firefighters (FF and RO): a WC,
  * CC or the admin always sees everything (Nov 2026 — John: phase the app in
  * for firefighters, a switch per page).
  */

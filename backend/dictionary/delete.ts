@@ -14,8 +14,8 @@ export const deleteDictionary = api<DeleteDictionaryRequest, { success: boolean 
     const auth = getAuthData()!;
     requirePermission(auth, Permission.EDIT_ALL_PROFILES);
 
-    await db.exec`
-      DELETE FROM dictionaries WHERE id = ${id}
+    const gone = await db.queryRow<{ type: string; value: string }>`
+      DELETE FROM dictionaries WHERE id = ${id} RETURNING type, value
     `;
 
     await logActivity({
@@ -23,7 +23,7 @@ export const deleteDictionary = api<DeleteDictionaryRequest, { success: boolean 
       action: "delete_dictionary",
       entity_type: "dictionary",
       entity_id: id.toString(),
-      details: {},
+      details: gone ?? {},
     });
 
     return { success: true };

@@ -598,7 +598,8 @@ export namespace admin {
         "user_id"?: string
         "entity_type"?: string
         /**
-         * Substring match on action (case-insensitive). e.g. "crewing" matches add_crewing.
+         * Words to look for in the action (case-insensitive), any of them: "crewing"
+         * finds add_crewing; "delete,remove" finds delete_task and remove_crewing.
          */
         action?: string
 

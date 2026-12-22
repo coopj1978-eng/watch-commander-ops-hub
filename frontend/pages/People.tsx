@@ -578,9 +578,7 @@ export default function People() {
                           </Badge>
                         )}
                         {!user.is_active && !user.left_at && (
-                          <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-[11px] text-warning">
-                            Pending
-                          </Badge>
+                          <Badge variant="outline">Not signed up yet</Badge>
                         )}
                       </div>
                       <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
@@ -723,9 +721,7 @@ export default function People() {
                                 </Badge>
                               )}
                               {!user.is_active && !user.left_at && (
-                                <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-[11px] text-warning">
-                                  Pending login
-                                </Badge>
+                                <Badge variant="outline">Not signed up yet</Badge>
                               )}
                             </div>
                             {rankInName && profile?.rank && (

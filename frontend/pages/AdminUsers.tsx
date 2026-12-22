@@ -1,360 +1,226 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MoreHorizontal, SearchX, ShieldCheck, ShieldOff, Trash2, UserCheck, UserPlus, UserX } from "lucide-react";
 import backend from "@/lib/backend";
 import type { User, UserRole } from "~backend/user/types";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { ShieldCheck, ShieldOff, UserPlus, UserX, UserCheck, Trash2 } from "lucide-react";
 import { useAuth } from "@/App";
-import { useToast } from "@/components/ui/use-toast";
-import { OffboardingWizard } from "@/components/OffboardingWizard";
+import { useConfirm } from "@/components/ConfirmBox";
+import { EmptyState } from "@/components/EmptyState";
 import { InviteUserDialog } from "@/components/InviteUserDialog";
-import { ukDate } from "@/lib/ukDate";
+import { OffboardingWizard } from "@/components/OffboardingWizard";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { SearchField } from "@/components/SearchField";
+import { WatchBadge } from "@/components/WatchBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Segmented } from "@/components/ui/segmented";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/use-toast";
+import { ukDate } from "@/lib/ukDate";
 
+type Show = "all" | "waiting" | "left";
+const ROLE_NAME: Record<string, string> = { WC: "a Watch Commander", CC: "a Crew Commander", FF: "a firefighter", RO: "read only" };
+const notSignedUp = (u: User) => !u.left_at && (!u.is_active || u.has_password === false);
+
+/** Admin → Users: who can sign in, and as what. */
 export function AdminUsers() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [offboardingUser, setOffboardingUser] = useState<User | null>(null);
-  const [deleteUser, setDeleteUser] = useState<User | null>(null);
-  const [showInviteDialog, setShowInviteDialog] = useState(false);
-  const [adminAsk, setAdminAsk] = useState<{ user: User; isAdmin: boolean } | null>(null);
   const { user: me } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
+  const queryClient = useQueryClient();
+  const [show, setShow] = useState<Show>("all");
+  const [search, setSearch] = useState("");
+  const [leaving, setLeaving] = useState<User | null>(null);
+  const [adding, setAdding] = useState(false);
 
-  const loadUsers = async () => {
-    try {
-      const { users: userList } = await backend.admin.listUsers();
-      setUsers(userList as unknown as User[]);
-    } catch (error) {
-      console.error("Failed to load users:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load users",
-      });
-    } finally {
-      setLoading(false);
-    }
+  const { data: users, isError, refetch } = useQuery({
+    queryKey: ["admin-users"],
+    queryFn: async () => (await backend.admin.listUsers()).users as unknown as User[],
+  });
+  // The People page and the profiles read the same accounts.
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    queryClient.invalidateQueries({ queryKey: ["people"] });
+    queryClient.invalidateQueries({ queryKey: ["user"] });
   };
 
-  useEffect(() => {
-    loadUsers();
-  }, []);
+  const change = useMutation({
+    mutationFn: ({ run }: { run: () => Promise<unknown>; done: string; more?: string }) => run(),
+    onSuccess: (_r, { done, more }) => { toast({ title: done, description: more }); refresh(); },
+    onError: (e: unknown) => {
+      toast({ title: "That didn't save", description: e instanceof Error ? e.message : "Please try again.", variant: "destructive" });
+      refresh();
+    },
+  });
 
-  const handleRoleChange = async (userId: string, newRole: UserRole) => {
-    try {
-      await backend.admin.changeRole(userId, { newRole });
-      toast({
-        title: "Success",
-        description: "User role updated successfully",
-      });
-      await loadUsers();
-    } catch (error) {
-      console.error("Failed to change role:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update role",
-      });
-    }
+  const giveAdmin = async (u: User) => {
+    if (await confirm({
+      title: `Give ${u.name} admin access?`,
+      body: "They'll be able to add, remove and invite people, give others admin access, and see and change every watch's pages. Sickness records stay with each watch's own WC and CC. Notes & 1:1s stay private to whoever wrote them.",
+      yes: "Give admin access",
+      danger: false,
+    })) change.mutate({ run: () => backend.admin.setAdmin(u.id, { isAdmin: true }), done: `${u.name} now has admin access` });
+  };
+  const takeAdmin = async (u: User) => {
+    if (await confirm({
+      title: `Take admin access away from ${u.name}?`,
+      body: "They keep their Watch Commander access to their own watch, but can no longer manage accounts or other watches' records.",
+      yes: "Take it away",
+    })) change.mutate({ run: () => backend.admin.setAdmin(u.id, { isAdmin: false }), done: `${u.name} no longer has admin access` });
+  };
+  const remove = async (u: User) => {
+    if (await confirm({
+      title: `Delete ${u.name} for good?`,
+      body: <>Their profile, sickness, bookings, TOIL and H4H go too, and none of it can be brought back.{!u.left_at && " If they've moved on, use “Has left” instead: that keeps their records."}</>,
+      yes: "Delete for good",
+    })) change.mutate({ run: () => backend.user.deleteUser(u.id), done: `${u.name} is deleted` });
   };
 
-  const handleDelete = async (userId: string) => {
-    try {
-      await backend.user.deleteUser(userId);
-      toast({
-        title: "Success",
-        description: "User permanently deleted",
-      });
-      setDeleteUser(null);
-      await loadUsers();
-    } catch (error) {
-      console.error("Failed to delete user:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete user",
-      });
-    }
-  };
-
-  const handleSetAdmin = async (user: User, isAdmin: boolean) => {
-    try {
-      await backend.admin.setAdmin(user.id, { isAdmin });
-      toast({
-        title: isAdmin ? `${user.name} now has admin access` : `${user.name} no longer has admin access`,
-        description: isAdmin ? "They can add and remove people, and see and change every watch." : undefined,
-      });
-      await loadUsers();
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "That didn't save",
-        description: error instanceof Error ? error.message : "Please try again.",
-      });
-    }
-  };
-
-  const handleReactivate = async (userId: string) => {
-    try {
-      await backend.admin.reactivateUser(userId);
-      toast({
-        title: "Done",
-        description: "They're back at the station.",
-      });
-      await loadUsers();
-    } catch (error) {
-      console.error("Failed to reactivate user:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "That didn't save. Please try again.",
-      });
-    }
-  };
-
-  const formatDate = (date?: Date) => {
-    if (!date) return "Never";
-    return ukDate(date);
-  };
-
-  // The same three pieces are used by the table (computer) and the cards (phone).
-  const roleControl = (user: (typeof users)[number]) =>
-    !user.left_at ? (
-      <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value as UserRole)}>
-        <SelectTrigger className="w-24 md:w-32" aria-label={`Role for ${user.name}`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="WC">WC</SelectItem>
-          <SelectItem value="CC">CC</SelectItem>
-          <SelectItem value="FF">FF</SelectItem>
-          {/* Read Only isn't given out any more (9 Nov 2026) — only listed for an old account that still has it. */}
-          {user.role === "RO" && <SelectItem value="RO">RO</SelectItem>}
-        </SelectContent>
-      </Select>
-    ) : (
-      <Badge variant="outline">{user.role}</Badge>
-    );
-  const statusBadges = (user: (typeof users)[number]) => (
-    <>
-      {user.is_admin && !user.left_at && <Badge className="mr-1.5 bg-brand text-brand-foreground">Admin</Badge>}
-      {user.left_at ? (
-        <Badge variant="outline">Left {new Date(user.left_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge>
-      ) : user.is_active ? (
-        <Badge variant="success">Active</Badge>
-      ) : (
-        <Badge variant="warning">Not signed up yet</Badge>
-      )}
-    </>
-  );
-  const actionButtons = (user: (typeof users)[number]) => (
-    <>
-      {/* Admin access: a Watch Commander can be given it; nobody takes away their own. */}
-      {!user.left_at && user.role === "WC" && !user.is_admin && (
-        <Button size="sm" variant="outline" onClick={() => setAdminAsk({ user, isAdmin: true })}>
-          <ShieldCheck className="w-4 h-4 mr-1" />
-          Make admin
-        </Button>
-      )}
-      {!user.left_at && user.is_admin && user.id !== me?.id && user.rank !== "Admin" && (
-        <Button size="sm" variant="outline" onClick={() => setAdminAsk({ user, isAdmin: false })}>
-          <ShieldOff className="w-4 h-4 mr-1" />
-          Remove admin
-        </Button>
-      )}
-      {!user.left_at ? (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setOffboardingUser(user)}
-        >
-          <UserX className="w-4 h-4 mr-1" />
-          Has left
-        </Button>
-      ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => handleReactivate(user.id)}
-        >
-          <UserCheck className="w-4 h-4 mr-1" />
-          Back at the station
-        </Button>
-      )}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-destructive hover:text-destructive hover:bg-red-500/10"
-        onClick={() => setDeleteUser(user)}
-        aria-label={`Delete ${user.name}`}
-      >
-        <Trash2 className="w-4 h-4" />
-      </Button>
-    </>
-  );
+  const waiting = (users ?? []).filter(notSignedUp).length;
+  const left = (users ?? []).filter((u) => u.left_at).length;
+  const shown = useMemo(() => {
+    const words = search.trim().toLowerCase();
+    return (users ?? []).filter((u) =>
+      (show === "all" || (show === "left" ? !!u.left_at : notSignedUp(u))) &&
+      (!words || `${u.name} ${u.email} ${u.watch_unit ?? ""}`.toLowerCase().includes(words)));
+  }, [users, show, search]);
 
   return (
-    // Shown inside the Admin page, which Layout already wraps — so no PageContainer here.
-    <div className="space-y-6">
-      <h2 className="text-xl font-semibold">User Management</h2>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-muted-foreground">
-          Manage user roles, permissions, and account status
-        </p>
-        <Button onClick={() => setShowInviteDialog(true)}>
-          <UserPlus className="w-4 h-4 mr-2" />
-          Add Staff Member
-        </Button>
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+      <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">Who can sign in, and as what</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {users ? `${users.length - left} at the station, ${waiting} not signed up yet${left ? `, ${left} left` : ""}` : "Loading…"}
+          </p>
+        </div>
+        <Button onClick={() => setAdding(true)}><UserPlus />Add someone</Button>
+      </header>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border/60 px-4 py-3 sm:px-5">
+        <SearchField aria-label="Find someone" placeholder="Name, email or watch" value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 flex-1 max-sm:basis-full" />
+        <Segmented<Show>
+          label="Which people"
+          value={show}
+          onChange={setShow}
+          options={[{ value: "all", label: "Everyone" }, { value: "waiting", label: "Not signed up" }, { value: "left", label: "Left" }]}
+          className="max-sm:w-full"
+        />
       </div>
 
-      {loading ? (
-        <div className="space-y-2">
-          {[...Array(8)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
+      {isError ? (
+        <div className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
+          The list didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
         </div>
+      ) : !users ? (
+        <div className="space-y-2 border-t border-border/60 p-4">
+          {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}
+        </div>
+      ) : shown.length === 0 ? (
+        <EmptyState
+          variant="plain"
+          icon={SearchX}
+          title={search.trim() ? "Nobody matches" : show === "left" ? "Nobody has left" : "Everyone has signed up"}
+          className="border-t border-border/60"
+        />
       ) : (
-        <>
-        {/* Phone: a card each, so nothing has to be scrolled sideways. */}
-        <ul className="space-y-2 md:hidden">
-          {users.map((user) => (
-            <li key={user.id} className="rounded-xl border bg-card p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{user.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+        <ul className="divide-y divide-border/60 border-t border-border/60">
+          {shown.map((u) => {
+            const isMe = u.id === me?.id;
+            const canGive = !u.left_at && u.role === "WC" && !u.is_admin;
+            // Nobody takes away their own, and an Admin account's comes with its rank.
+            const canTake = !u.left_at && u.is_admin && !isMe && u.rank !== "Admin";
+            return (
+              <li
+                key={u.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 gap-y-1.5 py-2.5 pl-4 pr-2 sm:pl-5 sm:pr-3 md:grid-cols-[minmax(0,1fr)_6rem_11rem_5.5rem_2.25rem] md:gap-x-4"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <PersonAvatar name={u.name} tone={u.left_at ? "away" : isMe ? "you" : "person"} />
+                  <div className="min-w-0">
+                    <p className="flex min-w-0 items-center gap-1.5">
+                      <Link to={`/people/${u.id}`} className="truncate rounded-sm text-sm font-medium hover:underline">{u.name}</Link>
+                      {u.is_admin && !u.left_at && <Badge variant="info">Admin</Badge>}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground" title={u.email}>{u.email}</p>
+                  </div>
                 </div>
-                <div className="shrink-0">{roleControl(user)}</div>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-y-1 text-xs text-muted-foreground">
-                {statusBadges(user)}
-                <span className="ml-1.5">Last signed in: {formatDate(user.last_login_at)}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">{actionButtons(user)}</div>
-            </li>
-          ))}
+                {/* On a phone this pair goes under the name; on a computer it's two columns. */}
+                <div className="flex items-center gap-3 text-xs text-muted-foreground max-md:col-span-3 max-md:row-start-2 max-md:pl-12 md:contents">
+                  <span className="md:text-sm">{u.watch_unit ? <WatchBadge watch={u.watch_unit} /> : "No watch"}</span>
+                  <span>
+                    {u.left_at
+                      ? `Left ${ukDate(u.left_at)}`
+                      : notSignedUp(u)
+                        ? "Not signed up yet"
+                        : u.last_login_at ? `Signed in ${ukDate(u.last_login_at)}` : "Hasn't signed in yet"}
+                  </span>
+                </div>
+                <div className="max-md:col-start-2 max-md:row-start-1">
+                  {u.left_at ? <Badge variant="outline">{u.role}</Badge> : (
+                    <Select
+                      value={u.role}
+                      onValueChange={(role) => change.mutate({
+                        run: () => backend.admin.changeRole(u.id, { newRole: role as UserRole }),
+                        done: `${u.name} is now ${ROLE_NAME[role] ?? role}`,
+                      })}
+                    >
+                      <SelectTrigger className="w-20 md:w-full" aria-label={`${u.name}'s role`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="WC">WC</SelectItem>
+                        <SelectItem value="CC">CC</SelectItem>
+                        <SelectItem value="FF">FF</SelectItem>
+                        {/* Read only isn't given out any more (9 Nov 2026); listed only for an old account that still has it. */}
+                        {u.role === "RO" && <SelectItem value="RO">RO</SelectItem>}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                <div className="max-md:col-start-3 max-md:row-start-1">
+                  {(canGive || canTake || !isMe) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label={`More for ${u.name}`}><MoreHorizontal /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {canGive && <DropdownMenuItem onSelect={() => giveAdmin(u)}><ShieldCheck />Give admin access</DropdownMenuItem>}
+                        {canTake && <DropdownMenuItem onSelect={() => takeAdmin(u)}><ShieldOff />Take admin access away</DropdownMenuItem>}
+                        {!isMe && (u.left_at ? (
+                          <DropdownMenuItem onSelect={() => change.mutate({ run: () => backend.admin.reactivateUser(u.id), done: `${u.name} is back at the station` })}>
+                            <UserCheck />Back at the station
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem onSelect={() => setLeaving(u)}><UserX />Has left the station…</DropdownMenuItem>
+                        ))}
+                        {!isMe && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onSelect={() => remove(u)}><Trash2 />Delete for good…</DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
-        <div className="hidden rounded-lg border bg-card md:block">
-          <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Login</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>{roleControl(user)}</TableCell>
-                  <TableCell>{statusBadges(user)}</TableCell>
-                  <TableCell>{formatDate(user.last_login_at)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex gap-2 justify-end">{actionButtons(user)}</div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          </div>
-        </div>
-        </>
       )}
 
-      {offboardingUser && (
+      {leaving && (
         <OffboardingWizard
-          user={offboardingUser}
-          open={!!offboardingUser}
-          onClose={() => setOffboardingUser(null)}
-          onComplete={() => {
-            setOffboardingUser(null);
-            loadUsers();
-          }}
+          user={leaving}
+          open
+          onClose={() => setLeaving(null)}
+          onComplete={() => { setLeaving(null); refresh(); }}
         />
       )}
-
-      <InviteUserDialog
-        open={showInviteDialog}
-        onClose={() => setShowInviteDialog(false)}
-        onSuccess={loadUsers}
-      />
-
-      {/* Delete confirmation dialog */}
-      <AlertDialog open={!!adminAsk} onOpenChange={(open) => !open && setAdminAsk(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {adminAsk?.isAdmin ? `Give ${adminAsk.user.name} admin access?` : `Take admin access away from ${adminAsk?.user.name}?`}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {adminAsk?.isAdmin
-                ? "They'll be able to add, remove and invite people, give others admin access, and see and change every watch's pages. Sickness records stay with each watch's own WC and CC. Notes & 1:1s stay private to whoever wrote them."
-                : "They keep their Watch Commander access to their own watch, but can no longer manage accounts or other watches' records."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => { const a = adminAsk; setAdminAsk(null); if (a) handleSetAdmin(a.user, a.isAdmin); }}
-            >
-              {adminAsk?.isAdmin ? "Give admin access" : "Remove admin access"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!deleteUser} onOpenChange={(open) => !open && setDeleteUser(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Permanently Delete User</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to permanently delete <strong>{deleteUser?.name}</strong> ({deleteUser?.email})?
-              This action cannot be undone. All associated data including profiles, activity logs, and records will be removed.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteUser && handleDelete(deleteUser.id)}
-              variant="destructive"
-            >
-              Delete Permanently
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <InviteUserDialog open={adding} onClose={() => setAdding(false)} onSuccess={refresh} />
+    </section>
   );
 }

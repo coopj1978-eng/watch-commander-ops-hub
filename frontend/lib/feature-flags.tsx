@@ -3,7 +3,7 @@ import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 
 // Which pages firefighters (FF and RO) can open — one switch per page, set by
-// the admin in Admin → Feature management. WC and CC always see everything.
+// the admin in Admin → What firefighters see. WC and CC always see everything.
 // (dashboard / resources / inspections are kept for older settings rows.)
 export interface FeatureFlags {
   dashboard: boolean;
@@ -57,13 +57,13 @@ const ALL_OFF = Object.fromEntries(Object.keys(DEFAULT_FLAGS).map((k) => [k, fal
 interface FeatureFlagContextType {
   flags: FeatureFlags;
   isLoaded: boolean;
-  refetch: () => void;
+  refetch: () => Promise<void>;
 }
 
 const FeatureFlagContext = createContext<FeatureFlagContextType>({
   flags: DEFAULT_FLAGS,
   isLoaded: false,
-  refetch: () => {},
+  refetch: async () => {},
 });
 
 export function FeatureFlagProvider({ children }: { children: ReactNode }) {

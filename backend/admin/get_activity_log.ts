@@ -9,7 +9,10 @@ import type { ActivityLog } from "./types";
 interface GetActivityLogRequest {
   user_id?: Query<string>;
   entity_type?: Query<string>;
-  /** Substring match on action (case-insensitive). e.g. "crewing" matches add_crewing. */
+  /**
+   * Words to look for in the action (case-insensitive), any of them: "crewing"
+   * finds add_crewing; "delete,remove" finds delete_task and remove_crewing.
+   */
   action?: Query<string>;
   /** ISO date string. Includes events on or after this date (UTC). */
   start_date?: Query<string>;
@@ -61,9 +64,10 @@ export const getActivityLog = api<GetActivityLogRequest, GetActivityLogResponse>
       conditions.push(`al.entity_type = $${paramIndex++}`);
       params.push(req.entity_type);
     }
-    if (req.action) {
-      conditions.push(`al.action ILIKE $${paramIndex++}`);
-      params.push(`%${req.action}%`);
+    const words = (req.action ?? "").split(",").map((w) => w.trim()).filter(Boolean);
+    if (words.length > 0) {
+      conditions.push(`(${words.map(() => `al.action ILIKE $${paramIndex++}`).join(" OR ")})`);
+      params.push(...words.map((w) => `%${w}%`));
     }
     if (req.start_date) {
       conditions.push(`al.timestamp >= $${paramIndex++}::timestamptz`);
