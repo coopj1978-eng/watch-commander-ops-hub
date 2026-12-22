@@ -18,7 +18,7 @@ import { WatchDot } from "@/components/WatchBadge";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
+import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import {
@@ -156,14 +156,9 @@ export default function Hydrants() {
           if (files.length) importBooks.mutate(files);
         }}
       />
-      <button
-        type="button"
-        onClick={() => fileInput.current?.click()}
-        disabled={importBooks.isPending}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-border-strong bg-background px-3 text-sm font-medium hover:bg-muted disabled:opacity-60"
-      >
-        <Upload className="h-4 w-4" /> {importBooks.isPending ? "Loading…" : data?.loaded ? "Update routes from workbooks" : "Load route workbooks"}
-      </button>
+      <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={importBooks.isPending}>
+        <Upload /> {importBooks.isPending ? "Loading…" : data?.loaded ? "Update routes from workbooks" : "Load route workbooks"}
+      </Button>
     </>
   );
 
@@ -234,13 +229,14 @@ export default function Hydrants() {
           </div>
         }
         actions={
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Watch">
-            {STATION_WATCHES.map((w) => (
-              <Chip key={w} on={w === watch} onClick={() => select({ watch: w })}>
-                <WatchDot watch={w} />{w}
-              </Chip>
-            ))}
-          </div>
+          // One of five, so a switch: it fills a phone's width on one line.
+          <Segmented
+            label="Watch"
+            value={watch || null}
+            onChange={(w) => select({ watch: w })}
+            options={STATION_WATCHES.map((w) => ({ value: w, label: <><WatchDot watch={w} size="sm" className="mr-1.5 max-sm:hidden" />{w}</> }))}
+            className="w-full sm:w-[25rem]"
+          />
         }
       >
         {watch ? `${watch} Watch's route` : "No watch set"}{data && `, year ${data.cycle_year} of the 15-year rota`}.
@@ -269,8 +265,7 @@ export default function Hydrants() {
               <div className="min-w-0">
                 <div className="font-semibold">{data.label}</div>
                 <div className="text-xs text-muted-foreground">
-                  {watch} Watch's route for {year}
-                  {otherWatch && " · read only"}
+                  {watch} Watch's route for {year}{otherWatch && ", to look at only"}
                 </div>
                 <ReferenceHolder refNo={2} className="mt-1.5" />
               </div>
@@ -287,21 +282,18 @@ export default function Hydrants() {
             </div>
             <PaceLines pace={p} noun="hydrants" shifts={null} watch={watch} />
             {(data.faults > 0 || notInUse > 0) && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {data.faults > 0 && (
                   <>
-                    <button onClick={() => { setFilter("faults"); setFlipped(new Set()); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-500/10 px-2.5 text-destructive">
-                      <AlertTriangle className="h-3.5 w-3.5" /> {data.faults} not fully functional
+                    <button type="button" onClick={() => { setFilter("faults"); setFlipped(new Set()); }} className="tap inline-flex items-center gap-1.5 text-sm font-medium text-destructive underline-offset-4 hover:underline">
+                      <AlertTriangle className="h-4 w-4" aria-hidden="true" /> {data.faults} not fully functional
                     </button>
-                    <button
-                      onClick={() => setReportOpen(true)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-500/30 px-2.5 text-destructive hover:bg-red-500/10"
-                    >
-                      <Mail className="h-3.5 w-3.5" /> Fault report{data.to_report > 0 ? ` · ${data.to_report} to send` : " · all reported"}
-                    </button>
+                    <Button variant={data.to_report > 0 ? "default" : "outline"} size="sm" onClick={() => setReportOpen(true)}>
+                      <Mail /> {data.to_report > 0 ? `Send the fault report (${data.to_report} new)` : "Fault report, all sent"}
+                    </Button>
                   </>
                 )}
-                {notInUse > 0 && <span className="rounded-lg bg-muted px-2 py-1 text-muted-foreground">{notInUse} not in use (not counted)</span>}
+                {notInUse > 0 && <span className="text-[13px] text-muted-foreground">{notInUse} not in use, so not counted</span>}
               </div>
             )}
           </div>

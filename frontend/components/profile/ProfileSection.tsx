@@ -48,7 +48,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   return (
     <div className="flex min-h-[40px] items-center justify-between gap-4 border-b border-border/50 py-2 last:border-0">
       <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
-      <div className="min-w-0 text-right text-sm font-medium">{children}</div>
+      <div className="min-w-0 text-right text-sm font-medium [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }

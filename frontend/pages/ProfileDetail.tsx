@@ -8,7 +8,6 @@ import SkillsTab from "@/components/SkillsTab";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CopyLink } from "@/components/CopyLink";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +29,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { useCanEditProfiles, useIsAdmin, useIsWC, useUserRole } from "@/lib/rbac";
+import { useCanEditProfiles, useIsAdmin, useUserRole } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
 import H4HLedgerSection from "@/components/H4HLedgerSection";
@@ -85,7 +84,6 @@ export default function ProfileDetail() {
   const userId = paramUserId ?? currentUser?.id;
   const backend = useBackend();
   const canEditByRole = useCanEditProfiles();
-  const isWC = useIsWC();
   const userRole = useUserRole();
   const isViewingOwnProfile = currentUser?.id === userId;
   const isManager = userRole === "WC" || userRole === "CC";
@@ -307,7 +305,7 @@ export default function ProfileDetail() {
     (a) => a.type !== "sickness" && a.status === "approved" && new Date(a.start_date) <= today && new Date(a.end_date) >= new Date(today.toDateString())
   );
   const flags: ProfileFlag[] = [
-    ...(user && (!user.is_active || user.has_password === false) ? [{ key: "signup", label: "Not signed up yet", tone: "warning" as const }] : []),
+    ...(user && (!user.is_active || user.has_password === false) ? [{ key: "signup", label: "Not signed up yet" }] : []),
     ...(user?.left_at ? [{ key: "left", label: `Left the station ${dayMonth(user.left_at)}` }] : []),
     ...(offSick ? [{ key: "sick", label: `Off sick since ${dayMonth(offSick.start_date)}`, tone: "warning" as const }] : []),
     ...(onLeave ? [{ key: "leave", label: `On leave until ${dayMonth(onLeave.end_date)}` }] : []),
@@ -598,7 +596,7 @@ export default function ProfileDetail() {
       {/* ── Overview ─────────────────────────────────────────────────────── */}
       {tab === "overview" && profile && (
         <div className="grid items-start gap-4 lg:grid-cols-3">
-          <div className="flex flex-col gap-4 lg:col-span-2">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
             <ProfileSection
               title="Qualifications & skills"
               description="The crewing board's warnings use the qualifications."
@@ -733,11 +731,14 @@ export default function ProfileDetail() {
               <Field label="Email">
                 {user?.email ? (
                   <span className="inline-flex max-w-full items-center gap-1">
-                    <a href={`mailto:${user.email}`} className="truncate hover:underline">{user.email}</a>
+                    <a href={`mailto:${user.email}`} className="min-w-0 hover:underline">{user.email}</a>
                     <button
                       type="button"
                       aria-label="Copy email"
-                      onClick={() => { navigator.clipboard.writeText(user.email); toast({ title: "Email copied" }); }}
+                      onClick={() => navigator.clipboard.writeText(user.email).then(
+                        () => toast({ title: "Email copied" }),
+                        () => toast({ title: "It wouldn't copy", description: "Press and hold the address to copy it.", variant: "destructive" }),
+                      )}
                       className="tap grid h-6 w-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <Copy className="h-3 w-3" />

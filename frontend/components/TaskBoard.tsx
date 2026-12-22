@@ -551,7 +551,8 @@ export default function TaskBoard({
 
   if (isLoading && columns.length === 0) {
     return (
-      <div className="flex gap-4">
+      // Off the side like the real columns, but never wider than the page.
+      <div className="flex gap-4 overflow-hidden">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 w-full sm:w-[300px] shrink-0" style={{ borderRadius: 20 }} />)}
       </div>
     );
@@ -562,7 +563,6 @@ export default function TaskBoard({
   if (isPhone) {
     const active = columns.find((c) => c.status_key === phoneCol) ?? columns[0];
     if (!active) return null;
-    const activeIdx = columns.indexOf(active);
     const fewTabs = columns.length <= 3;
 
     const pageLeft = (i: number) => {

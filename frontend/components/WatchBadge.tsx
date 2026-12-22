@@ -18,6 +18,7 @@ export function WatchBadge({ watch, className }: { watch: WatchUnit | string; cl
 interface WatchDotProps {
   watch: WatchUnit | string;
   size?: "sm" | "md" | "lg";
+  className?: string;
 }
 
 const dotSizes = {
@@ -34,11 +35,6 @@ const dotColors: Record<string, string> = {
   Amber: "bg-amber-500",
 };
 
-export function WatchDot({ watch, size = "md" }: WatchDotProps) {
-  const colorClass = dotColors[watch] || "bg-gray-500";
-  const sizeClass = dotSizes[size];
-  
-  return (
-    <span aria-hidden="true" className={`inline-block shrink-0 rounded-full ${colorClass} ${sizeClass}`} />
-  );
+export function WatchDot({ watch, size = "md", className }: WatchDotProps) {
+  return <span aria-hidden="true" className={cn("inline-block shrink-0 rounded-full", dotColors[watch] || "bg-gray-500", dotSizes[size], className)} />;
 }

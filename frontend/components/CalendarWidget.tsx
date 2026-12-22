@@ -1565,7 +1565,8 @@ function PhoneHeader({ date, onPrev, onNext, onToday, filters, list, onListChang
           </button>
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      {/* Wraps on the narrowest phones (320px), where the four don't fit on a line. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <button type="button" onClick={onToday} className="cal-btn" style={{ height: 40, padding: "0 14px", fontWeight: 600, fontSize: 14 }}>Today</button>
         {filters}
         <div role="group" aria-label="View" style={{ marginLeft: "auto", display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--track)" }}>

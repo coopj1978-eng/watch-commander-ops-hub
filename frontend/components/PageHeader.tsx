@@ -56,7 +56,8 @@ export function PageHeader({
         </div>
         {children && <p className={cn("max-w-3xl text-pretty text-sm text-muted-foreground md:mt-0.5", (back || aside) && "max-md:mt-2")}>{children}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {/* max-w-full: without it a long row of buttons ran past a phone's edge instead of wrapping. */}
+      {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

@@ -49,7 +49,7 @@ export function QualificationsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-6">
         {tiles.map((q) => {
           if (!q) {
             const on = driver;
