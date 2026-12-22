@@ -2,7 +2,7 @@ import { filtersFromUrl, openingFilters, peopleFiltersKey } from "@/lib/peopleFi
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useBackend, useCanViewPeople, useCanCreatePerson, useIsWatchCommander, useIsCrewCommander } from "@/lib/rbac";
+import { useBackend, useCanViewPeople, useCanCreatePerson, useIsCrewCommander } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
 import { Chip } from "@/components/ui/chip";
@@ -63,7 +63,6 @@ export default function People() {
   const navigate = useNavigate();
   const canView = useCanViewPeople();
   const canCreate = useCanCreatePerson();
-  const isWC = useIsWatchCommander();
   const canLogSick = useIsCrewCommander(); // WC or CC
   const isPhone = useIsPhone();
   const queryClient = useQueryClient();
@@ -809,9 +808,9 @@ export default function People() {
                           <span className="text-muted-foreground">None</span>
                         ) : (
                           <>
-                            <div>{sickDays} duty {sickDays === 1 ? "day" : "days"}</div>
+                            <div>{sickDays} working {sickDays === 1 ? "day" : "days"}</div>
                             <div className="text-xs text-muted-foreground">
-                              {sickEpisodes} {sickEpisodes === 1 ? "episode" : "episodes"}
+                              {sickEpisodes} {sickEpisodes === 1 ? "absence" : "absences"}
                             </div>
                           </>
                         )}
@@ -913,7 +912,6 @@ export default function People() {
         onClose={() => setShowColumnsDrawer(false)}
         visibleColumns={visibleColumns}
         setVisibleColumns={setVisibleColumns}
-        canManageSchema={isWC}
       />
 
       {/* Log Sick — shared with CrewOnWatchTable. One endpoint, one UX,

@@ -64,7 +64,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
       setAddress("");
       setLogging(false);
       toast({
-        title: `HFSV #${next.item_number} logged`,
+        title: `Visit ${next.item_number} logged`,
         duration: 10_000, // long enough to reach Undo
         description: typed || undefined,
         action: (
@@ -95,7 +95,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
         reference={5}
         icon={<Home className="h-[18px] w-[18px]" />}
         title="Home fire safety visits"
-        subtitle={`${HFSV_TARGET_Q} a quarter · ${fq.months}`}
+        subtitle={`${HFSV_TARGET_Q} a quarter, ${fq.months}`}
         pill={<PacePill state={p.state} />}
         ring={
           <TargetRing actual={done} target={HFSV_TARGET_Q} pace={p}>
@@ -108,9 +108,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
         footer={
           <>
             {canEdit && time.phase !== "future" && !logging && (
-              <Button size="sm" onClick={() => setLogging(true)} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                <Plus className="mr-1 h-4 w-4" /> Log a visit
-              </Button>
+              <Button size="sm" onClick={() => setLogging(true)}><Plus />Log a visit</Button>
             )}
             {logging && (
               <form
@@ -125,9 +123,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
                   placeholder="Address (optional)"
                   className="h-9 min-w-0 flex-1"
                 />
-                <Button type="submit" size="sm" disabled={busy} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                  {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Log
-                </Button>
+                <Button type="submit" size="sm" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Log</Button>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setLogging(false)}>Cancel</Button>
               </form>
             )}

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/App";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import { cn } from "@/lib/utils";
@@ -637,35 +637,42 @@ export default function AssistantPage() {
       </form>
 
       <Dialog open={chatsOpen} onOpenChange={setChatsOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent pinned className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Your chats</DialogTitle>
             <DialogDescription>Only you see these. They're kept for 90 days.</DialogDescription>
           </DialogHeader>
-          {(chats.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No chats yet.</p>
-          ) : (
-            <ul className="-mx-2 max-h-[60vh] divide-y divide-border/60 overflow-y-auto">
-              {(chats.data ?? []).map((c) => (
-                <li key={c.id} className="flex items-center gap-2 px-2">
-                  <button
-                    type="button"
-                    className={cn("min-w-0 flex-1 py-2.5 text-left", c.id === chatId && "font-semibold")}
-                    onClick={() => { setParams({ chat: String(c.id) }); setChatsOpen(false); }}
-                  >
-                    <span className="block truncate text-sm">{c.title}</span>
-                    <span className="block text-xs text-muted-foreground">{ago(c.updated_at)}{c.status === "working" ? " · replying…" : c.status === "failed" ? " · didn't finish" : ""}</span>
-                  </button>
-                  <Button
-                    size="icon" variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete the chat ${c.title}`}
-                    onClick={async () => { if (await confirm({ title: "Delete this chat?", body: c.title, yes: "Delete" })) removeChat.mutate(c.id); }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <DialogBody className="p-0">
+            {(chats.data ?? []).length === 0 ? (
+              <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+                {chats.isError ? "Your chats didn't load. Close this and try again in a minute." : chats.isLoading ? "Loading…" : "No chats yet."}
+              </p>
+            ) : (
+              <ul className="divide-y divide-border/60">
+                {(chats.data ?? []).map((c) => (
+                  <li key={c.id} className={cn("flex items-center gap-1 pr-2", c.id === chatId && "bg-brand-soft/60")}>
+                    <button
+                      type="button"
+                      aria-current={c.id === chatId || undefined}
+                      className="min-w-0 flex-1 py-2.5 pl-5 text-left hover:bg-muted/50"
+                      onClick={() => { setParams({ chat: String(c.id) }); setChatsOpen(false); }}
+                    >
+                      <span className="block truncate text-sm font-medium">{c.title}</span>
+                      <span className={cn("block text-xs text-muted-foreground", c.status === "failed" && "text-warning")}>
+                        {c.status === "working" ? "Replying now" : c.status === "failed" ? `Didn't finish, ${ago(c.updated_at)}` : ago(c.updated_at)}
+                      </span>
+                    </button>
+                    <Button
+                      size="icon" variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete the chat ${c.title}`}
+                      onClick={async () => { if (await confirm({ title: "Delete this chat?", body: c.title, yes: "Delete" })) removeChat.mutate(c.id); }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DialogBody>
         </DialogContent>
       </Dialog>
 

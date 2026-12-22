@@ -520,7 +520,8 @@ export namespace activity {
         public async update(id: number, params: {
     title?: string
     address?: string
-    "engagement_date"?: string
+    /** null takes the date off. */
+    "engagement_date"?: string | null
     details?: string
     "is_tap"?: boolean
 }): Promise<ActivityRecord> {

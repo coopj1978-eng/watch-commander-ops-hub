@@ -92,7 +92,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
         reference={5}
         icon={<Users className="h-[18px] w-[18px]" />}
         title="Community engagement"
-        subtitle={`${COMMUNITY_TARGET_Q} a quarter, ${COMMUNITY_TAP_MIN}+ TAP · ${fq.months}`}
+        subtitle={`${COMMUNITY_TARGET_Q} a quarter, at least ${COMMUNITY_TAP_MIN} TAP, ${fq.months}`}
         pill={<PacePill state={p.state} label={p.state === "done" ? "Done" : done >= COMMUNITY_TARGET_Q && tap < COMMUNITY_TAP_MIN ? "Needs TAP" : undefined} />}
         ring={
           <TargetRing actual={done} target={COMMUNITY_TARGET_Q} pace={p}>
@@ -112,9 +112,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
           ) : (
             <>
               {canEdit && time.phase !== "future" && (
-                <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-                  <Plus className="mr-1 h-4 w-4" /> Add engagement
-                </Button>
+                <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus />Add engagement</Button>
               )}
               <button onClick={() => setDrawer(true)} className="tap ml-auto text-xs font-medium text-muted-foreground hover:text-foreground">
                 Details →
