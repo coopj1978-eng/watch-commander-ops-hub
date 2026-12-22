@@ -68,7 +68,7 @@ export function RecordHistory({ profileId }: { profileId: number }) {
   }
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card px-4 py-4 sm:px-5">
+    <section className="rounded-2xl border border-border/70 bg-card shadow-card px-4 py-4 sm:px-5">
       <h2 className="text-sm font-semibold">History</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Changes to this person's record, newest first. Absences aren't included.</p>
       {isLoading ? (

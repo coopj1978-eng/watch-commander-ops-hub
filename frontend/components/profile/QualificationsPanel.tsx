@@ -57,7 +57,7 @@ export function QualificationsPanel({
                 title="Set on the driver pathway"
                 className={cn(
                   "relative flex min-h-[76px] flex-col justify-between rounded-xl border p-2.5 text-left",
-                  on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground",
+                  on ? "border-brand/25 bg-brand-soft" : "border-dashed border-border-strong text-muted-foreground",
                   erdNote?.tone === "critical" && "border-red-500 bg-red-500/5",
                   erdNote?.tone === "warning" && "border-amber-500 bg-amber-500/5"
                 )}
@@ -65,7 +65,7 @@ export function QualificationsPanel({
                 <span className="flex items-center justify-between gap-1">
                   <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>Driver</span>
                   {on && (
-                    <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
+                    <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-brand text-brand-foreground">
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />
                     </span>
                   )}
@@ -96,16 +96,16 @@ export function QualificationsPanel({
               title={q.label}
               className={cn(
                 "relative flex min-h-[76px] flex-col justify-between rounded-xl border p-2.5 text-left transition-colors",
-                on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground",
+                on ? "border-brand/25 bg-brand-soft" : "border-dashed border-border-strong text-muted-foreground",
                 note?.tone === "critical" && "border-red-500 bg-red-500/5",
                 note?.tone === "warning" && "border-amber-500 bg-amber-500/5",
-                editing && "cursor-pointer hover:border-foreground"
+                editing && "cursor-pointer hover:border-brand"
               )}
             >
               <span className="flex items-center justify-between gap-1">
                 <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>{q.short}</span>
                 {on && (
-                  <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
+                  <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-brand text-brand-foreground">
                     <Check className="h-2.5 w-2.5" strokeWidth={3} />
                   </span>
                 )}

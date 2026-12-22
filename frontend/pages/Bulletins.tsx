@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO, formatDistanceToNowStrict } from "date-fns";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
+import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/components/ui/use-toast";
 import {
   Card,
@@ -65,17 +66,8 @@ export default function Bulletins() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Visual-refresh page header: h1 + eyebrow context line. */}
-      <header className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-          <Megaphone className="h-7 w-7 text-brand shrink-0" />
-          Bulletins
-        </h1>
-        <span className="eyebrow">
-          Station + watch-wide notices with read-receipts
-        </span>
-      </header>
+    <div className="space-y-5">
+      <PageHeader title="Bulletins">Notices for the watch or the whole station. Each one shows who has read it.</PageHeader>
 
       {/* ── Tabs ─────────────────────────────────────────────────────────── */}
       <div className="flex gap-1 border-b">

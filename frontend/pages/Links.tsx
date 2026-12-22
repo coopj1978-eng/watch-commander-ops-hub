@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import LibraryTabs from "@/components/library/LibraryTabs";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -80,30 +82,27 @@ export default function Links() {
   const valid = !!draft && draft.section.trim() !== "" && draft.title.trim() !== "" && /^https?:\/\/\S+/i.test(draft.url.trim());
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       <LibraryTabs />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Links</h1>
-          <p className="mt-1 text-sm text-muted-foreground">The systems and sites the station uses. Some only open on a station computer.</p>
-        </div>
-        {isAdmin && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setDraft({ ...EMPTY, newSection: true })} className="h-11 sm:h-9"><FolderPlus className="mr-2 h-4 w-4" />New section</Button>
-            <Button onClick={() => setDraft({ ...EMPTY, section: headings[0] ?? "" })} className="h-11 sm:h-9"><Plus className="mr-2 h-4 w-4" />Add a link</Button>
-          </div>
+      <PageHeader
+        title="Links"
+        nameInTabs
+        actions={isAdmin && (
+          <>
+            <Button variant="outline" onClick={() => setDraft({ ...EMPTY, newSection: true })}><FolderPlus />New section</Button>
+            <Button onClick={() => setDraft({ ...EMPTY, section: headings[0] ?? "" })}><Plus />Add a link</Button>
+          </>
         )}
-      </div>
+      >
+        The systems and sites the station uses. Some only open on a station computer.
+      </PageHeader>
 
       {links.length > 0 && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a system or site" aria-label="Search links" className="h-11 pl-9" />
-        </div>
+        <SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a system or site" aria-label="Search links" />
       )}
 
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
       ) : isError ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">The links couldn't be loaded. Try again in a minute.</div>
       ) : links.length === 0 ? (
@@ -137,14 +136,14 @@ export default function Links() {
                 </div>
               )}
             </header>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {s.lines.map((l) => (
                 <li key={l.id} className="relative">
                   <a
                     href={l.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex h-full min-h-[4.5rem] items-start gap-3 rounded-2xl border border-border/70 bg-card p-3.5 pr-11 transition-[border-color,box-shadow] duration-200 hover:border-foreground/25 hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
+                    className="group flex h-full min-h-[4.5rem] items-start gap-3 rounded-2xl border border-border/70 bg-card shadow-card p-3.5 pr-11 transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:bg-muted/30"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold">{l.title}</span>
@@ -153,7 +152,7 @@ export default function Links() {
                         <span className="mt-1.5 block break-words text-xs text-muted-foreground">{l.note ?? "Opens on a station computer only"}</span>
                       )}
                     </span>
-                    <span aria-hidden className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border border-border/80 text-muted-foreground transition-[background-color,color,border-color,transform] duration-200 group-hover:rotate-45 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
+                    <span aria-hidden className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border border-border/80 text-muted-foreground transition-[background-color,color,border-color,transform] duration-200 group-hover:border-brand group-hover:bg-brand group-hover:text-brand-foreground">
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </span>
                   </a>

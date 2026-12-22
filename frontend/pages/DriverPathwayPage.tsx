@@ -8,6 +8,8 @@ import { STATION_OPTIONS } from "@/lib/constants";
 import { PATHWAY_STAGES, pathwayGroup, pathwayLabel } from "@/lib/driverPathway";
 import { drivingSkill } from "@/lib/qualifications";
 import { ukDate } from "@/lib/ukDate";
+import { Chip } from "@/components/ui/chip";
+import { PageHeader } from "@/components/PageHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -136,7 +138,7 @@ export default function DriverPathwayPage() {
         "tap min-w-[2.5rem] rounded-md px-2 py-1 text-sm tabular-nums transition-colors",
         n === 0 ? "text-muted-foreground/40" : "hover:bg-muted",
         strong && n > 0 && "font-semibold text-foreground",
-        pick.watch === watch && pick.stage === stage && "bg-foreground text-background hover:bg-foreground"
+        pick.watch === watch && pick.stage === stage && "bg-brand-soft font-semibold text-brand-strong hover:bg-brand-soft"
       )}
     >
       {n === 0 ? "–" : n}
@@ -145,29 +147,10 @@ export default function DriverPathwayPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <Link to="/people" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> People
-          </Link>
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
-              <Truck className="h-7 w-7 shrink-0 text-brand" />
-              Driver pathway
-            </h1>
-            {!isLoading && (
-              <span className="eyebrow whitespace-nowrap">
-                {drivers} Driver{drivers === 1 ? "" : "s"}
-                <span className="crumb-sep">·</span>
-                {onPathway} on the pathway
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Someone is a Driver once they pass ERD. Change a person's stage on their profile, and it shows here straight away.
-          </p>
-        </div>
-        {stations.length > 1 && (
+      <PageHeader
+        title="Driver pathway"
+        back={{ to: "/people", label: "People" }}
+        actions={stations.length > 1 && (
           <Select value={stationShown || ALL} onValueChange={(v) => { setStation(v === ALL ? "" : v); setPick({ watch: null, stage: null }); }}>
             <SelectTrigger className="w-full sm:w-56" aria-label="Station">
               <SelectValue />
@@ -178,7 +161,10 @@ export default function DriverPathwayPage() {
             </SelectContent>
           </Select>
         )}
-      </div>
+      >
+        {!isLoading && <>{drivers} {drivers === 1 ? "driver" : "drivers"} and {onPathway} on the pathway. </>}
+        Someone is a driver once they pass ERD. Change a person's stage on their profile and it shows here straight away.
+      </PageHeader>
 
       {/* ── Every watch at a glance ─────────────────────────────────────── */}
       <Card className="border-border/60">
@@ -236,17 +222,9 @@ export default function DriverPathwayPage() {
                       {atStages.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                           {atStages.map((c) => (
-                            <button
-                              key={c.key}
-                              type="button"
-                              onClick={() => setPick({ watch: w, stage: c.key })}
-                              className={cn(
-                                "tap-chip rounded-full border px-2.5 py-1 text-xs",
-                                pick.watch === w && pick.stage === c.key ? "border-foreground bg-foreground text-background" : "border-border"
-                              )}
-                            >
+                            <Chip key={c.key} on={pick.watch === w && pick.stage === c.key} onClick={() => setPick({ watch: w, stage: c.key })}>
                               {c.label}: <span className="font-semibold">{c.n}</span>
-                            </button>
+                            </Chip>
                           ))}
                         </div>
                       ) : (

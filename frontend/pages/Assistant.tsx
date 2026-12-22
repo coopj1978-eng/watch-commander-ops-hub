@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant } from "@/client";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -510,20 +511,18 @@ export default function AssistantPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
-            <MessageSquareText className="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
-            Assistant
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">For WCs and CCs. Answers from the SOPs and the hub's own records.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setKnowledgeOpen(true)}><BookOpen className="mr-1.5 h-4 w-4" />Knowledge</Button>
-          <Button variant="outline" size="sm" onClick={() => setChatsOpen(true)}><History className="mr-1.5 h-4 w-4" />Chats</Button>
-          <Button size="sm" onClick={newChat} disabled={empty}><Plus className="mr-1.5 h-4 w-4" />New chat</Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Assistant"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setKnowledgeOpen(true)}><BookOpen />Knowledge</Button>
+            <Button variant="outline" size="sm" onClick={() => setChatsOpen(true)}><History />Chats</Button>
+            <Button size="sm" onClick={newChat} disabled={empty}><Plus />New chat</Button>
+          </>
+        }
+      >
+        For WCs and CCs. Answers from the SOPs and the hub's own records.
+      </PageHeader>
 
       {status.data?.switched_on === false && (
         <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">

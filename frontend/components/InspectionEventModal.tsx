@@ -494,16 +494,14 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
             {/* ── Visibility ────────────────────────────────────────────── */}
             <div className="space-y-1.5">
               <Label className="text-xs">Visibility</Label>
-              <div className="flex gap-2">
+              <div role="radiogroup" aria-label="Visibility" className="seg h-10">
                 {(["watch", "station"] as const).map((v) => (
                   <button
                     key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={visibility === v}
                     onClick={() => setVisibility(v)}
-                    className={`flex-1 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-                      visibility === v
-                        ? "bg-brand text-brand-foreground border-brand"
-                        : "border-border text-muted-foreground hover:bg-muted"
-                    }`}
                   >
                     {v === "watch" ? `${watch} Watch only` : "Whole Station"}
                   </button>

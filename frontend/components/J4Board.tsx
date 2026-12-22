@@ -243,14 +243,14 @@ function LinkKitDialog({ line, taken, onClose }: { line: BoardLine | null; taken
           onClick={() => setPicked(item.id)}
           className={cn(
             "flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left text-sm transition-colors",
-            picked === item.id ? "bg-foreground text-background" : "hover:bg-muted",
+            picked === item.id ? "bg-brand-soft text-brand-strong" : "hover:bg-muted",
             onBoard && "cursor-not-allowed opacity-50 hover:bg-transparent",
           )}
         >
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ""}</span>
             {(showWhere || onBoard) && (
-              <span className={cn("block text-xs", picked === item.id ? "text-background/80" : "text-muted-foreground")}>
+              <span className={cn("block text-xs", picked === item.id ? "text-brand-strong/85" : "text-muted-foreground")}>
                 {[showWhere ? whereKept(item) : "", onBoard ? "already has a line on the board" : ""].filter(Boolean).join(" · ")}
               </span>
             )}

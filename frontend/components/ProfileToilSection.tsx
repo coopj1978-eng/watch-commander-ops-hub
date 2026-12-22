@@ -253,7 +253,7 @@ export function ProfileToilSection({
           {canAdd && (
             <Button
               size="sm"
-              className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="h-8 text-xs"
               onClick={() => setAddOpen(true)}
             >
               <Plus className="h-3.5 w-3.5 mr-1" />
@@ -837,7 +837,6 @@ function AddHoursDialog({
             Cancel
           </Button>
           <Button
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
             disabled={!valid || mutation.isPending}
             onClick={() => mutation.mutate()}
           >

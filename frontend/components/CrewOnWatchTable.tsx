@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/App";
 import { useIsCrewCommander } from "@/lib/rbac";
 import backend from "@/lib/backend";
+import { PersonAvatar } from "@/components/PersonAvatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -69,24 +70,6 @@ function StatusBadge({ status }: { status: Status }) {
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} aria-hidden />
       {status.label}
-    </span>
-  );
-}
-
-function Avatar({ name }: { name: string }) {
-  const initials = name
-    .split(" ")
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-  return (
-    <span
-      className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-brand-bright to-brand text-[9px] font-mono font-semibold text-white shrink-0"
-      aria-hidden
-    >
-      {initials || "?"}
     </span>
   );
 }
@@ -238,7 +221,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
     const off = rows.filter((r) => r.status.kind !== "on_duty");
     const here = rows.filter((r) => r.status.kind === "on_duty");
     return (
-      <section aria-label="Crew" className="rounded-2xl border border-border/70 bg-card p-4">
+      <section aria-label="Crew" className="rounded-2xl border border-border/70 bg-card shadow-card p-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold">Crew · {watch} Watch</h2>
           <Link to="/people" className="tap text-xs text-muted-foreground hover:text-foreground">
@@ -257,7 +240,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                 {off.map((r) => (
                   <li key={r.id} className="flex items-center gap-2 py-1.5">
                     <Link to={`/people/${r.id}`} className="flex min-w-0 flex-1 items-center gap-2.5 hover:text-primary">
-                      <Avatar name={r.name} />
+                      <PersonAvatar size="xs" name={r.name} />
                       <span className="min-w-0 truncate text-sm font-medium">{r.name}</span>
                     </Link>
                     {r.stage3 && <StatusBadge status={{ kind: "stage3", label: "Triggers hit" }} />}
@@ -285,7 +268,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                   className="inline-flex items-center gap-1.5 rounded-full border border-border/70 py-0.5 pl-0.5 pr-2.5 text-xs hover:bg-muted"
                   title={`${r.name}${r.stage3 ? " — absence triggers hit" : ""}`}
                 >
-                  <Avatar name={r.name} />
+                  <PersonAvatar size="xs" name={r.name} />
                   {r.name.split(" ")[0]} {r.name.split(" ").slice(-1)[0]?.[0]}
                   {r.stage3 && <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label="Absence triggers hit" />}
                 </Link>
@@ -372,7 +355,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                         to={`/people/${r.id}`}
                         className="inline-flex items-center gap-2.5 min-w-0 hover:text-primary transition-colors"
                       >
-                        <Avatar name={r.name} />
+                        <PersonAvatar size="xs" name={r.name} />
                         <span className="min-w-0 max-w-[150px] sm:max-w-none">
                           <span className="block font-medium truncate">{r.name}</span>
                           {/* Phones: quals sit under the name instead of a column */}

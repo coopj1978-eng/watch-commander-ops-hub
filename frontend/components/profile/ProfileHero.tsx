@@ -60,12 +60,12 @@ export function ProfileHero({
   const tel = phone?.replace(/[^\d+]/g, "");
 
   return (
-    <section aria-label={`${name}'s profile`} className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+    <section aria-label={`${name}'s profile`} className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div
             aria-hidden
-            className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-foreground text-xl font-semibold tracking-tight text-background sm:h-20 sm:w-20 sm:text-2xl"
+            className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-brand-soft text-xl font-semibold tracking-tight text-brand-strong sm:h-20 sm:w-20 sm:text-2xl"
             style={{ boxShadow: `0 0 0 3px var(--card), 0 0 0 6px ${WATCH_RING[watch ?? ""] ?? "transparent"}` }}
           >
             {initials(name)}

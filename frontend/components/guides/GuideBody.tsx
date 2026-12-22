@@ -65,7 +65,7 @@ export function GuideBody({ body }: { body: string }) {
                       <span
                         className={cn(
                           "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-semibold tabular-nums transition-colors",
-                          ticked ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground group-hover:border-foreground/40",
+                          ticked ? "border-brand bg-brand text-brand-foreground" : "border-border text-muted-foreground group-hover:border-foreground/40",
                         )}
                       >
                         {ticked ? <Check className="h-3.5 w-3.5" /> : i + 1}

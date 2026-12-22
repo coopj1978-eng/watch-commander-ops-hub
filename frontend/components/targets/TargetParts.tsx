@@ -135,7 +135,7 @@ export function TargetCard({
   id?: string;
 }) {
   return (
-    <section id={id} aria-label={title} className="flex min-w-0 scroll-mt-32 flex-col rounded-2xl border border-border/70 bg-card shadow-sm">
+    <section id={id} aria-label={title} className="flex min-w-0 scroll-mt-32 flex-col rounded-2xl border border-border/70 bg-card shadow-card">
       <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground/80">{icon}</span>

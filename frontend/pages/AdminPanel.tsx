@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -114,15 +115,9 @@ export default function AdminPanel() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
-          <ShieldCheck className="h-7 w-7 text-brand shrink-0" />
-          Admin
-        </h1>
-        {canSetUpStation && (
-          <p className="text-muted-foreground mt-1">Station setup, activity log{isAdmin ? ", page switches and user accounts" : ""}</p>
-        )}
-      </div>
+      <PageHeader title="Admin">
+        {canSetUpStation && `Station setup and the activity log${isAdmin ? ", page switches and user accounts" : ""}.`}
+      </PageHeader>
 
       <Tabs value={activeTab} onValueChange={(tab) => setParams({ tab }, { replace: true })}>
         {tabs.length > 1 && (

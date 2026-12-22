@@ -63,19 +63,19 @@ export function DriverPathway({
                 className={cn("group flex w-full flex-col items-center gap-1.5 text-center", editing && "cursor-pointer")}
               >
                 <span className="relative flex w-full items-center">
-                  <span className={cn("h-0.5 flex-1", i === 0 ? "bg-transparent" : done || current ? "bg-foreground" : "bg-border")} />
+                  <span className={cn("h-0.5 flex-1", i === 0 ? "bg-transparent" : done || current ? "bg-brand" : "bg-border")} />
                   <span
                     className={cn(
                       "grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[10px] font-semibold",
-                      done && "border-foreground bg-foreground text-background",
-                      current && "border-foreground bg-background text-foreground ring-4 ring-foreground/10",
+                      done && "border-brand bg-brand text-brand-foreground",
+                      current && "border-brand bg-background text-brand ring-4 ring-brand/15",
                       !done && !current && "border-border bg-background text-muted-foreground",
-                      editing && !current && "group-hover:border-foreground"
+                      editing && !current && "group-hover:border-brand"
                     )}
                   >
                     {done ? <Check className="h-3 w-3" strokeWidth={3} /> : i + 1}
                   </span>
-                  <span className={cn("h-0.5 flex-1", i === DRIVER_STEPS.length - 1 ? "bg-transparent" : done ? "bg-foreground" : "bg-border")} />
+                  <span className={cn("h-0.5 flex-1", i === DRIVER_STEPS.length - 1 ? "bg-transparent" : done ? "bg-brand" : "bg-border")} />
                 </span>
                 <span className={cn("hidden text-[11px] leading-tight sm:block", current ? "font-semibold text-foreground" : "text-muted-foreground")}>
                   {s.label}

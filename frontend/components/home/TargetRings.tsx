@@ -77,7 +77,7 @@ export function TargetRings() {
   const anyTick = showsPaceTick(hfP, HFSV_TARGET_Q) || showsPaceTick(cmP, COMMUNITY_TARGET_Q) || showsPaceTick(msP, msTotal) || showsPaceTick(hyP, hyTotal);
 
   return (
-    <section aria-label="Targets" className="@container rounded-2xl border border-border/70 bg-card p-4">
+    <section aria-label="Targets" className="@container rounded-2xl border border-border/70 bg-card shadow-card p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Targets</h2>
         <Link to="/targets" className="text-xs text-muted-foreground hover:text-foreground">

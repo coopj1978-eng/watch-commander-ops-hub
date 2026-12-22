@@ -22,7 +22,7 @@ export function QuickDial() {
   const lines = groupContacts(data ?? []).flatMap((s) => s.lines).slice(0, SHOWN);
 
   return (
-    <section aria-label="Contacts" className="rounded-2xl border border-border/70 bg-card p-4">
+    <section aria-label="Contacts" className="rounded-2xl border border-border/70 bg-card shadow-card p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Contacts</h2>
         <Link to="/contacts" className="text-xs text-muted-foreground hover:text-foreground">

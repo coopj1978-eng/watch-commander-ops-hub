@@ -40,7 +40,7 @@ export function ComingUp() {
   }, [q.data, from, to]);
 
   return (
-    <section aria-label="Coming up" className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5">
+    <section aria-label="Coming up" className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Coming up · next 7 days</h2>
         <Link to="/calendar" className="tap text-xs text-muted-foreground hover:text-foreground">Calendar →</Link>

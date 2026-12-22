@@ -100,7 +100,7 @@ export function MyNextShifts() {
   if (leaveRow) rows.splice(leaveAt, 0, { kind: "leave" });
 
   return (
-    <section aria-label="My next shifts" className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5">
+    <section aria-label="My next shifts" className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">My next shifts</h2>
         {calendar && (

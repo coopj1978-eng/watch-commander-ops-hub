@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -324,16 +325,7 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      {/* Visual-refresh page header: h1 + eyebrow context line. */}
-      <div className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-          <BarChart2 className="h-7 w-7 text-brand shrink-0" />
-          Reports
-        </h1>
-        <span className="eyebrow">
-          Quarterly performance checklists and data exports
-        </span>
-      </div>
+      <PageHeader title="Reports">The quarterly checklists, and the hub's records as spreadsheets.</PageHeader>
 
       {/* Tab bar */}
       <div className="flex gap-1 border-b">

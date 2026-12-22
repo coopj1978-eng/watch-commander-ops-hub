@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { ReferenceHolder } from "@/components/references/ReferenceHolder";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -85,34 +86,20 @@ export default function EquipmentChecks() {
 
   return (
     <div className="space-y-6">
-      {/* Visual-refresh page header: h1 + eyebrow + action buttons. */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
-        <div className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-3">
-            <Truck className="h-6 w-6 sm:h-7 sm:w-7 text-brand shrink-0" />
-            J4 Checks
-          </h1>
-          {/* Wraps on a phone rather than running off the side (council, Nov 2026). */}
-          <span className="eyebrow min-w-0 break-words">
-            B10 Springburn
-            <span className="crumb-sep">·</span>
-            Appliance & Equipment Management
-          </span>
-          <ReferenceHolder refNo={4} />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setReportDefectOpen(true)} className="h-11 bg-brand text-brand-foreground hover:bg-brand/90 sm:h-9">
-            <Plus className="h-4 w-4 mr-2" />
-            Add to the board
-          </Button>
-          {isWC && (
-            <Button onClick={() => setAddApplianceOpen(true)} variant="outline" aria-label="Add Appliance">
-              <Plus className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Add Appliance</span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="J4 Checks"
+        aside={<ReferenceHolder refNo={4} />}
+        actions={
+          <>
+            {isWC && (
+              <Button onClick={() => setAddApplianceOpen(true)} variant="outline"><Truck />Add appliance</Button>
+            )}
+            <Button onClick={() => setReportDefectOpen(true)}><Plus />Add to the board</Button>
+          </>
+        }
+      >
+        When each appliance was last checked, and what's missing or defective on it.
+      </PageHeader>
 
       {/* What's on the J4 board, at a glance — one tap opens it. */}
       {activeTab !== "defects" && (

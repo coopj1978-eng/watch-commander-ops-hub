@@ -1,5 +1,6 @@
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Moon, Settings as SettingsIcon, ShieldCheck, Sun } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { useThemeMode } from "@/components/ThemeSwitcher";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -31,18 +32,12 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-          <SettingsIcon className="h-7 w-7 text-brand shrink-0" />
-          Settings
-        </h1>
-        <span className="eyebrow">Your preferences</span>
-      </div>
+      <PageHeader title="Settings">How the hub looks and what it tells you about. These are yours only.</PageHeader>
 
       {canAdmin && (
         <Link
           to="/admin"
-          className="group flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm transition-colors hover:bg-muted/60"
+          className="group flex items-center gap-3 rounded-2xl border border-border/70 bg-card shadow-card px-4 py-3 text-sm transition-colors hover:bg-muted/60"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground/80">
             <ShieldCheck className="h-4 w-4" />

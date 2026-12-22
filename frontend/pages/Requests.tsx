@@ -5,6 +5,7 @@ import { ArrowLeftRight, CalendarDays, ChevronRight, Download, Plus } from "luci
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -327,13 +328,9 @@ export default function Requests() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Flexi &amp; H4H</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Flexi Days and Head for Heads. They go straight on the calendar; each one is kept here as a record.</p>
-        </div>
-        <Button onClick={() => setNewOpen(true)}><Plus className="mr-2 h-4 w-4" />Book a day</Button>
-      </div>
+      <PageHeader title="Flexi & H4H" actions={<Button onClick={() => setNewOpen(true)}><Plus />Book a day</Button>}>
+        Flexi Days and Head for Heads. They go straight on the calendar, and each one is kept here as a record.
+      </PageHeader>
 
       {tabs.length > 1 && (
         <div ref={tabRow} className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">

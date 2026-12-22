@@ -5,6 +5,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useBackend, useCanViewPeople, useCanCreatePerson, useIsWatchCommander, useIsCrewCommander } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
+import { Chip } from "@/components/ui/chip";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, ShieldAlert, Search, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Truck, Users, X, XCircle, SearchX } from "lucide-react";
 import AddPersonModal from "@/components/AddPersonModal";
@@ -397,62 +401,34 @@ export default function People() {
 
   return (
     <div className="space-y-6">
-      {/* ── Page header ──────────────────────────────────────────────────────
-          Visual-refresh pattern: heading + eyebrow context line + spacer +
-          action buttons. The eyebrow surfaces the active watch, station and
-          counts so the WC has the same situational frame here as on the
-          dashboard. */}
-      <div className="flex items-start sm:items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-baseline flex-wrap gap-x-4 gap-y-1">
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <Users className="h-7 w-7 text-brand shrink-0" />
-            People
-          </h1>
-          <span className="eyebrow whitespace-nowrap">
-            {filteredAndSortedPeople.length} {filteredAndSortedPeople.length === 1 ? 'person' : 'people'}
-            {activeFiltersCount > 0 && (
-              <>
-                <span className="crumb-sep">·</span>
-                <span>{activeFiltersCount} filter{activeFiltersCount === 1 ? '' : 's'} active</span>
-              </>
-            )}
-          </span>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link to="/people/driver-pathway" aria-label="Driver pathway">
-              <Truck className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Driver pathway</span>
-            </Link>
-          </Button>
-          {/* Columns belong to the table, which a phone doesn't show. */}
-          <Button variant="outline" className="hidden md:inline-flex" onClick={() => setShowColumnsDrawer(true)} aria-label="Columns">
-            <Settings2 className="h-4 w-4 sm:mr-2" />
-            <span className="hidden sm:inline">Columns</span>
-          </Button>
-          {canCreate && (
-            <Button
-              className="bg-brand hover:bg-brand/90 text-brand-foreground"
-              onClick={() => setShowAddModal(true)}
-              aria-label="Add Person"
-            >
-              <UserPlus className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Add Person</span>
+      <PageHeader
+        title="People"
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link to="/people/driver-pathway"><Truck />Driver pathway</Link>
             </Button>
-          )}
-        </div>
-      </div>
+            {/* Columns belong to the table, which a phone doesn't show. */}
+            <Button variant="outline" className="hidden md:inline-flex" onClick={() => setShowColumnsDrawer(true)}>
+              <Settings2 />Columns
+            </Button>
+            {canCreate && (
+              <Button onClick={() => setShowAddModal(true)}><UserPlus />Add person</Button>
+            )}
+          </>
+        }
+      >
+        {filteredAndSortedPeople.length} {filteredAndSortedPeople.length === 1 ? "person" : "people"}
+        {activeFiltersCount > 0 && `, ${activeFiltersCount} ${activeFiltersCount === 1 ? "filter" : "filters"} on`}
+      </PageHeader>
 
       {/* ── Search ───────────────────────────────────────────────────────── */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input autoComplete="off" aria-label="Search people"
-          placeholder="Search by name, email, staff number or skill — or type “driver”"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+      <SearchField
+        aria-label="Search people"
+        placeholder="Search by name, email, staff number or skill, or type “driver”"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
 
       <Card className="border-border/60 max-sm:gap-3 max-sm:py-3">
         <CardHeader className="pb-3 max-sm:px-3 max-sm:pb-0">
@@ -463,18 +439,10 @@ export default function People() {
               {WATCH_OPTIONS.map((watch) => {
                 const on = watchFilters.includes(watch);
                 return (
-                  <button
-                    key={watch}
-                    type="button"
-                    onClick={() => toggleFilter(watch, watchFilters, setWatchFilters)}
-                    aria-pressed={on}
-                    className={`tap-chip inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                      on ? "border-foreground bg-foreground text-background" : "border-border bg-background text-muted-foreground hover:text-foreground hover:border-foreground/30"
-                    }`}
-                  >
+                  <Chip key={watch} on={on} onClick={() => toggleFilter(watch, watchFilters, setWatchFilters)}>
                     <WatchDot watch={watch} size="sm" />
                     {watch}
-                  </button>
+                  </Chip>
                 );
               })}
               {activeFiltersCount > 0 && (
@@ -647,18 +615,15 @@ export default function People() {
             {filteredAndSortedPeople.map((person) => {
               const { user, profile } = person;
               const watch = user.watch_unit || profile?.watch;
-              const initials = initialsOf(user.name);
               const isSick = !!sickToday?.has(user.id);
               return (
-                <div key={user.id} className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card">
+                <div key={user.id} className="flex items-stretch overflow-hidden rounded-2xl border border-border bg-card shadow-card">
                   <button
                     type="button"
                     onClick={() => navigate(profileHref(user.id))}
                     className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60"
                   >
-                    <div className="h-11 w-11 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold shrink-0">
-                      {initials}
-                    </div>
+                    <PersonAvatar name={user.name} size="lg" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold truncate">{user.name}</span>
@@ -791,12 +756,7 @@ export default function People() {
                     {visibleColumns.name && (
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <span
-                            aria-hidden="true"
-                            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand"
-                          >
-                            {initialsOf(user.name)}
-                          </span>
+                          <PersonAvatar name={user.name} />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               {/* A real link, so the keyboard can reach each person too. */}
@@ -1007,11 +967,6 @@ export default function People() {
       />
     </div>
   );
-}
-
-/** "Iain Wilson" → "IW", for the round badge beside a name. */
-function initialsOf(name?: string | null): string {
-  return (name ?? "").split(" ").map((p) => p[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
 }
 
 /** An empty table cell: a dash on screen, "None" to a screen reader. */

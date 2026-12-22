@@ -66,7 +66,7 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-page p-4">
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="space-y-1 text-center pb-4">
           <div className="flex justify-center mb-4">

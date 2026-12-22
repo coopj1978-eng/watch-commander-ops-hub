@@ -42,7 +42,7 @@ export function SectionJumps({ label, sections, className }: { label: string; se
   return (
     <nav
       aria-label={label}
-      className={cn("sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 border-b border-border/60 bg-background/95 py-1 backdrop-blur-md print:hidden", className)}
+      className={cn("sticky top-[var(--topbar)] z-20 border-b border-border bg-page py-1 print:hidden", className)}
     >
       <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((s) => (

@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Timer } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
+import { Chip } from "@/components/ui/chip";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -61,38 +63,21 @@ export default function Overtime() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
-            <Timer className="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
-            Overtime
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {watch ? `${watch} Watch, month by month.` : "A watch's overtime, month by month."} Hours only — pay stays in iTrent.
-          </p>
-        </div>
-        {watch && (
-          <Button variant="outline" disabled={loading || data.entries === 0} onClick={download}>
-            <Download className="mr-2 h-4 w-4" />Download
-          </Button>
+      <PageHeader
+        title="Overtime"
+        actions={watch && (
+          <Button variant="outline" disabled={loading || data.entries === 0} onClick={download}><Download />Download</Button>
         )}
-      </div>
+      >
+        {watch ? `${watch} Watch, month by month.` : "A watch's overtime, month by month."} Hours only; pay stays in iTrent.
+      </PageHeader>
 
       {!own && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
           {WATCHES.map((w) => (
-            <button
-              key={w}
-              type="button"
-              aria-pressed={picked === w}
-              onClick={() => { setPicked(w); setOpen(null); }}
-              className={cn(
-                "tap-chip rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                picked === w ? "border-foreground bg-foreground text-background" : "border-border bg-background text-muted-foreground hover:text-foreground",
-              )}
-            >
+            <Chip key={w} on={picked === w} onClick={() => { setPicked(w); setOpen(null); }}>
               {w} Watch
-            </button>
+            </Chip>
           ))}
         </div>
       )}
@@ -102,7 +87,7 @@ export default function Overtime() {
       ) : (
         <>
           {/* ── Month ─────────────────────────────────────────────────────── */}
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-border/70 bg-card p-2">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-border/70 bg-card shadow-card p-2">
             <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => { setMonth(monthShift(month, -1)); setOpen(null); }}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -143,7 +128,7 @@ export default function Overtime() {
           ) : data.people.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">Nobody is on {watch} Watch yet.</p>
           ) : (
-            <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card">
+            <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
               {data.people.map((p) => {
                 const has = p.entries.length > 0;
                 const isOpen = open === p.id;

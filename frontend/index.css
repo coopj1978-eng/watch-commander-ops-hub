@@ -36,10 +36,15 @@
   --brand:            oklch(0.48 0.16 268);   /* Indigo (default) */
   --brand-foreground: oklch(0.98 0.005 268);
   --brand-bright:     oklch(0.68 0.16 268);
+  /* A pale tint for a chosen filter, day or row, and the words that sit on it (8.0:1). */
+  --brand-soft:       #eceefe;
+  --brand-strong:     #3730a3;
 }
 /* Dark mode nudges the lightness up so the brand stays legible on dark bg. */
 .dark {
   --brand: oklch(0.62 0.16 268);
+  --brand-soft: #22254a;
+  --brand-strong: #c7cbff;
   /* Dark ink on the lighter indigo: white on it was 3.53:1 (W-03, Dec 2026). */
   --brand-foreground: oklch(0.145 0 0);
 }
@@ -54,7 +59,9 @@
 :root {
   --pad-block:    0.75rem;    /* 12px */
   --pad-row:      0.5rem;     /*  8px */
-  --gap-section:  2rem;       /* 32px */
+  --gap-section:  1.5rem;     /* 24px */
+  /* The bar across the top, edge line included. Anything that sticks under it uses this. */
+  --topbar: calc(3.5rem + 1px + env(safe-area-inset-top));
 }
 /* Expose the brand colour to Tailwind so `bg-brand` / `text-brand` /
  * `border-brand` / `ring-brand` all resolve to the live variable value. */
@@ -62,6 +69,8 @@
   --color-brand:            var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-bright:     var(--brand-bright);
+  --color-brand-soft:       var(--brand-soft);
+  --color-brand-strong:     var(--brand-strong);
 }
 
 @utility container {
@@ -74,91 +83,111 @@
 }
 
 :root {
-  /* Tighter base radius — 6px vs 10px. Propagates to --radius-sm/md/lg/xl via
-   * the existing calc() expressions further down, giving 2/4/6/10px across
-   * the scale to match the "command-room" operational aesthetic of the design
-   * refresh. Change this single value to revert. */
-  --radius: 0.375rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.52 0 0);   /* was 0.556: 4.34:1 on muted (W-10) */
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* One look (Dec 2026). Calendar and Tasks had cool grey neutrals, soft corners and a tinted
+   * page; everything else had pure greys, 6px corners and white on white. These roles now carry
+   * the Calendar / Tasks values, so both halves of the app read as one. The --cal-* names
+   * further down point back here. */
+  --page: #f5f6fa;                       /* behind the cards */
+  --background: #ffffff;                 /* a surface: cards, fields, pop-ups */
+  --foreground: #111427;
+  --card: #ffffff;
+  --card-foreground: #111427;
+  --popover: #ffffff;
+  --popover-foreground: #111427;
+  --primary: var(--brand);               /* the main button is the brand colour, everywhere */
+  --primary-foreground: var(--brand-foreground);
+  --secondary: #eceef5;
+  --secondary-foreground: #111427;
+  --muted: #f2f3f8;
+  --muted-foreground: #5a6180;           /* 6.1:1 on a card, 5.6:1 on the page */
+  --track: #e7e9f1;                      /* the groove behind a segmented switch or a progress bar */
+  --accent: #eef0f7;
+  --accent-foreground: #111427;
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;     /* words on a red fill: 4.8:1 (was unset: dark on red) */
   /* Status text and icons (Dec 2026, web-design W-11). Each passes 4.5:1 on the page and on
      a pale tint of itself; use the role, not a palette shade (text-green-500 was 2.3:1). */
   --success: oklch(0.52 0.13 150);
   --warning: oklch(0.55 0.14 60);
   --info: oklch(0.52 0.13 240);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.62 0 0);              /* was 0.922: field edges 1.26:1 (W-08) */
+  --border: #e3e5ee;
+  --border-strong: #cfd3e0;              /* the edge of a white button or a filter chip */
+  --input: #878ea8;                      /* field edges: 3.3:1 on a card, 3.0:1 on the page (W-08) */
   --ring: oklch(0.48 0.16 268);          /* the brand indigo; was grey 2.59:1 (W-04) */
+  --card-shadow: 0 1px 2px rgb(17 20 39 / 0.04), 0 6px 20px rgb(17 20 39 / 0.05);
+  --raised: #ffffff;                     /* the chosen tile in a segmented switch */
+  --raised-shadow: 0 1px 2px rgb(17 20 39 / 0.10), 0 1px 1px rgb(17 20 39 / 0.04);
+  /* The dark frame: the sidebar and the shift panel on Home. Ink, not black. */
+  --chrome: #10132a;
+  --chrome-2: #191d3a;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.269 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.371 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --page: #0b0d18;
+  --background: #141728;
+  --foreground: #eceefa;
+  --card: #141728;
+  --card-foreground: #eceefa;
+  --popover: #1b1f35;
+  --popover-foreground: #eceefa;
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: #242943;
+  --secondary-foreground: #eceefa;
+  --muted: #1f243c;
+  --muted-foreground: #989eb9;
+  --track: #242943;
+  --accent: #262b45;
+  --accent-foreground: #eceefa;
   --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: #1a0508;     /* dark ink on the lighter red: 6.8:1 */
   --success: oklch(0.78 0.15 155);
   --warning: oklch(0.82 0.15 80);
   --info: oklch(0.78 0.11 235);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(0.5 0 0);               /* was white 15%: 1.47:1 (W-08) */
+  --border: #2a2f4a;
+  --border-strong: #3b4166;
+  --input: #6a7296;                      /* 3.8:1 on a card (W-08) */
   --ring: oklch(0.62 0.16 268);          /* the dark-mode brand indigo (W-04) */
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px rgb(0 0 0 / 0.30);
+  --raised: #363c5e;
+  --raised-shadow: 0 1px 2px rgb(0 0 0 / 0.40);
+  --chrome: #0f1226;
+  --chrome-2: #181c37;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.439 0 0);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Corners, from a tick box to a card. Calendar and Tasks set the size: 20px cards with 10-12px
+   * buttons inside them. Use rounded-2xl for a card, rounded-xl for a panel inside one,
+   * rounded-lg / rounded-md for controls, rounded-full for tags. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
+  /* Soft, slightly blue shadows, so a card sits on the page instead of being outlined on it. */
+  --shadow-xs: 0 1px 2px rgb(17 20 39 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(17 20 39 / 0.06), 0 2px 6px rgb(17 20 39 / 0.05);
+  --shadow-md: 0 2px 4px rgb(17 20 39 / 0.05), 0 8px 24px rgb(17 20 39 / 0.09);
+  --shadow-lg: 0 4px 10px rgb(17 20 39 / 0.06), 0 18px 48px rgb(17 20 39 / 0.16);
+  --shadow-card: var(--card-shadow);
+  --shadow-raised: var(--raised-shadow);
+  --color-raised: var(--raised);
+  --color-page: var(--page);
+  --color-track: var(--track);
+  --color-chrome: var(--chrome);
+  --color-chrome-2: var(--chrome-2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -174,10 +203,12 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -185,14 +216,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
@@ -200,7 +223,7 @@
     @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-page text-foreground;
   }
 }
 
@@ -259,35 +282,40 @@
   vertical-align: middle;
 }
 
-/* Segmented button group. Active tab uses high-contrast fg so the choice
-   reads at a glance even in a dense filter row. */
+/* Segmented switch: pick one of a few. The chosen one is a tile raised out of the
+   groove, the same as the switches on Calendar and Tasks and the shadcn tabs (Dec 2026;
+   it was a black fill). For filters that go on and off, use components/ui/chip.tsx. */
 .seg {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-  height: 30px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--track);
+  height: 36px;
 }
 .seg button {
   font: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
+  font-weight: 500;
   padding: 0 10px;
-  background: var(--background);
+  background: transparent;
   border: none;
+  border-radius: 9px;
   color: var(--muted-foreground);
+  white-space: nowrap;
   cursor: pointer;
-  border-right: 1px solid var(--border);
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
-.seg button:last-child { border-right: none; }
-.seg button[data-on="true"] {
-  background: var(--foreground);
-  color: var(--background);
+.seg button:hover { color: var(--foreground); }
+.seg button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.seg button:is([data-on="true"], [aria-checked="true"]) {
+  background: var(--raised);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: var(--raised-shadow);
 }
-.seg button:hover { background: var(--muted); color: var(--foreground); }
-.seg button[data-on="true"]:hover { background: var(--foreground); color: var(--background); }
 
 /* ↳ Section divider with horizontal hairline */
 .divider-label {
@@ -308,24 +336,20 @@
   background: var(--border);
 }
 
-/* Plain flat table. Use on a wrapping div with `card` to get the
-   bordered-frame look from the design. Header cells are uppercase mono. */
+/* Plain flat table, inside a .card-flush frame. */
 table.plain {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 table.plain th {
   text-align: left;
-  padding: 10px 14px;
+  padding: 11px 14px;
   font-weight: 500;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 12px;
   color: var(--muted-foreground);
   border-bottom: 1px solid var(--border);
   background: var(--muted);
-  font-family: var(--font-mono);
   white-space: nowrap;
 }
 table.plain td {
@@ -340,8 +364,9 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .card-flush {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 20px;
   overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 
 /* Horizontal stat strip used on Tasks (Open · Due · Overdue · …) and
@@ -351,9 +376,10 @@ table.plain tbody tr:last-child td { border-bottom: none; }
   align-items: stretch;
   gap: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 20px;
   overflow: hidden;
   background: var(--card);
+  box-shadow: var(--card-shadow);
 }
 .today-strip > div {
   padding: 12px 16px;
@@ -592,15 +618,15 @@ table.plain tbody tr:last-child td { border-bottom: none; }
    type has bg / fg / dot; shifts also have a faint "shade" for time grids.
    .cal-ui sets the base text colour; the .cal-* helpers below are opt-in. */
 :root {
-  --cal-bg: #f5f6fa; --cal-surface: #ffffff; --cal-surface-2: #f2f3f8; --cal-surface-3: #e7e9f1;
-  --cal-ink: #111427; --cal-ink-2: #3f465e; --cal-muted: #5a6180; --cal-line: #e3e5ee; --cal-line-2: #cfd3e0;
+  --cal-bg: var(--page); --cal-surface: var(--card); --cal-surface-2: var(--muted); --cal-surface-3: var(--track);
+  --cal-ink: var(--foreground); --cal-ink-2: #3f465e; --cal-muted: var(--muted-foreground); --cal-line: var(--border); --cal-line-2: var(--border-strong);
   /* One brand colour (Dec 2026): Calendar and Tasks buttons use the hub's --brand,
      not their own indigo, so every main button is the same colour. */
-  --cal-brand: var(--brand); --cal-brand-soft: #eceefe; --cal-brand-text: #3730a3; --cal-now: #dc2626;
+  --cal-brand: var(--brand); --cal-brand-soft: var(--brand-soft); --cal-brand-text: var(--brand-strong); --cal-now: #dc2626;
   /* On a solid brand / danger fill, and the dimmed backdrop behind pop-ups (Dec 2026, W-11). */
   --cal-on-brand: var(--brand-foreground); --cal-on-brand-soft: rgba(255,255,255,.22); --cal-danger-solid: #dc2626;
   --cal-scrim: rgba(10,12,24,.45); --cal-scrim-faint: rgba(17,20,39,.05);
-  --cal-shadow: 0 1px 2px rgba(17,20,39,.04), 0 6px 20px rgba(17,20,39,.05);
+  --cal-shadow: var(--card-shadow);
   --cal-pop: 0 28px 64px rgba(17,20,39,.22), 0 2px 6px rgba(17,20,39,.08);
   /* Station = everyone's calendar: neutral slate. Red is kept for problems
      (--cal-danger-*) — overdue, delete, cancel (Nov 2026). */
@@ -636,11 +662,9 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 }
 .cal-ui { color: var(--cal-ink); }
 .dark {
-  --cal-bg: #0b0d18; --cal-surface: #141728; --cal-surface-2: #1b1f35; --cal-surface-3: #242943;
-  --cal-ink: #eceefa; --cal-ink-2: #c3c8de; --cal-muted: #989eb9; --cal-line: #262b45; --cal-line-2: #363c5e;
-  --cal-brand: var(--brand); --cal-on-brand: var(--brand-foreground); --cal-brand-soft: #22254a; --cal-brand-text: #c7cbff; --cal-now: #f87171;
+  --cal-ink-2: #c3c8de; /* the rest follow the roles above */
+  --cal-now: #f87171;
   --cal-scrim: rgba(0,0,0,.55); --cal-scrim-faint: rgba(0,0,0,.12);
-  --cal-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.30);
   --cal-pop: 0 28px 64px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.04);
   --cal-station-bg: rgba(148,163,184,.20); --cal-station-fg: #e2e8f0; --cal-station-dot: #94a3b8;
   --cal-danger-bg: rgba(239,68,68,.20); --cal-danger-fg: #fecaca; --cal-danger-dot: #f87171;

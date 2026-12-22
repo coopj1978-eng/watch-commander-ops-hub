@@ -171,7 +171,6 @@ export default function ScheduleTrainingDialog({
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button
-              className="bg-teal-600 hover:bg-teal-700"
               disabled={!valid || createMutation.isPending}
               onClick={() => createMutation.mutate(form)}
             >

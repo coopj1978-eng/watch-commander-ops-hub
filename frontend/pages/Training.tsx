@@ -4,6 +4,10 @@ import { localTodayIso } from "@/lib/absences";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { useUserRole } from "@/lib/rbac";
+import { WatchDot } from "@/components/WatchBadge";
+import { Chip } from "@/components/ui/chip";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -234,44 +238,13 @@ export default function Training() {
   });
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Visual-refresh page header: h1 + eyebrow + brand-coloured action button. */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
-        <div className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <GraduationCap className="h-7 w-7 text-brand shrink-0" />
-            Training
-          </h1>
-          <span className="eyebrow">
-            Schedule drills, log sessions, track attendance
-          </span>
-        </div>
-
-        {canEdit && (
-          <Button
-            className="self-start sm:self-auto bg-brand hover:bg-brand/90 text-brand-foreground"
-            onClick={() => setScheduleOpen(true)}
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Schedule Training
-          </Button>
-        )}
-      </div>
-
-      {/* ── Context strip ───────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 rounded-xl bg-muted/50 border border-border/60 text-sm -mt-2">
-        {user?.watch_unit && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand/10 dark:bg-brand/20 text-brand text-xs font-semibold">
-            <Shield className="h-3.5 w-3.5" />
-            {user.watch_unit} Watch
-          </span>
-        )}
-        <span className="h-4 w-px bg-border hidden sm:block" />
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5 shrink-0" />
-          <span className="font-medium text-foreground">{dateStr}</span>
-        </span>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Training"
+        actions={canEdit && <Button onClick={() => setScheduleOpen(true)}><Plus />Schedule training</Button>}
+      >
+        Schedule drills, log sessions and see who attended.
+      </PageHeader>
 
       {/* ── Tab bar ─────────────────────────────────────────────────────── */}
       <div className="flex gap-1 border-b border-border pb-0">
@@ -290,27 +263,20 @@ export default function Training() {
       </div>
 
       {/* ── Watch filter ────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mr-1">
-          <Filter className="h-3 w-3 inline mr-1" />
-          Filter:
-        </span>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
         {(["", ...WATCHES] as (WatchName | "")[]).map((w) => (
-          <button
+          <Chip
             key={w || "all"}
+            on={watchFilter === w}
             onClick={() => {
               setWatchFilter(w);
               setUpcomingLimit(PAGE_SIZE);
               setHistoryLimit(PAGE_SIZE);
             }}
-            className={`tap-chip px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
-              watchFilter === w
-                ? "bg-brand text-brand-foreground border-brand"
-                : "bg-muted/50 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-            }`}
           >
-            {w ? `${w} Watch` : "All Watches"}
-          </button>
+            {w && <WatchDot watch={w} size="sm" />}
+            {w || "All watches"}
+          </Chip>
         ))}
       </div>
 
@@ -478,9 +444,7 @@ export default function Training() {
                         }`}
                       >
                         <Checkbox checked={checked} className="pointer-events-none" />
-                        <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
-                          {member.name?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") ?? "?"}
-                        </div>
+                        <PersonAvatar name={member.name} size="sm" />
                         <div className="flex-1 text-left min-w-0">
                           <span className="font-medium truncate block">{member.name}</span>
                         </div>
@@ -596,7 +560,6 @@ export default function Training() {
                 Cancel
               </Button>
               <Button
-                className="bg-green-600 hover:bg-green-700"
                 disabled={isSubmitting}
                 onClick={handleLogSubmit}
               >
@@ -677,7 +640,6 @@ function UpcomingPanel({
             <div className="flex items-center gap-2 shrink-0">
               <Button
                 size="sm"
-                className="bg-green-600 hover:bg-green-700 gap-1.5"
                 onClick={() => onLog(r.id)}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />

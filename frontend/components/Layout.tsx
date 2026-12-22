@@ -84,7 +84,7 @@ function PageGate() {
       </span>
       <h1 className="text-lg font-semibold">{name ? `${name} isn't switched on yet` : "Not switched on yet"}</h1>
       <p className="text-sm text-muted-foreground">Your Watch Commander is bringing the app in a bit at a time. This part will appear in your menu when it's ready.</p>
-      <Link to="/" className="mt-1 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground">Back to Home</Link>
+      <Link to="/" className="mt-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground">Back to Home</Link>
     </div>
   );
 }
@@ -135,9 +135,7 @@ export default function Layout() {
         onChangePassword={changePassword}
       />
 
-      <PageContainer sidebarExpanded={sidebarExpanded}>
-        <TopBar onSearch={openSearch} />
-        <OfflineBar />
+      <PageContainer sidebarExpanded={sidebarExpanded} bar={<><TopBar onSearch={openSearch} /><OfflineBar /></>}>
         <PageGate />
       </PageContainer>
 

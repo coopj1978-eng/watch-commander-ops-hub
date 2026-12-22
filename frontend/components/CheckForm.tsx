@@ -364,7 +364,7 @@ export default function CheckForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label id="j4-shift">Shift</Label>
-              <div role="radiogroup" aria-labelledby="j4-shift" className="mt-1.5 flex gap-2">
+              <div role="radiogroup" aria-labelledby="j4-shift" className="seg mt-1.5 h-11">
                 {(["Day", "Night"] as const).map((s) => (
                   <button
                     key={s}
@@ -372,10 +372,6 @@ export default function CheckForm({
                     role="radio"
                     aria-checked={watch === s}
                     onClick={() => setWatch(s)}
-                    className={cn(
-                      "h-11 flex-1 rounded-lg border text-sm font-medium transition-colors",
-                      watch === s ? "border-foreground bg-foreground text-background" : "border-border hover:bg-muted",
-                    )}
                   >
                     {s} shift
                   </button>

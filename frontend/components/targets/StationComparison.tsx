@@ -118,7 +118,7 @@ export function StationComparison({
   const COLS = "sm:grid sm:grid-cols-[minmax(120px,1fr)_repeat(4,minmax(0,1.3fr))_20px] sm:items-center sm:gap-5";
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-5 py-4">
         <div>
           <h2 className="text-[15px] font-semibold">Station · {fq.label} · {fq.months}</h2>
@@ -145,7 +145,7 @@ export function StationComparison({
                 <div className="mb-3 flex items-center gap-2 sm:mb-0">
                   <WatchDot watch={r.watch} />
                   <span className="font-medium">{r.watch}</span>
-                  {mine && <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-background">You</span>}
+                  {mine && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">You</span>}
                   <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground sm:hidden" />
                 </div>
                 <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:contents">

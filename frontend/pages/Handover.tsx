@@ -3,6 +3,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
+import { WatchDot } from "@/components/WatchBadge";
+import { Chip } from "@/components/ui/chip";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -241,9 +245,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                     <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                       isNext ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"
                     }`}>{idx + 1}</span>
-                    <div className="h-8 w-8 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xs font-bold shrink-0">
-                      {m.firefighter_name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
-                    </div>
+                    <PersonAvatar name={m.firefighter_name} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-medium truncate">{m.firefighter_name}</span>
@@ -372,9 +374,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
               <div className="space-y-1.5">
                 {records.map(det => (
                   <div key={det.id} className="flex items-start gap-3 px-4 py-3 rounded-xl border border-border/50 bg-background hover:bg-muted/30 transition-colors">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5">
-                      {det.firefighter_name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
-                    </div>
+                    <PersonAvatar name={det.firefighter_name} className="mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-medium">{det.firefighter_name}</span>
@@ -555,7 +555,7 @@ export default function Handover() {
   }, [wantsNewHandover]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-5">
       <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -575,37 +575,22 @@ export default function Handover() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {/* Visual-refresh page header: h1 + eyebrow + brand-coloured action buttons. */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
-        <div className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <ClipboardList className="h-7 w-7 text-brand shrink-0" />
-            Shift
-          </h1>
-          <span className="eyebrow">
-            Crewing board, handover notes and rotas
-          </span>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex items-center gap-2 self-start sm:self-auto print:hidden">
-          {activeTab === "handover" && canWrite && !showForm && (
-            <Button
-              className="bg-brand hover:bg-brand/90 text-brand-foreground"
-              onClick={handleNewHandover}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              New Handover
-            </Button>
-          )}
-          {canWrite && (
-            <Button variant="outline" onClick={() => window.print()} title="Print handover">
-              <Printer className="h-4 w-4 mr-2" />
-              Print
-            </Button>
-          )}
-        </div>
-      </div>
+      {/* The tabs under it say what's here, so there's no line of text; on a phone,
+          with no button to show either, the header takes no room at all. */}
+      <PageHeader
+        title="Shift"
+        className={activeTab === "handover" && canWrite && !showForm ? undefined : "max-md:contents"}
+        actions={
+          <div className="flex items-center gap-2 print:hidden">
+            {canWrite && (
+              <Button variant="outline" className="hidden md:inline-flex" onClick={() => window.print()} title="Print handover"><Printer />Print</Button>
+            )}
+            {activeTab === "handover" && canWrite && !showForm && (
+              <Button onClick={handleNewHandover}><Plus />New handover</Button>
+            )}
+          </div>
+        }
+      />
 
       {/* (The old context strip — watch · today's date · shift — repeated the
           top bar, and showed today's date while the board showed last
@@ -650,19 +635,10 @@ export default function Handover() {
           {!user?.watch_unit && (
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
               {WATCHES.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  aria-pressed={rotaWatch === w}
-                  onClick={() => setRotaWatch(w)}
-                  className={`tap-chip px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
-                    rotaWatch === w
-                      ? "bg-brand text-brand-foreground border-brand"
-                      : "bg-muted/50 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  {w} Watch
-                </button>
+                <Chip key={w} on={rotaWatch === w} onClick={() => setRotaWatch(w)}>
+                  <WatchDot watch={w} size="sm" />
+                  {w}
+                </Chip>
               ))}
             </div>
           )}
@@ -675,20 +651,12 @@ export default function Handover() {
 
           {/* ── Watch filter strip ──────────────────────────────────────── */}
           {!showForm && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mr-1">Filter:</span>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
               {(["", ...WATCHES] as (WatchName | "")[]).map((w) => (
-                <button
-                  key={w || "all"}
-                  onClick={() => { setWatchFilter(w); setLimit(PAGE_SIZE); }}
-                  className={`tap-chip px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
-                    watchFilter === w
-                      ? "bg-brand text-brand-foreground border-brand"
-                      : "bg-muted/50 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  {w ? `${w} Watch` : "All Watches"}
-                </button>
+                <Chip key={w || "all"} on={watchFilter === w} onClick={() => { setWatchFilter(w); setLimit(PAGE_SIZE); }}>
+                  {w && <WatchDot watch={w} size="sm" />}
+                  {w || "All watches"}
+                </Chip>
               ))}
               {!isLoading && (
                 <span className="text-xs text-muted-foreground ml-2">

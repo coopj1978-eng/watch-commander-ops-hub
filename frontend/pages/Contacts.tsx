@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderPlus, Pencil, Phone, Plus, Search, Trash2, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
+import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -108,38 +110,21 @@ export default function Contacts() {
   const valid = !!draft && draft.section.trim() !== "" && draft.name.trim() !== "" && /\d/.test(draft.numbers);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Contacts</h1>
-          <p className="mt-1 text-sm text-muted-foreground">The station's regular numbers. Tap a full number to call it.</p>
-        </div>
-        {canEdit && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setDraft({ ...EMPTY, newSection: true })} className="h-11 sm:h-9">
-              <FolderPlus className="mr-2 h-4 w-4" />
-              New section
-            </Button>
-            <Button onClick={() => setDraft({ ...EMPTY, section: headings[0] ?? "" })} className="h-11 sm:h-9">
-              <Plus className="mr-2 h-4 w-4" />
-              Add a number
-            </Button>
-          </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Contacts"
+        actions={canEdit && (
+          <>
+            <Button variant="outline" onClick={() => setDraft({ ...EMPTY, newSection: true })}><FolderPlus />New section</Button>
+            <Button onClick={() => setDraft({ ...EMPTY, section: headings[0] ?? "" })}><Plus />Add a number</Button>
+          </>
         )}
-      </div>
+      >
+        The station's regular numbers. Tap a full number to call it.
+      </PageHeader>
 
       {lines.length > 0 && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a name, station or number"
-            aria-label="Search contacts"
-            className="h-11 pl-9"
-          />
-        </div>
+        <SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a name, station or number" aria-label="Search contacts" />
       )}
 
       {isLoading ? (

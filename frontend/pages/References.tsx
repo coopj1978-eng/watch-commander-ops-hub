@@ -6,6 +6,8 @@ import backend from "@/lib/backend";
 import type { references } from "@/client";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/PageHeader";
 import { WatchDot } from "@/components/WatchBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { REFERENCE_START, REFERENCE_WATCHES, nextChangeYear, nextReferenceCard, periodLabel, referenceHolders, watchReferences } from "@/lib/referenceRota";
@@ -71,17 +73,13 @@ export default function References() {
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
-      <div>
-        <div className="eyebrow">Station standards · {periodLabel(year)}</div>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Watch references</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Each watch holds a reference for two years and is secondary on the next one — the secondary watch covers it when the main watch is off.
-          They move on together on <span className="font-medium text-foreground">1 January {nextChangeYear(year)}</span>.
-        </p>
-      </div>
+      <PageHeader title="Watch references">
+        Each watch holds a reference for two years and covers the next one when its main watch is off.
+        They all move on together on <span className="font-medium text-foreground">1 January {nextChangeYear(year)}</span>.
+      </PageHeader>
 
       {/* ── The 10-year planner ─────────────────────────────────────────── */}
-      <section aria-label="10-year planner" className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+      <section aria-label="10-year planner" className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
         {/* Only the table scrolls sideways; the note under it stays put. */}
         <div ref={planner} className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
@@ -90,7 +88,7 @@ export default function References() {
               <th className="sticky left-0 z-10 bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">Watch</th>
               {blocks.map((b) => (
                 <th key={b} data-now={periodLabel(b) === periodLabel(year) ? "" : undefined} className={cn("whitespace-nowrap px-3 py-2.5 font-mono text-xs font-semibold", periodLabel(b) === periodLabel(year) ? "text-foreground" : "text-muted-foreground")}>
-                  {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded bg-foreground px-1.5 py-0.5 text-[10px] text-background">NOW</span>}
+                  {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">Now</span>}
                 </th>
               ))}
             </tr>
@@ -157,13 +155,13 @@ function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?:
   });
 
   return (
-    <section id={`ref-${n}`} className={cn("scroll-mt-24 rounded-2xl border bg-card", badge === "Your watch" ? "border-foreground/60 ring-1 ring-foreground/20" : "border-border/70", all && "lg:col-span-2")}>
+    <section id={`ref-${n}`} className={cn("scroll-mt-24 rounded-2xl border bg-card", badge === "Your watch" ? "border-brand/60 ring-1 ring-brand/25" : "border-border/70", all && "lg:col-span-2")}>
       <header className="flex flex-wrap items-start gap-3 border-b border-border/60 px-4 py-3.5 sm:px-5">
-        <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-lg font-semibold", all ? "bg-muted" : "bg-foreground text-background")}>{all ? "★" : n}</span>
+        <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-lg font-semibold", all ? "bg-muted" : "bg-brand-soft text-brand-strong")}>{all ? "★" : n}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold">{all ? "All watches" : `Reference ${n}`}</h2>
-            {badge && <span className="rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-background">{badge}</span>}
+            {badge && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">{badge}</span>}
           </div>
           <p className="text-sm text-muted-foreground">{data?.title ?? (loading ? "Loading…" : "Not written up yet")}</p>
           {holders && (
@@ -197,10 +195,8 @@ function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?:
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 font-mono text-xs leading-relaxed text-foreground" />
             </label>
             <div className="flex gap-2">
-              <button type="button" disabled={save.isPending || !title.trim()} onClick={() => save.mutate()} className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50">
-                {save.isPending ? "Saving…" : "Save"}
-              </button>
-              <button type="button" onClick={() => setEditing(false)} className="h-9 rounded-lg border border-border px-3 text-sm">Cancel</button>
+              <Button disabled={save.isPending || !title.trim()} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</Button>
+              <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
             </div>
           </div>
         ) : data?.sections.length ? (
@@ -350,10 +346,8 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
       </div>
       {editing && (
         <div className="mt-3 flex gap-2">
-          <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50">
-            {save.isPending ? "Saving…" : "Save cards"}
-          </button>
-          <button type="button" onClick={() => setEditing(false)} className="h-9 rounded-lg border border-border px-3 text-sm">Cancel</button>
+          <Button disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save cards"}</Button>
+          <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
         </div>
       )}
     </div>

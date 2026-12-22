@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import LibraryTabs from "@/components/library/LibraryTabs";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -171,7 +173,7 @@ export default function Guides() {
             description="It may have been removed or renamed. Look for it in the list."
           />
         ) : (
-          <article className="bento-item rounded-2xl border border-border/70 bg-card p-5 sm:p-7">
+          <article className="bento-item rounded-2xl border border-border/70 bg-card shadow-card p-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">{open.section}</p>
@@ -193,27 +195,24 @@ export default function Guides() {
 
   // ── The library ────────────────────────────────────────────────────────────
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       <LibraryTabs />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Guides</h1>
-          <p className="mt-1 text-sm text-muted-foreground">How we do things at the station, step by step.</p>
-        </div>
-        {isAdmin && (
-          <Button onClick={() => { setPreview(false); setDraft({ ...EMPTY, section: headings[0] ?? "" }); }} className="h-11 sm:h-9"><Plus className="mr-2 h-4 w-4" />New guide</Button>
+      <PageHeader
+        title="Guides"
+        nameInTabs
+        actions={isAdmin && (
+          <Button onClick={() => { setPreview(false); setDraft({ ...EMPTY, section: headings[0] ?? "" }); }}><Plus />New guide</Button>
         )}
-      </div>
+      >
+        How we do things at the station, step by step.
+      </PageHeader>
 
       {guides.length > 0 && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the guides, e.g. defect, sickness, hydrant" aria-label="Search guides" className="h-11 pl-9" />
-        </div>
+        <SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the guides, e.g. defect, sickness, hydrant" aria-label="Search guides" />
       )}
 
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
       ) : isError ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">The guides couldn't be loaded. Try again in a minute.</div>
       ) : guides.length === 0 ? (
@@ -232,21 +231,21 @@ export default function Guides() {
         sections.map((s) => (
           <section key={s.section.toLowerCase()} aria-label={s.section} className="space-y-2.5">
             <h2 className="text-sm font-semibold">{s.section}<span className="ml-2 text-xs font-normal text-muted-foreground">{s.lines.length}</span></h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {s.lines.map((g) => {
                 const steps = stepCount(g.body);
                 return (
                   <li key={g.id}>
                     <Link
                       to={`/guides/${g.id}`}
-                      className="group relative flex h-full min-h-[6.5rem] flex-col rounded-2xl border border-border/70 bg-card p-4 pr-12 transition-[border-color,box-shadow] duration-200 hover:border-foreground/25 hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
+                      className="group relative flex h-full min-h-[6.5rem] flex-col rounded-2xl border border-border/70 bg-card shadow-card p-4 pr-12 transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:bg-muted/30"
                     >
                       <span className="break-words text-sm font-semibold">{g.title}</span>
                       {g.summary && <span className="mt-1 line-clamp-2 text-xs text-muted-foreground">{g.summary}</span>}
                       <span className="mt-auto pt-3 text-[11px] text-muted-foreground">
                         {steps > 0 ? `${steps} ${steps === 1 ? "step" : "steps"} · ` : ""}{updated(g.updated_at)}
                       </span>
-                      <span aria-hidden className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border border-border/80 text-muted-foreground transition-[background-color,color,border-color,transform] duration-200 group-hover:rotate-45 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
+                      <span aria-hidden className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border border-border/80 text-muted-foreground transition-[background-color,color,border-color,transform] duration-200 group-hover:border-brand group-hover:bg-brand group-hover:text-brand-foreground">
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </span>
                     </Link>

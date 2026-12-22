@@ -35,7 +35,7 @@ function Toggle<T extends string>({ value, options, onChange, label }: {
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1.5">
+    <div role="radiogroup" aria-label={label} className="seg h-10">
       {options.map((o) => (
         <button
           key={o.value}
@@ -43,10 +43,6 @@ function Toggle<T extends string>({ value, options, onChange, label }: {
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn(
-            "h-9 flex-1 rounded-lg border px-3 text-sm font-medium transition-colors",
-            value === o.value ? "border-foreground bg-foreground text-background" : "border-border text-foreground hover:bg-muted",
-          )}
         >
           {o.label}
         </button>

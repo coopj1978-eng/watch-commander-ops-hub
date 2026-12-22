@@ -23,6 +23,9 @@ import type { notification } from "@/client";
 import { latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
 import { shiftDisplay } from "@/lib/shiftRota";
 import { menuEntryFor } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+import { WatchDot } from "@/components/WatchBadge";
+import { PAGE_WIDTH } from "@/components/PageContainer";
 
 interface TopBarProps {
   /** Opens ⌘K search. */
@@ -85,12 +88,12 @@ function timeAgo(dateStr: string): string {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Watch / shift / duty pill — shown on every page except /dashboard where the
-// OperationalStatusBar already surfaces the same info in a bigger form.
-// Reuses the existing TanStack queryKeys so no extra network requests.
+// Which watch, which shift, how many on — on every page but Home, where the
+// shift panel says the same thing in full. Computers only: on a phone this
+// space is the page's name. Reuses existing queries, so no extra requests.
 // ──────────────────────────────────────────────────────────────────────────────
 
-function WatchShiftPill() {
+function ShiftStatus() {
   const { user } = useAuth();
   const watch = user?.watch_unit ?? "";
 
@@ -115,22 +118,20 @@ function WatchShiftPill() {
   if (!watch) return null;
 
   return (
-    <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-muted/60 text-xs whitespace-nowrap min-w-0 overflow-hidden">
-      <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
-      <span className="font-medium text-foreground">{watch} Watch</span>
-      <span className="text-muted-foreground">·</span>
+    <div className="hidden min-w-0 items-center whitespace-nowrap text-[13px] md:flex [&>span+span]:ml-3 [&>span+span]:border-l [&>span+span]:border-border-strong [&>span+span]:pl-3">
+      <span className="flex items-center gap-2 font-semibold text-foreground">
+        <WatchDot watch={watch} size="sm" />
+        {watch} Watch
+      </span>
       {shift && (
-        <>
-          <span className="text-foreground">{shift.main}</span>
-          {shift.sub && <span className="font-mono text-muted-foreground">{shift.sub}</span>}
-          <span className="text-muted-foreground">·</span>
-        </>
+        <span className="flex items-baseline gap-2 text-foreground">
+          {shift.main}
+          {shift.sub && <span className="font-mono text-xs text-muted-foreground">{shift.sub}</span>}
+        </span>
       )}
-      <span className="font-mono text-foreground">
-        {on}
-        <span className="text-muted-foreground"> on / </span>
-        {off}
-        <span className="text-muted-foreground"> off</span>
+      <span className="hidden items-baseline gap-1 text-muted-foreground xl:flex">
+        <span className="font-mono text-xs font-medium text-foreground">{on}</span> on,
+        <span className="font-mono text-xs font-medium text-foreground">{off}</span> off
       </span>
     </div>
   );
@@ -321,7 +322,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
     <Button
       variant="ghost"
       size="icon"
-      className="relative h-9 w-9 rounded hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative h-9 w-9 rounded-lg hover:bg-muted max-md:-mr-2"
       aria-label={`Notifications, ${unreadCount} unread`}
       onClick={onClick}
     >
@@ -345,39 +346,35 @@ export default function TopBar({ onSearch }: TopBarProps) {
   // bar's More sheet (phones), so the bar keeps to where you are, search and
   // notifications.
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 px-4 md:px-6 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] bg-background/80 backdrop-blur-md border-b border-border print:hidden">
-      {/* ── Left: the page you're on ───────────────────────────────────── */}
-      <div className="flex items-center gap-2.5 min-w-0 shrink-0 max-w-[68%] md:max-w-[50%]">
-        {page && (
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted/70 text-foreground/80 md:hidden" aria-hidden>
-            <page.icon className="h-4 w-4" />
-          </span>
-        )}
-        <span className="font-semibold text-foreground truncate text-base md:text-sm">{page?.name ?? "Ops"}</span>
-      </div>
-
-      {/* ── Watch pill — hidden on dashboard (OperationalStatusBar covers) ─ */}
-      {!isDashboard && <WatchShiftPill />}
+    <header className="sticky top-0 z-30 border-b border-border bg-background pt-[env(safe-area-inset-top)] print:hidden">
+      {/* Solid and edge to edge (Dec 2026): it used to be a see-through box inset from
+          the sides, so the page showed through it and down each side as you scrolled. */}
+      <div className={cn(PAGE_WIDTH, "flex h-14 items-center gap-3")}>
+      {/* ── Left: the page you're on (a phone, and Home), else the watch and shift ── */}
+      <span className={cn("min-w-0 truncate text-lg font-semibold tracking-tight text-foreground md:text-sm md:tracking-normal", !isDashboard && "md:hidden")}>
+        {page?.name ?? "The Station Hub"}
+      </span>
+      {!isDashboard && <ShiftStatus />}
 
       {/* Flex spacer pushes the right cluster to the end */}
       <div className="flex-1" />
 
       {/* ── Right: search + bell ───────────────────────────────────────── */}
-      <div className="flex items-center gap-1.5 md:gap-2">
+      <div className="flex shrink-0 items-center gap-1 md:gap-2">
         {/* Search — a box on desktop, an icon on phones. Opens ⌘K. */}
         <button
           type="button"
           onClick={onSearch}
-          className="hidden md:flex h-8 w-64 items-center gap-2 rounded-lg border border-transparent bg-muted/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-border hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+          className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-border bg-muted px-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex lg:w-72"
         >
-          <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <Search className="h-4 w-4 shrink-0" aria-hidden />
           <span className="flex-1 text-left truncate">Search people, pages, actions…</span>
-          <kbd className="font-mono text-[10px] text-muted-foreground/70">⌘K</kbd>
+          <kbd className="font-mono text-[11px]">⌘K</kbd>
         </button>
         <Button
           variant="ghost"
           size="icon"
-          className="md:hidden h-9 w-9 rounded-lg hover:bg-muted"
+          className="h-9 w-9 rounded-lg hover:bg-muted md:hidden"
           onClick={onSearch}
           aria-label="Search"
         >
@@ -421,6 +418,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
             </DialogContent>
           </Dialog>
         </div>
+      </div>
       </div>
     </header>
   );

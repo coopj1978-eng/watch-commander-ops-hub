@@ -139,7 +139,7 @@ export function HydrantReport({
           <>
             <pre className="max-h-[45vh] overflow-auto whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed">{text}</pre>
             <div className="flex flex-wrap gap-2">
-              <a href={mailto} className={`${btn} border-foreground/70 bg-foreground text-background hover:bg-foreground/90`}>
+              <a href={mailto} className={`${btn} border-brand bg-brand text-brand-foreground hover:bg-brand/90`}>
                 <Mail className="h-4 w-4" /> Open in email
               </a>
               <button type="button" onClick={copy} className={btn}><Copy className="h-4 w-4" /> Copy</button>

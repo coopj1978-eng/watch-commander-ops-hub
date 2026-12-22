@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/App";
+import { PageHeader } from "@/components/PageHeader";
 import InspectionAssignments from "@/components/InspectionAssignments";
 import { QuarterStrip } from "@/components/targets/QuarterStrip";
 import { HfsvCard } from "@/components/targets/HfsvCard";
@@ -54,37 +55,25 @@ export default function Targets() {
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
-          <div className="eyebrow">{station ? "B10 Springburn · all watches" : watch ? `${watch} Watch` : "No watch set"} · FY {fyLabel(fy)}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">Targets</h1>
-            {isManager && (
-              <div className="seg" style={{ width: 210 }} role="group" aria-label="Show">
-                <button data-on={!station} onClick={() => select({ view: null })}>{watch || "My"} Watch</button>
-                <button data-on={station} onClick={() => select({ view: "station" })}>Station</button>
-              </div>
-            )}
+      <PageHeader
+        title="Targets"
+        aside={isManager && (
+          <div className="seg w-[230px]" role="group" aria-label="Show">
+            <button type="button" aria-pressed={!station} data-on={!station} onClick={() => select({ view: null })}>{watch || "My"} Watch</button>
+            <button type="button" aria-pressed={station} data-on={station} onClick={() => select({ view: "station" })}>Station</button>
           </div>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{fq.label} · {fq.months}</span>
-          {time.phase === "now" && (
-            <>
-              {" "}— day {time.dayOf} of {time.totalDays} ·{" "}
-              <span className="font-mono tabular-nums text-foreground">{time.daysLeft}</span> days
-              {shifts !== null && (
-                <>
-                  , <span className="font-mono tabular-nums text-foreground">{shifts}</span> {watch} shifts left
-                </>
-              )}
-            </>
-          )}
-          {time.phase === "past" && " — finished"}
-          {time.phase === "future" && " — not started"}
-        </p>
-      </div>
+        )}
+      >
+        <span className="font-medium text-foreground">{fq.label}, {fq.months}</span> of {fyLabel(fy)}
+        {time.phase === "now" && (
+          <>
+            : day {time.dayOf} of {time.totalDays}, with {time.daysLeft} days
+            {shifts !== null && ` and ${shifts} ${watch} shifts`} left
+          </>
+        )}
+        {time.phase === "past" && ", finished"}
+        {time.phase === "future" && ", not started"}.
+      </PageHeader>
 
       {/* ── Looking at another watch (from the Station view) ──────────── */}
       {otherWatch && !station && (

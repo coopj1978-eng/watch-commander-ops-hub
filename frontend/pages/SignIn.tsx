@@ -26,7 +26,7 @@ function BrandPanel() {
   const accent = onDuty ? (night ? "#818cf8" : "#fbbf24") : "#94a3b8";
 
   return (
-    <div className="relative isolate overflow-hidden bg-neutral-950 text-white">
+    <div className="relative isolate overflow-hidden bg-chrome text-white">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_bottom_left,black,transparent_75%)]"
@@ -129,7 +129,7 @@ export default function SignIn() {
   };
 
   return (
-    <div className="grid min-h-dvh bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid min-h-dvh bg-page lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <BrandPanel />
 
       <div className="flex items-start justify-center px-6 py-10 sm:items-center sm:px-10">

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Check, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // A card on a person's profile that's edited where it sits (Nov 2026): its
@@ -22,7 +23,7 @@ export function ProfileSection({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cn("rounded-2xl border bg-card", editing ? "border-foreground/40 ring-1 ring-foreground/10" : "border-border/70", className)}>
+    <section id={id} className={cn("rounded-2xl border bg-card shadow-card", editing ? "border-brand/50 ring-1 ring-brand/20" : "border-border/70", className)}>
       <header className="flex items-start gap-3 px-4 pb-2 pt-4 sm:px-5">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">{title}</h2>
@@ -30,27 +31,11 @@ export function ProfileSection({
         </div>
         {editing ? (
           <div className="flex shrink-0 gap-1.5">
-            <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted">
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={saving}
-              className="inline-flex h-9 items-center gap-1 rounded-lg bg-foreground px-3 text-xs font-medium text-background disabled:opacity-50"
-            >
-              <Check className="h-3.5 w-3.5" /> {saving ? "Saving…" : "Save"}
-            </button>
+            <Button variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
+            <Button size="sm" onClick={onSave} disabled={saving}><Check />{saving ? "Saving…" : "Save"}</Button>
           </div>
         ) : editable ? (
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label={`Edit ${title.toLowerCase()}`}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted"
-          >
-            <Pencil className="h-3.5 w-3.5" /> Edit
-          </button>
+          <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${title.toLowerCase()}`}><Pencil />Edit</Button>
         ) : null}
       </header>
       <div className="px-4 pb-4 sm:px-5">{children}</div>
