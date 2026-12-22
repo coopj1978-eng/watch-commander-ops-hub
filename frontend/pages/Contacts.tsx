@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderPlus, Pencil, Phone, Plus, Search, Trash2, SearchX } from "lucide-react";
+import { FolderPlus, Pencil, Phone, Plus, Trash2, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { PageHeader } from "@/components/PageHeader";
@@ -128,13 +128,11 @@ export default function Contacts() {
       )}
 
       {isLoading ? (
-        <div className="space-y-3">
-          {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-xl" />)}
+        <div className="grid gap-4 lg:grid-cols-2">
+          {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}
         </div>
       ) : isError ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          The contacts couldn't be loaded. Pull down to refresh, or try again in a minute.
-        </div>
+        <EmptyState icon={Phone} title="The contacts couldn't be loaded" description="Pull down to refresh, or try again in a minute." />
       ) : lines.length === 0 ? (
         <EmptyState
           icon={Phone}
@@ -148,9 +146,11 @@ export default function Contacts() {
           action={<Button variant="outline" size="sm" onClick={() => setQuery("")}>Clear search</Button>}
         />
       ) : (
-        sections.map((s) => (
-          <section key={s.section.toLowerCase()} aria-label={s.section} className="overflow-hidden rounded-xl border bg-card">
-            <header className="flex items-center justify-between gap-2 border-b bg-muted/30 py-1 pl-4 pr-1.5">
+        // Two columns on a computer; a section never splits across them.
+        <div className="gap-4 lg:columns-2">
+        {sections.map((s) => (
+          <section key={s.section.toLowerCase()} aria-label={s.section} className="mb-4 break-inside-avoid overflow-hidden rounded-2xl border bg-card shadow-card">
+            <header className="flex items-center justify-between gap-2 border-b py-1 pl-4 pr-1.5">
               <h2 className="min-w-0 truncate py-1.5 text-sm font-semibold">
                 {s.section}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">{s.lines.length}</span>
@@ -189,30 +189,31 @@ export default function Contacts() {
             </header>
             <ul className="divide-y">
               {s.lines.map((line) => (
-                <li key={line.id} className="flex items-start gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
-                    <div className="min-w-0">
+                <li key={line.id} className="flex items-center gap-1 py-1.5 pl-4 pr-1.5">
+                  {/* The number sits beside the name while it fits, and under it when there are several. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <div className="min-w-0 flex-[1_1_7rem] py-1">
                       <p className="break-words text-sm font-semibold">{line.name}</p>
                       {line.detail && <p className="break-words text-sm text-muted-foreground">{line.detail}</p>}
                       {line.note && <p className="mt-0.5 break-words text-xs text-muted-foreground">{line.note}</p>}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5 sm:mt-0 sm:max-w-[60%] sm:justify-end">
+                    <div className="flex flex-wrap gap-1.5">
                       {splitNumbers(line.numbers).map((n, i) =>
                         n.tel ? (
                           <a
                             key={i}
                             href={`tel:${n.tel}`}
                             aria-label={`Call ${line.name} on ${n.text}`}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/5 px-3 text-sm font-semibold tabular-nums text-brand hover:bg-brand/10 sm:min-h-9"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-soft px-3 text-sm font-semibold tabular-nums text-brand-strong transition-colors hover:bg-brand hover:text-brand-foreground sm:min-h-9"
                           >
-                            <Phone className="h-3.5 w-3.5 shrink-0" />
+                            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             {n.text}
                           </a>
                         ) : (
                           <span
                             key={i}
                             title="A desk extension or local number"
-                            className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium tabular-nums text-foreground sm:min-h-9"
+                            className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium tabular-nums sm:min-h-9"
                           >
                             {n.text}
                           </span>
@@ -225,7 +226,7 @@ export default function Contacts() {
                       type="button"
                       aria-label={`Change ${line.name}`}
                       onClick={() => setDraft({ id: line.id, section: line.section, name: line.name, detail: line.detail ?? "", numbers: line.numbers, note: line.note ?? "" })}
-                      className="grid h-11 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9"
+                      className="grid h-11 w-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -234,7 +235,8 @@ export default function Contacts() {
               ))}
             </ul>
           </section>
-        ))
+        ))}
+        </div>
       )}
 
       {lines.length > 0 && (
@@ -351,7 +353,7 @@ export default function Contacts() {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 text-white hover:bg-red-700"
+              variant="destructive"
               onClick={() => removingSection && removeSection.mutate(removingSection.section)}
             >
               Remove section
@@ -369,7 +371,7 @@ export default function Contacts() {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 text-white hover:bg-red-700"
+              variant="destructive"
               onClick={() => deleting && remove.mutate(deleting.id)}
             >
               Remove
