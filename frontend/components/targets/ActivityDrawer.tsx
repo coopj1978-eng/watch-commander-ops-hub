@@ -202,7 +202,7 @@ export function ActivityDrawer({
                           onBlur={e => { if (e.target.value !== (item.details ?? "")) updateMut.mutate({ id: item.id, details: e.target.value }); }} />
                       </div>
                       {isWCOrCC && (
-                        <Button aria-label="Delete engagement" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-red-600" disabled={deleteMut.isPending}
+                        <Button aria-label="Delete engagement" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" disabled={deleteMut.isPending}
                           onClick={() => deleteMut.mutate(item.id)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

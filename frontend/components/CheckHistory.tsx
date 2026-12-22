@@ -245,19 +245,19 @@ export default function CheckHistory({ appliances }: CheckHistoryProps) {
                     key={item.id}
                     className={`flex items-center justify-between rounded-lg border p-3 ${
                       item.status === "Defective"
-                        ? "border-amber-300 bg-amber-50 dark:bg-amber-950/20"
+                        ? "border-amber-500/30 bg-amber-500/10"
                         : item.status === "Missing"
-                        ? "border-red-300 bg-red-50 dark:bg-red-950/20"
+                        ? "border-red-500/30 bg-red-500/10"
                         : ""
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       {item.status === "OK" ? (
-                        <CheckCircle2 className="h-5 w-5 text-green-600" />
+                        <CheckCircle2 className="h-5 w-5 text-success" />
                       ) : item.status === "Defective" ? (
-                        <AlertTriangle className="h-5 w-5 text-amber-600" />
+                        <AlertTriangle className="h-5 w-5 text-warning" />
                       ) : (
-                        <XCircle className="h-5 w-5 text-red-600" />
+                        <XCircle className="h-5 w-5 text-destructive" />
                       )}
                       <div>
                         <span className="font-medium">{item.equipment_name}</span>

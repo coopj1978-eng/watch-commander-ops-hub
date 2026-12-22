@@ -93,8 +93,8 @@ export default function ResetPassword() {
           {done && (
             <div className="space-y-5 text-center py-2">
               <div className="flex justify-center">
-                <div className="h-14 w-14 rounded-full bg-green-100 flex items-center justify-center">
-                  <CheckCircle className="h-8 w-8 text-green-600" />
+                <div className="h-14 w-14 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                  <CheckCircle className="h-8 w-8 text-success" />
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -113,7 +113,7 @@ export default function ResetPassword() {
           {!done && error && (
             <div className="space-y-5 text-center py-2">
               <div className="flex justify-center">
-                <div className="h-14 w-14 rounded-full bg-red-100 flex items-center justify-center">
+                <div className="h-14 w-14 rounded-full bg-red-500/10 flex items-center justify-center">
                   <XCircle className="h-8 w-8 text-destructive" />
                 </div>
               </div>

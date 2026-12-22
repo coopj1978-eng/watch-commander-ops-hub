@@ -80,7 +80,7 @@ export function KnowledgeDialog({ open, onOpenChange, focusNote }: { open: boole
         </DialogHeader>
 
         {isError ? (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">Couldn't load the knowledge base.</p>
+          <p role="alert" className="text-sm text-destructive">Couldn't load the knowledge base.</p>
         ) : isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading…</p>
         ) : (
@@ -115,14 +115,14 @@ export function KnowledgeDialog({ open, onOpenChange, focusNote }: { open: boole
                         <p className="text-xs text-muted-foreground">
                           {[d.category, d.pages ? `${d.pages} ${d.part_name || "page"}${d.pages === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}
                         </p>
-                        {d.problem && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">{d.problem}</p>}
+                        {d.problem && <p className="mt-0.5 text-xs text-warning">{d.problem}</p>}
                       </div>
                       {d.problem ? (
                         <Button size="sm" variant="ghost" disabled={reread.isPending} onClick={() => reread.mutate(d.id)} aria-label={`Read ${d.title} again`}>
-                          <AlertTriangle className="mr-1 h-4 w-4 text-amber-600" />Retry
+                          <AlertTriangle className="mr-1 h-4 w-4 text-warning" />Retry
                         </Button>
                       ) : d.read_at ? (
-                        <span className="flex shrink-0 items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" />Read</span>
+                        <span className="flex shrink-0 items-center gap-1 text-xs text-success"><CheckCircle2 className="h-3.5 w-3.5" />Read</span>
                       ) : (
                         <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" />Waiting</span>
                       )}

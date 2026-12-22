@@ -55,8 +55,8 @@ interface PendingDoc { name: string; size: number; data: string; save: boolean; 
 
 /** A red icon for a PDF, blue for Word, green for Excel. */
 function FileKindIcon({ name, className }: { name: string; className?: string }) {
-  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return <FileSpreadsheet className={cn("h-4 w-4 shrink-0 text-green-600", className)} aria-hidden="true" />;
-  return <FileText className={cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-blue-600" : "text-red-500", className)} aria-hidden="true" />;
+  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return <FileSpreadsheet className={cn("h-4 w-4 shrink-0 text-success", className)} aria-hidden="true" />;
+  return <FileText className={cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-info" : "text-destructive", className)} aria-hidden="true" />;
 }
 
 /** A file in a sent message; one kept in Documents opens from there. */
@@ -444,7 +444,7 @@ export default function AssistantPage() {
     body = (
       <div className="space-y-5 pb-2">
         {chat.isLoading && chatId && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading the chat…</p>}
-        {chat.isError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Couldn't load that chat. It may have been removed.</p>}
+        {chat.isError && <p role="alert" className="text-sm text-destructive">Couldn't load that chat. It may have been removed.</p>}
         {items.map((it, i) =>
           it.role === "user" ? (
             <div key={i} className="flex justify-end">
@@ -492,7 +492,7 @@ export default function AssistantPage() {
           </p>
         )}
         {chat.data?.chat.status === "failed" && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-foreground">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1">{chat.data.chat.error || "The assistant couldn't answer. Try again."}</span>
             <Button size="sm" variant="outline" disabled={retry.isPending} onClick={() => retry.mutate()}>
@@ -525,7 +525,7 @@ export default function AssistantPage() {
       </PageHeader>
 
       {status.data?.switched_on === false && (
-        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-foreground">
           <p className="font-medium">Not switched on yet</p>
           <p className="mt-0.5 text-xs">An Anthropic API key needs adding in Encore Cloud as the secret <code className="font-mono">AnthropicApiKey</code>. Until then you can still upload SOPs and get them read.</p>
         </div>

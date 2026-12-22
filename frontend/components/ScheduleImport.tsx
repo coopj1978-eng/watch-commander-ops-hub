@@ -33,7 +33,7 @@ function Summary({ r }: { r: Result }) {
         </p>
       )}
       {r.unmatched.length > 0 && (
-        <p className="text-amber-700 dark:text-amber-400">
+        <p className="text-warning">
           Nobody in the hub has {r.unmatched.length === 1 ? "this payroll number" : "these payroll numbers"}, so their days are left out:{" "}
           <span className="font-mono">{r.unmatched.join(", ")}</span>. Add the person (or their payroll number) and load the file again.
         </p>

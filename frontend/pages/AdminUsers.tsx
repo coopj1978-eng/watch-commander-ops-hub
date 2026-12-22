@@ -167,9 +167,9 @@ export function AdminUsers() {
       {user.left_at ? (
         <Badge variant="outline">Left {new Date(user.left_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge>
       ) : user.is_active ? (
-        <Badge className="bg-green-500">Active</Badge>
+        <Badge variant="success">Active</Badge>
       ) : (
-        <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-400">Not signed up yet</Badge>
+        <Badge variant="warning">Not signed up yet</Badge>
       )}
     </>
   );
@@ -210,7 +210,7 @@ export function AdminUsers() {
       <Button
         size="sm"
         variant="ghost"
-        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+        className="text-destructive hover:text-destructive hover:bg-red-500/10"
         onClick={() => setDeleteUser(user)}
         aria-label={`Delete ${user.name}`}
       >

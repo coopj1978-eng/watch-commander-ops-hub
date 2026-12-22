@@ -100,7 +100,7 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
 
         {inviteLink ? (
           <div className="space-y-4 py-1">
-            <div className="flex items-center gap-2 text-green-600">
+            <div className="flex items-center gap-2 text-success">
               <CheckCircle className="h-5 w-5" />
               <p className="text-sm font-medium">Added {name}</p>
             </div>

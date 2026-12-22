@@ -4,7 +4,7 @@ import LibraryTabs from "@/components/library/LibraryTabs";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Eye, ListChecks, Pencil, Plus, Search, Trash2, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Eye, ListChecks, Pencil, Plus, Trash2, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import type { library } from "@/client";
 import { useIsAdmin } from "@/lib/rbac";
@@ -130,7 +130,7 @@ export default function Guides() {
               </div>
               <DialogFooter className="flex-row items-center gap-2 border-t pt-3 sm:justify-between">
                 {draft.id !== null ? (
-                  <Button type="button" variant="ghost" className="mr-auto text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30" onClick={() => setDeleting(guides.find((g) => g.id === draft.id) ?? null)}>
+                  <Button type="button" variant="ghost" className="mr-auto text-destructive hover:bg-red-500/10 hover:text-destructive" onClick={() => setDeleting(guides.find((g) => g.id === draft.id) ?? null)}>
                     <Trash2 className="mr-2 h-4 w-4" />Remove
                   </Button>
                 ) : <span className="mr-auto" />}

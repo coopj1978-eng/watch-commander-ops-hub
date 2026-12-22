@@ -92,7 +92,7 @@ function NoteFields({ draft, onChange, firstName, autoFocus }: {
         </label>
       </div>
       {draft.reminder_enabled && !draft.next_follow_up_date && (
-        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Pick a follow-up date for the reminder.</p>
+        <p className="mt-1 text-xs text-warning">Pick a follow-up date for the reminder.</p>
       )}
     </>
   );
@@ -357,7 +357,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
                           <DropdownMenuItem onClick={() => startEdit(note)}>
                             <Pencil className="mr-2 h-4 w-4" /> Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setDeleting(note)} className="text-red-600 focus:text-red-600">
+                          <DropdownMenuItem onClick={() => setDeleting(note)} className="text-destructive focus:text-destructive">
                             <Trash2 className="mr-2 h-4 w-4" /> Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>

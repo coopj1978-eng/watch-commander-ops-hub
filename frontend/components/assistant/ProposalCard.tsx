@@ -102,9 +102,9 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     <div
       className={cn(
         "rounded-xl border p-3 text-sm",
-        p.status === "done" ? "border-emerald-300/70 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20"
+        p.status === "done" ? "border-emerald-500/30 bg-emerald-500/5"
           : p.status === "skipped" ? "border-border/60 bg-muted/30 opacity-75"
-          : p.status === "failed" ? "border-red-300/70 bg-red-50/60 dark:border-red-900 dark:bg-red-950/20"
+          : p.status === "failed" ? "border-red-500/30 bg-red-500/5"
           : "border-brand/40 bg-card shadow-sm",
       )}
     >
@@ -128,16 +128,16 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
           {isBooking && p.status === "pending" && warnings.length > 0 && (
             <ul className="mt-2 space-y-1">
               {warnings.map((w) => (
-                <li key={w.key} className="flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+                <li key={w.key} className="flex items-start gap-1.5 text-xs text-warning">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span><span className="font-medium">{w.label}:</span> {w.detail}</span>
                 </li>
               ))}
             </ul>
           )}
-          {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
+          {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-success"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
           {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped — not filled in." : "Skipped — not added."}</p>}
-          {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-red-700 dark:text-red-300">Didn't work: {p.result || "the hub said no."}</p>}
+          {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-destructive">Didn't work: {p.result || "the hub said no."}</p>}
         </div>
       </div>
       {form && p.status === "done" && <FormFileActions id={p.id} payload={form} />}

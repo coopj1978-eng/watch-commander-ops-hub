@@ -177,7 +177,7 @@ export function FormFileActions({ id, payload }: { id: number; payload: FormCard
   if (file.isError) {
     return (
       <div className="mt-2 space-y-1.5 pl-6">
-        <p role="alert" className="text-xs text-red-700 dark:text-red-300">Couldn't make the file: {errText(file.error)}</p>
+        <p role="alert" className="text-xs text-destructive">Couldn't make the file: {errText(file.error)}</p>
         <Button type="button" size="sm" variant="outline" onClick={() => file.refetch()} disabled={file.isFetching}>
           <RefreshCw className="mr-1.5 h-4 w-4" />Try again
         </Button>

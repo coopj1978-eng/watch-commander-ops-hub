@@ -94,7 +94,7 @@ export function CalendarKeySettings() {
       </CardHeader>
       <CardContent className="space-y-4">
         {shown && (
-          <div role="status" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          <div role="status" className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-foreground">
             <p className="font-semibold">Copy your key now — it won't be shown again.</p>
             <code className="block select-all break-all rounded-lg bg-background/80 px-3 py-2 font-mono text-xs text-foreground">{shown}</code>
             <div className="flex flex-wrap gap-2">

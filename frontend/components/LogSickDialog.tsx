@@ -213,13 +213,13 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
                   </span>{" "}
                   off
                   {isBackdated && (
-                    <span className="ml-1 text-amber-600 dark:text-amber-400">
+                    <span className="ml-1 text-warning">
                       · backdated
                     </span>
                   )}
                 </>
               ) : (
-                <span className="text-red-600 dark:text-red-400">
+                <span className="text-destructive">
                   Pick a valid date range
                 </span>
               )}
@@ -262,16 +262,16 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
           </div>
 
           {mutation.isError && (
-            <div className="rounded-lg border border-red-300 bg-red-50/80 p-3 dark:border-red-900 dark:bg-red-950/30">
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3">
+              <p className="text-sm font-semibold text-destructive">
                 Failed to log sick booking
               </p>
               {errorDetail && (
-                <p className="text-xs text-red-700/80 dark:text-red-300/80 mt-1 font-mono break-words">
+                <p className="text-xs text-destructive mt-1 font-mono break-words">
                   {errorDetail}
                 </p>
               )}
-              <p className="text-xs text-red-700/70 dark:text-red-300/70 mt-1">
+              <p className="text-xs text-destructive mt-1">
                 Please try again, or share the message above with the
                 administrator if it keeps happening.
               </p>

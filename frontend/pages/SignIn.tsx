@@ -243,8 +243,8 @@ export default function SignIn() {
           {view === "forgot-sent" && (
             <div className="space-y-5 py-2 text-center">
               <div className="flex justify-center">
-                <div className="h-14 w-14 rounded-full flex items-center justify-center bg-green-100">
-                  <CheckCircle className="h-8 w-8 text-green-600" />
+                <div className="h-14 w-14 rounded-full flex items-center justify-center bg-emerald-500/10">
+                  <CheckCircle className="h-8 w-8 text-success" />
                 </div>
               </div>
               <div className="space-y-2">

@@ -70,9 +70,9 @@ const absenceTypeLabels: Record<AbsenceType, string> = {
 };
 
 const statusBadgeClass: Record<string, string> = {
-  approved: "bg-green-100 text-green-700 border-green-300 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900",
-  pending:  "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-  rejected: "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
+  approved: "bg-emerald-500/10 text-success border-emerald-500/30",
+  pending:  "bg-amber-500/10 text-warning border-amber-500/30",
+  rejected: "bg-red-500/10 text-destructive border-red-500/30",
 };
 
 /** Inclusive day-count between two YYYY-MM-DD-ish dates. */
@@ -271,7 +271,7 @@ export function AbsenceHistorySection({
       <CardContent>
         {check.met.length > 0 && (
           <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden />
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">Absence triggers reached — Attendance Support Meeting due</h3>
               <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
@@ -322,7 +322,7 @@ export function AbsenceHistorySection({
                         <div className="flex items-center gap-2">
                           <Badge variant="outline">{absenceTypeLabels[absence.type]}</Badge>
                           {isOpenSickness && (
-                            <Badge className="bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900">
+                            <Badge className="bg-amber-500/10 text-warning border-amber-500/30">
                               Open
                             </Badge>
                           )}
@@ -354,13 +354,13 @@ export function AbsenceHistorySection({
                         )}
                         {interview && (
                           interview.done_at ? (
-                            <div className="mt-1 flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
+                            <div className="mt-1 flex items-center gap-1 text-xs text-success">
                               <CheckCircle2 className="h-3 w-3" />
                               Back to work interview done {new Date(interview.done_at).toLocaleDateString("en-GB")}
                               {interview.done_by_name ? ` · ${interview.done_by_name}` : ""}
                             </div>
                           ) : (
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-warning">
                               <MessageSquare className="h-3 w-3" />
                               Back to work interview due · {interview.shift_label}
                               {canManage && (
@@ -398,7 +398,7 @@ export function AbsenceHistorySection({
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-7 px-2 text-xs text-green-700 hover:text-green-800 hover:bg-green-50 dark:hover:bg-green-950/20"
+                                className="h-7 px-2 text-xs text-success hover:text-success hover:bg-emerald-500/10"
                                 disabled={bookFitMutation.isPending}
                                 onClick={() => bookFitMutation.mutate(absence.id)}
                                 title="Book this firefighter back fit and close the sickness"
@@ -427,7 +427,7 @@ export function AbsenceHistorySection({
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                              className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-red-500/10"
                               disabled={deleteMutation.isPending}
                               onClick={() => {
                                 if (

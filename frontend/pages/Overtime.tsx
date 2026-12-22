@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Timer } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { Chip } from "@/components/ui/chip";
@@ -120,7 +120,7 @@ export default function Overtime() {
 
           {/* ── Everyone on the watch ─────────────────────────────────────── */}
           {failed ? (
-            <p role="alert" className="rounded-xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
+            <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-foreground">
               Couldn't load the overtime. Check your signal and try again.
             </p>
           ) : loading ? (

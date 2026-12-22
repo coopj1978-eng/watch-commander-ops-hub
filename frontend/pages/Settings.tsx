@@ -1,5 +1,5 @@
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Moon, Settings as SettingsIcon, ShieldCheck, Sun } from "lucide-react";
+import { ArrowRight, Moon, ShieldCheck, Sun } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useThemeMode } from "@/components/ThemeSwitcher";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

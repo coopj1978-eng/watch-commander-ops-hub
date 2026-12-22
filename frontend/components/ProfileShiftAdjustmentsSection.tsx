@@ -309,8 +309,8 @@ export function ProfileShiftAdjustmentsSection({
                         </Badge>
                       )}
                       {isLegacy && (
-                        <Badge className="text-[9px] px-1 py-0 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300">
-                          Legacy — no Day/Night
+                        <Badge variant="warning">
+                          Old entry, no day or night set
                         </Badge>
                       )}
                     </p>

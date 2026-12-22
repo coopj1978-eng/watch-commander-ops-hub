@@ -64,7 +64,7 @@ function KpiRow({
           aria-label={item.met ? "Mark incomplete" : "Mark complete"}
         >
           {item.met ? (
-            <CheckSquare className="h-5 w-5 text-green-700" />
+            <CheckSquare className="h-5 w-5 text-success" />
           ) : (
             <Square className="h-5 w-5 text-gray-500" />
           )}
@@ -154,7 +154,7 @@ function CustomRow({
           className="flex-shrink-0 hover:opacity-70"
         >
           {item.met ? (
-            <CheckSquare className="h-5 w-5 text-green-700" />
+            <CheckSquare className="h-5 w-5 text-success" />
           ) : (
             <Square className="h-5 w-5 text-gray-500" />
           )}
@@ -192,7 +192,7 @@ function CustomRow({
 
         <button aria-label="Delete target"
           onClick={() => onDelete(item.id)}
-          className="flex-shrink-0 text-muted-foreground hover:text-red-500"
+          className="flex-shrink-0 text-muted-foreground hover:text-destructive"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -389,14 +389,7 @@ export default function QuarterlyReportPage() {
         </div>
 
         <div className="flex items-center gap-3 flex-shrink-0">
-          <Badge
-            variant="outline"
-            className={
-              report.status === "submitted"
-                ? "border-green-500 text-green-600"
-                : "border-yellow-500 text-yellow-600"
-            }
-          >
+          <Badge variant={report.status === "submitted" ? "success" : "warning"}>
             {report.status === "submitted" ? "Submitted" : "Draft"}
           </Badge>
           <span className="text-sm text-muted-foreground">
@@ -507,12 +500,10 @@ export default function QuarterlyReportPage() {
       {report.status === "draft" && (
         <div className="flex justify-end">
           <Button
-            variant="outline"
-            className="border-green-500 text-green-600 hover:bg-green-50"
             onClick={() => updateReportMut.mutate({ status: "submitted" })}
             disabled={updateReportMut.isPending}
           >
-            Mark as Submitted
+            Mark as submitted
           </Button>
         </div>
       )}

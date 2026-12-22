@@ -10,7 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
-import { cn } from "@/lib/utils";
 import { REQUEST_LABEL } from "@/lib/shiftRequests";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import type { shift_adjustments } from "@/client";
@@ -284,7 +283,7 @@ export function NewRequestDialog({ open, onClose, initialType = "flexi", default
             <Textarea id="req-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
-          {previewError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{(previewError as Error).message}</p>}
+          {previewError && <p role="alert" className="text-sm text-destructive">{(previewError as Error).message}</p>}
           {preview && applicantReady && coverReady && (
             <div className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Worth knowing</h3>

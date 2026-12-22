@@ -9,7 +9,7 @@ export default function EmailTypoHint({ email, onUse }: { email: string; onUse: 
   const hint = emailTypoHint(email);
   if (!hint) return null;
   return (
-    <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
+    <p role="status" className="text-xs text-warning">
       Did you mean{" "}
       <button type="button" onClick={() => onUse(hint)} className="font-semibold underline underline-offset-2">
         {hint}

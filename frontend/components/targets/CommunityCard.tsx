@@ -145,7 +145,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
         )}
         <PaceLines pace={p} noun="engagements" shifts={null} watch={watch} />
         {canEdit && unnamed > 0 && (
-          <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+          <p className="mt-2 text-sm text-warning">
             {unnamed === 1 ? "1 engagement has" : `${unnamed} engagements have`} no proper name yet. Tap a name to change it.
           </p>
         )}
@@ -166,7 +166,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
                       aria-label={it.completed ? "Mark not done" : "Mark done"}
                       className={cn(
                         "tap grid h-5 w-5 shrink-0 place-items-center rounded-sm border transition-colors",
-                        it.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-input hover:border-foreground",
+                        it.completed ? "border-emerald-600 bg-emerald-600 text-white" : "border-input hover:border-foreground",
                       )}
                     >
                       {it.completed && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
@@ -189,7 +189,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
                     ) : (
                       <span className={cn("min-w-0 flex-1 truncate", it.completed && "text-muted-foreground")}>{name}</span>
                     )}
-                    {it.is_tap && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">TAP</span>}
+                    {it.is_tap && <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">TAP</span>}
                     {it.engagement_date && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {new Date(it.engagement_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}

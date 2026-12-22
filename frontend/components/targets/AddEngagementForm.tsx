@@ -40,7 +40,7 @@ export function AddEngagementForm({
         aria-describedby={typed && !ok ? `${id}-hint` : undefined}
       />
       {typed && !ok && (
-        <p id={`${id}-hint`} className="text-xs text-amber-700 dark:text-amber-400">
+        <p id={`${id}-hint`} className="text-xs text-warning">
           Give it a name people will recognise, not just a number.
         </p>
       )}

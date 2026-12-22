@@ -180,7 +180,7 @@ export default function Contacts() {
                     aria-label={`Remove the ${s.section} section`}
                     title="Remove this section"
                     onClick={() => setRemovingSection({ section: s.section, count: lines.filter((l) => l.section.trim().toLowerCase() === s.section.trim().toLowerCase()).length })}
-                    className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 sm:h-8 sm:w-8"
+                    className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-red-500/10 hover:text-destructive sm:h-8 sm:w-8"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -299,7 +299,7 @@ export default function Contacts() {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="mr-auto text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30"
+                    className="mr-auto text-destructive hover:bg-red-500/10 hover:text-destructive"
                     onClick={() => setDeleting(lines.find((l) => l.id === draft.id) ?? null)}
                   >
                     <Trash2 className="mr-2 h-4 w-4" />

@@ -241,21 +241,21 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
 
     if (status === "expired") {
       return (
-        <Badge className="bg-red-500/10 text-destructive">
+        <Badge variant="danger">
           <XCircle className="h-3 w-3 mr-1" />
           Expired
         </Badge>
       );
     } else if (status === "warning") {
       return (
-        <Badge className="bg-yellow-500/10 text-warning">
+        <Badge variant="warning">
           <AlertTriangle className="h-3 w-3 mr-1" />
           Expires in {daysUntilExpiry} days
         </Badge>
       );
     } else {
       return (
-        <Badge className="bg-green-500/10 text-success">
+        <Badge variant="success">
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Valid
         </Badge>

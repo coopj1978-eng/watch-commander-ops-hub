@@ -270,8 +270,8 @@ export function ProfileToilSection({
                 just duplicates the data. */}
           <div className="rounded-xl border bg-muted/30 px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
-                <Clock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
+                <Clock className="h-5 w-5 text-success" />
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -293,7 +293,7 @@ export function ProfileToilSection({
               </div>
             </div>
             {(balance?.pending_earned ?? 0) > 0 && (
-              <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 text-right">
+              <div className="flex items-center gap-1.5 text-xs text-warning text-right">
                 <Hourglass className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   <span className="font-semibold">{balance!.pending_earned}hrs</span>
@@ -315,7 +315,7 @@ export function ProfileToilSection({
               {pendingEntries.map((e) => (
                 <div
                   key={e.id}
-                  className="flex items-center gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30 px-3 py-2"
+                  className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"
                 >
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium">
@@ -338,7 +338,7 @@ export function ProfileToilSection({
                           })
                         }
                         disabled={approveMutation.isPending}
-                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-500/10 text-success hover:bg-emerald-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         title="Approve"
                       >
                         <Check className="h-3.5 w-3.5" />
@@ -351,7 +351,7 @@ export function ProfileToilSection({
                           })
                         }
                         disabled={approveMutation.isPending}
-                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-500/10 text-destructive hover:bg-red-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         title="Reject"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -535,7 +535,7 @@ function LedgerRow({
 
   if (editing) {
     return (
-      <tr className="bg-amber-50/40 dark:bg-amber-950/20">
+      <tr className="bg-brand-soft/50">
         <td className="px-3 py-2 align-top whitespace-nowrap">
           <input aria-label="Date"
             type="date"
@@ -587,7 +587,7 @@ function LedgerRow({
             </button>
             <button
               onClick={saveEdit}
-              className="h-6 w-6 rounded flex items-center justify-center bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              className="h-6 w-6 rounded flex items-center justify-center bg-emerald-500/10 text-success hover:bg-emerald-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               title="Save"
               disabled={saving}
             >
@@ -622,8 +622,8 @@ function LedgerRow({
           isRejected
             ? "line-through text-muted-foreground"
             : isEarned
-            ? "text-emerald-600 dark:text-emerald-400 font-semibold"
-            : "text-red-600 dark:text-red-400 font-semibold"
+            ? "text-success font-semibold"
+            : "text-destructive font-semibold"
         }`}
       >
         {isEarned ? "+" : "−"}
@@ -670,7 +670,7 @@ function LedgerRow({
               <button
                 onClick={onDelete}
                 disabled={saving}
-                className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-red-500/10 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 title="Delete"
               >
                 <Trash2 className="h-3 w-3" />

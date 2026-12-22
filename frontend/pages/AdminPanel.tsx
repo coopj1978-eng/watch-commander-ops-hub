@@ -35,7 +35,6 @@ import { useFeatureFlags, type FeatureFlags } from "@/lib/feature-flags";
 import { useToast } from "@/components/ui/use-toast";
 import { ukDateTime } from "@/lib/ukDate";
 import {
-  ShieldCheck,
   Users,
   Calendar,
   CheckSquare,
@@ -300,7 +299,7 @@ function FeatureManagementTab() {
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <Badge variant={isOn ? "default" : "secondary"} className={`text-xs ${isOn ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : ""}`}>
+                          <Badge variant={isOn ? "success" : "secondary"}>
                             {isOn ? "On" : "Off"}
                           </Badge>
                           <Switch

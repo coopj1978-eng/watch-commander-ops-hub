@@ -51,13 +51,13 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
       {/* Summary badges */}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <ArrowLeftRight className="h-4 w-4 text-purple-500" />
+          <ArrowLeftRight className="h-4 w-4" />
           <span className="font-medium text-foreground">H4H Balance</span>
         </div>
-        <Badge variant="outline" className="text-green-600 border-green-300 bg-green-50 dark:bg-green-950/40 dark:border-green-700">
+        <Badge variant="success">
           {owedToMe.length} owed to {canSettle ? "you" : "them"}
         </Badge>
-        <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-700">
+        <Badge variant="warning">
           {iOwe.length} outstanding
         </Badge>
       </div>
@@ -81,10 +81,10 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
                 {owedToMe.map((entry) => (
                   <div
                     key={entry.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-2.5"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <Users className="h-4 w-4 text-green-600 shrink-0" />
+                      <Users className="h-4 w-4 text-success shrink-0" />
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">{entry.debtor_name}</p>
                         <p className="text-xs text-muted-foreground">
@@ -96,7 +96,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs shrink-0 border-green-300 text-green-700 hover:bg-green-100 dark:border-green-700 dark:text-green-400"
+                        className="h-7 text-xs shrink-0 border-emerald-500/30 text-success hover:bg-emerald-500/10"
                         disabled={settleMutation.isPending}
                         onClick={() => settleMutation.mutate(entry.id)}
                       >
@@ -120,10 +120,10 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
                 {iOwe.map((entry) => (
                   <div
                     key={entry.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2.5"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <Users className="h-4 w-4 text-amber-600 shrink-0" />
+                      <Users className="h-4 w-4 text-warning shrink-0" />
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">{entry.creditor_name}</p>
                         <p className="text-xs text-muted-foreground">
@@ -135,7 +135,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs shrink-0 border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-400"
+                        className="h-7 text-xs shrink-0 border-amber-500/30 text-warning hover:bg-amber-500/10"
                         disabled={settleMutation.isPending}
                         onClick={() => settleMutation.mutate(entry.id)}
                       >

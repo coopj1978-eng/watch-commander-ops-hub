@@ -522,19 +522,17 @@ export default function People() {
         <div
           role="status"
           className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
-            certFilter === "expired"
-              ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
-              : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+            certFilter === "expired" ? "border-red-500/30 bg-red-500/10" : "border-amber-500/30 bg-amber-500/10"
           }`}
         >
           {certFilter === "expired"
-            ? <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            : <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            ? <XCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+            : <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />}
           <span className="flex-1 min-w-0">
             <span className="font-semibold">
               {certFilter === "expired" ? "People with an expired certification" : "People with a certification due in 30 days"}
             </span>
-            <span className="opacity-80"> — every watch. Tap someone to open their skills.</span>
+            <span className="text-muted-foreground">, on every watch. Tap someone to open their skills.</span>
           </span>
           <button
             type="button"

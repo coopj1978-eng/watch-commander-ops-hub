@@ -333,7 +333,7 @@ export default function CheckForm({
       <DialogContent className="sm:max-w-3xl pb-0">
         <DialogHeader className="pr-8 text-left">
           <DialogTitle className="flex items-start gap-2 leading-snug">
-            <ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+            <ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <span className="min-w-0 break-words">J4 check · {applianceName}</span>
           </DialogTitle>
           <DialogDescription>
@@ -384,7 +384,7 @@ export default function CheckForm({
                 onClick={markAllOK}
                 className="h-11 w-full"
               >
-                <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 mr-2 text-success" />
                 Mark All OK
               </Button>
             </div>
@@ -426,7 +426,7 @@ export default function CheckForm({
                     {issues > 0 ? (
                       <Badge variant="destructive" className="shrink-0">{issues} {issues === 1 ? "issue" : "issues"}</Badge>
                     ) : (
-                      <span className="shrink-0 text-xs font-medium text-green-700 dark:text-green-400">All OK</span>
+                      <span className="shrink-0 text-xs font-medium text-success">All OK</span>
                     )}
                   </button>
                 </h3>
@@ -444,9 +444,9 @@ export default function CheckForm({
                       key={item.equipment_item_id}
                       className={`rounded-lg border p-3 transition-colors ${
                         item.status === "Defective"
-                          ? "border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800"
+                          ? "border-amber-500/30 bg-amber-500/10"
                           : item.status === "Missing"
-                          ? "border-red-300 bg-red-50 dark:bg-red-950/20 dark:border-red-800"
+                          ? "border-red-500/30 bg-red-500/10"
                           : "border-border"
                       }`}
                     >
@@ -510,7 +510,7 @@ export default function CheckForm({
                           className={cn(
                             "mt-2 text-xs",
                             item.status === "OK"
-                              ? "font-medium text-green-700 dark:text-green-400"
+                              ? "font-medium text-success"
                               : item.status !== item.boardProblem
                               ? NOW_TEXT[item.status]
                               : "text-muted-foreground",
@@ -610,8 +610,8 @@ export default function CheckForm({
 // lines left as they were stays calm. OK, or the other problem, takes the
 // lockers' strong colour: it changes the board.
 const STILL: Record<Problem, string> = {
-  Missing: "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300",
-  Defective: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300",
+  Missing: "border-red-500/30 bg-red-500/10 text-destructive",
+  Defective: "border-amber-500/30 bg-amber-500/10 text-warning",
 };
 const ANSWER_STYLE = Object.fromEntries(STATUS_BUTTONS.map((b) => [b.value, b] as const)) as Record<
   ItemStatus,
@@ -625,8 +625,8 @@ const ANSWER_WIDTH: Record<Answer, string> = {
 };
 // A line the check changes says so in its new problem's colour.
 const NOW_TEXT: Record<Problem, string> = {
-  Missing: "font-medium text-red-700 dark:text-red-400",
-  Defective: "font-medium text-amber-800 dark:text-amber-300",
+  Missing: "font-medium text-destructive",
+  Defective: "font-medium text-warning",
 };
 
 /** "Up for 15 months", "Up today". */
@@ -670,12 +670,12 @@ function OnTheBoard({
         {(done.length > 0 || changed.length > 0) && (
           <div className="flex shrink-0 flex-col items-end gap-1">
             {done.length > 0 && (
-              <span className="rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">
+              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-success">
                 {foundLabel(done)}
               </span>
             )}
             {changed.length > 0 && (
-              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+              <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-warning">
                 {changedLabel(changed)}
               </span>
             )}
@@ -696,8 +696,8 @@ function OnTheBoard({
               key={entry.key}
               className={cn(
                 "p-3 transition-colors",
-                isOK && "bg-green-50/70 dark:bg-green-950/20",
-                changedTo && (changedTo === "Defective" ? "bg-amber-50/70 dark:bg-amber-950/20" : "bg-red-50/70 dark:bg-red-950/20"),
+                isOK && "bg-emerald-500/5",
+                changedTo && (changedTo === "Defective" ? "bg-amber-500/5" : "bg-red-500/5"),
               )}
             >
               <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-4">
@@ -772,7 +772,7 @@ function OnTheBoard({
                 </div>
               )}
               {isOK && (
-                <p className="mt-2 text-xs font-medium text-green-700 dark:text-green-400">
+                <p className="mt-2 text-xs font-medium text-success">
                   Comes off the board when you finish the check.
                 </p>
               )}

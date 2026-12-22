@@ -73,7 +73,7 @@ export function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; on
             <Input id="cp-confirm" type="password" autoComplete="new-password" value={confirmNext}
               onChange={(e) => setConfirmNext(e.target.value)} required disabled={saving} />
           </div>
-          {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => close(false)} disabled={saving}>Cancel</Button>
             <Button type="submit" disabled={saving || !current || !next || !confirmNext}>

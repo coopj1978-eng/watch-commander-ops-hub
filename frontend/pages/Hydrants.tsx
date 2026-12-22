@@ -290,12 +290,12 @@ export default function Hydrants() {
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
                 {data.faults > 0 && (
                   <>
-                    <button onClick={() => { setFilter("faults"); setFlipped(new Set()); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-100 px-2.5 text-red-800 dark:bg-red-500/15 dark:text-red-300">
+                    <button onClick={() => { setFilter("faults"); setFlipped(new Set()); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-500/10 px-2.5 text-destructive">
                       <AlertTriangle className="h-3.5 w-3.5" /> {data.faults} not fully functional
                     </button>
                     <button
                       onClick={() => setReportOpen(true)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-300 px-2.5 text-red-800 hover:bg-red-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-500/30 px-2.5 text-destructive hover:bg-red-500/10"
                     >
                       <Mail className="h-3.5 w-3.5" /> Fault report{data.to_report > 0 ? ` · ${data.to_report} to send` : " · all reported"}
                     </button>
@@ -400,7 +400,7 @@ function HydrantRow({
 
   return (
     <li
-      className={cn("px-3 py-2.5 last:rounded-b-2xl sm:px-4", !h.in_use && "opacity-60", fault && "bg-red-50 dark:bg-red-500/10")}
+      className={cn("px-3 py-2.5 last:rounded-b-2xl sm:px-4", !h.in_use && "opacity-60", fault && "bg-red-500/[0.06]")}
     >
       <div className="flex items-start gap-3">
         {h.in_use ? (
@@ -541,7 +541,7 @@ function CodePicker({
         disabled={disabled}
         className={cn(
           "col-span-2 flex h-10 min-w-0 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-left text-sm disabled:cursor-default sm:col-span-1 sm:h-9",
-          problem && "border-red-400 text-red-900 dark:border-red-500/60 dark:text-red-200",
+          problem && "border-destructive text-destructive",
         )}
       >
         <span className="shrink-0 text-[11px] text-muted-foreground">{label}</span>
@@ -585,7 +585,7 @@ function YesNo({
   const problem = value === problemWhen;
   return (
     <div className="flex items-center justify-between gap-2 sm:justify-start" role="group" aria-label={label}>
-      <span className={cn("text-xs", problem ? "font-semibold text-red-700 dark:text-red-300" : "text-muted-foreground")}>{label}</span>
+      <span className={cn("text-xs", problem ? "font-semibold text-destructive" : "text-muted-foreground")}>{label}</span>
       <div className="seg" style={{ width: 76 }}>
         <button data-on={value === true} disabled={disabled} onClick={() => onChange(true)}>Y</button>
         <button data-on={value === false} disabled={disabled} onClick={() => onChange(false)}>N</button>
@@ -609,7 +609,7 @@ function CommentBox({ initial, wanted, disabled, onSave }: { initial: string; wa
       maxLength={500}
       className={cn(
         "col-span-2 h-10 rounded-lg border bg-background px-2.5 text-sm outline-none focus:ring-2 focus:ring-brand/40 sm:h-9 lg:col-span-4",
-        wanted ? "border-red-400 placeholder:text-red-700 dark:placeholder:text-red-300" : "border-input",
+        wanted ? "border-destructive placeholder:text-destructive" : "border-input",
       )}
     />
   );

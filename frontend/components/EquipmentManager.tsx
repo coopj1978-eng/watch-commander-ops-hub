@@ -279,7 +279,7 @@ export default function EquipmentManager({
                             {isWC && (
                               <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setRemovingHeading(whole)}>
+                                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setRemovingHeading(whole)}>
                                   <Trash2 className="h-4 w-4" /> Remove with its items
                                 </DropdownMenuItem>
                               </>
@@ -329,7 +329,7 @@ export default function EquipmentManager({
                                       {isWC && (
                                         <>
                                           <DropdownMenuSeparator />
-                                          <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setRemovingHeading(part)}>
+                                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setRemovingHeading(part)}>
                                             <Trash2 className="h-4 w-4" /> Remove with its items
                                           </DropdownMenuItem>
                                         </>
@@ -368,7 +368,7 @@ export default function EquipmentManager({
                                       {isWC && (
                                         <>
                                           <DropdownMenuSeparator />
-                                          <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setRemovingItem(item)}>
+                                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setRemovingItem(item)}>
                                             <Trash2 className="h-4 w-4" /> Remove
                                           </DropdownMenuItem>
                                         </>
@@ -460,7 +460,7 @@ export default function EquipmentManager({
             <DialogFooter className="flex-row items-center justify-end gap-2 pt-2">
               {form.id && isWC && (
                 <Button
-                  type="button" variant="ghost" className="mr-auto text-red-600 hover:text-red-700"
+                  type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive"
                   onClick={() => { const item = items.find((i) => i.id === form.id); if (item) setRemovingItem(item); }}
                 >
                   <Trash2 className="h-4 w-4 mr-2" /> Remove

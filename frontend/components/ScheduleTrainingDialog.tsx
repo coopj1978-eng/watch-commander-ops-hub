@@ -163,7 +163,7 @@ export default function ScheduleTrainingDialog({
           </div>
 
           {!watch && (
-            <p className="text-xs text-amber-600">
+            <p className="text-xs text-warning">
               You need a watch assigned before you can schedule training.
             </p>
           )}

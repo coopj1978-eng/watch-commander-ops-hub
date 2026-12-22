@@ -143,7 +143,7 @@ export default function J4Board() {
 
           {g.lines.length === 0 ? (
             <p className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground">
-              <CheckCircle2 className="h-4 w-4 text-green-600/70" />
+              <CheckCircle2 className="h-4 w-4 text-success" />
               All kit accounted for.
             </p>
           ) : (
@@ -325,8 +325,8 @@ function LinkKitDialog({ line, taken, onClose }: { line: BoardLine | null; taken
 
 // Missing: red, the kit isn't there. Defective: amber, it's there but no good.
 const TAG: Record<Problem, string> = {
-  Missing: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-  Defective: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+  Missing: "bg-red-500/10 text-destructive",
+  Defective: "bg-amber-500/10 text-warning",
 };
 
 /** The board's red Missing / amber Defective tag (the J4 check shows it too). */
@@ -385,7 +385,7 @@ function Line({
   ) : (
     <span
       title={`On the board since ${since}`}
-      className={cn("inline-flex items-center gap-1 tabular-nums", line.overdue && "font-semibold text-red-700 dark:text-red-400")}
+      className={cn("inline-flex items-center gap-1 tabular-nums", line.overdue && "font-semibold text-destructive")}
     >
       <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span className="sr-only">Up for </span>
@@ -533,7 +533,7 @@ function Line({
                 className="min-h-10"
                 onSelect={() => onChange({ patch: { status: "Resolved" }, done: "Cleared off the board", undo: { status: line.status } })}
               >
-                <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="text-success" />
                 Clear it: the kit's back
               </DropdownMenuItem>
             </>

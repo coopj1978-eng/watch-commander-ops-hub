@@ -36,12 +36,12 @@ const TRACK_COLOUR: Record<PaceState, string> = {
 };
 
 const PILL: Record<PaceState, string> = {
-  done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
+  done: "bg-emerald-500/10 text-success",
   ahead: "bg-brand/10 text-brand dark:bg-brand/20",
   on: "bg-brand/10 text-brand dark:bg-brand/20",
-  behind: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  late: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-  missed: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+  behind: "bg-amber-500/10 text-warning",
+  late: "bg-red-500/10 text-destructive",
+  missed: "bg-red-500/10 text-destructive",
   upcoming: "bg-muted text-muted-foreground",
   none: "bg-muted text-muted-foreground",
 };
@@ -59,12 +59,12 @@ export const BAR_COLOUR: Record<PaceState, string> = {
 
 /** Text colour for a pace word: "21 behind", "On pace", "Done". */
 export const PACE_TEXT: Record<PaceState, string> = {
-  done: "text-emerald-700 dark:text-emerald-400",
+  done: "text-success",
   ahead: "text-brand",
   on: "text-brand",
-  behind: "text-amber-700 dark:text-amber-400",
-  late: "text-red-600 dark:text-red-400",
-  missed: "text-red-600 dark:text-red-400",
+  behind: "text-warning",
+  late: "text-destructive",
+  missed: "text-destructive",
   upcoming: "text-muted-foreground",
   none: "text-muted-foreground",
 };
@@ -231,7 +231,7 @@ export function TargetList({ finished, count, noun, children }: { finished: bool
             onClick={() => setOpen((o) => !o)}
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted/60 pointer-coarse:min-h-11"
           >
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
               <Check className="h-3.5 w-3.5" strokeWidth={3} />
             </span>
             <span className="font-medium">All {count} {noun} done</span>

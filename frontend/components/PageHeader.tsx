@@ -39,7 +39,7 @@ export function PageHeader({
   const saidAlready = nameInTabs || menuEntryFor(pathname)?.name === title;
   return (
     <header className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:items-end", className)}>
-      <div className="min-w-0 flex-[1_1_12rem]">
+      <div className="min-w-0 flex-[1_1_10rem]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {back && (
             <span className={cn(saidAlready && aside ? "mr-auto md:basis-full" : "basis-full", "md:-mb-1")}>

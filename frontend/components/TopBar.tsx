@@ -55,7 +55,7 @@ function NotificationIcon({ type }: { type: notification.NotificationType }) {
     case "calendar_reminder":
       return <BellRing className="h-4 w-4 text-brand shrink-0" />;
     default:
-      return <Info className="h-4 w-4 text-blue-500 shrink-0" />;
+      return <Info className="h-4 w-4 text-info shrink-0" />;
   }
 }
 
@@ -329,7 +329,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
       <Bell className={`h-4.5 w-4.5 ${unreadCount > 0 ? "text-foreground" : "text-muted-foreground"}`} />
       {unreadCount > 0 && (
         <Badge
-          className="absolute -top-1 -right-1 h-4.5 min-w-[18px] px-1 rounded-full flex items-center justify-center bg-red-500 text-white text-[10px] font-mono"
+          className="absolute -top-1 -right-1 h-4.5 min-w-[18px] px-1 rounded-full flex items-center justify-center bg-red-600 text-white text-[10px] font-mono"
           aria-label={`${unreadCount} unread notifications`}
         >
           {unreadCount > 9 ? "9+" : unreadCount}

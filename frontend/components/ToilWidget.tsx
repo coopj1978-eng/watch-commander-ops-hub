@@ -168,7 +168,7 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                 {myBalance?.total_earned ?? 0}h earned · {myBalance?.total_spent ?? 0}h used in {year}
               </p>
               {(myBalance?.pending_earned ?? 0) > 0 && (
-                <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-warning">
                   <Hourglass className="h-3.5 w-3.5" />
                   {myBalance!.pending_earned}h waiting for approval
                 </div>
@@ -188,11 +188,11 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
               trail. */}
           {isManager && pending.length > 0 && (
             <div className="border-t border-border pt-3 space-y-2">
-              <p className="text-xs font-semibold text-amber-600 uppercase tracking-wide">
+              <p className="text-xs font-semibold text-warning uppercase tracking-wide">
                 Awaiting Approval ({pending.length})
               </p>
               {pending.map(e => (
-                <div key={e.id} className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30 px-3 py-2">
+                <div key={e.id} className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-foreground">{e.user_name}</p>
                     <p className="text-xs text-muted-foreground truncate">
@@ -202,7 +202,7 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                   <button
                     onClick={() => approveMutation.mutate({ id: e.id, action: "approved" })}
                     disabled={approveMutation.isPending}
-                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-emerald-500/10 text-success hover:bg-emerald-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     title="Approve"
                   >
                     <Check className="h-4 w-4" />
@@ -210,7 +210,7 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                   <button
                     onClick={() => approveMutation.mutate({ id: e.id, action: "rejected" })}
                     disabled={approveMutation.isPending}
-                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-red-100 text-red-500 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                    className="shrink-0 h-7 w-7 rounded-lg flex items-center justify-center bg-red-500/10 text-destructive hover:bg-red-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     title="Reject"
                   >
                     <X className="h-4 w-4" />
@@ -262,12 +262,12 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                     {e.type === "earned" ? (
                       <TrendingUp className="h-3 w-3 text-success shrink-0" />
                     ) : (
-                      <TrendingDown className="h-3 w-3 text-blue-500 shrink-0" />
+                      <TrendingDown className="h-3 w-3 text-info shrink-0" />
                     )}
                     <span className="text-muted-foreground truncate">{e.reason || (e.type === "spent" ? "Shift off" : "Hours earned")}</span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className={e.type === "earned" ? "text-emerald-600 font-semibold" : "text-blue-600 font-semibold"}>
+                    <span className={e.type === "earned" ? "text-success font-semibold" : "text-info font-semibold"}>
                       {e.type === "earned" ? "+" : "−"}{e.hours}h
                     </span>
                     {e.status === "pending" && <Badge variant="outline" className="text-[9px] px-1 py-0">pending</Badge>}
@@ -358,13 +358,13 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                     type="checkbox"
                     checked={earnForAnother}
                     onChange={e => { setEarnForAnother(e.target.checked); setEarnForWatch(""); setEarnForUserId(""); }}
-                    className="h-4 w-4 rounded border-border text-emerald-600 focus:ring-emerald-500"
+                    className="h-4 w-4 rounded border-input accent-brand"
                   />
                   <span className="text-xs font-medium text-muted-foreground">Log for another user</span>
                 </label>
 
                 {earnForAnother && (
-                  <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+                  <div className="space-y-2 rounded-xl border border-border bg-muted/50 p-3">
                     <Select value={earnForWatch} onValueChange={v => { setEarnForWatch(v); setEarnForUserId(""); }}>
                       <SelectTrigger className="h-8 text-xs">
                         <SelectValue placeholder="Select watch…" />
