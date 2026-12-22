@@ -41,13 +41,13 @@ export function H4HSummary() {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 dark:border-green-800 dark:bg-green-950/40">
-          <p className="font-mono text-2xl font-semibold tabular-nums text-green-700 dark:text-green-400">{owedToMe.length}</p>
-          <p className="text-xs font-medium text-green-700 dark:text-green-400">Owed to you</p>
+        <div className="rounded-xl bg-emerald-500/10 px-3 py-2">
+          <p className="font-mono text-2xl font-semibold tabular-nums text-success">{owedToMe.length}</p>
+          <p className="text-xs font-medium text-success">Owed to you</p>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
-          <p className="font-mono text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-400">{iOwe.length}</p>
-          <p className="text-xs font-medium text-amber-700 dark:text-amber-400">You owe</p>
+        <div className="rounded-xl bg-amber-500/10 px-3 py-2">
+          <p className="font-mono text-2xl font-semibold tabular-nums text-warning">{iOwe.length}</p>
+          <p className="text-xs font-medium text-warning">You owe</p>
         </div>
       </div>
       {owedToMe.length > 0 && (

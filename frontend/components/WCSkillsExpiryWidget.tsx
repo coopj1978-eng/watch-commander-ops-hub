@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useBackend } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,29 +43,18 @@ export function WCSkillsExpiryWidget() {
 
   const allClear = total === 0;
 
-  const accentColor =
-    expiredCount > 0 ? "border-t-red-500" :
-    warningCount > 0 ? "border-t-amber-500" :
-                       "border-t-green-500";
-
   return (
-    <Card className={`col-span-full border-t-2 ${accentColor}`}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-        <div className="flex items-center gap-3">
-          <CardTitle className="text-sm font-medium">Expiring Skills &amp; Certifications</CardTitle>
+    <Card className={cn("col-span-full", expiredCount > 0 ? "border-t-2 border-t-red-500" : warningCount > 0 && "border-t-2 border-t-amber-500")}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <CardTitle className="text-sm font-medium">Skills and certificates running out</CardTitle>
           {!allClear && (
             <div className="flex gap-2">
               {expiredCount > 0 && (
-                <Badge className="bg-red-500/10 text-red-600 border-red-300 text-xs font-medium">
-                  <XCircle className="h-3 w-3 mr-1" />
-                  {expiredCount} expired
-                </Badge>
+                <Badge variant="danger"><XCircle />{expiredCount} expired</Badge>
               )}
               {warningCount > 0 && (
-                <Badge className="bg-yellow-500/10 text-yellow-600 border-yellow-300 text-xs font-medium">
-                  <AlertTriangle className="h-3 w-3 mr-1" />
-                  {warningCount} expiring soon
-                </Badge>
+                <Badge variant="warning"><AlertTriangle />{warningCount} soon</Badge>
               )}
             </div>
           )}
@@ -82,27 +72,19 @@ export function WCSkillsExpiryWidget() {
 
       <CardContent>
         {allClear ? (
-          <div className="flex items-center gap-2 py-2 text-green-600 dark:text-green-400">
-            <CheckCircle2 className="h-4 w-4" />
-            <span className="text-sm font-medium">All skills &amp; certifications are up to date</span>
+          <div className="flex items-center gap-2 text-sm">
+            <CheckCircle2 className="h-4 w-4 text-success" />
+            Everything is in date
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="plain w-full text-sm">
               <thead>
                 <tr className="border-b">
-                  <th className="text-left py-2 pr-4 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                    Person
-                  </th>
-                  <th className="text-left py-2 pr-4 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                    Skill / Cert
-                  </th>
-                  <th className="text-left py-2 pr-4 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                    Expiry Date
-                  </th>
-                  <th className="text-left py-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                    Status
-                  </th>
+                  <th className="py-2 pr-4 text-left font-medium">Person</th>
+                  <th className="py-2 pr-4 text-left font-medium">Skill or certificate</th>
+                  <th className="py-2 pr-4 text-left font-medium">Runs out</th>
+                  <th className="py-2 text-left font-medium">Status</th>
                   <th className="w-8" />
                 </tr>
               </thead>
@@ -130,7 +112,7 @@ export function WCSkillsExpiryWidget() {
                       <td className="py-2.5 pr-4 text-muted-foreground">
                         {entry.expiry_date
                           ? new Date(entry.expiry_date).toLocaleDateString("en-GB", {
-                              day: "2-digit",
+                              day: "numeric",
                               month: "short",
                               year: "numeric",
                             })
@@ -138,19 +120,17 @@ export function WCSkillsExpiryWidget() {
                       </td>
                       <td className="py-2.5">
                         {isExpired ? (
-                          <Badge className="bg-red-500/10 text-red-600 border-red-300 text-xs">
-                            <XCircle className="h-3 w-3 mr-1" />
+                          <Badge variant="danger">
                             {entry.days_until_expiry !== undefined
-                              ? `Expired ${daysAbs}d ago`
+                              ? `Expired ${daysAbs} day${daysAbs === 1 ? "" : "s"} ago`
                               : "Expired"}
                           </Badge>
                         ) : (
-                          <Badge className="bg-yellow-500/10 text-yellow-600 border-yellow-300 text-xs">
-                            <AlertTriangle className="h-3 w-3 mr-1" />
+                          <Badge variant="warning">
                             {entry.days_until_expiry !== undefined
                               ? entry.days_until_expiry === 0
                                 ? "Expires today"
-                                : `${entry.days_until_expiry}d left`
+                                : `${entry.days_until_expiry} day${entry.days_until_expiry === 1 ? "" : "s"} left`
                               : "Expiring soon"}
                           </Badge>
                         )}

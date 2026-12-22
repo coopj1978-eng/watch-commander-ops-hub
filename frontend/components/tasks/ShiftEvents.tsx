@@ -87,7 +87,7 @@ export function TrainingCard({ record }: { record: training.TrainingRecord }) {
   );
 }
 
-const INSPECTION_TYPE: Record<string, string> = { HighRise: "High rise", LocalProperty: "Local property", Hydrant: "Hydrant" };
+export const INSPECTION_TYPE: Record<string, string> = { HighRise: "High rise", LocalProperty: "Local property", Hydrant: "Hydrant" };
 const INSPECTION_STATUS: Record<string, string> = { Planned: "Planned", InProgress: "In progress", Complete: "Done" };
 
 export function InspectionCard({ record }: { record: inspection.Inspection }) {

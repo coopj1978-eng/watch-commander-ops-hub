@@ -39,8 +39,8 @@ type Tone = "ok" | "warn" | "bad" | "quiet";
 const TONE_TEXT: Record<Tone, string> = {
   ok: "text-muted-foreground",
   quiet: "text-muted-foreground",
-  warn: "font-medium text-amber-700 dark:text-amber-400",
-  bad: "font-medium text-red-700 dark:text-red-400",
+  warn: "font-medium text-warning",
+  bad: "font-medium text-destructive",
 };
 
 function Tile({
@@ -369,8 +369,8 @@ function HfsvTile({ index }: { index: number }) {
       value={q.isLoading ? null : done}
       unit={`of ${HFSV_TARGET_Q} this quarter`}
       loading={q.isLoading}
-      tone={behind ? "warn" : "ok"}
-      note={q.isLoading ? "Loading the quarter…" : p.state === "done" ? "Target met" : behind ? `${p.behindBy} behind pace` : `On pace · ${p.remaining} to go`}
+      tone={p.state === "behind" ? "warn" : behind ? "bad" : "ok"}
+      note={q.isLoading ? "Loading the quarter…" : p.state === "done" ? "Target met" : behind ? `${p.behindBy} behind pace` : `On pace, ${p.remaining} to go`}
     >
       <div className="relative h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${done} of ${HFSV_TARGET_Q} visits`}>
         <span

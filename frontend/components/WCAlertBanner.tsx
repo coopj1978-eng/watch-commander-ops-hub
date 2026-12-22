@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -65,27 +66,21 @@ function certPeople(entries: { user_id: string; user_name: string; skill_name: s
 // ── Severity styling ───────────────────────────────────────────────────────────
 
 const countText: Record<Severity, string> = {
-  critical: "text-red-600 dark:text-red-400",
-  warning:  "text-amber-600 dark:text-amber-400",
-  info:     "text-yellow-600 dark:text-yellow-400",
-};
-
-const rail: Record<Severity, string> = {
-  critical: "bg-red-500",
-  warning:  "bg-amber-500",
-  info:     "bg-sky-500",
+  critical: "text-destructive",
+  warning:  "text-warning",
+  info:     "text-info",
 };
 
 const tile: Record<Severity, string> = {
-  critical: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-  warning:  "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  info:     "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
+  critical: "bg-red-500/10 text-destructive",
+  warning:  "bg-amber-500/10 text-warning",
+  info:     "bg-blue-500/10 text-info",
 };
 
 const rowHover: Record<Severity, string> = {
-  critical: "hover:bg-red-50/60 dark:hover:bg-red-900/10",
-  warning:  "hover:bg-amber-50/60 dark:hover:bg-amber-900/10",
-  info:     "hover:bg-yellow-50/60 dark:hover:bg-yellow-900/10",
+  critical: "hover:bg-red-500/5",
+  warning:  "hover:bg-amber-500/5",
+  info:     "hover:bg-blue-500/5",
 };
 
 // ── Component ──────────────────────────────────────────────────────────────────
@@ -356,12 +351,14 @@ export function WCAlertBanner() {
   if (alerts.length === 0) {
     if (!loaded) return null;
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 text-sm animate-in fade-in-0 duration-300">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+      <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm shadow-card animate-in fade-in-0 duration-300">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500/10 text-success">
           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="font-medium text-foreground">All caught up</span>
-        <span className="text-muted-foreground">— nothing needs you right now.</span>
+        <p>
+          <span className="font-medium text-foreground">All caught up.</span>{" "}
+          <span className="text-muted-foreground">Nothing needs you right now.</span>
+        </p>
       </div>
     );
   }
@@ -370,41 +367,26 @@ export function WCAlertBanner() {
   const order: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
   alerts.sort((a, b) => order[a.severity] - order[b.severity]);
 
-  const criticalItems = alerts.filter((a) => a.severity === "critical").length;
-  const warningItems  = alerts.filter((a) => a.severity === "warning").length;
+  const urgent = alerts.filter((a) => a.severity === "critical").length;
 
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
     <section
       aria-label="Needs you"
-      className="rounded-xl border border-border/70 bg-card overflow-hidden shadow-sm animate-in fade-in-0 slide-in-from-top-2 duration-300"
+      className="rounded-2xl border border-border/70 bg-card overflow-hidden shadow-card animate-in fade-in-0 slide-in-from-top-2 duration-300"
     >
       {/* Summary / toggle header */}
       <button
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
         aria-expanded={expanded}
-        aria-label={expanded ? "Collapse alert panel" : "Expand alert panel"}
       >
-        <div className="flex items-center gap-2.5 flex-wrap">
+        {/* The lines are worst first and coloured, so only the urgent ones are counted apart. */}
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-foreground">Needs you</span>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">{alerts.length}</span>
-          {criticalItems > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
-              </span>
-              {criticalItems} critical
-            </span>
-          )}
-          {warningItems > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-              {warningItems} warning
-            </span>
-          )}
+          <span className="text-sm tabular-nums text-muted-foreground">{alerts.length}</span>
+          {urgent > 0 && <Badge variant="danger">{urgent} urgent</Badge>}
         </div>
         {expanded
           ? <ChevronUp   className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -412,7 +394,7 @@ export function WCAlertBanner() {
         }
       </button>
 
-      {/* Alert rows — a severity rail on the left, one sentence, one action */}
+      {/* One line each: how serious (the tile and the number), what it is, where to deal with it. */}
       {expanded && (
         <ul className="divide-y divide-border/60 border-t border-border/60">
           {alerts.map((alert) => {
@@ -420,8 +402,7 @@ export function WCAlertBanner() {
             const named = (alert.people?.length ?? 0) + (alert.morePeople ?? 0);
             const action = named === 1 ? "See profile" : named ? "See all" : "Open";
             return (
-              <li key={alert.id} className={cn("relative flex items-center gap-3 pl-5 pr-3 py-3 transition-colors group", rowHover[alert.severity])}>
-                <span className={cn("absolute left-0 inset-y-0 w-[3px]", rail[alert.severity])} aria-hidden="true" />
+              <li key={alert.id} className={cn("flex items-center gap-3 py-3 pl-4 pr-3 transition-colors", rowHover[alert.severity])}>
                 <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", tile[alert.severity])}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -430,11 +411,11 @@ export function WCAlertBanner() {
                   {alert.label}
                   {alert.people?.length ? (
                     <>
-                      {" — "}
+                      {": "}
                       {alert.people.map((p, i) => (
                         <span key={p.id}>
                           {i > 0 && ", "}
-                          <Link to={p.href ?? `/people/${p.id}`} className="font-medium underline-offset-2 hover:underline hover:text-primary">
+                          <Link to={p.href ?? `/people/${p.id}`} className="font-medium underline-offset-2 hover:text-brand hover:underline">
                             {p.name}
                           </Link>
                         </span>
@@ -442,7 +423,7 @@ export function WCAlertBanner() {
                       {alert.morePeople ? (
                         <>
                           {" and "}
-                          <Link to={alert.href} className="font-medium underline-offset-2 hover:underline hover:text-primary">
+                          <Link to={alert.href} className="font-medium underline-offset-2 hover:text-brand hover:underline">
                             {alert.morePeople} more
                           </Link>
                         </>
@@ -452,7 +433,8 @@ export function WCAlertBanner() {
                 </span>
                 <Link
                   to={alert.href}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border/80 bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-muted"
+                  aria-label={`${action}: ${alert.label}`}
+                  className="tap inline-flex shrink-0 items-center gap-1 rounded-lg border border-border-strong bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                 >
                   <span className="hidden sm:inline">{action}</span>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

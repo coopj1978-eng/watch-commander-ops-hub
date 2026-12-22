@@ -46,32 +46,8 @@ type Status =
   | { kind: "on_duty"; label: "On duty" };
 
 function StatusBadge({ status }: { status: Status }) {
-  const cls =
-    status.kind === "stage3"
-      ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900"
-      : status.kind === "sick"
-      ? "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900"
-      : status.kind === "leave"
-      ? "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
-      : "bg-green-100 text-green-700 border-green-300 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900";
-
-  const dotCls =
-    status.kind === "stage3"
-      ? "bg-red-500"
-      : status.kind === "sick"
-      ? "bg-amber-500"
-      : status.kind === "leave"
-      ? "bg-blue-500"
-      : "bg-green-500";
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-[11px] font-medium border ${cls}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} aria-hidden />
-      {status.label}
-    </span>
-  );
+  const tone = status.kind === "stage3" ? "danger" : status.kind === "sick" ? "warning" : status.kind === "leave" ? "info" : "success";
+  return <Badge variant={tone}>{status.label}</Badge>;
 }
 
 // Tiny coloured pill for a qualification
@@ -80,11 +56,11 @@ function Qual({ label, tone = "default" }: { label: string; tone?: "default" | "
     tone === "orange"
       ? "bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300"
       : tone === "blue"
-      ? "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+      ? "bg-blue-500/10 text-info"
       : tone === "purple"
       ? "bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300"
       : tone === "amber"
-      ? "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      ? "bg-amber-500/10 text-warning"
       : "bg-muted text-muted-foreground";
   return (
     <span className={`inline-flex px-1.5 py-px rounded text-[9px] font-mono font-semibold tracking-wide ${cls}`}>
@@ -223,9 +199,9 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
     return (
       <section aria-label="Crew" className="rounded-2xl border border-border/70 bg-card shadow-card p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Crew · {watch} Watch</h2>
+          <h2 className="text-sm font-semibold">{watch} Watch crew</h2>
           <Link to="/people" className="tap text-xs text-muted-foreground hover:text-foreground">
-            {isLoading ? "…" : <><span className="font-mono tabular-nums text-foreground">{onDutyCount}/{rows.length}</span> available →</>}
+            {isLoading ? "…" : <><span className="font-medium tabular-nums text-foreground">{onDutyCount} of {rows.length}</span> available →</>}
           </Link>
         </div>
         {isLoading ? (
@@ -249,7 +225,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                       <button
                         onClick={() => bookBackFit.mutate(r.absence_id!)}
                         disabled={bookBackFit.isPending}
-                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-950/30"
+                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-success hover:bg-emerald-500/10"
                         title="Book back fit and close the sickness"
                       >
                         <Heart className="h-3 w-3" /> Fit
@@ -294,11 +270,11 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
   }
 
   return (
-    <Card className="border-t-2 border-t-brand">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-brand" />
-          <CardTitle className="text-sm font-medium">Crew on Watch</CardTitle>
+          <Users className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-medium">Crew on watch</CardTitle>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {!isLoading && (
@@ -430,7 +406,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                            className="h-7 px-2 text-xs text-destructive hover:text-destructive hover:bg-red-500/10"
                             onClick={() => openLogSickFor(r.id, r.name)}
                             aria-label={`Log ${r.name} sick`}
                           >
@@ -442,7 +418,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-7 px-2 text-xs text-green-700 hover:text-green-800 hover:bg-green-50 dark:hover:bg-green-950/20"
+                              className="h-7 px-2 text-xs text-success hover:text-success hover:bg-emerald-500/10"
                               disabled={bookBackFit.isPending}
                               onClick={() => bookBackFit.mutate(r.absence_id!)}
                               title="Book this firefighter back fit and close the sickness"

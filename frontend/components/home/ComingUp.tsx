@@ -69,7 +69,7 @@ export function ComingUp() {
                           {new Date(e.when).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                         </span>
                         <span className="min-w-0 truncate">{e.what}</span>
-                        {e.is_critical && <span className="shrink-0 text-[10px] font-semibold uppercase text-red-600 dark:text-red-400">Critical</span>}
+                        {e.is_critical && <span className="shrink-0 text-[10px] font-semibold uppercase text-destructive">Critical</span>}
                       </Link>
                     </li>
                   ))}

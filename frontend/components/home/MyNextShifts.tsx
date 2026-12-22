@@ -56,7 +56,7 @@ function ShiftIcon({ line }: { line: ShiftLine }) {
         line.tone === "off" ? "text-muted-foreground/60"
           : line.tone === "extra" ? "text-brand dark:text-brand-bright"
           : line.tone === "detached" ? "text-sky-600 dark:text-sky-400"
-          : line.night ? "text-indigo-500" : "text-warning",
+          : line.night ? "text-indigo-500 dark:text-indigo-300" : "text-warning",
       )}
     />
   );
@@ -130,7 +130,7 @@ export function MyNextShifts() {
               return (
                 <li key="leave" className="flex items-center gap-3 py-2.5">
                   <div className="flex w-[4.75rem] shrink-0 items-center">
-                    <Palmtree aria-hidden className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <Palmtree aria-hidden className="h-4 w-4 text-success" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium">{leaveRow!.title}</div>
@@ -164,7 +164,7 @@ export function MyNextShifts() {
                   <div className="truncate text-xs text-muted-foreground">
                     <span className={cn("font-mono tabular-nums", line.tone === "off" && "line-through decoration-muted-foreground/50")}>{line.times}</span>
                     {line.detail && (
-                      <span className={cn(line.waiting && "font-medium text-amber-700 dark:text-amber-400")}> · {line.detail}</span>
+                      <span className={cn(line.waiting && "font-medium text-warning")}> · {line.detail}</span>
                     )}
                   </div>
                 </div>

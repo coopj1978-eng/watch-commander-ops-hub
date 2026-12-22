@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { getNextShiftDate } from "@/lib/shiftRota";
+import { useMyCrew } from "@/lib/myCrew";
 import backend from "@/lib/backend";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,11 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Chip } from "@/components/ui/chip";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { Loader2 } from "lucide-react";
 
-const PRIORITIES = ["Low", "Med", "High"];
+const PRIORITIES = [["Low", "Low"], ["Med", "Medium"], ["High", "High"]];
 
 export function QuickAssignTasks() {
   const { user: currentUser } = useAuth();
@@ -31,17 +33,7 @@ export function QuickAssignTasks() {
 
   const [selectedFFs, setSelectedFFs] = useState<Set<string>>(new Set());
 
-  const { data: users } = useQuery({
-    queryKey: ["crew-firefighters"],
-    queryFn: async () => {
-      const response = await backend.user.list({});
-      const foundUser = response.users.find((u) => u.id === currentUser?.id);
-      if (!foundUser?.watch_unit) return [];
-      return response.users.filter(
-        (u) => u.role === "FF" && u.watch_unit === foundUser.watch_unit
-      );
-    },
-  });
+  const { data: users, isLoading } = useMyCrew();
 
   const bulkAssignMutation = useMutation({
     mutationFn: async () => {
@@ -59,7 +51,7 @@ export function QuickAssignTasks() {
     onSuccess: () => {
       toast({
         title: "Tasks assigned",
-        description: `Successfully assigned ${selectedFFs.size} task(s)`,
+        description: `${selectedFFs.size} ${selectedFFs.size === 1 ? "person has" : "people have"} it now`,
       });
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["crew-stats"] });
@@ -76,8 +68,8 @@ export function QuickAssignTasks() {
     onError: (error: any) => {
       console.error(error);
       toast({
-        title: "Error",
-        description: "Failed to assign tasks",
+        title: "Couldn't give out the task",
+        description: "Nothing was saved. Please try again.",
         variant: "destructive",
       });
     },
@@ -106,16 +98,16 @@ export function QuickAssignTasks() {
     e.preventDefault();
     if (!formData.title.trim()) {
       toast({
-        title: "Error",
-        description: "Task title is required",
+        title: "What's the task?",
+        description: "Give it a name first.",
         variant: "destructive",
       });
       return;
     }
     if (selectedFFs.size === 0) {
       toast({
-        title: "Error",
-        description: "Please select at least one firefighter",
+        title: "Who's it for?",
+        description: "Pick at least one person.",
         variant: "destructive",
       });
       return;
@@ -126,21 +118,19 @@ export function QuickAssignTasks() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Quick Assign Tasks</CardTitle>
-        <CardDescription>
-          Assign tasks to multiple firefighters with staggered due dates
-        </CardDescription>
+        <CardTitle>Give a task to several people</CardTitle>
+        <CardDescription>Each of them gets their own. Space them out if they can't all be done on the same day.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="title">Task Title</Label>
+              <Label htmlFor="title">Task</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g., Complete Fire Safety Training"
+                placeholder="e.g. Read the new high rise SOP"
               />
             </div>
 
@@ -150,21 +140,17 @@ export function QuickAssignTasks() {
                 value={formData.priority}
                 onValueChange={(v) => setFormData({ ...formData, priority: v })}
               >
-                <SelectTrigger id="priority">
+                <SelectTrigger id="priority" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PRIORITIES.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {p}
-                    </SelectItem>
-                  ))}
+                  {PRIORITIES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="start_date">Start Date</Label>
+              <Label htmlFor="start_date">First one due</Label>
               <Input
                 id="start_date"
                 type="date"
@@ -174,7 +160,7 @@ export function QuickAssignTasks() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="stagger_days">Stagger Days</Label>
+              <Label htmlFor="stagger_days">Days between each person</Label>
               <Input
                 id="stagger_days"
                 type="number"
@@ -184,56 +170,34 @@ export function QuickAssignTasks() {
                   setFormData({ ...formData, stagger_days: parseInt(e.target.value) || 0 })
                 }
               />
-              <p className="text-xs text-muted-foreground">
-                Days between each assignment
-              </p>
+              <p className="text-xs text-muted-foreground">0 makes them all due on the same day.</p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description (Optional)</Label>
+            <Label htmlFor="description">Details <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Add task details…"
-              rows={3}
+              rows={2}
             />
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>Select Firefighters ({selectedFFs.size} selected)</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSelectAll}
-              >
-                {selectedFFs.size === users?.length ? "Deselect All" : "Select All"}
-              </Button>
-            </div>
-            <div className="border rounded-md p-4 max-h-48 overflow-y-auto space-y-2">
-              {!users || users.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No firefighters found in your crew</p>
-              ) : (
-                users.map((ff) => (
-                  <div key={ff.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`ff-${ff.id}`}
-                      checked={selectedFFs.has(ff.id)}
-                      onCheckedChange={() => handleToggleFF(ff.id)}
-                    />
-                    <label
-                      htmlFor={`ff-${ff.id}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex-1"
-                    >
-                      {ff.name} {ff.rank && `(${ff.rank})`}
-                    </label>
-                  </div>
-                ))
-              )}
-            </div>
+          <div className="space-y-2" role="group" aria-label="Who it's for">
+            <p className="text-sm font-medium">Who it's for</p>
+            {isLoading ? (
+              <Skeleton className="h-9 w-full" />
+            ) : !users?.length ? (
+              <p className="text-sm text-muted-foreground">There are no firefighters on your watch yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <Chip on={selectedFFs.size === users.length} onClick={handleSelectAll}>Everyone</Chip>
+                {users.map((ff) => (
+                  <Chip key={ff.id} on={selectedFFs.has(ff.id)} onClick={() => handleToggleFF(ff.id)}>{ff.name}</Chip>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2">
@@ -252,13 +216,11 @@ export function QuickAssignTasks() {
                 setSelectedFFs(new Set());
               }}
             >
-              Reset
+              Clear
             </Button>
             <Button type="submit" disabled={bulkAssignMutation.isPending}>
-              {bulkAssignMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Assign Tasks
+              {bulkAssignMutation.isPending && <Loader2 className="animate-spin" />}
+              Give out the task
             </Button>
           </div>
         </form>
