@@ -32,7 +32,6 @@ import {
   type DragEndEvent,
   type DragStartEvent,
   type CollisionDetection,
-  pointerWithin,
   rectIntersection,
   type Modifier,
 } from "@dnd-kit/core";
@@ -41,14 +40,16 @@ import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/rea
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
 import { useSickOn } from "@/lib/absences";
-import { getTodayShift, getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
+import { getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
-import { drivingShort, isDriver } from "@/lib/qualifications";
+import { isDriver } from "@/lib/qualifications";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { initialsOf } from "@/lib/taskUi";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
 import { ShiftNavigator } from "@/components/crewing/ShiftNavigator";
+import { AddToBoardDialog } from "@/components/crewing/AddToBoardDialog";
 import { AutoCrewDialog } from "@/components/crewing/AutoCrewDialog";
+import { DetachDialog, type Detachment } from "@/components/crewing/DetachDialog";
 import { QuickQualsDialog, type QuickQualsTarget } from "@/components/crewing/QuickQualsDialog";
 import { CanteenCard, CanteenContext, CanteenToggle, useCanteen } from "@/components/crewing/CanteenCard";
 import { MySeatStrip } from "@/components/crewing/MySeatStrip";
@@ -62,16 +63,8 @@ import { ToastAction } from "@/components/ui/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  AlertTriangle, CheckCircle2, ChefHat, Copy, GripVertical, Loader2,
+  AlertTriangle, CheckCircle2, ChefHat, GripVertical, Loader2,
   MapPin, Plus, Truck, Users, X,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -258,7 +251,7 @@ function memberMeetsSlotRole(
 
 /** What's wrong with someone in a seat they don't hold the qualification for, or null. */
 function seatWarning(member: RosterMember, role: CrewRole): string | null {
-  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "Passed LGV, not ERD yet — not a Driver" : "Not a Driver (hasn't passed ERD)";
+  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "Passed LGV but not ERD, so not a Driver yet" : "Not a Driver (hasn't passed ERD)";
   if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
   if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
   return null;
@@ -873,7 +866,7 @@ function DraggableFilledSlot({
         {isSick && (
           <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-destructive">
             <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-            <span className="truncate">Off sick — needs replacing</span>
+            <span className="truncate">Off sick, needs replacing</span>
           </p>
         )}
         {/* Visible qualification warning — replaces the old tooltip-only
@@ -914,129 +907,6 @@ function DraggableFilledSlot({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// InlinePicker — click-to-assign fallback (keyboard / accessibility)
-// ─────────────────────────────────────────────────────────────────────────────
-
-function InlinePicker({
-  roster,
-  alreadyAssignedIds,
-  isPending,
-  slotRole,
-  onAssign,
-  onCancel,
-}: {
-  roster: RosterMember[];
-  alreadyAssignedIds: Set<string>;
-  isPending: boolean;
-  /** Role the slot requires — drives qualification chips + sort order. */
-  slotRole: CrewRole;
-  onAssign: (userId: string | undefined, externalName: string | undefined) => void;
-  onCancel: () => void;
-}) {
-  const [mode,     setMode]     = useState<"roster" | "external">("roster");
-  const [userId,   setUserId]   = useState("");
-  const [extName,  setExtName]  = useState("");
-
-  useEffect(() => { setMode("roster"); setUserId(""); setExtName(""); }, []);
-
-  const qualLabel = qualLabelForRole(slotRole);
-
-  // Sort: qualified members first, then unqualified, then alpha within each
-  // group. This surfaces the "right" people at the top of the dropdown.
-  const available = roster
-    .filter(m => !alreadyAssignedIds.has(m.id))
-    .slice()
-    .sort((a, b) => {
-      const aq = memberMeetsSlotRole(a, slotRole);
-      const bq = memberMeetsSlotRole(b, slotRole);
-      // qual === null means no qual requirement — treat as qualified
-      const aOk = aq === null || aq === true;
-      const bOk = bq === null || bq === true;
-      if (aOk !== bOk) return aOk ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-  const valid     = mode === "roster" ? !!userId : extName.trim().length > 0;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 py-1.5 pl-1">
-      {mode === "roster" ? (
-        <Select value={userId} onValueChange={setUserId}>
-          <SelectTrigger className="h-8 text-xs w-60 min-w-0">
-            <SelectValue placeholder="Select person…" />
-          </SelectTrigger>
-          <SelectContent>
-            {!available.length && <SelectItem value="_none" disabled>All assigned</SelectItem>}
-            {available.map(m => {
-              const meets = memberMeetsSlotRole(m, slotRole);
-              // meets === null means no qual requirement for this slot
-              const unqual = meets === false;
-              return (
-                <SelectItem key={m.id} value={m.id}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={unqual ? "text-muted-foreground" : ""}>
-                      {m.name}{m.rank ? ` — ${m.rank}` : ""}
-                    </span>
-                    {unqual && qualLabel && (
-                      <span
-                        className="text-[9px] font-semibold px-1 py-px rounded bg-red-500/10 text-destructive"
-                        title={`Not ${qualLabel} qualified`}
-                      >
-                        ⚠ No {qualLabel}
-                      </span>
-                    )}
-                    {/* Compact qual summary chips — shown in muted colour so
-                        qualified members at a glance read "BA·LGV·OIC" style. */}
-                    {!unqual && (
-                      <span className="text-[9px] font-mono text-muted-foreground/70">
-                        {[
-                          m.ba && "BA",
-                          drivingShort(m),
-                          m.oic && "OIC",
-                        ].filter(Boolean).join(" · ")}
-                      </span>
-                    )}
-                  </span>
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-      ) : (
-        <Input aria-label="External name"
-          className="h-8 text-xs w-48 min-w-0"
-          placeholder="e.g. FF Jones (Blue Watch)"
-          value={extName}
-          onChange={e => setExtName(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && valid && onAssign(undefined, extName.trim())}
-          autoFocus
-        />
-      )}
-
-      <button
-        onClick={() => { setMode(m => m === "roster" ? "external" : "roster"); setUserId(""); setExtName(""); }}
-        className="tap text-[11px] text-warning hover:underline whitespace-nowrap"
-      >
-        {mode === "roster" ? "+ External / CoS" : "← Roster"}
-      </button>
-
-      <div className="flex gap-1 ml-auto">
-        <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={onCancel} disabled={isPending}>
-          Cancel
-        </Button>
-        <Button
-          size="sm" className="h-7 px-2 text-xs gap-1"
-          disabled={!valid || isPending}
-          onClick={() => onAssign(mode === "roster" ? userId : undefined, mode === "external" ? extName.trim() : undefined)}
-        >
-          {isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-          Assign
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // SlotRow — one named role row inside an appliance card
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1044,15 +914,10 @@ function SlotRow({
   slotId,
   slot,
   entry,
-  roster,
-  alreadyAssignedIds,
   isActive,
   isDragActive,
   canEdit,
-  isPending,
   onActivate,
-  onDeactivate,
-  onAssign,
   onRemove,
   isLast,
   qualWarning,
@@ -1068,15 +933,10 @@ function SlotRow({
   slotId: string;
   slot: ApplianceSlot;
   entry: CrewingEntry | undefined;
-  roster: RosterMember[];
-  alreadyAssignedIds: Set<string>;
   isActive: boolean;
   isDragActive: boolean;
   canEdit: boolean;
-  isPending: boolean;
   onActivate: () => void;
-  onDeactivate: () => void;
-  onAssign: (userId: string | undefined, externalName: string | undefined) => void;
   onRemove: (id: number) => void;
   isLast: boolean;
   qualWarning?: string | null;
@@ -1134,9 +994,7 @@ function ApplianceSlotsCard({
   activeSlotId,
   isDragActive,
   draggingMember,
-  addPending,
   onActivateSlot,
-  onDeactivateSlot,
   onSlotAssign,
   onRemove,
   planBySlot,
@@ -1156,9 +1014,7 @@ function ApplianceSlotsCard({
    *  whether the drag would meet its role requirement. Null when dragging
    *  an already-placed entry (re-move) or when no drag is active. */
   draggingMember: RosterMember | null;
-  addPending: boolean;
   onActivateSlot: (slotId: string) => void;
-  onDeactivateSlot: () => void;
   onSlotAssign: (slotId: string, userId: string | undefined, extName: string | undefined, role: CrewRole) => void;
   onRemove: (id: number) => void;
 }) {
@@ -1187,8 +1043,6 @@ function ApplianceSlotsCard({
   const specialismWarnings: string[] = [];
   if (canEdit && hasAnyCrewed && !hasMassDeconCover) specialismWarnings.push("No Mass Decon operator");
   if (canEdit && hasAnyCrewed && !hasHookliftCover)  specialismWarnings.push("No Hooklift / Prime Mover operator");
-
-  const assignedInAppliance = new Set(entries.filter(e => e.user_id).map(e => e.user_id!));
 
   const reqCount  = slots.filter(s => s.required).length;
   const reqFilled = slotEntries.filter((e, i) => e && slots[i].required).length;
@@ -1249,15 +1103,10 @@ function ApplianceSlotsCard({
               slotId={slotId}
               slot={slot}
               entry={slotEntries[idx]}
-              roster={roster}
-              alreadyAssignedIds={assignedInAppliance}
               isActive={activeSlotId === slotId}
               isDragActive={isDragActive}
               canEdit={canEdit}
-              isPending={addPending}
               onActivate={() => onActivateSlot(slotId)}
-              onDeactivate={onDeactivateSlot}
-              onAssign={(uid, ext) => onSlotAssign(slotId, uid, ext, slot.role)}
               onRemove={onRemove}
               isLast={idx === slots.length - 1}
               qualWarning={qualWarnings[idx]}
@@ -1280,32 +1129,13 @@ function ApplianceSlotsCard({
 // DetachedCard — free-form list, no slots
 // ─────────────────────────────────────────────────────────────────────────────
 
-function DetachedCard({
-  entries,
-  roster,
-  canEdit,
-  showPicker,
-  isPending,
-  isDragActive,
-  allAssignedIds,
-  onShowPicker,
-  onHidePicker,
-  onAssign,
-  onRemove,
-  me,
-}: {
+function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }: {
   /** The viewer's user id — their own line is highlighted. */
   me?: string;
   entries: CrewingEntry[];
-  roster: RosterMember[];
   canEdit: boolean;
-  showPicker: boolean;
-  isPending: boolean;
   isDragActive: boolean;
-  allAssignedIds: Set<string>;
-  onShowPicker: () => void;
-  onHidePicker: () => void;
-  onAssign: (uid: string | undefined, ext: string | undefined) => void;
+  onAdd: () => void;
   onRemove: (id: number) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -1340,7 +1170,7 @@ function DetachedCard({
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-4 space-y-1">
-        {entries.length === 0 && !showPicker && (
+        {entries.length === 0 && (
           <p className="py-1 text-xs text-muted-foreground">Nobody is detached.</p>
         )}
         {entries.map(e => {
@@ -1369,22 +1199,10 @@ function DetachedCard({
             </div>
           );
         })}
-        {showPicker && (
-          <div className="pt-2 border-t border-border/40">
-            <InlinePicker
-              roster={roster}
-              alreadyAssignedIds={allAssignedIds}
-              isPending={isPending}
-              slotRole="detached"
-              onAssign={onAssign}
-              onCancel={onHidePicker}
-            />
-          </div>
-        )}
-        {canEdit && !showPicker && (
-          <Button variant="ghost" size="sm" className="mt-1 w-full h-7 text-xs text-muted-foreground gap-1.5" onClick={onShowPicker}>
-            <Plus className="h-3.5 w-3.5" />
-            Add Detached / Other
+        {canEdit && (
+          <Button variant="ghost" size="sm" className="mt-1 w-full text-muted-foreground" onClick={onAdd}>
+            <Plus />
+            Record a detachment
           </Button>
         )}
       </CardContent>
@@ -1718,256 +1536,6 @@ function RosterPanel({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ExternalDialog — add crew from another watch / station
-// Supports two modes:
-//   "roster"   — pick a real person from another watch's roster (links to their profile)
-//   "freetext" — type a name manually (for external stations / agency staff)
-// ─────────────────────────────────────────────────────────────────────────────
-
-function ExternalDialog({
-  open,
-  onClose,
-  onAdd,
-  currentWatch,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onAdd: (userId: string | undefined, name: string | undefined, isCoS: boolean, fromWatch?: string) => void;
-  currentWatch: string;
-}) {
-  const [mode,          setMode]         = useState<"roster" | "freetext">("roster");
-  const [selectedWatch, setSelectedWatch] = useState<string>("");
-  const [userId,        setUserId]        = useState("");
-  const [name,          setName]          = useState("");
-
-  // Other watches the user can borrow from
-  const otherWatches = WATCHES.filter(w => w !== currentWatch);
-
-  // Fetch that watch's roster when selected
-  const { data: otherRosterData, isLoading: rosterLoading } = useQuery({
-    queryKey: ["crewing-roster", selectedWatch],
-    queryFn:  () => backend.crewing.roster({ watch: selectedWatch }),
-    enabled:  mode === "roster" && !!selectedWatch,
-  });
-  const otherRoster = otherRosterData?.members ?? [];
-
-  const valid =
-    mode === "roster"
-      ? !!selectedWatch && !!userId
-      : name.trim().length > 0;
-
-  const reset = () => {
-    setMode("roster"); setSelectedWatch(""); setUserId(""); setName("");
-  };
-
-  const handleAdd = () => {
-    if (!valid) return;
-    if (mode === "roster") {
-      const member = otherRoster.find(m => m.id === userId);
-      onAdd(userId, member?.name, true, selectedWatch);
-    } else {
-      onAdd(undefined, name.trim(), false);
-    }
-    reset();
-  };
-
-  const handleClose = () => { reset(); onClose(); };
-
-  return (
-    <Dialog open={open} onOpenChange={v => !v && handleClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Add External / Change of Shift</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 pt-1">
-
-          {/* Mode toggle */}
-          <div role="radiogroup" aria-label="Who are you adding?" className="seg h-10">
-            <button type="button" role="radio" aria-checked={mode === "roster"} onClick={() => { setMode("roster"); setName(""); }}>
-              From another watch
-            </button>
-            <button type="button" role="radio" aria-checked={mode === "freetext"} onClick={() => { setMode("freetext"); setSelectedWatch(""); setUserId(""); }}>
-              Type a name
-            </button>
-          </div>
-
-          {/* ── Roster mode ── */}
-          {mode === "roster" && (
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs">Watch</Label>
-                <Select
-                  value={selectedWatch}
-                  onValueChange={v => { setSelectedWatch(v); setUserId(""); }}
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Select watch…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {otherWatches.map(w => (
-                      <SelectItem key={w} value={w}>{w} Watch</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {selectedWatch && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Person</Label>
-                  <Select value={userId} onValueChange={setUserId} disabled={rosterLoading || !otherRoster.length}>
-                    <SelectTrigger className="h-9">
-                      {rosterLoading
-                        ? <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Loading…</span>
-                        : <SelectValue placeholder={otherRoster.length ? "Select person…" : "No members found"} />
-                      }
-                    </SelectTrigger>
-                    <SelectContent>
-                      {otherRoster.map(m => (
-                        <SelectItem key={m.id} value={m.id}>
-                          {m.name}{m.rank ? ` — ${m.rank}` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-[11px] text-muted-foreground">
-                    Covers as Change of Shift — linked to their profile. Then tap a seat to put them in.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── Free-text mode ── */}
-          {mode === "freetext" && (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Name</Label>
-              <Input aria-label="Name"
-                placeholder="e.g. FF Jones (Blue Watch)"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && valid && handleAdd()}
-                autoFocus
-              />
-              <p className="text-[11px] text-muted-foreground">
-                For external stations or agency staff not in the system
-              </p>
-            </div>
-          )}
-
-          <div className="flex gap-2 pt-1">
-            <Button variant="outline" className="flex-1" onClick={handleClose}>Cancel</Button>
-            <Button className="flex-1 gap-1.5" onClick={handleAdd} disabled={!valid}>
-              <Plus className="h-3.5 w-3.5" />
-              Add to the board
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DetachmentModal — confirm destination + reason when dragging to detached zone
-// ─────────────────────────────────────────────────────────────────────────────
-
-const DETACHMENT_REASONS = [
-  "Operational cover",
-  "Mutual aid",
-  "Training",
-  "Secondment",
-  "Special duty",
-  "Other",
-];
-
-function DetachmentModal({
-  open,
-  name,
-  shiftDate,
-  isPending,
-  onConfirm,
-  onCancel,
-}: {
-  open: boolean;
-  name: string;
-  shiftDate: string;
-  isPending: boolean;
-  onConfirm: (toStation: string, reason: string, notes: string) => void;
-  onCancel: () => void;
-}) {
-  const [toStation, setToStation] = useState("");
-  const [reason,    setReason]    = useState("Operational cover");
-  const [notes,     setNotes]     = useState("");
-
-  // Reset fields whenever the modal opens
-  useEffect(() => {
-    if (open) { setToStation(""); setReason("Operational cover"); setNotes(""); }
-  }, [open]);
-
-  const valid = toStation.trim().length > 0;
-
-  return (
-    <Dialog open={open} onOpenChange={v => { if (!v) onCancel(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-warning" />
-            Record Detachment
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 pt-1">
-          <p className="text-sm text-muted-foreground">
-            Recording <span className="font-medium text-foreground">{name}</span> as detached on{" "}
-            <span className="font-medium text-foreground">{format(parseISO(shiftDate), "dd MMM yyyy")}</span>.
-          </p>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Detached to (station)</Label>
-            <Input aria-label="Detached to (station)"
-              placeholder="e.g. Stn 08 — Tollcross"
-              value={toStation}
-              onChange={e => setToStation(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && valid && onConfirm(toStation, reason, notes)}
-              autoFocus
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Reason</Label>
-            <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {DETACHMENT_REASONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Notes <span className="text-muted-foreground/60">(optional)</span></Label>
-            <Input aria-label="Notes"
-              placeholder="Any additional context…"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-            />
-          </div>
-
-          <div className="flex gap-2 pt-1">
-            <Button variant="outline" className="flex-1" onClick={onCancel} disabled={isPending}>Cancel</Button>
-            <Button
-              className="flex-1"
-              onClick={() => onConfirm(toStation, reason, notes)}
-              disabled={!valid || isPending}
-            >
-              {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
-              Record &amp; Assign
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // CrewingBoard — main component
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1997,7 +1565,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const [shiftType,      setShiftType]      = useState<ShiftType>(asked?.shiftType ?? smartDefaults.shiftType);
   const [watch,          setWatch]          = useState<string>(asked && askedWatch && hasRotaConfig(askedWatch) ? askedWatch : userWatch);
   const [activeSlotId,   setActiveSlotId]   = useState<string | null>(null);
-  const [showDetached,   setShowDetached]   = useState(false);
   const [showExtDialog,  setShowExtDialog]  = useState(false);
   const [autoOpen,       setAutoOpen]       = useState(false);
   const [autoBusy,       setAutoBusy]       = useState(false);
@@ -2105,7 +1672,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     onSuccess: () => {
       refreshBoard();
       setActiveSlotId(null);
-      setShowDetached(false);
+      setPendingDetach(null);
       setShowExtDialog(false);
     },
     onError: (_err, req) => {
@@ -2117,7 +1684,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           return next;
         });
       }
-      toast({ title: "Error", description: "Failed to add crew member.", variant: "destructive" });
+      toast({ title: "They didn't go on the board", description: "Check your connection and try again.", variant: "destructive" });
     },
     onSettled: (_data, _err, req) => {
       // Always clear pending after query refetch completes
@@ -2134,7 +1701,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const removeMut = useMutation({
     mutationFn: (id: number) => backend.crewing.remove(id),
     onSuccess: () => refreshBoard(),
-    onError: () => toast({ title: "Error", description: "Failed to remove crew member.", variant: "destructive" }),
+    onError: () => toast({ title: "They're still on the board", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   // Move a placed entry to a different slot (remove old → add to new)
@@ -2144,7 +1711,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       return backend.crewing.add(addReq);
     },
     onSuccess: () => refreshBoard(),
-    onError: () => toast({ title: "Error", description: "Failed to move crew member.", variant: "destructive" }),
+    // It comes off one seat, then goes on the other, so it may have stopped half-way.
+    onError: () => {
+      refreshBoard();
+      toast({ title: "The move didn't finish", description: "Check the board. They may need putting back on.", variant: "destructive" });
+    },
   });
 
   // Record a detachment event + add crewing entry in one go
@@ -2185,9 +1756,9 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       refreshBoard();
       qc.invalidateQueries({ queryKey: ["detachments-rota"] });
       setPendingDetach(null);
-      toast({ title: "Detachment recorded", description: "Crew member added to detached list and detachment logged." });
+      toast({ title: "Detachment recorded", description: "It's on the board, and it counts on the detachment rota." });
     },
-    onError: () => toast({ title: "Error", description: "Failed to record detachment.", variant: "destructive" }),
+    onError: () => toast({ title: "It didn't save", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   const copyMut = useMutation({
@@ -2195,12 +1766,12 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     onSuccess: (data) => {
       refreshBoard();
       if (!data.entries.length) {
-        toast({ title: "No previous shift found", description: "No earlier crewing record to copy from." });
+        toast({ title: "Nothing to copy", description: `There's no earlier ${shiftType} with a crew on it.` });
       } else {
-        toast({ title: "Crewing copied", description: `Copied ${data.entries.length} crew from the last ${shiftType} shift.` });
+        toast({ title: "Crew copied", description: `${data.entries.length} from the last ${shiftType}.` });
       }
     },
-    onError: () => toast({ title: "Error", description: "Failed to copy previous crewing.", variant: "destructive" }),
+    onError: () => toast({ title: "It didn't copy", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   // ── Derived data ──────────────────────────────────────────────────────────
@@ -2390,7 +1961,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       if (p.userId) add(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
     }
     for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, `${c.kind} cover`, false);
-    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]} · ${c.watchUnit}`, false, c.watchUnit);
+    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, false, c.watchUnit);
     return out;
   }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);
   const boardMembers = useMemo(() => [...roster, ...[...extras.values()].map(x => x.member)], [roster, extras]);
@@ -2430,7 +2001,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   // Empty seats on both pumps, and auto-crew's proposal for them — the same
   // proposal shows as the one-tap suggestion in each empty seat.
-  const { openSeats, plan, planBySlot } = useMemo(() => {
+  const { plan, planBySlot } = useMemo(() => {
     const seats: Seat[] = [];
     (["b10p1", "b10p2"] as const).forEach(appl => {
       APPLIANCE_SLOTS[appl].forEach((slot, idx) => {
@@ -2447,7 +2018,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       const m = memberById.get(member.id);
       if (m) bySlot.set(seat.key, m);
     });
-    return { openSeats: seats, plan: p, planBySlot: bySlot };
+    return { plan: p, planBySlot: bySlot };
   }, [boardMembers, memberById, unavailable, slotEntryMap]);
 
   const applyAutoCrew = async () => {
@@ -2468,7 +2039,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     setAutoOpen(false);
     toast({
       title: `Crewed ${ok} seat${ok === 1 ? "" : "s"}`,
-      description: ok < plan.picks.length ? `${plan.picks.length - ok} couldn't be added — check the board.` : "Swap anyone by dragging, or remove with ✕.",
+      description: ok < plan.picks.length ? `${plan.picks.length - ok} couldn't be added, so check the board.` : "Swap anyone by dragging them, or take them off with the X.",
     });
   };
 
@@ -2533,27 +2104,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       // Prevent double-assign if the mutation is still in flight
       if (allAssignedIds.has(member.id)) return;
 
-      if ((meta.role === "ba" || meta.role === "baeco") && !member.ba) {
-        toast({
-          title: "BA qualification warning",
-          description: `${member.name} is not BA qualified for this slot. Review before turnout.`,
-          action: updateAction(member, seatWarning(member, meta.role)),
-        });
-      } else if (meta.role === "driver" && !isDriver(member)) {
-        toast({
-          title: "Driver qualification warning",
-          description: member.driver_lgv
-            ? `${member.name} has passed LGV but not ERD yet, so isn't a Driver. Review before turnout.`
-            : `${member.name} isn't a Driver (hasn't passed ERD). Review before turnout.`,
-          action: updateAction(member, seatWarning(member, meta.role)),
-        });
-      } else if (meta.role === "oic" && !canTakeCharge(member)) {
-        toast({
-          title: "OIC qualification warning",
-          description: `${member.name} is not OIC qualified for this slot. Review before turnout.`,
-          action: updateAction(member, seatWarning(member, meta.role)),
-        });
-      }
+      warnIfUnqualified(member.id, meta.role);
       addMut.mutate({
         watch, shift_date: shiftDate, shift_type: shiftType,
         appliance: meta.appliance, crew_role: meta.role,
@@ -2612,7 +2163,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
     // No tap selection → open the inline picker as before.
     setActiveSlotId(slotId);
-    setShowDetached(false);
   };
 
   const handleSlotAssign = (
@@ -2634,12 +2184,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   const warnIfUnqualified = (userId: string, role: CrewRole) => {
     const member = memberById.get(userId);
-    const qual = qualLabelForRole(role);
-    if (member && qual && memberMeetsSlotRole(member, role) === false) {
-      const why = seatWarning(member, role);
+    const why = member && seatWarning(member, role);
+    if (member && why) {
       toast({
-        title: `${role === "driver" ? "Driver" : qual} qualification warning`,
-        description: `${member.name}: ${why ?? `not ${qual} qualified`}. Review before turnout.`,
+        title: "Check this seat before turnout",
+        description: `${member.name}: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`,
         // Their record is updated by their own watch's managers.
         action: rosterIds.has(member.id) ? updateAction(member, why) : undefined,
       });
@@ -2682,6 +2231,29 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     if (!already) setPendingExternal(prev => [...prev, ext]);
     // Ready to place: the banner says "tap an empty slot".
     if (!(ext.userId && allAssignedIds.has(ext.userId))) setTapSelectedId(extTapId(ext.tempId));
+  };
+
+  /** Off to another station: the box says where, and who if nobody was dropped on the list. */
+  const handleDetach = ({ userId, name, toStation, reason, notes }: Detachment) => {
+    const member = pendingDetach?.member ?? (userId ? memberById.get(userId) : undefined);
+    const entry  = pendingDetach?.entry;
+    if (!member && !entry) {
+      // Only a name: there's no profile to log a detachment against.
+      addMut.mutate({
+        watch, shift_date: shiftDate, shift_type: shiftType, appliance: "detached", crew_role: "detached",
+        external_name: name, is_change_of_shift: true,
+      });
+      return;
+    }
+    detachMut.mutate({
+      firefighterId:   member?.id ?? entry?.user_id ?? "",
+      firefighterName: member?.name ?? entry?.user_name ?? entry?.external_name ?? "Unknown",
+      toStation,
+      reason,
+      notes,
+      userId:       member?.id ?? entry?.user_id ?? undefined,
+      externalName: entry?.external_name         ?? undefined,
+    });
   };
 
   const dismissExternal = (tempId: string) => {
@@ -2879,9 +2451,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 activeSlotId={activeSlotId}
                 isDragActive={isDragActive}
                 draggingMember={dragMember}
-                addPending={addMut.isPending}
                 onActivateSlot={handleSlotActivate}
-                onDeactivateSlot={() => setActiveSlotId(null)}
                 onSlotAssign={handleSlotAssign}
                 onRemove={id => removeMut.mutate(id)}
                 planBySlot={planBySlot}
@@ -2895,9 +2465,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 activeSlotId={activeSlotId}
                 isDragActive={isDragActive}
                 draggingMember={dragMember}
-                addPending={addMut.isPending}
                 onActivateSlot={handleSlotActivate}
-                onDeactivateSlot={() => setActiveSlotId(null)}
                 onSlotAssign={handleSlotAssign}
                 onRemove={id => removeMut.mutate(id)}
                 planBySlot={planBySlot}
@@ -2906,21 +2474,9 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
               <CanteenCard canteen={canteen} offDuty={offDuty} canEdit={canEdit} onOpenRota={onOpenCanteenRota} />
               <DetachedCard
                 entries={detached}
-                roster={roster}
                 canEdit={canEdit}
-                showPicker={showDetached}
-                isPending={addMut.isPending}
                 isDragActive={isDragActive}
-                allAssignedIds={allAssignedIds}
-                onShowPicker={() => { setShowDetached(true); setActiveSlotId(null); }}
-                onHidePicker={() => setShowDetached(false)}
-                onAssign={(uid, ext) => {
-                  // Someone from the watch: ask where they're going, so the
-                  // detachment is recorded (as dragging them here does).
-                  const member = uid ? roster.find(m => m.id === uid) : undefined;
-                  if (member) { setShowDetached(false); setPendingDetach({ member }); return; }
-                  addMut.mutate({ watch, shift_date: shiftDate, shift_type: shiftType, appliance: "detached", crew_role: "detached", user_id: uid, external_name: ext, is_change_of_shift: !!ext });
-                }}
+                onAdd={() => { setPendingDetach({}); setActiveSlotId(null); }}
                 onRemove={id => removeMut.mutate(id)}
                 me={me}
               />
@@ -2969,7 +2525,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         return (
           <PersonPicker
             open
-            title={`${appl.toUpperCase()} · ${slot.label.replace(" (Optional)", "")}`}
+            title={`${slot.label.replace(" (Optional)", "")} on ${appl.toUpperCase()}`}
             role={slot.role as SeatRole}
             roster={boardMembers}
             notes={extraNotes}
@@ -2994,7 +2550,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       />
 
       {/* ── External / CoS dialog ──────────────────────────────────────── */}
-      <ExternalDialog
+      <AddToBoardDialog
         open={showExtDialog}
         onClose={() => setShowExtDialog(false)}
         onAdd={handleExternalAdd}
@@ -3019,30 +2575,14 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       </AlertDialog>
 
       {/* ── Detachment modal — a tile dropped on the detached zone, or a name picked from "Add" ── */}
-      <DetachmentModal
+      <DetachDialog
         open={!!pendingDetach}
-        name={
-          pendingDetach?.member?.name ??
-          pendingDetach?.entry?.user_name ??
-          pendingDetach?.entry?.external_name ??
-          "Unknown"
-        }
+        who={pendingDetach?.member?.name ?? (pendingDetach?.entry && (pendingDetach.entry.user_name ?? pendingDetach.entry.external_name ?? "Unknown"))}
+        people={roster.filter(m => !allAssignedIds.has(m.id))}
         shiftDate={shiftDate}
-        isPending={detachMut.isPending}
-        onConfirm={(toStation, reason, notes) => {
-          const member = pendingDetach?.member;
-          const entry  = pendingDetach?.entry;
-          detachMut.mutate({
-            firefighterId:   member?.id ?? entry?.user_id ?? "",
-            firefighterName: member?.name ?? entry?.user_name ?? entry?.external_name ?? "Unknown",
-            toStation,
-            reason,
-            notes,
-            userId:       member?.id ?? entry?.user_id       ?? undefined,
-            externalName: entry?.external_name               ?? undefined,
-          });
-        }}
-        onCancel={() => setPendingDetach(null)}
+        busy={detachMut.isPending || addMut.isPending}
+        onSave={handleDetach}
+        onClose={() => setPendingDetach(null)}
       />
       <QuickQualsDialog target={qualsFor} onClose={() => setQualsFor(null)} />
     </DndContext>

@@ -6,7 +6,9 @@ import backend from "@/lib/backend";
 import type { crewing } from "@/client";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Canteen duty on the crewing board (John, Nov 2026): one or two people per
 // shift, any firefighter on the watch (not a WC or CC), and they still ride. Tick the chef's hat on a
@@ -84,7 +86,7 @@ export function CanteenToggle({ userId, role }: { userId?: string | null; role?:
       onPointerDown={(e) => e.stopPropagation()} // don't start a drag
       onClick={(e) => { e.stopPropagation(); if (ctx.canEdit) ctx.toggle(userId); }}
       disabled={!ctx.canEdit}
-      title={on ? "On canteen — tap to take off" : "Put on canteen"}
+      title={on ? "On canteen. Tap to take off." : "Put on canteen"}
       aria-pressed={on}
       aria-label={on ? "On canteen" : "Put on canteen"}
       className={cn(
@@ -173,7 +175,7 @@ export function CanteenCard({
               onClick={() => setPicking(true)}
               className="tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground"
             >
-              {next ? "Other…" : "Choose…"}
+              {next ? "Someone else" : "Choose someone"}
             </button>
           </>
         )}
@@ -181,44 +183,50 @@ export function CanteenCard({
       </div>
 
       <Dialog open={picking} onOpenChange={setPicking}>
-        <DialogContent className="max-h-[85vh] sm:max-w-md overflow-y-auto">
+        <DialogContent pinned className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Canteen</DialogTitle>
-            <DialogDescription>Fairest first — whoever has gone longest without canteen (or never done it) is at the top. Tap a name to put them on.</DialogDescription>
+            <DialogTitle>Who's on canteen?</DialogTitle>
+            <DialogDescription>Whoever has gone longest without it is at the top. Tap a name to put them on.</DialogDescription>
           </DialogHeader>
-          <ul className="space-y-0.5">
-            {rota.map((m, i) => {
-              const reason = offDuty.get(m.user_id);
-              const already = canteen.byUser.has(m.user_id);
-              return (
-                <li key={m.user_id}>
-                  <button
-                    disabled={!!reason || already || busy}
-                    onClick={() => { add.mutate(m.user_id); setPicking(false); }}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left",
-                      reason || already ? "cursor-not-allowed opacity-50" : "hover:bg-muted",
-                    )}
-                  >
-                    <span className={cn(
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
-                      i === 0 && !reason && !already ? "bg-amber-400 text-neutral-950" : "bg-muted text-muted-foreground",
-                    )}>
-                      {i + 1}
-                    </span>
+          <DialogBody className="p-0">
+            <ul className="divide-y divide-border/60">
+              {rota.map((m) => {
+                const reason = canteen.byUser.has(m.user_id) ? "On canteen" : offDuty.get(m.user_id);
+                const last = lastOf.get(m.user_id);
+                const words = (
+                  <>
+                    <PersonAvatar name={m.name} tone={reason ? "away" : "person"} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{m.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {lastOf.get(m.user_id) ? `Last canteen ${sinceLabel(lastOf.get(m.user_id) ?? null)}` : "Not done canteen yet"}
+                      <span className="flex items-center gap-2">
+                        <span className={cn("truncate text-sm font-medium", reason && "text-muted-foreground")}>{m.name}</span>
+                        {m.user_id === next?.user_id && <Badge variant="success">Next</Badge>}
+                      </span>
+                      <span className="block text-[13px] text-muted-foreground">
+                        {last ? `Last canteen ${sinceLabel(last)}` : "Not done canteen yet"}
                         {m.recent_count > 0 && `, ${m.recent_count} in the last 90 days`}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">{already ? "On canteen" : reason ?? ""}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                    {reason && <span className="shrink-0 text-[13px] text-muted-foreground">{reason}</span>}
+                  </>
+                );
+                const shape = "flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left";
+                return (
+                  <li key={m.user_id}>
+                    {reason ? <div className={shape}>{words}</div> : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => { add.mutate(m.user_id); setPicking(false); }}
+                        className={cn(shape, "outline-none transition-colors hover:bg-muted/50 active:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-60")}
+                      >
+                        {words}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </section>
