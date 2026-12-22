@@ -7,16 +7,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { useConfirm } from "@/components/ConfirmBox";
+import { LineForm, RenameSection, SectionField } from "@/components/library/SectionBoxes";
+import { useKept } from "@/lib/useKept";
 import { groupContacts, sectionNames, splitNumbers, type ContactLine } from "@/lib/contacts";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -44,14 +41,14 @@ const EMPTY: Draft = { id: null, section: "", name: "", detail: "", numbers: "",
 export default function Contacts() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const canEdit = user?.role === "WC" || user?.role === "CC";
 
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [deleting, setDeleting] = useState<ContactLine | null>(null);
-  const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
-  const [removingSection, setRemovingSection] = useState<{ section: string; count: number } | null>(null);
+  const shown = useKept(draft);
+  const [renaming, setRenaming] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["contacts"],
@@ -80,7 +77,6 @@ export default function Contacts() {
     mutationFn: (id: number) => backend.contacts.remove(id),
     onSuccess: () => {
       refresh();
-      setDeleting(null);
       setDraft(null);
       toast({ title: "Number removed" });
     },
@@ -101,13 +97,23 @@ export default function Contacts() {
     mutationFn: (section: string) => backend.contacts.removeSection({ section }),
     onSuccess: (r) => {
       refresh();
-      setRemovingSection(null);
       toast({ title: "Section removed", description: `${r.lines} ${r.lines === 1 ? "number" : "numbers"} taken off.` });
     },
     onError: (e: any) => toast({ title: "Couldn't remove it", description: e?.message, variant: "destructive" }),
   });
 
-  const valid = !!draft && draft.section.trim() !== "" && draft.name.trim() !== "" && /\d/.test(draft.numbers);
+  const askRemove = async (line: ContactLine) => {
+    if (await confirm({ title: `Remove ${line.name}?`, body: "It comes off the Contacts page for everyone. This can't be undone.", yes: "Remove" })) remove.mutate(line.id);
+  };
+  const askRemoveSection = async (section: string) => {
+    const same = section.trim().toLowerCase();
+    const count = lines.filter((l) => l.section.trim().toLowerCase() === same).length;
+    if (await confirm({
+      title: `Remove the ${section} section?`,
+      body: `${count === 1 ? "Its one number comes" : `All ${count} of its numbers come`} off the Contacts page for everyone. This can't be undone.`,
+      yes: "Remove section",
+    })) removeSection.mutate(section);
+  };
 
   return (
     <div className="space-y-5">
@@ -170,7 +176,7 @@ export default function Contacts() {
                     type="button"
                     aria-label={`Rename the ${s.section} section`}
                     title="Rename this section"
-                    onClick={() => setRenaming({ from: s.section, to: s.section })}
+                    onClick={() => setRenaming(s.section)}
                     className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
                   >
                     <Pencil className="h-4 w-4" />
@@ -179,7 +185,7 @@ export default function Contacts() {
                     type="button"
                     aria-label={`Remove the ${s.section} section`}
                     title="Remove this section"
-                    onClick={() => setRemovingSection({ section: s.section, count: lines.filter((l) => l.section.trim().toLowerCase() === s.section.trim().toLowerCase()).length })}
+                    onClick={() => askRemoveSection(s.section)}
                     className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-red-500/10 hover:text-destructive sm:h-8 sm:w-8"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -245,140 +251,77 @@ export default function Contacts() {
         </p>
       )}
 
-      {/* Add or change a line */}
-      <Dialog open={!!draft} onOpenChange={(open) => !open && setDraft(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{draft?.newSection ? "New section" : draft?.id === null ? "Add a number" : "Change this number"}</DialogTitle>
-            <DialogDescription>
-              {draft?.newSection ? "Name the section and give it its first number." : "Everyone who can open Contacts sees it."}
-            </DialogDescription>
-          </DialogHeader>
-          {draft && (
-            <form
-              className="space-y-3"
-              onSubmit={(e) => { e.preventDefault(); if (valid && !save.isPending) save.mutate(draft); }}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="contact-section">{draft.newSection ? "Section name" : "Section"}</Label>
-                <Input
-                  id="contact-section"
-                  list={draft.newSection ? undefined : "contact-headings"}
-                  autoFocus={!!draft.newSection}
-                  value={draft.section}
-                  onChange={(e) => setDraft({ ...draft, section: e.target.value })}
-                  placeholder="e.g. Control and staffing"
-                  maxLength={60}
-                />
-                {!draft.newSection && draft.id !== null && (
-                  <p className="text-xs text-muted-foreground">Pick another section to move this number there.</p>
-                )}
-                <datalist id="contact-headings">
-                  {headings.map((h) => <option key={h} value={h} />)}
-                </datalist>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="contact-name">Who or what</Label>
-                <Input id="contact-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Control" maxLength={100} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="contact-detail">What it's for <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                <Input id="contact-detail" value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.target.value })} placeholder="e.g. Property manager" maxLength={120} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="contact-numbers">Number</Label>
-                <Input id="contact-numbers" inputMode="tel" value={draft.numbers} onChange={(e) => setDraft({ ...draft, numbers: e.target.value })} placeholder="e.g. 3999 / 0141 000 0000" maxLength={200} />
-                <p className="text-xs text-muted-foreground">More than one? Put a / between them.</p>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="contact-note">Note <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                <Input id="contact-note" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="e.g. Office hours only" maxLength={300} />
-              </div>
-              <DialogFooter className="flex-row items-center gap-2 pt-2 sm:justify-between">
-                {draft.id !== null ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="mr-auto text-destructive hover:bg-red-500/10 hover:text-destructive"
-                    onClick={() => setDeleting(lines.find((l) => l.id === draft.id) ?? null)}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Remove
-                  </Button>
-                ) : <span className="mr-auto" />}
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
-                <Button type="submit" disabled={!valid || save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
-              </DialogFooter>
-            </form>
+      <Dialog open={!!draft} onOpenChange={(open) => { if (!open) setDraft(null); }}>
+        {/* web-design-ok: its title is in LineForm */}
+        <DialogContent pinned className="sm:max-w-md">
+          {shown && (
+            <ContactForm
+              start={shown}
+              headings={headings}
+              busy={save.isPending || remove.isPending}
+              onSave={(d) => save.mutate(d)}
+              onRemove={() => { const line = lines.find((l) => l.id === shown.id); if (line) askRemove(line); }}
+              onClose={() => setDraft(null)}
+            />
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Rename a section */}
-      <Dialog open={!!renaming} onOpenChange={(open) => !open && setRenaming(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Rename this section</DialogTitle>
-            <DialogDescription>Its numbers stay as they are.</DialogDescription>
-          </DialogHeader>
-          {renaming && (
-            <form
-              className="space-y-3"
-              onSubmit={(e) => { e.preventDefault(); if (renaming.to.trim() && !renameSection.isPending) renameSection.mutate(renaming); }}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="section-name">Section name</Label>
-                <Input id="section-name" autoFocus value={renaming.to} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} maxLength={60} />
-              </div>
-              <DialogFooter className="flex-row justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
-                <Button type="submit" disabled={!renaming.to.trim() || renaming.to.trim() === renaming.from || renameSection.isPending}>
-                  {renameSection.isPending ? "Saving…" : "Save"}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Remove a whole section */}
-      <AlertDialog open={!!removingSection} onOpenChange={(open) => !open && setRemovingSection(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove the {removingSection?.section} section?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {removingSection?.count === 1 ? "Its 1 number comes" : `All ${removingSection?.count} of its numbers come`} off the Contacts page for everyone. This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => removingSection && removeSection.mutate(removingSection.section)}
-            >
-              Remove section
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove {deleting?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>It comes off the Contacts page for everyone. This can't be undone.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => deleting && remove.mutate(deleting.id)}
-            >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RenameSection
+        section={renaming}
+        about="Its numbers stay as they are."
+        busy={renameSection.isPending}
+        onSave={(to) => renaming !== null && renameSection.mutate({ from: renaming, to })}
+        onClose={() => setRenaming(null)}
+      />
     </div>
+  );
+}
+
+/** Add or change a number, or start a section with its first one. */
+function ContactForm({ start, headings, busy, onSave, onRemove, onClose }: {
+  start: Draft;
+  headings: string[];
+  busy: boolean;
+  onSave: (draft: Draft) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(start);
+  const set = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
+  const isNew = start.id === null;
+  return (
+    <LineForm
+      title={start.newSection ? "New section" : isNew ? "Add a number" : "Change this number"}
+      about={start.newSection ? "Name the section and give it its first number." : "Everyone who can open Contacts sees it."}
+      valid={draft.section.trim() !== "" && draft.name.trim() !== "" && /\d/.test(draft.numbers)}
+      busy={busy}
+      yes={start.newSection ? "Add section" : isNew ? "Add number" : "Save"}
+      onSave={() => onSave(draft)}
+      onRemove={isNew ? undefined : onRemove}
+      onClose={onClose}
+    >
+      <SectionField
+        value={draft.section}
+        onChange={(section) => set({ section })}
+        headings={headings}
+        starting={start.newSection}
+        hint={isNew ? undefined : "Pick another section to move this number there."}
+        placeholder="e.g. Control and staffing"
+      />
+      <Field label="Who or what">
+        <Input value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Control" maxLength={100} autoComplete="off" />
+      </Field>
+      <Field label="What it's for" optional>
+        <Input value={draft.detail} onChange={(e) => set({ detail: e.target.value })} placeholder="e.g. Property manager" maxLength={120} autoComplete="off" />
+      </Field>
+      {/* The full keyboard, not the phone pad: an iPhone's has no "/". */}
+      <Field label="Number" hint="More than one? Put a / between them.">
+        <Input value={draft.numbers} onChange={(e) => set({ numbers: e.target.value })} placeholder="e.g. 3999 / 0141 000 0000" maxLength={200} autoComplete="off" />
+      </Field>
+      <Field label="Note" optional>
+        <Input value={draft.note} onChange={(e) => set({ note: e.target.value })} placeholder="e.g. Office hours only" maxLength={300} autoComplete="off" />
+      </Field>
+    </LineForm>
   );
 }

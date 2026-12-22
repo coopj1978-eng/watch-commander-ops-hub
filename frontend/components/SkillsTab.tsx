@@ -4,17 +4,17 @@ import { useBackend, useCanEditProfiles } from "@/lib/rbac";
 import type { SkillRenewal } from "~backend/skill/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import { EmptyState } from "@/components/EmptyState";
-import { Award, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Award, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { drivingSkill } from "@/lib/qualifications";
 import { ukDate } from "@/lib/ukDate";
 
@@ -66,8 +66,8 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
 
   // The form: closed, a new skill, or the one being changed.
   const [form, setForm] = useState<"new" | SkillRenewal | null>(null);
-  const [draft, setDraft] = useState<Draft>(BLANK);
-  const editing = form && form !== "new" ? form : null;
+  // What the box shows, kept so its words stay put while it closes.
+  const [shown, setShown] = useState<{ start: Draft; editing: SkillRenewal | null }>({ start: BLANK, editing: null });
 
   const { data: skillsData, isLoading, isError } = useQuery({
     queryKey: ["skill-renewals", profileId],
@@ -138,40 +138,35 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
     onError: failed("Couldn't delete the skill"),
   });
 
-  const close = () => { setForm(null); setDraft(BLANK); };
-  const startNew = () => { setDraft(BLANK); setForm("new"); };
+  const close = () => setForm(null);
+  const startNew = () => { setShown({ start: BLANK, editing: null }); setForm("new"); };
   const startEdit = (s: SkillRenewal) => {
     const known = [...skillChoices, ...certChoices].some((c) => c.value === s.skill_name);
-    setDraft({
+    setShown({ editing: s, start: {
       pick: known ? s.skill_name : "custom", name: known ? "" : s.skill_name,
       acquired: isoDay(s.acquired_date), expires: isoDay(s.expiry_date), remind: isoDay(s.reminder_date), notes: s.notes || "",
-    });
+    } });
     setForm(s);
   };
   const remove = async (s: SkillRenewal) => {
     if (await confirm({ title: `Delete the skill “${s.skill_name}”?`, body: "Its dates and notes go with it.", yes: "Delete" })) deleteSkill.mutate(s.id);
   };
 
-  const save = () => {
-    const skillName = (draft.pick === "custom" ? draft.name : draft.pick).trim();
-    if (!skillName) {
-      toast({ title: "Which skill is it?", description: "Pick one from the list, or type its name.", variant: "destructive" });
+  const save = (draft: Draft) => {
+    const skill_name = nameOf(draft);
+    if (shown.editing) {
+      // An empty box is sent as empty: that's what takes a date or a note off.
+      updateSkill.mutate({ id: shown.editing.id, skill_name, acquired_date: draft.acquired, expiry_date: draft.expires, reminder_date: draft.remind, notes: draft.notes });
       return;
     }
-    const data = {
-      skill_name: skillName,
+    createSkill.mutate({
+      skill_name,
       acquired_date: draft.acquired || undefined,
       expiry_date: draft.expires || undefined,
       reminder_date: draft.remind || undefined,
       notes: draft.notes || undefined,
-    };
-    if (editing) updateSkill.mutate({ id: editing.id, ...data });
-    else createSkill.mutate(data);
+    });
   };
-  const saving = createSkill.isPending || updateSkill.isPending;
-  const set = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
-  // LGV and ERD keep their name; the pathway decides whether they're held.
-  const nameFixed = !!editing && !!drivingSkill(editing.skill_name);
 
   return (
     <>
@@ -238,74 +233,90 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
       </section>
 
       <Dialog open={!!form} onOpenChange={(o) => { if (!o) close(); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editing ? editing.skill_name : "Add a skill"}</DialogTitle>
-            <DialogDescription>
-              {editing ? "Its dates and notes." : "A skill or a certification. Dates are only needed if it has to be renewed."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {!nameFixed && <div className="space-y-1.5">
-              <Label htmlFor="skill-pick">Skill or certification</Label>
-              <Select value={draft.pick} onValueChange={(pick) => set({ pick })}>
-                <SelectTrigger id="skill-pick" className="w-full"><SelectValue placeholder="Pick one" /></SelectTrigger>
-                <SelectContent>
-                  {skillChoices.length > 0 && (
-                    <SelectGroup>
-                      <SelectLabel>Skills</SelectLabel>
-                      {skillChoices.map((s) => <SelectItem key={`skill-${s.value}`} value={s.value}>{s.value}</SelectItem>)}
-                    </SelectGroup>
-                  )}
-                  {certChoices.length > 0 && (
-                    <SelectGroup>
-                      <SelectLabel>Certifications</SelectLabel>
-                      {certChoices.map((c) => <SelectItem key={`cert-${c.value}`} value={c.value}>{c.value}</SelectItem>)}
-                    </SelectGroup>
-                  )}
-                  {(skillChoices.length > 0 || certChoices.length > 0) && <SelectSeparator />}
-                  <SelectItem value="custom">Something else</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>}
-
-            {!nameFixed && draft.pick === "custom" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="skill-name">Its name</Label>
-                <Input id="skill-name" value={draft.name} onChange={(e) => set({ name: e.target.value })} />
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="skill-acquired">Acquired</Label>
-                <Input id="skill-acquired" type="date" value={draft.acquired} onChange={(e) => set({ acquired: e.target.value })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="skill-expires">Expires</Label>
-                <Input
-                  id="skill-expires" type="date" value={draft.expires}
-                  onChange={(e) => set({ expires: e.target.value, remind: e.target.value ? thirtyDaysBefore(e.target.value) : "" })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="skill-remind">Reminder</Label>
-                <Input id="skill-remind" type="date" value={draft.remind} aria-describedby="skill-remind-help" onChange={(e) => set({ remind: e.target.value })} />
-              </div>
-              <p id="skill-remind-help" className="self-end pb-2 text-xs text-muted-foreground">Set for 30 days before it expires. Change it if you like.</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="skill-notes">Notes <span className="font-normal text-muted-foreground">(optional)</span></Label>
-              <Textarea id="skill-notes" value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={close}>Cancel</Button>
-            <Button onClick={save} disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Add"}</Button>
-          </DialogFooter>
+        <DialogContent pinned className="sm:max-w-md">
+          <SkillForm
+            start={shown.start}
+            editing={shown.editing}
+            skills={skillChoices.map((s) => s.value)}
+            certs={certChoices.map((c) => c.value)}
+            busy={createSkill.isPending || updateSkill.isPending}
+            onSave={save}
+            onClose={close}
+          />
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** The skill's name: picked from the list, or typed. */
+const nameOf = (d: Draft) => (d.pick === "custom" ? d.name : d.pick).trim();
+
+/** Add a skill, or change one's name, dates and notes. */
+function SkillForm({ start, editing, skills, certs, busy, onSave, onClose }: {
+  start: Draft;
+  editing: SkillRenewal | null;
+  skills: string[];
+  certs: string[];
+  busy: boolean;
+  onSave: (draft: Draft) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(start);
+  const set = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
+  // LGV and ERD keep their name; the pathway decides whether they're held.
+  const nameFixed = !!editing && !!drivingSkill(editing.skill_name);
+  const valid = nameOf(draft) !== "";
+  return (
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) onSave(draft); }}>
+      <DialogHeader>
+        <DialogTitle>{editing ? editing.skill_name : "Add a skill"}</DialogTitle>
+        <DialogDescription>
+          {nameFixed ? "Its dates and notes. Whether they hold it is set on the driver pathway." : "Dates are only needed if it has to be renewed."}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        {!nameFixed && (
+          <Field label="Skill or certification">
+            <Select value={draft.pick} onValueChange={(pick) => set({ pick })}>
+              <SelectTrigger><SelectValue placeholder="Pick one" /></SelectTrigger>
+              <SelectContent>
+                {skills.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Skills</SelectLabel>
+                    {skills.map((s) => <SelectItem key={`skill-${s}`} value={s}>{s}</SelectItem>)}
+                  </SelectGroup>
+                )}
+                {certs.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Certifications</SelectLabel>
+                    {certs.map((c) => <SelectItem key={`cert-${c}`} value={c}>{c}</SelectItem>)}
+                  </SelectGroup>
+                )}
+                {(skills.length > 0 || certs.length > 0) && <SelectSeparator />}
+                <SelectItem value="custom">Something else</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+        {!nameFixed && draft.pick === "custom" && (
+          <Field label="Its name"><Input value={draft.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" /></Field>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Acquired"><Input type="date" value={draft.acquired} onChange={(e) => set({ acquired: e.target.value })} /></Field>
+          <Field label="Expires">
+            <Input type="date" value={draft.expires} onChange={(e) => set({ expires: e.target.value, remind: e.target.value ? thirtyDaysBefore(e.target.value) : "" })} />
+          </Field>
+        </div>
+        <Field label="Reminder" hint={editing ? "Set to 30 days before it expires. Change it if you like." : "Set to 30 days before it expires, and put on their calendar. Change it if you like."}>
+          <Input type="date" value={draft.remind} onChange={(e) => set({ remind: e.target.value })} />
+        </Field>
+        <Field label="Notes" optional><Textarea value={draft.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={!valid || busy}>{busy && <Loader2 className="animate-spin" />}{editing ? "Save" : "Add skill"}</Button>
+      </DialogFooter>
+    </form>
   );
 }

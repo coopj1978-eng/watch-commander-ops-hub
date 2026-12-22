@@ -1,10 +1,10 @@
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import LibraryTabs from "@/components/library/LibraryTabs";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Eye, ListChecks, Pencil, Plus, Trash2, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Eye, ListChecks, Pencil, Plus, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
 import type { library } from "@/client";
 import { useIsAdmin } from "@/lib/rbac";
@@ -14,11 +14,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { useConfirm } from "@/components/ConfirmBox";
+import { LineForm, SectionField } from "@/components/library/SectionBoxes";
+import { useKept } from "@/lib/useKept";
 import { GuideBody } from "@/components/guides/GuideBody";
 import { bySection, stepCount, textMatches } from "@/lib/guideMarkup";
 import { EmptyState } from "@/components/EmptyState";
@@ -44,11 +44,11 @@ export default function Guides() {
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [preview, setPreview] = useState(false);
-  const [deleting, setDeleting] = useState<Guide | null>(null);
+  const shown = useKept(draft);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["guides"],
@@ -78,83 +78,31 @@ export default function Guides() {
   });
   const remove = useMutation({
     mutationFn: (id: number) => backend.library.removeGuide(id),
-    onSuccess: () => { refresh(); setDeleting(null); setDraft(null); toast({ title: "Guide removed" }); navigate("/guides"); },
+    onSuccess: () => { refresh(); setDraft(null); toast({ title: "Guide removed" }); navigate("/guides"); },
     onError: (e: any) => toast({ title: "Couldn't remove it", description: e?.message, variant: "destructive" }),
   });
 
-  const edit = (g: Guide) => { setPreview(false); setDraft({ id: g.id, section: g.section, title: g.title, summary: g.summary ?? "", body: g.body }); };
-  const valid = !!draft && draft.section.trim() !== "" && draft.title.trim() !== "";
+  const edit = (g: Guide) => setDraft({ id: g.id, section: g.section, title: g.title, summary: g.summary ?? "", body: g.body });
+  const askRemove = async (g: Guide) => {
+    if (await confirm({ title: `Remove “${g.title}”?`, body: "The guide is deleted for everyone. This can't be undone.", yes: "Remove" })) remove.mutate(g.id);
+  };
 
   const editor = (
-    <>
-      <Dialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)}>
-        <DialogContent className="flex max-h-[92vh] flex-col sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{draft?.id === null ? "New guide" : "Edit this guide"}</DialogTitle>
-            <DialogDescription>Write it as you'd say it at the watch desk. Keep logins and passwords out: anyone who can open Guides can read this.</DialogDescription>
-          </DialogHeader>
-          {draft && (
-            <form className="flex min-h-0 flex-1 flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (valid && !save.isPending) save.mutate(draft); }}>
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="guide-section">Section</Label>
-                    <Input id="guide-section" list="guide-headings" value={draft.section} onChange={(e) => setDraft({ ...draft, section: e.target.value })} placeholder="e.g. Defects and equipment" maxLength={60} />
-                    <datalist id="guide-headings">{headings.map((h) => <option key={h} value={h} />)}</datalist>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="guide-title">Title</Label>
-                    <Input id="guide-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Raising a station defect" maxLength={120} />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="guide-summary">One line on what it's for <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                  <Input id="guide-summary" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} maxLength={160} />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="guide-body">The guide</Label>
-                    <button type="button" onClick={() => setPreview((p) => !p)} className="tap inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
-                      <Eye className="h-3.5 w-3.5" />{preview ? "Back to writing" : "See how it looks"}
-                    </button>
-                  </div>
-                  {preview ? (
-                    <div className="min-h-[16rem] rounded-xl border p-4"><GuideBody body={draft.body} /></div>
-                  ) : (
-                    <Textarea id="guide-body" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={14} className="min-h-[16rem] text-sm leading-relaxed" placeholder={"1. Sign in to the system\n2. Choose New Help Call\n\n> Station computers only"} />
-                  )}
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Start a line with <code className="rounded bg-muted px-1">1.</code> for a step, <code className="rounded bg-muted px-1">-</code> for a point, <code className="rounded bg-muted px-1">##</code> for a heading, <code className="rounded bg-muted px-1">&gt;</code> for a note. <code className="rounded bg-muted px-1">**bold**</code> and pasted web addresses work too.
-                  </p>
-                </div>
-              </div>
-              <DialogFooter className="flex-row items-center gap-2 border-t pt-3 sm:justify-between">
-                {draft.id !== null ? (
-                  <Button type="button" variant="ghost" className="mr-auto text-destructive hover:bg-red-500/10 hover:text-destructive" onClick={() => setDeleting(guides.find((g) => g.id === draft.id) ?? null)}>
-                    <Trash2 className="mr-2 h-4 w-4" />Remove
-                  </Button>
-                ) : <span className="mr-auto" />}
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
-                <Button type="submit" disabled={!valid || save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove "{deleting?.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>The guide is deleted for everyone. This can't be undone.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => deleting && remove.mutate(deleting.id)}>Remove</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+    <Dialog open={!!draft} onOpenChange={(o) => { if (!o) setDraft(null); }}>
+      {/* web-design-ok: its title is in LineForm */}
+      <DialogContent pinned className="sm:max-w-2xl">
+        {shown && (
+          <GuideForm
+            start={shown}
+            headings={headings}
+            busy={save.isPending || remove.isPending}
+            onSave={(d) => save.mutate(d)}
+            onRemove={() => { const g = guides.find((x) => x.id === shown.id); if (g) askRemove(g); }}
+            onClose={() => setDraft(null)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 
   // ── One guide ──────────────────────────────────────────────────────────────
@@ -201,7 +149,7 @@ export default function Guides() {
         title="Guides"
         nameInTabs
         actions={isAdmin && (
-          <Button onClick={() => { setPreview(false); setDraft({ ...EMPTY, section: headings[0] ?? "" }); }}><Plus />New guide</Button>
+          <Button onClick={() => setDraft({ ...EMPTY, section: headings[0] ?? "" })}><Plus />New guide</Button>
         )}
       >
         How we do things at the station, step by step.
@@ -260,3 +208,61 @@ export default function Guides() {
     </div>
   );
 }
+
+/** Write or change a guide. The marks it understands are in lib/guideMarkup. */
+function GuideForm({ start, headings, busy, onSave, onRemove, onClose }: {
+  start: Draft;
+  headings: string[];
+  busy: boolean;
+  onSave: (draft: Draft) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(start);
+  const [preview, setPreview] = useState(false);
+  const box = useId();
+  const set = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
+  const isNew = start.id === null;
+  return (
+    <LineForm
+      title={isNew ? "New guide" : "Edit this guide"}
+      about="Write it as you'd say it at the watch desk. Keep logins and passwords out: anyone who can open Guides can read this."
+      valid={draft.section.trim() !== "" && draft.title.trim() !== ""}
+      busy={busy}
+      yes={isNew ? "Add guide" : "Save"}
+      onSave={() => onSave(draft)}
+      onRemove={isNew ? undefined : onRemove}
+      onClose={onClose}
+    >
+      <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+        <div><SectionField value={draft.section} onChange={(section) => set({ section })} headings={headings} placeholder="e.g. Defects and equipment" /></div>
+        <Field label="Title">
+          <Input value={draft.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Raising a station defect" maxLength={120} autoComplete="off" />
+        </Field>
+      </div>
+      <Field label="One line on what it's for" optional>
+        <Input value={draft.summary} onChange={(e) => set({ summary: e.target.value })} maxLength={160} autoComplete="off" />
+      </Field>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={box}>The guide</Label>
+          <button type="button" onClick={() => setPreview((p) => !p)} className="tap inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
+            {preview ? <><Pencil className="h-3.5 w-3.5" aria-hidden />Back to writing</> : <><Eye className="h-3.5 w-3.5" aria-hidden />See how it looks</>}
+          </button>
+        </div>
+        {preview ? (
+          <div className="min-h-64 rounded-xl border border-border/70 p-4">
+            {draft.body.trim() ? <GuideBody body={draft.body} /> : <p className="text-sm text-muted-foreground">Nothing written yet.</p>}
+          </div>
+        ) : (
+          <Textarea id={box} aria-describedby={`${box}-marks`} value={draft.body} onChange={(e) => set({ body: e.target.value })} rows={14} className="min-h-64 leading-relaxed" placeholder={"1. Sign in to the system\n2. Choose New Help Call\n\n> Station computers only"} />
+        )}
+        <p id={`${box}-marks`} className="text-[13px] leading-relaxed text-muted-foreground">
+          Start a line with <Mark>1.</Mark> for a step, <Mark>-</Mark> for a point, <Mark>##</Mark> for a heading, <Mark>&gt;</Mark> for a note. <Mark>**bold**</Mark> and pasted web addresses work too.
+        </p>
+      </div>
+    </LineForm>
+  );
+}
+
+const Mark = ({ children }: { children: string }) => <code className="rounded bg-muted px-1 font-mono text-foreground">{children}</code>;

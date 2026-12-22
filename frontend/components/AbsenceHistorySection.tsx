@@ -7,22 +7,24 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { AlertTriangle, CalendarOff, CheckCircle2, FileImage, HeartPulse, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarOff, CheckCircle2, FileImage, HeartPulse, Loader2, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import type { AbsenceType } from "~backend/absence/types";
 import { invalidateAbsenceViews, localTodayIso } from "@/lib/absences";
 import { HANDBOOK_TRIGGERS, checkSickness, countDays } from "~backend/lib/sicknessMath";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
 import { ukDate } from "@/lib/ukDate";
+import { useKept } from "@/lib/useKept";
 
 // Absences on a profile: the last 6 and 12 months in one line each, then a line
 // per absence. The totals are worked out from the absences themselves, so they
@@ -152,14 +154,11 @@ export function AbsenceHistorySection({
   // The firefighter uploads it from their Home; this is where it's looked at.
   // Opened on request only, so it isn't left showing on a shared screen.
   const [sickLine, setSickLine] = useState<null | { src: string; label: string }>(null);
+  const sickLineShown = useKept(sickLine);
 
   // ── Edit dialog state ─────────────────────────────────────────────────────
-  const [editing, setEditing] = useState<null | {
-    id: number;
-    start_date: string;
-    end_date: string;
-    reason: string;
-  }>(null);
+  const [editing, setEditing] = useState<AbsenceDates | null>(null);
+  const editingShown = useKept(editing);
 
   const updateMutation = useMutation({
     mutationFn: async (vars: { id: number; start_date: string; end_date: string }) => {
@@ -272,7 +271,7 @@ export function AbsenceHistorySection({
                 absence.status === "approved" &&
                 !absence.returned_to_work_at;
               const counted = countDays(toIsoDate(absence.start_date), isOpenSickness ? today : toIsoDate(absence.end_date), isDutyDay);
-              const dayCount = `${counted} ${isDutyDay ? "duty " : ""}day${counted === 1 ? "" : "s"}`;
+              const dayCount = `${counted} ${dayWord}${counted === 1 ? "" : "s"}`;
               const type = absenceTypeLabels[absence.type];
               return (
                 <li key={absence.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 pl-4 pr-2 sm:pl-5 sm:pr-3">
@@ -353,9 +352,9 @@ export function AbsenceHistorySection({
                         aria-label={`Change the dates of the ${type.toLowerCase()} from ${ukDate(absence.start_date)}`}
                         onClick={() => setEditing({
                           id: absence.id,
+                          type,
                           start_date: toIsoDate(absence.start_date),
                           end_date: toIsoDate(absence.end_date),
-                          reason: absence.reason ?? "",
                         })}
                       >
                         <Pencil />
@@ -384,95 +383,64 @@ export function AbsenceHistorySection({
       </section>
 
       {/* Sick line photo */}
-      <Dialog open={!!sickLine} onOpenChange={(open) => !open && setSickLine(null)}>
-        <DialogContent className="sm:max-w-2xl">
+      <Dialog open={!!sickLine} onOpenChange={(open) => { if (!open) setSickLine(null); }}>
+        <DialogContent pinned className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Sick line</DialogTitle>
-            <DialogDescription>Sickness {sickLine?.label}</DialogDescription>
+            <DialogDescription>Sickness {sickLineShown?.label}</DialogDescription>
           </DialogHeader>
-          {sickLine && (
-            <div className="min-h-0 overflow-auto">
-              <img
-                src={sickLine.src}
-                alt="Sick line"
-                className="mx-auto max-h-[70dvh] w-auto rounded-lg border bg-background object-contain"
-              />
-            </div>
-          )}
+          <DialogBody className="bg-muted/40">
+            {sickLineShown && <img src={sickLineShown.src} alt="Sick line" className="mx-auto max-h-[70dvh] w-auto rounded-lg border bg-background object-contain" />}
+          </DialogBody>
         </DialogContent>
       </Dialog>
 
-      {/* Edit dialog — date-only edit. The reason field is left untouched
-          because the existing updateAbsence endpoint doesn't accept it,
-          and date corrections cover the actual "I logged the wrong day"
-          case. If notes need amending, the WC can delete + re-create. */}
-      <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Change the dates</DialogTitle>
-            <DialogDescription>For when the wrong day was put in.</DialogDescription>
-          </DialogHeader>
-          {editing && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-absence-start">First day off</Label>
-                  <Input
-                    id="edit-absence-start"
-                    type="date"
-                    max={today}
-                    value={editing.start_date}
-                    onChange={(e) =>
-                      setEditing((prev) => prev && { ...prev, start_date: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-absence-end">Last day off</Label>
-                  <Input
-                    id="edit-absence-end"
-                    type="date"
-                    min={editing.start_date}
-                    max={today}
-                    value={editing.end_date}
-                    onChange={(e) =>
-                      setEditing((prev) => prev && { ...prev, end_date: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                <strong className="text-foreground">{inclusiveDays(editing.start_date, editing.end_date)}</strong>{" "}
-                day{inclusiveDays(editing.start_date, editing.end_date) === 1 ? "" : "s"} off
-              </p>
-            </div>
+      <Dialog open={!!editing} onOpenChange={(open) => { if (!open) setEditing(null); }}>
+        <DialogContent pinned className="sm:max-w-md">
+          {editingShown && (
+            <DatesForm start={editingShown} today={today} busy={updateMutation.isPending} onSave={(dates) => updateMutation.mutate(dates)} onClose={() => setEditing(null)} />
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                !editing ||
-                !editing.start_date ||
-                !editing.end_date ||
-                editing.end_date < editing.start_date ||
-                updateMutation.isPending
-              }
-              onClick={() =>
-                editing &&
-                updateMutation.mutate({
-                  id: editing.id,
-                  start_date: editing.start_date,
-                  end_date: editing.end_date,
-                })
-              }
-            >
-              {updateMutation.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+interface AbsenceDates { id: number; type: string; start_date: string; end_date: string }
+
+/** Only the dates can be put right here: the server takes nothing else. A wrong
+ *  note means deleting the record and logging it again. */
+function DatesForm({ start, today, busy, onSave, onClose }: {
+  start: AbsenceDates;
+  today: string;
+  busy: boolean;
+  onSave: (dates: { id: number; start_date: string; end_date: string }) => void;
+  onClose: () => void;
+}) {
+  const [from, setFrom] = useState(start.start_date);
+  const [to, setTo] = useState(start.end_date);
+  const backwards = !!from && !!to && to < from;
+  const days = inclusiveDays(from, to);
+  const valid = !!from && !!to && !backwards;
+  return (
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) onSave({ id: start.id, start_date: from, end_date: to }); }}>
+      <DialogHeader>
+        <DialogTitle>Change the dates</DialogTitle>
+        <DialogDescription>{start.type}. For when the wrong day was put in.</DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First day off"><Input type="date" max={today} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label="Last day off" error={backwards ? "It's before the first day." : undefined}>
+            <Input type="date" min={from} max={today} value={to} onChange={(e) => setTo(e.target.value)} />
+          </Field>
+        </div>
+        {valid && <p className="text-sm text-muted-foreground"><span className="font-medium text-foreground">{days} {days === 1 ? "day" : "days"} off</span>, counting both.</p>}
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={!valid || busy}>{busy && <Loader2 className="animate-spin" />}Save</Button>
+      </DialogFooter>
+    </form>
   );
 }
