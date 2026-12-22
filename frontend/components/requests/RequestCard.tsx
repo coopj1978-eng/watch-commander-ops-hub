@@ -10,7 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
-import { cn } from "@/lib/utils";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { REQUEST_LABEL, STATUS_LABEL, dayText, deadlineText, signedAs, stampText } from "@/lib/shiftRequests";
 import type { shift_adjustments } from "@/client";
@@ -166,7 +165,7 @@ function Decision({ d, act, busy }: { d: Detail; act: (f: () => Promise<Detail>,
         </div>
       </div>
       {user?.role === "CC" && <p className="text-xs text-muted-foreground">You're signing as CC, so the record will show the WC was off.</p>}
-      {problem && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{problem}</p>}
+      {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => send("declined")}>Decline</Button>
         {r.type === "h4h" && skills !== "ok" && (
@@ -212,7 +211,7 @@ function KronosResult({ d, act, busy }: { d: Detail; act: (f: () => Promise<Deta
         </div>
       )}
       <Input aria-label="Note" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-      {problem && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{problem}</p>}
+      {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => send(false)}>Declined on Kronos</Button>
         <Button disabled={busy} onClick={() => send(true)}>Approved on Kronos</Button>
@@ -259,7 +258,7 @@ function PaybackDecision({ d, act, busy }: { d: Detail; act: (f: () => Promise<D
     <Section title="Sign the payback">
       <p className="text-sm text-muted-foreground">{r.user_name} works {r.payback_date && dayText(r.payback_date)} ({r.payback_day_night}) to pay this back.</p>
       <Textarea aria-label="Comments" rows={2} value={comments} onChange={(e) => { setComments(e.target.value); setProblem(""); }} />
-      {problem && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{problem}</p>}
+      {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => send(false)}>Decline</Button>
         <Button disabled={busy} onClick={() => send(true)}>Authorise</Button>

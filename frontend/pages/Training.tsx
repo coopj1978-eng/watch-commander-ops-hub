@@ -4,10 +4,11 @@ import { localTodayIso } from "@/lib/absences";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { useUserRole } from "@/lib/rbac";
-import { WatchDot } from "@/components/WatchBadge";
+import { WatchBadge, WatchDot } from "@/components/WatchBadge";
 import { Chip } from "@/components/ui/chip";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import {
-  GraduationCap, Plus, Calendar, Clock, Users, CheckCircle2,
-  Filter, ChevronDown, ChevronUp, X, Loader2, Shield,
+  Plus, Calendar, Clock, Users, CheckCircle2,
+  ChevronDown, ChevronUp, X, Loader2,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
@@ -231,12 +232,6 @@ export default function Training() {
 
   const isSubmitting = updateMutation.isPending || attendanceMutation.isPending;
 
-  // ── Context strip values ─────────────────────────────────────────────────
-
-  const dateStr = new Date().toLocaleDateString("en-GB", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric",
-  });
-
   return (
     <div className="space-y-5">
       <PageHeader
@@ -246,21 +241,15 @@ export default function Training() {
         Schedule drills, log sessions and see who attended.
       </PageHeader>
 
-      {/* ── Tab bar ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 border-b border-border pb-0">
-        <TabButton
-          active={activeTab === "upcoming"}
-          onClick={() => setActiveTab("upcoming")}
-          icon={<Calendar className="h-4 w-4" />}
-          label="Upcoming"
-        />
-        <TabButton
-          active={activeTab === "history"}
-          onClick={() => setActiveTab("history")}
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          label="History"
-        />
-      </div>
+      <PageTabs
+        label="Training"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { key: "upcoming", label: "Coming up", icon: <Calendar /> },
+          { key: "history", label: "Done", icon: <CheckCircle2 /> },
+        ]}
+      />
 
       {/* ── Watch filter ────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
@@ -319,9 +308,8 @@ export default function Training() {
       <Dialog open={logOpen} onOpenChange={(open) => { if (!open) { setLogOpen(false); setLogRecordId(null); } }}>
         <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-success" />
-              Log Training
+            <DialogTitle>
+              Log training
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-5 pt-2">
@@ -369,10 +357,10 @@ export default function Training() {
                             : [...f.competencies, comp],
                         }))
                       }
-                      className={`tap-chip px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                      className={`tap-chip rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                         checked
-                          ? "bg-teal-100 text-teal-700 border-teal-300 dark:bg-teal-900/40 dark:text-teal-300 dark:border-teal-700"
-                          : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
+                          ? "border-brand/45 bg-brand-soft text-brand-strong"
+                          : "border-border-strong bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >
                       {checked && <CheckCircle2 className="h-3 w-3 inline mr-1" />}
@@ -440,7 +428,7 @@ export default function Training() {
                           }))
                         }
                         className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
-                          checked ? "bg-teal-50 dark:bg-teal-950/20" : "hover:bg-muted/50"
+                          checked ? "bg-brand-soft" : "hover:bg-muted/50"
                         }`}
                       >
                         <Checkbox checked={checked} className="pointer-events-none" />
@@ -481,7 +469,7 @@ export default function Training() {
                       ],
                     }))
                   }
-                  className="tap text-xs font-semibold text-teal-600 hover:text-teal-700 dark:text-teal-400 flex items-center gap-1 normal-case tracking-normal"
+                  className="tap text-xs font-semibold text-brand hover:text-brand-strong flex items-center gap-1 normal-case tracking-normal"
                 >
                   <Plus className="h-3 w-3" />
                   Add person
@@ -544,7 +532,7 @@ export default function Training() {
                             externalAttendees: f.externalAttendees.filter((x) => x.id !== ext.id),
                           }))
                         }
-                        className="h-9 w-9 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        className="h-9 w-9 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-red-500/10"
                         title="Remove"
                       >
                         <X className="h-4 w-4" />
@@ -564,9 +552,9 @@ export default function Training() {
                 onClick={handleLogSubmit}
               >
                 {isSubmitting ? (
-                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving…</>
+                  <><Loader2 className="animate-spin" />Saving…</>
                 ) : (
-                  <><CheckCircle2 className="h-4 w-4 mr-2" />Complete Training</>
+                  "Save it as done"
                 )}
               </Button>
             </div>
@@ -601,10 +589,8 @@ function UpcomingPanel({
     return (
       <EmptyState
         icon={Calendar}
-        title="No upcoming training"
-        description={canEdit
-          ? "Schedule a training session using the button above."
-          : "No training sessions have been planned yet."}
+        title="Nothing coming up"
+        description={canEdit ? "Plan a session with the button above." : "Sessions show here once they're planned."}
       />
     );
   }
@@ -617,21 +603,17 @@ function UpcomingPanel({
   const past = canEdit ? records.filter((r) => r.training_date < today) : [];
 
   const card = (r: any, late: boolean) => (
-    <Card key={r.id} className={`border-t-2 transition hover:shadow-md max-sm:py-0 ${late ? "border-t-amber-500" : "border-t-teal-500"}`}>
-      <CardContent className="py-4 max-sm:px-4">
+    <Card key={r.id} className={late ? "border-t-2 border-t-amber-500" : undefined}>
+      <CardContent>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-foreground">
-                {format(parseISO(r.training_date), "EEE dd MMM yyyy")}
+                {format(parseISO(r.training_date), "EEE d MMM yyyy")}
               </span>
               <TypeBadge type={r.training_type} />
-              {r.shift_type && (
-                <Badge variant="secondary" className="text-xs">{r.shift_type}</Badge>
-              )}
-              {r.watch && (
-                <Badge variant="outline" className="text-xs">{r.watch} Watch</Badge>
-              )}
+              {r.shift_type && <span className="text-xs text-muted-foreground">{r.shift_type}</span>}
+              {r.watch && <WatchBadge watch={r.watch} className="text-xs text-muted-foreground" />}
             </div>
             <p className="text-sm text-muted-foreground">{r.topic}</p>
           </div>
@@ -642,13 +624,13 @@ function UpcomingPanel({
                 size="sm"
                 onClick={() => onLog(r.id)}
               >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Log Training
+                <CheckCircle2 />
+                Log training
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-muted-foreground hover:text-red-500"
+                className="text-muted-foreground hover:text-destructive"
                 onClick={() => onCancel(r.id)}
                 aria-label={late ? "It didn't happen — remove this session" : "Cancel this session"}
                 title={late ? "It didn't happen — remove it" : "Cancel this session"}
@@ -670,16 +652,14 @@ function UpcomingPanel({
           {ahead.map((r) => card(r, false))}
         </>
       ) : (
-        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          Nothing coming up{canEdit ? " — schedule a session with the button above." : "."}
-        </p>
+        <EmptyState icon={Calendar} title="Nothing coming up" description={canEdit ? "Plan a session with the button above." : undefined} />
       )}
 
       {past.length > 0 && (
         <>
           <div className="pt-3">
-            <p className="text-sm font-semibold text-foreground">Waiting to be logged · {past.length}</p>
-            <p className="text-xs text-muted-foreground">The date has passed. Log what was done, or tap the X if it didn't happen.</p>
+            <h2 className="text-base font-semibold">Waiting to be logged <span className="font-normal text-muted-foreground">{past.length}</span></h2>
+            <p className="text-sm text-muted-foreground">The date has passed. Log what was done, or tap the X if it didn't happen.</p>
           </div>
           {past.map((r) => card(r, true))}
         </>
@@ -718,7 +698,7 @@ function HistoryPanel({
 
   if (records.length === 0) {
     return (
-      <EmptyState icon={CheckCircle2} title="No training history" description="Completed sessions will appear here." />
+      <EmptyState icon={CheckCircle2} title="Nothing logged yet" description="Sessions show here once they've been logged." />
     );
   }
 
@@ -762,22 +742,20 @@ function HistoryCard({ record: r, isExpanded, onToggle }: {
   const attendees = detailQuery.data?.attendees ?? [];
 
   return (
-    <Card className={`border-t-2 transition ${r.status === "cancelled" ? "border-t-red-400 opacity-70" : "border-t-teal-500"}`}>
+    <Card>
       <CardHeader
-        className="pb-3 cursor-pointer select-none"
+        className="cursor-pointer select-none"
         onClick={onToggle}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-foreground">
-                {format(parseISO(r.training_date), "dd MMM yyyy")}
+                {format(parseISO(r.training_date), "EEE d MMM yyyy")}
               </span>
               <TypeBadge type={r.training_type} />
               <StatusBadge status={r.status} />
-              {r.watch && (
-                <Badge variant="outline" className="text-xs">{r.watch} Watch</Badge>
-              )}
+              {r.watch && <WatchBadge watch={r.watch} className="text-xs text-muted-foreground" />}
             </div>
             <p className="text-sm text-muted-foreground">{r.topic}</p>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -798,53 +776,38 @@ function HistoryCard({ record: r, isExpanded, onToggle }: {
       </CardHeader>
 
       {isExpanded && (
-        <CardContent className="pt-0 border-t">
+        <CardContent className="border-t">
           <div className="space-y-3 pt-3">
             {r.notes && (
-              <div className="pl-3 border-l-2 border-teal-300 dark:border-teal-800">
-                <p className="text-xs font-semibold uppercase tracking-wide mb-1 text-teal-600 dark:text-teal-400">
-                  Notes
-                </p>
+              <div>
+                <h3 className="mb-1 text-sm font-semibold">Notes</h3>
                 <p className="text-sm text-foreground whitespace-pre-wrap">{r.notes}</p>
               </div>
             )}
 
-            <div className="pl-3 border-l-2 border-border">
-              <p className="text-xs font-semibold uppercase tracking-wide mb-2 text-muted-foreground flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5" />
-                Attendees
-              </p>
+            <div>
+              <h3 className="mb-2 text-sm font-semibold">Who was there</h3>
               {detailQuery.isLoading ? (
                 <div className="space-y-1.5">
                   {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-8 w-48" />)}
                 </div>
               ) : attendees.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No attendance recorded</p>
+                <p className="text-sm text-muted-foreground">Nobody was recorded.</p>
               ) : (
                 <div className="space-y-1.5">
                   {attendees.map((a: any, idx: number) => (
                     <div key={a.user_id ?? `ext-${idx}`} className="flex items-center gap-2 flex-wrap">
-                      <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${
-                        a.is_external
-                          ? "bg-amber-700 text-white"
-                          : "bg-brand text-brand-foreground"
-                      }`}>
-                        {a.user_name?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") ?? "?"}
-                      </div>
+                      <PersonAvatar size="xs" name={a.user_name ?? "?"} tone={a.is_external ? "visitor" : "person"} />
                       <span className="text-sm font-medium">
                         {a.external_rank ? `${a.external_rank} ` : ""}{a.user_name}
                       </span>
                       {a.is_external && (
-                        <Badge variant="outline" className="text-[10px] py-0 px-1.5 text-amber-700 border-amber-300 bg-amber-50 dark:bg-amber-950/30">
-                          External{a.external_station ? ` · ${a.external_station}` : ""}
-                        </Badge>
+                        <span className="text-xs text-muted-foreground">{a.external_station ? `from ${a.external_station}` : "from outside the station"}</span>
                       )}
                       {a.competencies_covered?.length > 0 && (
                         <div className="flex gap-1 flex-wrap">
                           {a.competencies_covered.map((c: string) => (
-                            <Badge key={c} variant="outline" className="text-[10px] py-0 px-1.5 text-teal-600 border-teal-300">
-                              {c}
-                            </Badge>
+                            <Badge key={c} variant="outline">{c}</Badge>
                           ))}
                         </div>
                       )}
@@ -862,51 +825,13 @@ function HistoryCard({ record: r, isExpanded, onToggle }: {
 
 // ── Shared sub-components ────────────────────────────────────────────────────
 
-function TabButton({ active, onClick, icon, label }: {
-  active: boolean; onClick: () => void; icon: React.ReactNode; label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`
-        flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors
-        ${active
-          ? "border-brand text-brand"
-          : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
-        }
-      `}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
 function TypeBadge({ type }: { type: string }) {
   const label = TRAINING_TYPE_LABELS[type] ?? type;
-  return (
-    <Badge className="text-xs bg-teal-100 text-teal-700 border-teal-300 hover:bg-teal-100 dark:bg-teal-900/40 dark:text-teal-300 dark:border-teal-700">
-      {label}
-    </Badge>
-  );
+  return <Badge variant="secondary">{label}</Badge>;
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "completed") {
-    return (
-      <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100 dark:bg-green-900/40 dark:text-green-300">
-        <CheckCircle2 className="h-3 w-3 mr-1" />
-        Completed
-      </Badge>
-    );
-  }
-  if (status === "cancelled") {
-    return (
-      <Badge className="text-xs bg-red-100 text-red-700 border-red-300 hover:bg-red-100 dark:bg-red-900/40 dark:text-red-300">
-        <X className="h-3 w-3 mr-1" />
-        Cancelled
-      </Badge>
-    );
-  }
+  if (status === "completed") return <Badge variant="success"><CheckCircle2 />Done</Badge>;
+  if (status === "cancelled") return <Badge variant="danger"><X />Cancelled</Badge>;
   return null;
 }

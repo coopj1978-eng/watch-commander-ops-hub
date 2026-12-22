@@ -4,6 +4,7 @@ import { format, parseISO, formatDistanceToNowStrict } from "date-fns";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
 import { useToast } from "@/components/ui/use-toast";
 import {
   Card,
@@ -30,11 +31,8 @@ import {
   AlertTriangle,
   CheckCheck,
   Eye,
-  Users,
-  MapPin,
   Plus,
   Trash2,
-  X,
   CircleCheck,
   CircleDashed,
 } from "lucide-react";
@@ -57,73 +55,42 @@ import { EmptyState } from "@/components/EmptyState";
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 
-type Tab = "open" | "history" | "create";
+type Tab = "open" | "history";
 
 export default function Bulletins() {
   const { user } = useAuth();
   const canPost = user?.role === "WC" || user?.role === "CC";
   const [tab, setTab] = useState<Tab>("open");
+  const [writing, setWriting] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Bulletins">Notices for the watch or the whole station. Each one shows who has read it.</PageHeader>
+      <PageHeader
+        title="Bulletins"
+        actions={canPost && !writing && <Button onClick={() => setWriting(true)}><Plus />New bulletin</Button>}
+      >
+        Notices for the watch or the whole station. Each one shows who has read it.
+      </PageHeader>
 
-      {/* ── Tabs ─────────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 border-b">
-        <TabButton active={tab === "open"} onClick={() => setTab("open")}>
-          Open
-        </TabButton>
-        <TabButton active={tab === "history"} onClick={() => setTab("history")}>
-          History
-        </TabButton>
-        {canPost && (
-          <TabButton active={tab === "create"} onClick={() => setTab("create")}>
-            <span className="inline-flex items-center gap-1.5">
-              <Plus className="h-3.5 w-3.5" />
-              New bulletin
-            </span>
-          </TabButton>
-        )}
-      </div>
-
-      {tab === "create" && canPost ? (
-        <NewBulletinForm onPosted={() => setTab("open")} />
+      {writing && canPost ? (
+        <NewBulletinForm onPosted={() => { setWriting(false); setTab("open"); }} />
       ) : (
-        <BulletinList
-          mode={tab === "history" ? "history" : "open"}
-          expandedId={expandedId}
-          onToggle={(id) => setExpandedId((curr) => (curr === id ? null : id))}
-        />
+        <>
+          <PageTabs
+            label="Bulletins"
+            value={tab}
+            onChange={setTab}
+            tabs={[{ key: "open", label: "To read" }, { key: "history", label: "All" }]}
+          />
+          <BulletinList
+            mode={tab}
+            expandedId={expandedId}
+            onToggle={(id) => setExpandedId((curr) => (curr === id ? null : id))}
+          />
+        </>
       )}
     </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Tab button — thin underline-style tab, matches the shadcn look elsewhere.
-// ─────────────────────────────────────────────────────────────────────────────
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-        active
-          ? "border-brand text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -152,7 +119,7 @@ function BulletinList({
     return (
       <div className="space-y-2">
         {[...Array(3)].map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-lg" />
+          <Skeleton key={i} className="h-20 w-full rounded-2xl" />
         ))}
       </div>
     );
@@ -183,7 +150,7 @@ function BulletinList({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BulletinRow — collapsed card with priority colour-strip. Expands to show
+// BulletinRow — collapsed card, tagged if it's urgent. Expands to show
 // the body, mark-as-read / acknowledge affordances, and (for WC/CC) the
 // audience read-receipt drawer.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -207,23 +174,9 @@ function BulletinRow({
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const priorityBorder =
-    b.priority === "urgent"
-      ? "border-l-red-500"
-      : b.priority === "important"
-      ? "border-l-amber-500"
-      : "border-l-brand";
-
-  const priorityPill =
-    b.priority === "urgent"
-      ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-300"
-      : b.priority === "important"
-      ? "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300"
-      : "bg-muted text-muted-foreground";
-
   const scopeLabel =
     b.scope === "station"
-      ? "Station-wide"
+      ? "Whole station"
       : b.watch_unit
       ? `${b.watch_unit} Watch`
       : "Watch";
@@ -244,7 +197,7 @@ function BulletinRow({
       queryClient.invalidateQueries({ queryKey: ["bulletin-tile"] });
       queryClient.invalidateQueries({ queryKey: ["bulletin-stats", b.id] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      toast({ title: "Acknowledged", description: b.title });
+      toast({ title: "Confirmed", description: b.title });
     },
   });
 
@@ -259,11 +212,12 @@ function BulletinRow({
 
   return (
     <li>
-      <Card className={`border-l-4 ${priorityBorder} overflow-hidden`}>
+      <Card className="gap-0 overflow-hidden py-0">
         <button
           type="button"
           onClick={onToggle}
-          className="w-full text-left"
+          aria-expanded={expanded}
+          className="w-full text-left transition-colors hover:bg-muted/50"
         >
           <div className="flex items-start justify-between gap-3 p-4">
             <div className="flex-1 min-w-0">
@@ -275,22 +229,9 @@ function BulletinRow({
                 >
                   {b.title}
                 </h3>
-                {b.priority !== "routine" && (
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] font-semibold uppercase tracking-wide ${priorityPill}`}
-                  >
-                    {b.priority === "urgent" && (
-                      <AlertTriangle className="h-2.5 w-2.5 mr-1" />
-                    )}
-                    {b.priority}
-                  </Badge>
-                )}
-                {b.requires_ack && !b.is_acknowledged && (
-                  <Badge className="text-[10px] bg-red-100 text-red-700 border border-red-300 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900">
-                    ACK required
-                  </Badge>
-                )}
+                {b.priority === "urgent" && <Badge variant="danger"><AlertTriangle />Urgent</Badge>}
+                {b.priority === "important" && <Badge variant="warning">Important</Badge>}
+                {b.requires_ack && !b.is_acknowledged && <Badge variant="danger">Confirm you've read it</Badge>}
                 {!b.is_read && (
                   <span
                     className="h-2 w-2 rounded-full bg-brand shrink-0"
@@ -298,47 +239,20 @@ function BulletinRow({
                   />
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
-                {b.scope === "station" ? (
-                  <MapPin className="h-3 w-3 shrink-0" />
-                ) : (
-                  <Users className="h-3 w-3 shrink-0" />
-                )}
-                {scopeLabel}
-                <span className="text-muted-foreground/50">·</span>
-                <span>
-                  by {b.posted_by_name ?? "Unknown"}
-                </span>
-                <span className="text-muted-foreground/50">·</span>
-                <span>
-                  {formatDistanceToNowStrict(parseISO(b.created_at), {
-                    addSuffix: true,
-                  })}
-                </span>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {scopeLabel}, from {b.posted_by_name ?? "someone who has left"}, {formatDistanceToNowStrict(parseISO(b.created_at), { addSuffix: true })}
               </p>
             </div>
             {b.is_acknowledged ? (
-              <Badge
-                variant="outline"
-                className="text-[10px] gap-1 bg-green-50 border-green-300 text-green-700 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900"
-              >
-                <CheckCheck className="h-3 w-3" />
-                Acked
-              </Badge>
+              <Badge variant="success"><CheckCheck />Confirmed</Badge>
             ) : b.is_read ? (
-              <Badge
-                variant="outline"
-                className="text-[10px] gap-1 text-muted-foreground"
-              >
-                <Eye className="h-3 w-3" />
-                Read
-              </Badge>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><Eye className="h-3.5 w-3.5" />Read</span>
             ) : null}
           </div>
         </button>
 
         {expanded && (
-          <CardContent className="pt-0 pb-4 px-4 border-t space-y-4">
+          <CardContent className="space-y-4 border-t px-4 pb-4">
             {/* Body — preserve author's line breaks */}
             <p className="text-sm whitespace-pre-wrap leading-relaxed pt-4">
               {b.body}
@@ -349,7 +263,6 @@ function BulletinRow({
               {!b.is_read && !b.requires_ack && (
                 <Button
                   size="sm"
-                  className="bg-brand hover:bg-brand/90 text-brand-foreground"
                   disabled={markReadMutation.isPending}
                   onClick={() => markReadMutation.mutate()}
                 >
@@ -360,7 +273,6 @@ function BulletinRow({
               {b.requires_ack && !b.is_acknowledged && (
                 <Button
                   size="sm"
-                  className="bg-brand hover:bg-brand/90 text-brand-foreground"
                   disabled={acknowledgeMutation.isPending}
                   onClick={() => acknowledgeMutation.mutate()}
                 >
@@ -372,7 +284,7 @@ function BulletinRow({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20 ml-auto"
+                  className="ml-auto text-destructive hover:bg-red-500/10 hover:text-destructive"
                   disabled={deleteMutation.isPending}
                   onClick={() => {
                     if (confirm("Delete this bulletin? This cannot be undone.")) {
@@ -434,9 +346,7 @@ function BulletinReadReceipts({ id }: { id: number }) {
   return (
     <div className="space-y-2 pt-1 border-t">
       <div className="flex items-center justify-between pt-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Read-receipts
-        </h4>
+        <h4 className="text-sm font-semibold">Who has read it</h4>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <Eye className="h-3 w-3" />
@@ -481,12 +391,12 @@ function BulletinReadReceipts({ id }: { id: number }) {
                   {a.rank}
                 </span>
               )}
-              <span className="text-muted-foreground shrink-0 min-w-[110px] text-right font-mono tabular-nums">
+              <span className="min-w-[110px] shrink-0 text-right tabular-nums text-muted-foreground">
                 {ackRow
-                  ? `Acked ${format(parseISO(a.acknowledged_at!), "d MMM HH:mm")}`
+                  ? `Confirmed ${format(parseISO(a.acknowledged_at!), "d MMM HH:mm")}`
                   : readRow
                   ? `Read ${format(parseISO(a.read_at!), "d MMM HH:mm")}`
-                  : "Unread"}
+                  : "Not yet"}
               </span>
             </li>
           );
@@ -564,13 +474,13 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">New bulletin</CardTitle>
+        <CardTitle>New bulletin</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Scope */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <Label htmlFor="bulletin-scope" className="text-xs">Scope</Label>
+            <Label htmlFor="bulletin-scope" >Who it's for</Label>
             <Select
               value={scope}
               onValueChange={(v) => setScope(v as bulletin.BulletinScope)}
@@ -579,16 +489,16 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="watch">Watch</SelectItem>
+                <SelectItem value="watch">One watch</SelectItem>
                 <SelectItem value="station" disabled={!canPostStation}>
-                  Station-wide {!canPostStation && "(WC only)"}
+                  The whole station{!canPostStation && " (WC only)"}
                 </SelectItem>
               </SelectContent>
             </Select>
           </div>
           {scope === "watch" && (
             <div>
-              <Label htmlFor="bulletin-watch" className="text-xs">Watch</Label>
+              <Label htmlFor="bulletin-watch" >Watch</Label>
               <Select value={watchUnit} onValueChange={setWatchUnit}>
                 <SelectTrigger id="bulletin-watch" className="mt-1 w-full">
                   <SelectValue placeholder="Choose a watch" />
@@ -616,7 +526,7 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
         {/* Priority + expiry */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <Label htmlFor="bulletin-priority" className="text-xs">Priority</Label>
+            <Label htmlFor="bulletin-priority" >How important</Label>
             <Select
               value={priority}
               onValueChange={(v) =>
@@ -634,9 +544,7 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
             </Select>
           </div>
           <div>
-            <Label htmlFor="bulletin-expiry" className="text-xs">
-              Expires
-            </Label>
+            <Label htmlFor="bulletin-expiry">Comes down</Label>
             <Select value={expiresIn} onValueChange={setExpiresIn}>
               <SelectTrigger id="bulletin-expiry" className="mt-1 w-full">
                 <SelectValue />
@@ -654,7 +562,7 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
 
         {/* Title + body */}
         <div>
-          <Label htmlFor="bulletin-title" className="text-xs">Title</Label>
+          <Label htmlFor="bulletin-title" >Title</Label>
           <Input
             id="bulletin-title"
             className="mt-1"
@@ -663,12 +571,10 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
             onChange={(e) => setTitle(e.target.value)}
             maxLength={160}
           />
-          <p className="text-[10px] text-muted-foreground mt-1">
-            {title.length} / 160
-          </p>
+          {title.length > 120 && <p className="mt-1 text-xs text-muted-foreground">{160 - title.length} letters left</p>}
         </div>
         <div>
-          <Label htmlFor="bulletin-body" className="text-xs">Body</Label>
+          <Label htmlFor="bulletin-body" >What it says</Label>
           <Textarea
             id="bulletin-body"
             className="mt-1"
@@ -680,7 +586,7 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
         </div>
 
         {/* Require-acknowledgement */}
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border">
+        <div className="flex items-start gap-3 rounded-xl border bg-muted/50 p-3">
           <Checkbox
             id="bulletin-ack"
             checked={requiresAck}
@@ -691,10 +597,9 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
             htmlFor="bulletin-ack"
             className="text-sm cursor-pointer leading-snug flex-1"
           >
-            <span className="font-medium">Require acknowledgement</span>
-            <span className="block text-muted-foreground text-xs mt-0.5">
-              Recipients must tap "I've read &amp; understood" — tracked per
-              person for compliance. Use for SOP updates, safety flashes.
+            <span className="font-medium">Everyone has to confirm they've read it</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Each person taps "I've read &amp; understood", and you can see who has. For SOP updates and safety flashes.
             </span>
           </label>
         </div>
@@ -709,15 +614,13 @@ function NewBulletinForm({ onPosted }: { onPosted: () => void }) {
               onPosted();
             }}
           >
-            <X className="h-3.5 w-3.5 mr-1" />
             Cancel
           </Button>
           <Button
-            className="bg-brand hover:bg-brand/90 text-brand-foreground"
             disabled={!valid || createMutation.isPending}
             onClick={() => createMutation.mutate()}
           >
-            <Megaphone className="h-3.5 w-3.5 mr-1" />
+            <Megaphone />
             {createMutation.isPending ? "Posting…" : "Post bulletin"}
           </Button>
         </div>

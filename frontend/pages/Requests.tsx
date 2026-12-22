@@ -6,6 +6,7 @@ import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +17,6 @@ import { RequestCard } from "@/components/requests/RequestCard";
 import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
 import { REQUEST_LABEL, STATUS_LABEL, dayText, requestsCsv, signedAs } from "@/lib/shiftRequests";
 import type { shift_adjustments } from "@/client";
-import { useActiveTabInView } from "@/lib/useActiveTabInView";
 import { EmptyState } from "@/components/EmptyState";
 
 // Flexi Day and Head for Head requests (Nov 2026), with no paper: asking, the
@@ -38,13 +38,13 @@ function RequestRow({ r, onOpen, extra }: { r: Req; onOpen: () => void; extra?: 
           {/* On a phone the line wraps: who it's with, and why it's flagged, are the point. */}
           <span className="block text-sm font-semibold text-foreground sm:truncate">
             {r.user_name}
-            <span className="font-normal text-muted-foreground"> · {REQUEST_LABEL[r.type]}{r.cover_name ? ` with ${r.cover_name}` : ""}</span>
+            <span className="font-normal text-muted-foreground">, {REQUEST_LABEL[r.type]}{r.cover_name ? ` with ${r.cover_name}` : ""}</span>
           </span>
           <span className="block truncate text-[13px] text-muted-foreground">
-            {dayText(r.shift_date)} · {r.shift_type} · {r.watch}
+            {[dayText(r.shift_date), r.shift_type, r.watch && `${r.watch} Watch`].filter(Boolean).join(", ")}
           </span>
           <span className="block text-[13px] text-muted-foreground sm:truncate">
-            {r.payback_status === "with_wc" ? "Payback with the WC" : STATUS_LABEL[r.status]}{extra ? ` · ${extra}` : ""}
+            {r.payback_status === "with_wc" ? "Payback with the WC" : STATUS_LABEL[r.status]}{extra ? `. ${extra}` : ""}
           </span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -58,7 +58,7 @@ function Group({ title, rows, onOpen, extra }: { title: string; rows: Req[]; onO
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-semibold text-foreground">{title} <span className="font-normal text-muted-foreground">{rows.length}</span></h2>
-      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
         {rows.map((r) => <RequestRow key={r.id} r={r} onOpen={() => onOpen(r.id)} extra={extra?.(r)} />)}
       </ul>
     </section>
@@ -167,8 +167,8 @@ function RecordsTab({ onOpen }: { onOpen: (id: number) => void }) {
       {isLoading ? <Loading /> : rows.length === 0 ? (
         <Empty title={`No records for ${year}`} body="Each one is saved here once it's booked." />
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {rows.map((r) => <RequestRow key={r.id} r={r} onOpen={() => onOpen(r.id)} extra={r.decided_by_name ? `signed by ${signedAs(r)}` : undefined} />)}
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
+          {rows.map((r) => <RequestRow key={r.id} r={r} onOpen={() => onOpen(r.id)} extra={r.decided_by_name ? `Signed by ${signedAs(r)}` : undefined} />)}
         </ul>
       )}
     </div>
@@ -228,7 +228,7 @@ function LimitsForm({ limits }: { limits: shift_adjustments.FlexiLimits }) {
   );
   const changed = form.per_year !== limits.per_year || form.days_ahead !== limits.days_ahead || form.notice_hours !== limits.notice_hours;
   return (
-    <details className="rounded-xl border border-border bg-card px-4 py-3">
+    <details className="rounded-2xl border bg-card px-4 py-3 shadow-card">
       <summary className="cursor-pointer text-sm font-medium text-foreground">Limits, in case the procedure changes</summary>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         {field("per_year", "Flexi days a year")}
@@ -265,7 +265,7 @@ function BalancesTab() {
         Enter how many flexi days each person had already used this year. The app adds the ones booked here on top.
       </p>
       {isLoading || !data ? <Loading /> : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
           <li className="grid grid-cols-[minmax(0,1fr)_64px_44px_64px] items-center gap-2 px-3 py-2 text-xs text-muted-foreground sm:px-4">
             <span>Person</span><span className="text-center">Before</span><span className="text-center">App</span><span className="text-right">Total</span>
           </li>
@@ -280,7 +280,7 @@ function BalancesTab() {
                 <span className="text-center text-sm tabular-nums text-muted-foreground">{p.in_app}</span>
                 <span className={cn(
                   "text-right text-sm font-medium tabular-nums",
-                  over ? "text-red-600 dark:text-red-400" : atLimit ? "text-amber-600 dark:text-amber-400" : "text-foreground",
+                  over ? "text-destructive" : atLimit ? "text-warning" : "text-foreground",
                 )}>
                   {total} of {data.limits.per_year}
                 </span>
@@ -304,7 +304,6 @@ export default function Requests() {
     : [{ key: "mine", label: "Mine" }];
   const asked = params.get("tab") as Tab | null;
   const tab: Tab = tabs.some((t) => t.key === asked) ? asked! : tabs[0].key;
-  const tabRow = useActiveTabInView(tab);
 
   const openParam = params.get("open");
   const openId = openParam && /^\d+$/.test(openParam) ? Number(openParam) : null;
@@ -329,27 +328,17 @@ export default function Requests() {
   return (
     <div className="space-y-5">
       <PageHeader title="Flexi & H4H" actions={<Button onClick={() => setNewOpen(true)}><Plus />Book a day</Button>}>
-        Flexi Days and Head for Heads. They go straight on the calendar, and each one is kept here as a record.
+        Each one goes straight on the calendar and is kept here as a record.
       </PageHeader>
 
       {tabs.length > 1 && (
-        <div ref={tabRow} className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              aria-current={tab === t.key ? "page" : undefined}
-              onClick={() => update((n) => n.set("tab", t.key))}
-              className={cn(
-                "flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors sm:px-4",
-                tab === t.key ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-              )}
-            >
-              {t.label}
-              {!!counts[t.key] && <span className="rounded-full bg-amber-400 px-1.5 text-xs font-semibold tabular-nums text-neutral-950">{counts[t.key]}</span>}
-            </button>
-          ))}
-        </div>
+        <PageTabs
+          label="Flexi and H4H"
+          value={tab}
+          onChange={(key) => update((n) => n.set("tab", key))}
+          tabs={tabs.map((t) => ({ ...t, count: counts[t.key], waiting: true }))}
+          ready={needs ? "counted" : ""}
+        />
       )}
 
       {tab === "review" && <ReviewTab onOpen={open} />}

@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,7 +41,6 @@ import {
   ChevronRight,
   CheckCircle2,
   Clock,
-  BarChart2,
 } from "lucide-react";
 import type { quarterly_report } from "@/client";
 import { EmptyState } from "@/components/EmptyState";
@@ -213,7 +213,7 @@ function ReportCard({ report }: { report: quarterly_report.QuarterlyReportSummar
       <div className="flex items-center gap-3">
         <div
           className={`w-2 h-10 rounded-full flex-shrink-0 ${
-            report.status === "submitted" ? "bg-green-500" : "bg-yellow-500"
+            report.status === "submitted" ? "bg-emerald-500" : "bg-amber-500"
           }`}
         />
         <div>
@@ -233,19 +233,8 @@ function ReportCard({ report }: { report: quarterly_report.QuarterlyReportSummar
             {report.items_met}/{report.items_total} KPIs
           </p>
         </div>
-        <Badge
-          variant="outline"
-          className={
-            report.status === "submitted"
-              ? "border-green-500 text-green-600"
-              : "border-yellow-500 text-yellow-600"
-          }
-        >
-          {report.status === "submitted" ? (
-            <CheckCircle2 className="h-3 w-3 mr-1" />
-          ) : (
-            <Clock className="h-3 w-3 mr-1" />
-          )}
+        <Badge variant={report.status === "submitted" ? "success" : "warning"}>
+          {report.status === "submitted" ? <CheckCircle2 /> : <Clock />}
           {report.status === "submitted" ? "Submitted" : "Draft"}
         </Badge>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -327,63 +316,46 @@ export default function Reports() {
     <div className="space-y-6">
       <PageHeader title="Reports">The quarterly checklists, and the hub's records as spreadsheets.</PageHeader>
 
-      {/* Tab bar */}
-      <div className="flex gap-1 border-b">
-        {(
-          [
-            { key: "quarterly", label: "Quarterly Checklist", icon: ClipboardList },
-            { key: "data", label: "Data Export", icon: FileSpreadsheet },
-          ] as const
-        ).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-              activeTab === key
-                ? "border-brand text-brand"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <PageTabs
+        label="Reports"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { key: "quarterly", label: "Quarterly checklist", icon: <ClipboardList /> },
+          { key: "data", label: "Spreadsheets", icon: <FileSpreadsheet /> },
+        ]}
+      />
 
       {/* ── QUARTERLY TAB ─────────────────────────────────────────── */}
       {activeTab === "quarterly" && (
         <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              City of Glasgow LSO Area · Watch Based Quarterly Checklist
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 flex-[1_1_10rem] text-sm text-muted-foreground">
+              City of Glasgow's quarterly checklist, one for each watch.
             </p>
-            <Button
-              onClick={() => setShowNewDialog(true)}
-              className="bg-brand text-brand-foreground hover:bg-brand/90 gap-2 self-start sm:self-auto"
-            >
-              <Plus className="h-4 w-4" />
-              New Report
-            </Button>
+            {/* With none yet, the empty screen below has the button. */}
+            {allReports.length > 0 && (
+              <Button onClick={() => setShowNewDialog(true)}><Plus />New report</Button>
+            )}
           </div>
 
           {reportsLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-16 w-full" />
+                <Skeleton key={i} className="h-16 w-full rounded-2xl" />
               ))}
             </div>
           ) : allReports.length === 0 ? (
             <EmptyState
               icon={ClipboardList}
               title="No quarterly reports yet"
-              description="Create your first quarterly performance report to get started."
+              description="Start one and it's kept here, ready to print."
               action={
                 <Button
                   onClick={() => setShowNewDialog(true)}
-                  className="bg-brand text-brand-foreground hover:bg-brand/90 gap-2"
                 >
-                  <Plus className="h-4 w-4" />
-                  Create First Report
+                  <Plus />
+                  New report
                 </Button>
               }
             />
@@ -391,9 +363,7 @@ export default function Reports() {
             <div className="space-y-5">
               {isWcOrCc && userWatch && myReports.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {userWatch} Watch — My Reports
-                  </h3>
+                  <h2 className="text-base font-semibold">{userWatch} Watch</h2>
                   {myReports.map((r) => (
                     <ReportCard key={r.id} report={r} />
                   ))}
@@ -401,9 +371,7 @@ export default function Reports() {
               )}
               {otherReports.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {isWcOrCc && userWatch ? "Other Watches" : "All Watches"}
-                  </h3>
+                  <h2 className="text-base font-semibold">{isWcOrCc && userWatch ? "Other watches" : "All watches"}</h2>
                   {otherReports.map((r) => (
                     <ReportCard key={r.id} report={r} />
                   ))}
@@ -422,17 +390,17 @@ export default function Reports() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Download className="h-5 w-5 text-destructive" />
-                Export Data
+                <Download className="h-4 w-4 text-muted-foreground" />
+                Download records
               </CardTitle>
-              <CardDescription>Download data as CSV</CardDescription>
+              <CardDescription>As a spreadsheet you can open in Excel</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="table-select">Select Table</Label>
+                <Label htmlFor="table-select">What to download</Label>
                 <Select value={selectedTable} onValueChange={setSelectedTable}>
                   <SelectTrigger id="table-select">
-                    <SelectValue placeholder="Choose a table" />
+                    <SelectValue placeholder="Choose what you need" />
                   </SelectTrigger>
                   <SelectContent>
                     {EXPORT_TABLES.map((table) => (
@@ -446,10 +414,10 @@ export default function Reports() {
               <Button
                 onClick={() => exportMutation.mutate(selectedTable)}
                 disabled={!selectedTable || exportMutation.isPending}
-                className="bg-brand text-brand-foreground hover:bg-brand/90 w-full"
+                className="w-full"
               >
-                <FileSpreadsheet className="h-4 w-4 mr-2" />
-                {exportMutation.isPending ? "Exporting…" : "Export CSV"}
+                <FileSpreadsheet />
+                {exportMutation.isPending ? "Downloading…" : "Download"}
               </Button>
             </CardContent>
           </Card>
@@ -458,14 +426,14 @@ export default function Reports() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Upload className="h-5 w-5 text-destructive" />
-                Import Staff
+                <Upload className="h-4 w-4 text-muted-foreground" />
+                Add people from a file
               </CardTitle>
-              <CardDescription>Upload staff data from CSV</CardDescription>
+              <CardDescription>A CSV with one person on each line</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="csv-upload">Upload CSV File</Label>
+                <Label htmlFor="csv-upload">CSV file</Label>
                 <Input
                   id="csv-upload"
                   type="file"
@@ -474,12 +442,12 @@ export default function Reports() {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Required columns: id, email, name, role (WC, CC or FF)
+                It needs these columns: id, email, name, role (WC, CC or FF).
               </p>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={!csvData.trim() || importMutation.isPending}
-                className="bg-brand text-brand-foreground hover:bg-brand/90 w-full"
+                className="w-full"
               >
                 <Upload className="h-4 w-4 mr-2" />
                 {importMutation.isPending ? "Importing…" : "Import Staff"}
