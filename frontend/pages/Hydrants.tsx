@@ -1,21 +1,24 @@
 import { ReferenceHolder } from "@/components/references/ReferenceHolder";
-import { useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useId, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Mail, MoreHorizontal, Search, Upload } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Mail, MoreHorizontal, Upload } from "lucide-react";
 import backend from "@/lib/backend";
 import type { hydrants } from "@/client";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { pace as paceOf } from "@/lib/quarters";
-import { initialsOf } from "@/lib/taskUi";
 import { readHydrantWorkbooks } from "@/lib/hydrantWorkbook";
 import { ACTION_CODES, INSPECTION_CODES, NEEDS_COMMENT, isFault } from "@/lib/hydrantCodes";
 import { HydrantReport } from "@/components/hydrants/HydrantReport";
 import { BAR_COLOUR, PaceLines, PacePill } from "@/components/targets/TargetParts";
 import { STATION_WATCHES } from "@/components/targets/StationComparison";
 import { WatchDot } from "@/components/WatchBadge";
+import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import {
@@ -59,7 +62,10 @@ export default function Hydrants() {
   const year = Math.min(Math.max(Number(params.get("year")) || thisYear(), FIRST_YEAR), thisYear() + 1);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  // A finished route starts folded away, so what's left is what you see. It's
+  // worked out once per route sheet, so ticking the last one doesn't shut it.
+  const [flipped, setFlipped] = useState<Set<string>>(new Set());
+  const finishedAtFirst = useRef(new Map<string, Set<string>>());
   const [reportOpen, setReportOpen] = useState(false);
 
   const select = (next: { watch?: string; year?: number }) => {
@@ -154,7 +160,7 @@ export default function Hydrants() {
         type="button"
         onClick={() => fileInput.current?.click()}
         disabled={importBooks.isPending}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted disabled:opacity-60"
+        className="inline-flex h-9 items-center gap-2 rounded-lg border border-border-strong bg-background px-3 text-sm font-medium hover:bg-muted disabled:opacity-60"
       >
         <Upload className="h-4 w-4" /> {importBooks.isPending ? "Loading…" : data?.loaded ? "Update routes from workbooks" : "Load route workbooks"}
       </button>
@@ -197,6 +203,16 @@ export default function Hydrants() {
     }),
   })), [data, q, filter]);
 
+  const sheet = `${watch} ${year}`;
+  if (data?.loaded && !finishedAtFirst.current.has(sheet)) {
+    finishedAtFirst.current.set(sheet, new Set(data.routes.filter((r) => {
+      const live = r.hydrants.filter((h) => h.in_use);
+      return live.length > 0 && live.every((h) => h.inspection);
+    }).map((r) => r.route)));
+  }
+  const looking = !!q || filter !== "all";
+  const isOpen = (route: string) => (looking || !finishedAtFirst.current.get(sheet)?.has(route)) !== flipped.has(route);
+
   const total = data?.total ?? 0;
   const done = data?.done ?? 0;
   const yp = yearPace(year);
@@ -207,51 +223,31 @@ export default function Hydrants() {
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <div className="eyebrow">
-            <Link to="/targets" className="tap hover:underline">Targets</Link> · {watch ? `${watch} Watch` : "No watch set"}
-            {data && ` · Year ${data.cycle_year} of 15`}
+      <PageHeader
+        title="Hydrants"
+        back={{ to: "/targets", label: "Targets" }}
+        aside={
+          <div className="flex items-center gap-1" role="group" aria-label="Year">
+            <Button variant="outline" size="icon" aria-label="Previous year" disabled={year <= FIRST_YEAR} onClick={() => select({ year: year - 1 })}><ChevronLeft /></Button>
+            <span className="w-14 text-center text-base font-semibold tabular-nums">{year}</span>
+            <Button variant="outline" size="icon" aria-label="Next year" disabled={year >= thisYear() + 1} onClick={() => select({ year: year + 1 })}><ChevronRight /></Button>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">Hydrants</h1>
-            <div className="flex items-center gap-1" role="group" aria-label="Year">
-              <button
-                className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
-                aria-label="Previous year"
-                disabled={year <= FIRST_YEAR}
-                onClick={() => select({ year: year - 1 })}
-              ><ChevronLeft className="h-4 w-4" /></button>
-              <span className="w-14 text-center font-mono text-sm font-semibold tabular-nums">{year}</span>
-              <button
-                className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
-                aria-label="Next year"
-                disabled={year >= thisYear() + 1}
-                onClick={() => select({ year: year + 1 })}
-              ><ChevronRight className="h-4 w-4" /></button>
-            </div>
+        }
+        actions={
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Watch">
+            {STATION_WATCHES.map((w) => (
+              <Chip key={w} on={w === watch} onClick={() => select({ watch: w })}>
+                <WatchDot watch={w} />{w}
+              </Chip>
+            ))}
           </div>
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Watch">
-          {STATION_WATCHES.map((w) => (
-            <button
-              key={w}
-              onClick={() => select({ watch: w })}
-              aria-pressed={w === watch}
-              className={cn(
-                "tap-chip inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
-                w === watch ? "border-foreground/70 bg-foreground text-background" : "border-border hover:bg-muted",
-              )}
-            >
-              <WatchDot watch={w} /> {w}{w === ownWatch && w !== watch ? " (yours)" : ""}
-            </button>
-          ))}
-        </div>
-      </div>
+        }
+      >
+        {watch ? `${watch} Watch's route` : "No watch set"}{data && `, year ${data.cycle_year} of the 15-year rota`}.
+      </PageHeader>
 
       {/* ── This year's route and progress ─────────────────────────────── */}
-      <section className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5">
+      <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : isError || !data ? (
@@ -294,7 +290,7 @@ export default function Hydrants() {
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
                 {data.faults > 0 && (
                   <>
-                    <button onClick={() => setFilter("faults")} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-100 px-2.5 text-red-800 dark:bg-red-500/15 dark:text-red-300">
+                    <button onClick={() => { setFilter("faults"); setFlipped(new Set()); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-100 px-2.5 text-red-800 dark:bg-red-500/15 dark:text-red-300">
                       <AlertTriangle className="h-3.5 w-3.5" /> {data.faults} not fully functional
                     </button>
                     <button
@@ -316,46 +312,39 @@ export default function Hydrants() {
         <>
           {/* ── Search and filter ──────────────────────────────────────── */}
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-[200px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Street, location or ID"
-                aria-label="Search hydrants"
-                className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-brand/40"
-              />
-            </label>
-            <div className="seg w-full sm:w-[300px]" role="group" aria-label="Show">
+            <SearchField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Street, location or ID" aria-label="Search hydrants" className="min-w-[200px] flex-1" />
+            <div className="seg h-10 w-full sm:w-[320px]" role="group" aria-label="Show">
               {([["all", "All"], ["todo", "To do"], ["done", "Done"], ["faults", "Faults"]] as [Filter, string][]).map(([k, label]) => (
-                <button key={k} data-on={filter === k} onClick={() => setFilter(k)}>{label}</button>
+                <button key={k} type="button" data-on={filter === k} aria-pressed={filter === k} onClick={() => { setFilter(k); setFlipped(new Set()); }}>{label}</button>
               ))}
             </div>
           </div>
 
           {/* ── The routes ─────────────────────────────────────────────── */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {routes.map((r) => {
               const live = r.hydrants.filter((h) => h.in_use);
               const rDone = live.filter((h) => h.inspection).length;
-              const open = !closed.has(r.route);
+              const open = isOpen(r.route);
               if (r.shown.length === 0 && (q || filter !== "all")) return null;
               return (
-                <section key={r.route} className="rounded-2xl border border-border/70 bg-card">
+                <section key={r.route} className="rounded-2xl border border-border/70 bg-card shadow-card">
                   <button
                     className="flex w-full items-center gap-3 px-4 py-3 text-left"
                     aria-expanded={open}
-                    onClick={() => setClosed((s) => { const n = new Set(s); if (n.has(r.route)) n.delete(r.route); else n.add(r.route); return n; })}
+                    onClick={() => setFlipped((s) => { const n = new Set(s); if (n.has(r.route)) n.delete(r.route); else n.add(r.route); return n; })}
                   >
                     <span className="shrink-0 whitespace-nowrap font-semibold">SP {r.route}</span>
                     <span className="min-w-0 truncate text-xs text-muted-foreground">{[...new Set(live.map((h) => h.street))].slice(0, 3).join(", ")}{new Set(live.map((h) => h.street)).size > 3 ? "…" : ""}</span>
-                    <span className="ml-auto shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                      {rDone === live.length && live.length > 0 ? <span className="font-semibold text-emerald-700 dark:text-emerald-400">All {live.length} done</span> : `${rDone}/${live.length}`}
+                    <span className="ml-auto shrink-0 text-[13px] tabular-nums text-muted-foreground">
+                      {rDone === live.length && live.length > 0
+                        ? <span className="inline-flex items-center gap-1 font-medium text-success"><Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />All {live.length} done</span>
+                        : `${rDone} of ${live.length}`}
                     </span>
-                    <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+                    <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
                   </button>
                   {open && (
-                    <ul className="flex flex-col gap-1.5 border-t border-border/60 p-2 sm:p-3">
+                    <ul className="divide-y divide-border/60 border-t border-border/60">
                       {r.shown.map((h) => (
                         <HydrantRow
                           key={h.id}
@@ -401,28 +390,30 @@ function HydrantRow({
   const i = h.inspection;
   const fault = !!i && isFault(i);
   const wantsComment = !!i && i.inspection_codes.some((c) => NEEDS_COMMENT.includes(c)) && !i.comment;
-  const details = [h.main_size && `${h.main_size}mm`, h.surface, h.marker, h.dist && `dist ${h.dist}`].filter(Boolean).join(" · ");
+  const details = [h.main_size && `${h.main_size}mm main`, h.surface, h.marker?.toLowerCase(), h.dist && `dist ${h.dist}`].filter(Boolean).join(", ");
+  // A done hydrant is one line saying what was found. The boxes from the sheet
+  // open when you tick it, or from its line; one still short of its comment
+  // stays open.
+  const [open, setOpen] = useState(false);
+  const showForm = !!i && (open || (wantsComment && canEdit));
+  const form = useId();
 
   return (
     <li
-      className={cn(
-        "rounded-xl px-2 py-2 sm:px-3",
-        !h.in_use && "opacity-60",
-        fault ? "bg-red-50 ring-1 ring-red-300 dark:bg-red-500/10 dark:ring-red-500/40" : i ? "bg-muted/40" : "",
-      )}
+      className={cn("px-3 py-2.5 last:rounded-b-2xl sm:px-4", !h.in_use && "opacity-60", fault && "bg-red-50 dark:bg-red-500/10")}
     >
       <div className="flex items-start gap-3">
         {h.in_use ? (
           <button
             type="button"
-            onClick={onTick}
+            onClick={() => { setOpen(!i); onTick(); }}
             disabled={!canEdit}
             aria-pressed={!!i}
             aria-label={i ? `Untick hydrant ${h.seq}, ${h.street}` : `Tick hydrant ${h.seq}, ${h.street} as inspected`}
             className={cn(
-              "grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 transition-colors sm:h-9 sm:w-9",
-              fault ? "border-red-600 bg-red-600 text-white" : i ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40 bg-background",
-              canEdit ? (fault ? "hover:bg-red-700" : i ? "hover:bg-emerald-600" : "hover:border-emerald-500") : "cursor-default",
+              "grid h-10 w-10 shrink-0 place-items-center rounded-lg border transition-colors sm:h-9 sm:w-9",
+              fault ? "border-red-600 bg-red-600 text-white" : i ? "border-emerald-600 bg-emerald-600 text-white" : "border-input bg-background",
+              canEdit ? (fault ? "hover:bg-red-700" : i ? "hover:bg-emerald-700" : "hover:border-emerald-600") : "cursor-default",
             )}
           >
             {i && <Check className="h-5 w-5" strokeWidth={3} />}
@@ -430,32 +421,42 @@ function HydrantRow({
         ) : (
           <span className="grid h-10 w-10 shrink-0 place-items-center text-[10px] font-semibold uppercase text-muted-foreground sm:h-9 sm:w-9">off</span>
         )}
-        <div className="min-w-0 flex-1 pt-0.5">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-mono text-xs text-muted-foreground">#{h.seq}</span>
-            <span className={cn("font-medium", !h.in_use && "line-through")}>{h.street}</span>
-            {h.ref && <span className="font-mono text-[11px] text-muted-foreground">ID {h.ref}</span>}
-            {!h.in_use && <span className="text-[11px] font-medium text-muted-foreground">Not in use</span>}
+        <div className="min-w-0 flex-1 md:flex md:min-h-9 md:items-center md:gap-6">
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-[15px] leading-snug">
+              <span className={cn("font-medium", !h.in_use && "line-through")}>{h.street}</span>
+              {h.location && <span className="text-sm text-muted-foreground">{h.location}</span>}
+              {!h.in_use && <span className="text-xs font-medium text-muted-foreground">Not in use</span>}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              No. {h.seq}{h.ref && `, ID ${h.ref}`}{details && `, ${details}`}
+            </p>
           </div>
-          {fault && (
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-              <span className="rounded bg-red-600 px-1.5 py-0.5 text-white">Not fully functional</span>
-              <span className="text-red-800 dark:text-red-300">
-                {i!.reported_at ? `Reported ${shortDate(i!.reported_at)}` : "Not reported yet"}
-              </span>
+          {i && (
+            <div className="min-w-0 max-md:mt-1 md:max-w-[45%] md:text-right">
+              <p className={cn("text-sm", fault ? "font-medium text-destructive" : "text-foreground")}>{found(i)}</p>
+              <p className="text-xs text-muted-foreground">
+                {i.inspected_by_name ?? "Someone"}, {shortDate(i.inspected_at)}
+                {fault && <span className={i.reported_at ? undefined : "font-medium text-destructive"}>. {i.reported_at ? `Reported ${shortDate(i.reported_at)}` : "Not reported yet"}</span>}
+              </p>
             </div>
           )}
-          {h.location && <div className="text-sm text-muted-foreground">{h.location}</div>}
-          {details && <div className="text-[11px] text-muted-foreground">{details}</div>}
         </div>
         {i && (
-          <span className="shrink-0 pt-1 font-mono text-[11px] text-muted-foreground" title={`Ticked by ${i.inspected_by_name ?? "someone"}`}>
-            {initialsOf(i.inspected_by_name)} · {shortDate(i.inspected_at)}
-          </span>
+          <button
+            type="button"
+            onClick={() => setOpen(!showForm)}
+            aria-expanded={showForm}
+            aria-controls={form}
+            aria-label={`${showForm ? "Hide" : "Show"} the details for hydrant ${h.seq}, ${h.street}`}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11"
+          >
+            <ChevronDown aria-hidden="true" className={cn("h-4 w-4 transition-transform", !showForm && "-rotate-90")} />
+          </button>
         )}
         {isManager && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label={`More for hydrant ${h.seq}`}>
+            <DropdownMenuTrigger className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted pointer-coarse:h-11 pointer-coarse:w-11" aria-label={`More for hydrant ${h.seq}`}>
               <MoreHorizontal className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -467,8 +468,8 @@ function HydrantRow({
         )}
       </div>
 
-      {i && (
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:ml-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto_auto] lg:items-center">
+      {showForm && i && (
+        <div id={form} className="mt-3 grid grid-cols-2 gap-2 sm:ml-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto_auto] lg:items-center">
           <CodePicker
             label="Inspection"
             codes={i.inspection_codes}
@@ -502,6 +503,18 @@ function HydrantRow({
   );
 }
 
+/** What was found, in a line: "Fully functional", or everything that wasn't right. */
+function found(i: Inspection): string {
+  const codes = i.inspection_codes.map((c) => INSPECTION_CODES[c]).filter(Boolean);
+  const said = [
+    ...codes,
+    i.lid_ok === false && "Lid not secured",
+    i.trip_hazard && !i.inspection_codes.includes(8) && "Trip hazard",
+    ...i.action_codes.filter((c) => c !== 1).map((c) => ACTION_CODES[c]),
+  ].filter(Boolean).join(", ");
+  return [said, i.comment].filter(Boolean).join(". ") || "Done";
+}
+
 /** "1 Fully functional" can't stand beside a problem code: picking one drops the other. */
 function withoutContradictions(codes: number[], picked: number): number[] {
   const problem = (c: number) => (c >= 2 && c <= 5) || c >= 7;
@@ -527,8 +540,8 @@ function CodePicker({
       <DropdownMenuTrigger
         disabled={disabled}
         className={cn(
-          "col-span-2 flex h-10 min-w-0 items-center gap-1.5 rounded-lg border bg-background px-2.5 text-left text-sm disabled:cursor-default sm:col-span-1 sm:h-9",
-          problem ? "border-red-400 text-red-900 dark:border-red-500/60 dark:text-red-200" : "border-border",
+          "col-span-2 flex h-10 min-w-0 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-left text-sm disabled:cursor-default sm:col-span-1 sm:h-9",
+          problem && "border-red-400 text-red-900 dark:border-red-500/60 dark:text-red-200",
         )}
       >
         <span className="shrink-0 text-[11px] text-muted-foreground">{label}</span>
@@ -591,12 +604,12 @@ function CommentBox({ initial, wanted, disabled, onSave }: { initial: string; wa
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-      placeholder={wanted ? "Add a comment — this code needs one" : "Comment (optional)"}
+      placeholder={wanted ? "This code needs a comment" : "Comment (optional)"}
       aria-label="Comment"
       maxLength={500}
       className={cn(
         "col-span-2 h-10 rounded-lg border bg-background px-2.5 text-sm outline-none focus:ring-2 focus:ring-brand/40 sm:h-9 lg:col-span-4",
-        wanted ? "border-red-400 placeholder:text-red-700 dark:placeholder:text-red-300" : "border-border",
+        wanted ? "border-red-400 placeholder:text-red-700 dark:placeholder:text-red-300" : "border-input",
       )}
     />
   );
