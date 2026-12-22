@@ -45,6 +45,7 @@ import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { ProfileNotes } from "@/components/profile/ProfileNotes";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { PageTabs } from "@/components/PageTabs";
+import { toilNumber } from "@/lib/toil";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { mayIssueResetLink } from "~backend/lib/resetRights";
 
@@ -365,8 +366,9 @@ export default function ProfileDetail() {
       ? [{
           key: "toil",
           label: "TOIL",
-          value: `${toil?.balance ?? 0}h`,
-          sub: toil?.pending_earned ? `${toil.pending_earned}h awaiting approval` : "available",
+          value: `${toilNumber(toil?.balance ?? 0)}h`,
+          sub: toil?.pending_earned ? `${toil.pending_earned}h awaiting approval` : (toil?.balance ?? 0) < 0 ? "hours to be added" : "available",
+          tone: ((toil?.balance ?? 0) < 0 ? "warning" : "neutral") as ProfileFact["tone"],
           onClick: () => { setHoursView("toil"); openTab("hours"); },
         }]
       : []),

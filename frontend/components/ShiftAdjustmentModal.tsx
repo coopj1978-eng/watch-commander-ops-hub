@@ -22,7 +22,9 @@ import { hoursText, monthName, monthOf, overtimeIn, shiftHours } from "@/lib/ove
 import type { shift_adjustments } from "@/client";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import { rotaDayNight } from "@/lib/shiftRota";
+import { toilAfter, toilNumber } from "@/lib/toil";
 import { shiftSlot, watchForSlot } from "~backend/lib/shiftRota";
+import { TOIL_MIN_HOURS } from "~backend/lib/toil";
 import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
 
 type AdjType = shift_adjustments.ShiftAdjustmentType;
@@ -82,7 +84,7 @@ const TYPE_CONFIG: Record<AdjType, {
     color: "text-emerald-600 dark:text-emerald-400",
     bg: "bg-emerald-50 dark:bg-emerald-950/40",
     border: "border-emerald-300 dark:border-emerald-700",
-    description: "Use your banked TOIL hours for a shift off. Someone covers for you and receives payment (min 4hrs).",
+    description: "A shift, or 4 hours or more of one, off using TOIL hours.",
   },
   overtime: {
     label: "Overtime",
@@ -129,8 +131,8 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingAdj, setEditingAdj] = useState<shift_adjustments.ShiftAdjustment | null>(null);
 
-  // H4H fields
-  const [coverMode, setCoverMode] = useState<"roster" | "freetext">("roster");
+  // H4H and TOIL cover. TOIL can have none ("none").
+  const [coverMode, setCoverMode] = useState<"roster" | "freetext" | "none">("roster");
   const [coverWatch, setCoverWatch] = useState("");
   const [coverUserId, setCoverUserId] = useState("");
   const [coverName, setCoverName] = useState("");
@@ -154,8 +156,8 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   // days for some adjustment types).
   const [outboundShift, setOutboundShift] = useState<"Day" | "Night">("Day");
 
-  // TOIL hours
-  const [toilHours, setToilHours] = useState(4);
+  // TOIL hours: null is the whole shift, so it follows a change of Day/Night.
+  const [toilPicked, setToilPicked] = useState<number | null>(null);
 
   // Log for another user (WC/CC only)
   const [forAnother, setForAnother] = useState(false);
@@ -183,7 +185,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       setOvertimeShift("Day");
       setOvertimeHours(shiftHours("Day"));
       setOutboundShift("Day");
-      setToilHours(4);
+      setToilPicked(null);
       setForAnother(false);
       setForWatch("");
       setForUserId("");
@@ -275,7 +277,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       invalidateAdjustmentViews();
       toast({
         title: `${TYPE_CONFIG[type!].label} logged`,
-        description: "Your Watch Commander has been notified.",
+        description: "It's on the calendar and the crewing board.",
       });
       onClose();
     },
@@ -306,9 +308,10 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       return backend.shift_adjustments.update(editingId!, {
         start_date: `${startDate}T00:00:00.000Z`,
         end_date: `${endDate}T00:00:00.000Z`,
-        // "" clears a previous roster cover when switching to a free-text name.
+        // "" clears a previous roster cover when switching to a free-text name,
+        // and the name too when there's no cover any more.
         ...(type === "h4h" || type === "toil"
-          ? { covering_user_id: covering_user_id ?? "", covering_name, shift_day_night: outboundShift }
+          ? { covering_user_id: covering_user_id ?? "", covering_name: coverMode === "none" ? "" : covering_name, shift_day_night: outboundShift }
           : {}),
         ...(type === "toil" ? { toil_hours: toilHours } : {}),
         ...(type === "flexi_payback" ? { covering_watch: inboundWatch || undefined, shift_day_night: inboundShift } : {}),
@@ -382,14 +385,15 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
     }
     if (a.type === "toil") {
       // Postgres NUMERIC arrives as a string ("8"); the API expects a number.
-      setToilHours(Number(a.toil_hours ?? 4));
+      const booked = Number(a.toil_hours ?? 0);
+      setToilPicked(booked && booked !== shiftHours(a.shift_day_night ?? "Day") ? booked : null);
       if (a.covering_user_id) {
         setCoverMode("roster");
         setCoverUserId(a.covering_user_id);
         setCoverWatch(a.covering_user_watch ?? "");
         setCoverName(a.covering_name ?? "");
       } else {
-        setCoverMode("freetext");
+        setCoverMode(a.covering_name ? "freetext" : "none");
         setCoverName(a.covering_name ?? "");
       }
       setOutboundShift(a.shift_day_night ?? "Day");
@@ -406,6 +410,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
     if (!startDate || !endDate) return false;
     if (forAnother && !forUserId) return false;
     if (type === "h4h" || type === "toil") {
+      if (coverMode === "none") return type === "toil";
       if (coverMode === "roster") return !!coverWatch && !!coverUserId;
       return coverName.trim().length > 0;
     }
@@ -462,6 +467,35 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
     const dn = rotaDayNight(overtimeWatch, startDate);
     if (dn) pickOvertimeShift(dn);
   }, [open, startDate, overtimeWatch, editingId, editAdjustment, type]);
+
+  // At most the whole shift, on each day booked (a tour is 4). A booking being
+  // changed keeps the hours it has.
+  const toilMost = shiftHours(outboundShift) * Math.min(4, Math.max(1, daysBooked));
+  const toilHours = toilPicked === null ? shiftHours(outboundShift) : editingId ? toilPicked : Math.min(toilPicked, toilMost);
+
+  // TOIL: the hours they've got on the hub, and what this leaves. When a
+  // booking is being changed its own hours are theirs to use again. A WC/CC
+  // sees anyone's; others only their own.
+  const toilFor = editingAdj?.user_id ?? (forAnother ? forUserId : user?.id) ?? "";
+  const toilYear = new Date().getFullYear();
+  const { data: toilData } = useQuery({
+    queryKey: ["toil-balance", toilFor, toilYear],
+    queryFn: () => backend.toil.balance({ user_id: toilFor, year: toilYear }),
+    enabled: open && type === "toil" && !!toilFor && (isManager || toilFor === user?.id),
+  });
+  const toilLeft = toilData
+    ? toilAfter(
+        (toilData.balances.find(b => b.user_id === toilFor)?.balance ?? 0) + (editingAdj ? Number(editingAdj.toil_hours ?? 0) : 0),
+        toilHours,
+        toilFor === user?.id ? "you" : "they",
+      )
+    : null;
+  // Someone logging their own needs the hours to be there. Changing something
+  // else on TOIL already booked doesn't (backend/lib/toil.ts).
+  const toilTooFew = type === "toil" && !isManager && !!toilLeft?.short && (!editingAdj || toilHours > Number(editingAdj.toil_hours ?? 0));
+  // TOIL can go through with no cover once it's authorised, so that's for a
+  // WC/CC to say (backend/lib/toil.ts).
+  const noCoverOffered = type === "toil" && (isManager || (!!editingAdj && !editingAdj.covering_user_id && !editingAdj.covering_name));
 
   // The month's overtime so far for whoever this is for, so the total is
   // seen as it's logged.
@@ -689,12 +723,13 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                 <div className="space-y-3 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/30 p-3">
                   <div className="flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-purple-500" />
-                    <Label className="text-sm font-medium text-purple-700 dark:text-purple-300">Who is covering for you?</Label>
+                    <Label className="text-sm font-medium text-purple-700 dark:text-purple-300">Who's covering?</Label>
                   </div>
 
                   <div className="flex gap-2">
                     <button
                       type="button"
+                      aria-pressed={coverMode === "roster"}
                       onClick={() => setCoverMode("roster")}
                       className={`flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "roster" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`}
                     >
@@ -702,11 +737,22 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     </button>
                     <button
                       type="button"
+                      aria-pressed={coverMode === "freetext"}
                       onClick={() => setCoverMode("freetext")}
-                      className={`flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 text-purple-700 font-semibold" : "border-border text-muted-foreground"}`}
+                      className={`flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`}
                     >
                       Type name
                     </button>
+                    {noCoverOffered && (
+                      <button
+                        type="button"
+                        aria-pressed={coverMode === "none"}
+                        onClick={() => setCoverMode("none")}
+                        className={`flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "none" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`}
+                      >
+                        No cover
+                      </button>
+                    )}
                   </div>
 
                   {coverMode === "roster" ? (
@@ -740,6 +786,12 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                         </Select>
                       )}
                     </div>
+                  ) : coverMode === "none" ? (
+                    <p className="text-xs text-muted-foreground">
+                      {toilFor === user?.id
+                        ? "You come off the crewing board, with nobody in your place."
+                        : "They come off the crewing board, with nobody in their place."}
+                    </p>
                   ) : (
                     <Input aria-label="Covered by"
                       placeholder="e.g. FF Smith (Red Watch)"
@@ -909,16 +961,23 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   <div className="flex items-center gap-3">
                     <input
                       type="range"
-                      min={4}
-                      max={16}
+                      aria-label="TOIL hours"
+                      min={TOIL_MIN_HOURS}
+                      max={Math.max(toilMost, toilHours)}
                       step={0.5}
                       value={toilHours}
-                      onChange={e => setToilHours(Number(e.target.value))}
+                      onChange={e => { const h = Number(e.target.value); setToilPicked(h === shiftHours(outboundShift) ? null : h); }}
                       className="flex-1 accent-emerald-500"
                     />
-                    <span className="text-lg font-bold text-emerald-700 dark:text-emerald-300 w-16 text-right">{toilHours}hrs</span>
+                    <span className="text-lg font-bold text-emerald-700 dark:text-emerald-300 w-20 text-right">{toilHours}hrs</span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">Minimum 4hrs, up to 16hrs (full night shift). Deducted from your TOIL balance.</p>
+                  <p className="text-[11px] text-muted-foreground">A whole {outboundShift.toLowerCase()} shift is {shiftHours(outboundShift)} hours. The least you can take is {TOIL_MIN_HOURS}.</p>
+                  {toilLeft && (
+                    <p className={`text-xs border-t border-emerald-200 dark:border-emerald-800 pt-2 ${toilLeft.short ? "text-warning" : "text-emerald-800 dark:text-emerald-200"}`}>
+                      {toilLeft.text}
+                      {toilTooFew && " Ask your Watch or Crew Commander to add them, or to log this for you."}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -957,7 +1016,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                 )}
                 <Button
                   className="w-full"
-                  disabled={!canSubmit || createMutation.isPending || updateMutation.isPending}
+                  disabled={!canSubmit || toilTooFew || createMutation.isPending || updateMutation.isPending}
                   onClick={() => editingId ? updateMutation.mutate() : createMutation.mutate()}
                 >
                   {(createMutation.isPending || updateMutation.isPending)
@@ -998,7 +1057,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                           {hoursText(Number(a.overtime_hours ?? 0))}hrs · {a.covering_watch} Watch · {a.shift_day_night ?? "Day"} Shift
                         </p>
                       ) : (a as any).toil_hours ? (
-                        <p className="text-xs text-muted-foreground truncate">{(a as any).toil_hours}hrs · Cover: {a.covering_name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{toilNumber(Number((a as any).toil_hours))}hrs · {a.covering_name ? `Cover: ${a.covering_name}` : "No cover"}</p>
                       ) : (a as any).covering_watch ? (
                         <p className="text-xs text-muted-foreground truncate">{(a as any).covering_watch} Watch · {(a as any).shift_day_night ?? "Day"} Shift</p>
                       ) : a.covering_name ? (

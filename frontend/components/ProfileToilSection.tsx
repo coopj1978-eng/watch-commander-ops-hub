@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
+import { toilNumber } from "@/lib/toil";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import { EmptyState } from "@/components/EmptyState";
@@ -79,6 +80,7 @@ export function ProfileToilSection({
     enabled: canView,
   });
   const balance = balanceQ.data?.balances?.[0];
+  const left = balance?.balance ?? 0;
 
   const entriesQ = useQuery({
     // Every year, so the ledger's running balance matches "Available".
@@ -238,14 +240,15 @@ export function ProfileToilSection({
               <Skeleton className="mt-2 h-8 w-32" />
             ) : (
               <p className="mt-1 flex items-baseline gap-2">
-                <span className="text-3xl font-semibold tabular-nums tracking-tight">{balance?.balance ?? 0}</span>
-                <span className="text-sm text-muted-foreground">hours to take</span>
+                <span className={cn("text-3xl font-semibold tabular-nums tracking-tight", left < 0 && "text-warning")}>{toilNumber(left)}</span>
+                <span className="text-sm text-muted-foreground">{left < 0 ? "hours" : "hours to take"}</span>
               </p>
             )}
             <p className="mt-0.5 text-xs text-muted-foreground">
               {balance?.total_earned ?? 0} earned and {balance?.total_spent ?? 0} used in {year}
               {(balance?.pending_earned ?? 0) > 0 && <span className="font-medium text-warning">, {balance!.pending_earned} waiting for approval</span>}
             </p>
+            {left < 0 && <p className="mt-1 max-w-prose text-xs text-warning">More TOIL has been taken than there are hours on the hub. Add the hours earned to put it right.</p>}
           </div>
           {canAdd && <Button size="sm" onClick={() => setAddOpen(true)}><Plus />Add hours</Button>}
         </header>
@@ -462,7 +465,7 @@ function LedgerRow({
         {isEarned ? "+" : "−"}{entry.hours}
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground">
-        {counts && <>{balanceAfter ?? 0}<span className="sm:hidden"> left</span></>}
+        {counts && <><span className={cn((balanceAfter ?? 0) < 0 && "text-warning")}>{toilNumber(balanceAfter ?? 0)}</span><span className="sm:hidden"> left</span></>}
       </td>
       <td className="py-1.5 pl-3 pr-3 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-3 max-sm:-mr-2 max-sm:self-end max-sm:p-0">
         {canManage && (

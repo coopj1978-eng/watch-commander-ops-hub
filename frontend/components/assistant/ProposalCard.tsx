@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, FilePen, GraduationCap, Loader2, Repeat2, Sun, X } from "lucide-react";
+import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, Clock, FilePen, GraduationCap, Loader2, Repeat2, Sun, X } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant, shift_adjustments } from "@/client";
+import { useAuth } from "@/App";
+import { toilAfter } from "@/lib/toil";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FORM_FILE_KEY, FormDetails, FormFileActions, type FormCardPayload } from "./FormCard";
@@ -17,6 +19,7 @@ const KIND: Record<string, { label: string; Icon: typeof CalendarPlus }> = {
   calendar: { label: "Calendar entry", Icon: CalendarPlus },
   h4h: { label: "Head for Head", Icon: Repeat2 },
   flexi: { label: "Flexi day", Icon: Sun },
+  toil: { label: "TOIL", Icon: Clock },
   training: { label: "Training session", Icon: GraduationCap },
   note: { label: "Knowledge base note", Icon: BookmarkPlus },
   form: { label: "Form to fill in", Icon: FilePen },
@@ -33,6 +36,10 @@ async function carryOut(p: assistant.ProposalView): Promise<string> {
     case "flexi": {
       const r = await backend.shift_adjustments.createRequest(body);
       return r?.request?.id ? `Booked (record #${r.request.id})` : "Booked";
+    }
+    case "toil": {
+      const a = await backend.shift_adjustments.create(body);
+      return `Booked, and off the crewing board that shift (booking ${a.id})`;
     }
     case "training": {
       const t = await backend.training.create(body);
@@ -59,7 +66,24 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     retry: false,
     staleTime: 60_000,
   });
-  const warnings = (preview.data?.checks ?? []).filter((c) => c.state === "warn" || c.state === "fail");
+  // TOIL can be booked ahead of the hours being on the hub: say so first.
+  const { user } = useAuth();
+  const toil = p.kind === "toil" ? (p.payload as shift_adjustments.CreateShiftAdjustmentRequest) : null;
+  const toilFor = toil?.for_user_id ?? user?.id;
+  const year = new Date().getFullYear();
+  const hours = useQuery({
+    queryKey: ["toil-balance", toilFor, year],
+    queryFn: () => backend.toil.balance({ user_id: toilFor!, year }),
+    enabled: !!toil && !!toilFor && p.status === "pending",
+  });
+  const after = toil && hours.data
+    ? toilAfter(hours.data.balances.find((b) => b.user_id === toilFor)?.balance ?? 0, Number(toil.toil_hours ?? 0), toil.for_user_id ? "they" : "you")
+    : null;
+
+  const warnings = [
+    ...(preview.data?.checks ?? []).filter((c) => c.state === "warn" || c.state === "fail"),
+    ...(after?.short ? [{ key: "toil_hours", label: "TOIL hours", detail: after.text }] : []),
+  ];
 
   const confirm = useMutation({
     mutationFn: async () => {
@@ -125,7 +149,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
             </div>
           )}
           {form && <FormDetails payload={form} folded={p.status === "done" || p.status === "skipped"} />}
-          {isBooking && p.status === "pending" && warnings.length > 0 && (
+          {p.status === "pending" && warnings.length > 0 && (
             <ul className="mt-2 space-y-1">
               {warnings.map((w) => (
                 <li key={w.key} className="flex items-start gap-1.5 text-xs text-warning">

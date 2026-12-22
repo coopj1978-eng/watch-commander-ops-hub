@@ -616,6 +616,9 @@ function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
   );
 }
 
+/** What someone from another watch is covering. */
+type CoverKind = "H4H" | "TOIL";
+
 /** Tap-selection id for a cover who is only a typed name (not a person in the app). */
 const coverTapId = (name: string) => `cover:${name}`;
 
@@ -626,12 +629,14 @@ const coverTapId = (name: string) => `cover:${name}`;
  */
 function CoverNameTile({
   name,
+  kind,
   placed,
   canEdit,
   isTapSelected,
   onTap,
 }: {
   name: string;
+  kind: CoverKind;
   placed: boolean;
   canEdit: boolean;
   isTapSelected: boolean;
@@ -649,7 +654,7 @@ function CoverNameTile({
       {...(usable ? listeners : {})}
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
-      aria-label={placed ? `${name}, H4H cover, on the board` : `${name}, H4H cover. Tap, then tap a seat`}
+      aria-label={placed ? `${name}, ${kind} cover, on the board` : `${name}, ${kind} cover. Tap, then tap a seat`}
       className={`w-full flex items-center gap-2.5 rounded-xl border px-2.5 py-2 select-none ${
         placed
           ? "border-border bg-muted/40 opacity-60"
@@ -659,7 +664,7 @@ function CoverNameTile({
       <PersonAvatar name={name} tone="visitor" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold leading-tight">{name}</p>
-        <span className="mt-1 block text-[11px] font-medium leading-tight text-purple-700 dark:text-purple-300">H4H cover</span>
+        <span className="mt-1 block text-[11px] font-medium leading-tight text-purple-700 dark:text-purple-300">{kind} cover</span>
       </div>
       <span className="shrink-0 text-[11px] text-muted-foreground">
         {placed ? "On the board" : usable ? null : "Not in the app"}
@@ -1463,7 +1468,7 @@ function RosterPanel({
   pendingAssignIds: Set<string>;
   absentIds: Set<string>;
   adjustmentByUserId: Map<string, ShiftAdjType>;
-  h4hCovers: { name: string; userId?: string }[];
+  h4hCovers: { name: string; userId?: string; kind: CoverKind }[];
   inboundCovers: { name: string; userId: string; type: "flexi_payback" | "orange_day" | "overtime"; shiftDayNight?: "Day" | "Night"; watchUnit: string }[];
   isLoading: boolean;
   watch: string;
@@ -1607,7 +1612,7 @@ function RosterPanel({
                           assignedEntry={assignedByUserId.get(cover.userId)}
                           isAbsent={absentIds.has(cover.userId)}
                           isPending={pendingAssignIds.has(cover.userId)}
-                          tag={{ label: "H4H cover", cls: "text-purple-700 dark:text-purple-300" }}
+                          tag={{ label: `${cover.kind} cover`, cls: "text-purple-700 dark:text-purple-300" }}
                           {...tapProps(cover.userId)}
                         />
                       );
@@ -1617,6 +1622,7 @@ function RosterPanel({
                       <CoverNameTile
                         key={i}
                         name={cover.name}
+                        kind={cover.kind}
                         placed={placedNames.has(cover.name.trim().toLowerCase())}
                         canEdit={canEdit}
                         isTapSelected={tapSelectedId === coverTapId(cover.name)}
@@ -2310,7 +2316,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   //   • Legacy entries that didn't get cleaned up
   const h4hCovers = useMemo(() => {
     const seen = new Set<string>();
-    const result: { name: string; userId?: string }[] = [];
+    const result: { name: string; userId?: string; kind: CoverKind }[] = [];
     for (const a of (shiftAdjData?.adjustments ?? []) as any[]) {
       if (!adjMatchesShift(a)) continue;
       if (a.type !== "h4h" && a.type !== "toil") continue;
@@ -2321,6 +2327,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       result.push({
         name: a.covering_name || "Unknown cover",
         userId: a.covering_user_id,
+        kind: a.type === "toil" ? "TOIL" : "H4H",
       });
     }
     return result;
@@ -2382,7 +2389,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     for (const p of pendingExternal) {
       if (p.userId) add(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
     }
-    for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, "H4H cover", false);
+    for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, `${c.kind} cover`, false);
     for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]} · ${c.watchUnit}`, false, c.watchUnit);
     return out;
   }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);

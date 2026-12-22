@@ -2,6 +2,7 @@ import { APIError } from "encore.dev/api";
 import db from "../db";
 import { overtimeHoursProblem } from "../lib/overtime";
 import { shiftSlot, watchForSlot } from "../lib/shiftRota";
+import { coveredBy } from "../lib/toil";
 
 /** Shape of a shift_adjustments row as far as event/cascade logic needs it. */
 export interface AdjustmentRow {
@@ -96,8 +97,9 @@ export function assertOvertimeHours(hours: number | undefined | null): void {
   if (problem) throw APIError.invalidArgument(problem);
 }
 
+/** Why TOIL hours were taken, on the person's TOIL record. */
 export function spentReasonFor(coveringName: string | null | undefined): string {
-  return "TOIL shift - covered by " + sanitiseText(String(coveringName || "cover"));
+  return coveringName ? "TOIL shift - covered by " + sanitiseText(coveringName) : "TOIL shift";
 }
 
 async function insertEvent(e: {
@@ -142,6 +144,7 @@ export async function insertAdjustmentEvents(
   const shiftSuffix = adj.shift_day_night ? ` · ${adj.shift_day_night} Shift` : "";
   const hours = adj.toil_hours != null ? Number(adj.toil_hours) : null;
   const cover = adj.covering_name || "cover";
+  const toilCover = coveredBy(adj.covering_name, adj.covering_user_id);
   const base = {
     start,
     end,
@@ -227,7 +230,7 @@ export async function insertAdjustmentEvents(
     ...base,
     title:
       adj.type === "h4h"  ? `H4H – Off${shiftSuffix} (covered by ${cover})` :
-      adj.type === "toil" ? `TOIL – Off ${hours}hrs${shiftSuffix} (covered by ${cover})` :
+      adj.type === "toil" ? `TOIL – Off ${hours}hrs${shiftSuffix}${toilCover}` :
       typeLabel,
     eventType,
     visibility: "personal",
@@ -240,7 +243,7 @@ export async function insertAdjustmentEvents(
     ...base,
     title:
       adj.type === "h4h"  ? `${owner.name} – H4H${shiftSuffix} (covered by ${cover})` :
-      adj.type === "toil" ? `${owner.name} – TOIL ${hours}hrs${shiftSuffix} (covered by ${cover})` :
+      adj.type === "toil" ? `${owner.name} – TOIL ${hours}hrs${shiftSuffix}${toilCover}` :
       `${owner.name} – ${typeLabel}`,
     eventType,
     visibility: "watch",
