@@ -10,17 +10,10 @@ import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Check, Clock, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { LogToilDialog } from "@/components/LogToilDialog";
+import { Check, Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { ukDate } from "@/lib/ukDate";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { cn } from "@/lib/utils";
@@ -112,8 +105,8 @@ export function ProfileToilSection({
     },
     onError: (err: any) =>
       toast({
-        title: "Failed",
-        description: err?.message ?? String(err),
+        title: "That didn't save",
+        description: err?.message ?? "Please try again.",
         variant: "destructive",
       }),
   });
@@ -153,8 +146,8 @@ export function ProfileToilSection({
     },
     onError: (err: any) =>
       toast({
-        title: "Failed to update",
-        description: err?.message ?? String(err),
+        title: "That didn't save",
+        description: err?.message ?? "Please try again.",
         variant: "destructive",
       }),
   });
@@ -167,8 +160,8 @@ export function ProfileToilSection({
     },
     onError: (err: any) =>
       toast({
-        title: "Failed to delete",
-        description: err?.message ?? String(err),
+        title: "It wasn't deleted",
+        description: err?.message ?? "Please try again.",
         variant: "destructive",
       }),
   });
@@ -332,13 +325,10 @@ export function ProfileToilSection({
         )}
       </section>
 
-      <AddHoursDialog
+      <LogToilDialog
         open={addOpen}
         onOpenChange={setAddOpen}
-        profileUserId={profileUserId}
-        profileName={profileName}
-        isOwn={isOwn}
-        isManager={isManager}
+        person={isOwn ? undefined : { id: profileUserId, name: profileName }}
       />
     </>
   );
@@ -414,28 +404,23 @@ function LedgerRow({
     setEditing(false);
   };
 
-  const id = `toil-${entry.id}`;
   if (editing) {
     return (
       <tr className="bg-brand-soft/50 max-sm:block">
         <td colSpan={7} className="px-4 py-4 max-sm:block sm:px-5">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_10rem_6rem]">
-            <div className="space-y-1.5">
-              <Label htmlFor={`${id}-date`}>Date</Label>
-              <Input id={`${id}-date`} type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
-            </div>
-            <div className="space-y-1.5 max-sm:order-first max-sm:col-span-2">
-              <Label htmlFor={`${id}-reason`}>Reason</Label>
-              <Input id={`${id}-reason`} value={editReason} onChange={(e) => setEditReason(e.target.value)} />
-            </div>
-            <div className="space-y-1.5 max-sm:order-last max-sm:col-span-2">
-              <Label htmlFor={`${id}-job`}>Job number <span className="font-normal text-muted-foreground">(optional)</span></Label>
-              <Input id={`${id}-job`} value={editJob} onChange={(e) => setEditJob(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={`${id}-hours`}>Hours</Label>
-              <Input id={`${id}-hours`} type="number" inputMode="decimal" min="0.5" step="0.5" value={editHours} onChange={(e) => setEditHours(e.target.value)} />
-            </div>
+            <Field label="Date">
+              <Input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
+            </Field>
+            <Field label="Reason" className="max-sm:order-first max-sm:col-span-2">
+              <Input value={editReason} onChange={(e) => setEditReason(e.target.value)} />
+            </Field>
+            <Field label="Job number" optional className="max-sm:order-last max-sm:col-span-2">
+              <Input value={editJob} onChange={(e) => setEditJob(e.target.value)} />
+            </Field>
+            <Field label="Hours">
+              <Input type="number" inputMode="decimal" min="0" step="any" value={editHours} onChange={(e) => setEditHours(e.target.value)} />
+            </Field>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
             <p className="mr-auto text-xs text-muted-foreground">Who approved it, and when, stays as it is.</p>
@@ -479,163 +464,5 @@ function LedgerRow({
         )}
       </td>
     </tr>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Add Hours dialog
-// ─────────────────────────────────────────────────────────────────────────────
-function AddHoursDialog({
-  open,
-  onOpenChange,
-  profileUserId,
-  profileName,
-  isOwn,
-  isManager,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  profileUserId: string;
-  profileName?: string;
-  isOwn: boolean;
-  isManager: boolean;
-}) {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-
-  const [hours, setHours] = useState("1");
-  const [reason, setReason] = useState("");
-  const [jobNumber, setJobNumber] = useState("");
-  const [incidentDate, setIncidentDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      backend.toil.earn({
-        hours: Number(hours),
-        reason: reason.trim(),
-        job_number: jobNumber.trim() || undefined,
-        incident_date: `${incidentDate}T00:00:00.000Z`,
-        // Only set for_user_id when logging for someone else. WC/CC
-        // logging on their OWN profile leaves this undefined; the
-        // backend handles it identically.
-        for_user_id: !isOwn ? profileUserId : undefined,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["toil-balance"] });
-      queryClient.invalidateQueries({ queryKey: ["toil-entries"] });
-      queryClient.invalidateQueries({ queryKey: ["toil-pending"] });
-      queryClient.invalidateQueries({ queryKey: ["toil-watch-balance"] });
-      toast({
-        title: "TOIL logged",
-        description:
-          "Sent for approval. A WC or CC will be told.",
-      });
-      // Reset and close
-      setHours("1");
-      setReason("");
-      setJobNumber("");
-      setIncidentDate(new Date().toISOString().split("T")[0]);
-      onOpenChange(false);
-    },
-    onError: (err: any) =>
-      toast({
-        title: "Failed to log TOIL",
-        description: err?.message ?? String(err),
-        variant: "destructive",
-      }),
-  });
-
-  const valid =
-    Number(hours) > 0 && reason.trim().length > 0 && incidentDate.length > 0;
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add TOIL hours{profileName && !isOwn ? ` for ${profileName}` : ""}</DialogTitle>
-          <DialogDescription>A Watch or Crew Commander approves them before they count.</DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-
-          <div>
-            <Label htmlFor="toil-hours" >
-              Hours worked
-            </Label>
-            <Input
-              id="toil-hours"
-              type="number"
-              min="0.5"
-              max="24"
-              step="0.5"
-              value={hours}
-              onChange={(e) => setHours(e.target.value)}
-              className="mt-1.5"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="toil-date" >
-              Incident date
-            </Label>
-            <Input
-              id="toil-date"
-              type="date"
-              value={incidentDate}
-              onChange={(e) => setIncidentDate(e.target.value)}
-              className="mt-1.5"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="toil-job" >
-              Job number{" "}
-              <span className="text-muted-foreground font-normal">(optional)</span>
-            </Label>
-            <Input
-              id="toil-job"
-              placeholder="e.g. INC-2026-04821"
-              value={jobNumber}
-              onChange={(e) => setJobNumber(e.target.value)}
-              className="mt-1.5"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="toil-reason" >
-              Reason
-            </Label>
-            <Input
-              id="toil-reason"
-              placeholder="e.g. Held up at an incident, Maryhill Road fire"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="mt-1.5"
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!valid || mutation.isPending}
-            onClick={() => mutation.mutate()}
-          >
-            {mutation.isPending ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                Logging…
-              </>
-            ) : (
-              `Send ${Number(hours) || 0} ${Number(hours) === 1 ? "hour" : "hours"} for approval`
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

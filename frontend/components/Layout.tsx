@@ -17,45 +17,38 @@ import { useKeyboardShortcuts, SHORTCUTS } from "@/lib/useKeyboardShortcuts";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 
 // ── Keyboard shortcuts help modal ─────────────────────────────────────────────
 
+const Key = ({ children }: { children: string }) => (
+  <kbd className="min-w-7 rounded-md border border-border-strong bg-muted px-1.5 py-1 text-center font-mono text-xs leading-none font-semibold text-foreground">{children}</kbd>
+);
+
 function ShortcutsHelpModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const lines = [
+    { label: "⌘K", description: "Search people, pages and actions" },
+    ...SHORTCUTS.filter((s) => s.key !== "?"),
+    { label: "?", description: "Show or hide this list" },
+  ];
   return (
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            Keyboard Shortcuts
-            <span className="text-xs font-normal text-muted-foreground">
-              Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border text-[10px] font-mono">?</kbd> to toggle
-            </span>
-          </DialogTitle>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogDescription>They're off while you're typing in a box.</DialogDescription>
         </DialogHeader>
-        <div className="divide-y divide-border/50 -mx-1">
-          <div className="flex items-center justify-between px-1 py-2.5">
-            <span className="text-sm text-muted-foreground">Search people, pages and actions</span>
-            <kbd className="px-2 py-1 rounded bg-muted border border-border text-xs font-mono font-semibold text-foreground">⌘K</kbd>
-          </div>
-          {SHORTCUTS.filter(s => s.key !== "?").map(s => (
-            <div key={s.key} className="flex items-center justify-between px-1 py-2.5">
-              <span className="text-sm text-muted-foreground">{s.description}</span>
-              <kbd className="px-2 py-1 rounded bg-muted border border-border text-xs font-mono font-semibold text-foreground">
-                {s.label}
-              </kbd>
+        <dl className="divide-y divide-border/60">
+          {lines.map((line) => (
+            <div key={line.label} className="flex items-center justify-between gap-4 py-2 text-sm">
+              <dt>{line.description}</dt>
+              <dd className="shrink-0"><Key>{line.label}</Key></dd>
             </div>
           ))}
-          <div className="flex items-center justify-between px-1 py-2.5">
-            <span className="text-sm text-muted-foreground">Show / hide this panel</span>
-            <kbd className="px-2 py-1 rounded bg-muted border border-border text-xs font-mono font-semibold text-foreground">?</kbd>
-          </div>
-        </div>
-        <p className="text-[11px] text-muted-foreground mt-2">
-          Shortcuts are disabled while typing in any input field.
-        </p>
+        </dl>
       </DialogContent>
     </Dialog>
   );

@@ -1,20 +1,16 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import backend from "@/lib/backend";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Stethoscope, CalendarDays } from "lucide-react";
-import { invalidateAbsenceViews } from "@/lib/absences";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { invalidateAbsenceViews, localTodayIso } from "@/lib/absences";
 import { useToast } from "@/components/ui/use-toast";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -42,17 +38,6 @@ export interface LogSickDialogProps {
   person: { id: string; name: string } | null;
 }
 
-/** Today as YYYY-MM-DD in the user's local timezone (the format `<input
- *  type="date">` expects). Used for both initial-state defaults and the
- *  `max` attribute on the pickers (no future-dating). */
-function todayLocalIso(): string {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
 /** Convert a YYYY-MM-DD picker value to the full ISO datetime that
  *  Encore's body parser requires for `Date` fields. Anchor to midnight
  *  UTC so the date portion survives the DATE-column truncation
@@ -66,7 +51,7 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const today = useMemo(() => todayLocalIso(), []);
+  const today = useMemo(() => localTodayIso(), []);
 
   const [startDate, setStartDate] = useState<string>(today);
   const [endDate, setEndDate] = useState<string>(today);
@@ -100,21 +85,6 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
     },
   });
 
-  // Pull a useful message out of whatever shape Encore returned so the
-  // UI surfaces the actual reason instead of a generic toast.
-  const errorDetail = (() => {
-    const err = mutation.error as
-      | { message?: string; code?: string; details?: unknown }
-      | null;
-    if (!err) return null;
-    if (err.message && typeof err.message === "string") return err.message;
-    try {
-      return JSON.stringify(err);
-    } catch {
-      return String(err);
-    }
-  })();
-
   // Reset form + mutation when closed.
   useEffect(() => {
     if (!open) {
@@ -146,155 +116,59 @@ export function LogSickDialog({ open, onOpenChange, person }: LogSickDialogProps
   const isBackdated = startDate !== today;
   const formIsValid = !!person && !!startDate && !!endDate && eformConfirmed;
 
+  const why = (mutation.error as { message?: string } | null)?.message;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Stethoscope className="h-5 w-5 text-destructive" />
-            Log Sick Booking
-          </DialogTitle>
+          <DialogTitle>Book {person?.name ?? "someone"} off sick</DialogTitle>
+          <DialogDescription>They stay off sick until someone marks them fit.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1">
-              Firefighter
-            </p>
-            <p className="font-semibold">{person?.name}</p>
-          </div>
-
-          {/* ── Date range — backdate-friendly ────────────────────────────── */}
+        <DialogBody>
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5">
-              <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              <Label className="text-sm font-medium">Sick from / to</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="First day off">
+                <Input type="date" value={startDate} max={today} onChange={(e) => setStartDate(e.target.value)} />
+              </Field>
+              <Field label="Last day off">
+                <Input type="date" value={endDate} min={startDate} max={today} onChange={(e) => setEndDate(e.target.value)} />
+              </Field>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label
-                  htmlFor="log-sick-start"
-                  className="text-[11px] text-muted-foreground mb-1 block"
-                >
-                  First day off
-                </Label>
-                <Input
-                  id="log-sick-start"
-                  type="date"
-                  value={startDate}
-                  max={today}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-              <div>
-                <Label
-                  htmlFor="log-sick-end"
-                  className="text-[11px] text-muted-foreground mb-1 block"
-                >
-                  Last day off
-                </Label>
-                <Input
-                  id="log-sick-end"
-                  type="date"
-                  value={endDate}
-                  min={startDate}
-                  max={today}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {daysOff > 0 ? (
-                <>
-                  <span className="font-semibold text-foreground">
-                    {daysOff} day{daysOff === 1 ? "" : "s"}
-                  </span>{" "}
-                  off
-                  {isBackdated && (
-                    <span className="ml-1 text-warning">
-                      · backdated
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="text-destructive">
-                  Pick a valid date range
-                </span>
-              )}
-            </p>
+            {daysOff > 0 ? (
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                {daysOff} {daysOff === 1 ? "day" : "days"} so far{isBackdated && ", backdated"}. If they're still off, leave the last day as today.
+              </p>
+            ) : (
+              <p role="alert" className="text-[13px] leading-snug text-destructive">Pick both dates.</p>
+            )}
           </div>
 
-          <div>
-            <Label htmlFor="log-sick-reason" className="text-sm font-medium">
-              Notes{" "}
-              <span className="text-muted-foreground font-normal">(optional)</span>
-            </Label>
-            <Textarea
-              id="log-sick-reason"
-              placeholder="Any additional notes about this sick booking…"
-              className="mt-1.5 resize-none"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </div>
+          <Field label="Notes" optional>
+            <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
 
-          <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border">
-            <Checkbox
-              id="log-sick-eform-confirmed"
-              checked={eformConfirmed}
-              onCheckedChange={(checked) => setEformConfirmed(!!checked)}
-              className="mt-0.5"
-            />
-            <label
-              htmlFor="log-sick-eform-confirmed"
-              className="text-sm cursor-pointer leading-snug"
-            >
-              <span className="font-medium">eForm submitted to central staffing</span>
-              <span className="block text-muted-foreground text-xs mt-0.5">
-                Confirm the sickness eForm has been completed and submitted before logging
-                {isBackdated &&
-                  " — required even when backdating an entry"}
-              </span>
-            </label>
-          </div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3.5 has-[[data-state=checked]]:border-brand/50 has-[[data-state=checked]]:bg-brand-soft/50">
+            <Checkbox checked={eformConfirmed} onCheckedChange={(checked) => setEformConfirmed(!!checked)} className="mt-0.5" />
+            <span className="text-sm leading-snug">
+              <span className="font-medium">The eForm has gone to central staffing</span>
+              <span className="mt-0.5 block text-[13px] text-muted-foreground">Send the sickness eForm first, even for days gone by.</span>
+            </span>
+          </label>
 
           {mutation.isError && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3">
-              <p className="text-sm font-semibold text-destructive">
-                Failed to log sick booking
-              </p>
-              {errorDetail && (
-                <p className="text-xs text-destructive mt-1 font-mono break-words">
-                  {errorDetail}
-                </p>
-              )}
-              <p className="text-xs text-destructive mt-1">
-                Please try again, or share the message above with the
-                administrator if it keeps happening.
-              </p>
-            </div>
+            <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-destructive">
+              <span className="font-medium">That didn't save.</span> {why || "Please try again."}
+            </p>
           )}
-        </div>
+        </DialogBody>
 
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            className="bg-brand hover:bg-brand/90 text-brand-foreground"
-            disabled={!formIsValid || mutation.isPending}
-            onClick={() => {
-              if (person) mutation.mutate({ userId: person.id });
-            }}
-          >
-            {mutation.isPending
-              ? "Logging…"
-              : daysOff > 1
-              ? `Confirm Sick Booking (${daysOff} days)`
-              : "Confirm Sick Booking"}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button disabled={!formIsValid || mutation.isPending} onClick={() => { if (person) mutation.mutate({ userId: person.id }); }}>
+            {mutation.isPending && <Loader2 className="animate-spin" />}
+            {mutation.isPending ? "Booking…" : "Book off sick"}
           </Button>
         </DialogFooter>
       </DialogContent>

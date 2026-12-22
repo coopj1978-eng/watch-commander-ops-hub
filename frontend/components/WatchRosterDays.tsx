@@ -15,11 +15,11 @@ type RosterDay = shift_adjustments.RosterDay;
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 function pill(d: RosterDay): { text: string; style: React.CSSProperties } {
-  const when = d.day_night ? ` · ${d.day_night}` : "";
+  const when = d.day_night ? `, ${d.day_night.toLowerCase()} shift` : "";
   if (d.kind === "orange") {
     return d.confirmed
-      ? { text: `Orange${when} · confirmed`, style: { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } }
-      : { text: `Orange${when} · might be called in`, style: { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" } };
+      ? { text: `Orange${when}, confirmed`, style: { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } }
+      : { text: `Orange${when}, might be called in`, style: { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" } };
   }
   if (d.kind === "purple") return { text: `Purple${when}`, style: { background: "var(--cal-purple-bg)", color: "var(--cal-purple-fg)" } };
   return { text: `${KIND_LABEL[d.kind]}${when}`, style: { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" } };
@@ -58,9 +58,9 @@ export default function WatchRosterDays({ watch, from, to, meId, onOpen }: {
   return (
     <section className="cal-card" aria-label={`${watch} Watch orange and purple days`} style={{ marginTop: 16, padding: "14px 16px" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }}>Orange and purple days · {watch} Watch</h2>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }}>{watch} Watch's orange and purple days</h2>
         <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>
-          {waiting > 0 ? `${waiting} orange ${waiting === 1 ? "day" : "days"} not confirmed yet` : "All orange days confirmed"}
+          {waiting > 0 ? `${waiting} orange ${waiting === 1 ? "day" : "days"} not confirmed yet` : "Every orange day is confirmed"}
         </span>
       </div>
       <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>

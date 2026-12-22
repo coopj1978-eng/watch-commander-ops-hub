@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { useUserRole } from "@/lib/rbac";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 
 // WC home
@@ -58,16 +59,16 @@ export default function RoleDashboard() {
 // 14-day inspections, staffing and KPI tiles duplicated the panels above.
 // Cards in the rail and the week ahead can be switched off (per device).
 
-const RAIL_CARDS: { id: string; label: string }[] = [
-  { id: "pulse",    label: "At a glance — crew, checks, J4 board, shift board" },
-  { id: "comingup", label: "Coming up — next 7 days" },
-  { id: "targets",  label: "Targets" },
+const RAIL_CARDS: { id: string; label: string; about?: string }[] = [
+  { id: "pulse", label: "At a glance", about: "Crew, checks, J4 board and shift board" },
+  { id: "comingup", label: "Coming up", about: "The next 7 days" },
+  { id: "targets", label: "Targets" },
   { id: "reference", label: "Our reference" },
-  { id: "crew",     label: "Crew" },
-  { id: "contacts", label: "Contacts — the top of the Contacts page" },
-  { id: "toil",     label: "My hours — TOIL" },
-  { id: "h4h",      label: "My hours — H4H balance" },
-  { id: "skills",   label: "Skills & renewals (expiring soon is also in Needs you)" },
+  { id: "crew", label: "Crew" },
+  { id: "contacts", label: "Contacts", about: "The top of the Contacts page" },
+  { id: "toil", label: "My hours: TOIL" },
+  { id: "h4h", label: "My hours: Head for Head" },
+  { id: "skills", label: "Skills and renewals", about: "Expiring soon is also in Needs you" },
 ];
 const HIDDEN_DEFAULTS = ["skills"];
 const HIDDEN_KEY = "wc-home-hidden";
@@ -93,8 +94,7 @@ function useHiddenCards() {
     try { localStorage.removeItem(HIDDEN_KEY); } catch { /* ignore */ }
     setHidden(new Set(HIDDEN_DEFAULTS));
   };
-  const changed = [...hidden].sort().join() !== [...HIDDEN_DEFAULTS].sort().join();
-  return { hidden, toggle, reset, changed };
+  return { hidden, toggle, reset };
 }
 
 function CustomiseDialog({
@@ -108,30 +108,30 @@ function CustomiseDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Customise dashboard</DialogTitle>
-          <DialogDescription>
-            The shift panel and Needs you always show. Choose the rest — saved on this device.
-          </DialogDescription>
+          <DialogTitle>Choose your Home cards</DialogTitle>
+          <DialogDescription>The shift panel and Needs you always show. Your choice is kept on this device.</DialogDescription>
         </DialogHeader>
-        <ul className="divide-y divide-border/60 rounded-lg border border-border/70">
-          {RAIL_CARDS.map((card) => (
-            <li key={card.id}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-muted/40">
-                {card.label}
-                <Switch checked={!hidden.has(card.id)} onCheckedChange={() => onToggle(card.id)} />
-              </label>
-            </li>
-          ))}
-        </ul>
-        <button
-          onClick={onReset}
-          className="mt-2 inline-flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:text-foreground"
-        >
-          <RotateCcw className="h-3 w-3" />
-          Reset to the default cards
-        </button>
+        <DialogBody className="py-1">
+          <ul className="divide-y divide-border/60">
+            {RAIL_CARDS.map((card) => (
+              <li key={card.id}>
+                <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2 text-sm">
+                  <span>
+                    <span className="font-medium">{card.label}</span>
+                    {card.about && <span className="block text-[13px] text-muted-foreground">{card.about}</span>}
+                  </span>
+                  <Switch checked={!hidden.has(card.id)} onCheckedChange={() => onToggle(card.id)} />
+                </label>
+              </li>
+            ))}
+          </ul>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" className="text-muted-foreground sm:mr-auto" onClick={onReset}><RotateCcw /> Back to the usual cards</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Done</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -150,7 +150,7 @@ function Cell({ i, order, children }: { i: number; order: string; children: Reac
 }
 
 function WatchCommanderDashboard() {
-  const { hidden, toggle, reset, changed } = useHiddenCards();
+  const { hidden, toggle, reset } = useHiddenCards();
   const [customising, setCustomising] = useState(false);
   const show = (id: string) => !hidden.has(id);
 
@@ -198,24 +198,11 @@ function WatchCommanderDashboard() {
         </aside>
       </div>
 
-      <div className="flex items-center justify-center gap-4 pb-2">
-        <button
-          onClick={() => setCustomising(true)}
-          className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-4 py-2 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
-        >
-          <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
-          Customise dashboard
-        </button>
-        {changed && (
-          <button
-            onClick={reset}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-            title="Show the default cards again"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Reset
-          </button>
-        )}
+      <div className="flex justify-center pb-2">
+        <Button variant="outline" onClick={() => setCustomising(true)}>
+          <SlidersHorizontal className="text-muted-foreground" />
+          Choose your Home cards
+        </Button>
       </div>
 
       <CustomiseDialog open={customising} onOpenChange={setCustomising} hidden={hidden} onToggle={toggle} onReset={reset} />

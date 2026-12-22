@@ -6,7 +6,8 @@ import { ADMIN_RANK, HOME_STATION, STATION_OPTIONS } from "@/lib/constants";
 import type { FirefighterProfile, UpdateProfileRequest, DriverPathwayStatus } from "~backend/profile/types";
 import SkillsTab from "@/components/SkillsTab";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CopyLink } from "@/components/CopyLink";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -423,7 +424,7 @@ export default function ProfileDetail() {
       setShowInviteDialog(true);
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     } catch (error: any) {
-      toast({ title: "Error", description: error?.message || "Failed to generate invite link", variant: "destructive" });
+      toast({ title: "Couldn't create an invite link", description: error?.message || "Please try again.", variant: "destructive" });
     }
   };
   const sendReset = async () => {
@@ -813,33 +814,14 @@ export default function ProfileDetail() {
           <DialogHeader>
             <DialogTitle>Invite {user?.name}</DialogTitle>
             <DialogDescription>
-              Send this link to {user?.name} only. It lets them choose a password and sign in, and works once, for 14 days. Making a new link cancels this one.
+              Send this link to them only. They choose a password and sign in. It works once, for 14 days, and any link you made before has stopped working.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Input aria-label="Invite link" readOnly value={inviteLink} className="flex-1 font-mono text-xs" />
-              <Button aria-label="Copy invite link"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(inviteLink);
-                  toast({ title: "Copied!", description: "Invite link copied to clipboard" });
-                }}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Share it privately (WhatsApp, email or Teams) — anyone with the link can set the password. If it expires, they can use "Forgot password" on the sign-in page instead.
-            </p>
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setShowInviteDialog(false)}>Close</Button>
-            </div>
-          </div>
+          <CopyLink link={inviteLink} label="Invite link" />
+          <DialogFooter><Button variant="outline" onClick={() => setShowInviteDialog(false)}>Done</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ── Password reset link dialog ──────────────────────────────────── */}
       {user && showLeaving && (
         <OffboardingWizard
           user={user as any}
@@ -857,31 +839,13 @@ export default function ProfileDetail() {
       <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Password reset link — {user?.name}</DialogTitle>
+            <DialogTitle>New password for {user?.name}</DialogTitle>
             <DialogDescription>
-              Send this to {user?.name} only. They open it, choose a new password, and sign in. It works once, for 24 hours; their old logins stop working once they've changed it.
+              Send this link to them only. They choose a new password and sign in. It works once, for 24 hours, and their old password keeps working until they've changed it.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Input aria-label="Reset link" readOnly value={resetLink} className="flex-1 font-mono text-xs" />
-              <Button aria-label="Copy reset link"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(resetLink);
-                  toast({ title: "Copied!", description: "Reset link copied to clipboard" });
-                }}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Share it privately (WhatsApp, Teams, email) — anyone with the link can set the password.
-            </p>
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setShowResetDialog(false)}>Close</Button>
-            </div>
-          </div>
+          <CopyLink link={resetLink} label="Reset link" />
+          <DialogFooter><Button variant="outline" onClick={() => setShowResetDialog(false)}>Done</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
