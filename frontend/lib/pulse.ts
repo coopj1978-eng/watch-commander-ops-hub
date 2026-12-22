@@ -16,6 +16,18 @@ function addDays(iso: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
+/**
+ * How many days the missed-check bars go back. A check counts from when its
+ * time ran out, so one counted this week can be dated earlier: last Tuesday's
+ * day shift still counts on Tuesday morning, and a weekly check can be caught
+ * up for a week. Seven bars left those out, and the tile said "2 missed" over
+ * a row of empty bars.
+ */
+export function missedDays(missed: { date: string }[], todayIso: string): number {
+  const oldest = missed.reduce((a, m) => (String(m.date) < a ? String(m.date) : a), todayIso);
+  return Math.min(15, Math.max(7, daysBetween(oldest, todayIso) + 1));
+}
+
 /** Station checks missed on each of the last `days` days, oldest first, ending today. */
 export function missedByDay(missed: { date: string }[], todayIso: string, days = 7): DayBar[] {
   const counts = new Map<string, number>();

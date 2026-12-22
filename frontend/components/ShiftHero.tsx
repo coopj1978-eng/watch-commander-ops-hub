@@ -131,7 +131,7 @@ function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
   );
 }
 
-// ── Riding board: one row per appliance, an initials chip per seat ──────────
+// ── Riding board: who's on each pump. Initials on a phone, names anywhere wider ──
 
 function RidingBoard({
   entries,
@@ -143,20 +143,21 @@ function RidingBoard({
   loading: boolean;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-1">
       {(["b10p1", "b10p2"] as const).map((app) => {
         const seats = entries
           .filter((e) => e.appliance === app)
-          .sort((a, b) => ROLE_ORDER.indexOf(a.crew_role) - ROLE_ORDER.indexOf(b.crew_role));
+          .sort((a, b) => ROLE_ORDER.indexOf(a.crew_role) - ROLE_ORDER.indexOf(b.crew_role))
+          .map((e) => ({ ...e, name: e.user_name || e.external_name || "Unknown", mine: !!myId && e.user_id === myId }));
         const target = MIN_CREW[app];
         const short = Math.max(0, target - seats.length);
         return (
-          <div key={app} className="flex items-center gap-3">
-            <div className="w-16 shrink-0">
+          <div key={app} className="min-w-0 max-sm:flex max-sm:items-center max-sm:gap-3">
+            <div className="w-16 shrink-0 sm:flex sm:w-auto sm:items-baseline sm:justify-between sm:border-b sm:border-white/10 sm:pb-1.5">
               <div className="font-mono text-xs font-semibold tracking-wide text-white">{app.toUpperCase()}</div>
               <div
                 className={cn(
-                  "text-[10px] font-medium",
+                  "text-[10px] font-medium sm:text-[11px]",
                   // web-design-ok: light status colours on the dark hero
                   loading ? "text-white/40" : short === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300",
                 )}
@@ -164,30 +165,46 @@ function RidingBoard({
                 {loading ? "…" : short === 0 ? "Crewed" : seats.length === 0 ? "Not set" : `${short} short`}
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {seats.map((s, i) => {
-                const name = s.user_name || s.external_name || "Unknown";
-                const mine = !!myId && s.user_id === myId;
-                return (
-                  <span
-                    key={i}
-                    title={`${name} · ${ROLE_LABEL[s.crew_role] ?? s.crew_role}`}
-                    className={cn(
-                      "relative grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold",
-                      mine ? "bg-white text-neutral-900 ring-2 ring-[var(--hero-accent)]" : "bg-white/15 text-white",
-                    )}
-                  >
-                    {initials(name)}
-                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-neutral-950 px-1 font-mono text-[9px] leading-3 text-white/80 ring-1 ring-white/10">
-                      {ROLE_SHORT[s.crew_role] ?? ROLE_LABEL[s.crew_role] ?? s.crew_role}
-                    </span>
+
+            <div className="flex flex-wrap gap-1.5 sm:hidden">
+              {seats.map((s, i) => (
+                <span
+                  key={i}
+                  title={`${s.name}, ${ROLE_LABEL[s.crew_role] ?? s.crew_role}`}
+                  className={cn(
+                    "relative grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold",
+                    s.mine ? "bg-white text-neutral-900 ring-2 ring-[var(--hero-accent)]" : "bg-white/15 text-white",
+                  )}
+                >
+                  <span className="sr-only">{s.name}, {ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
+                  <span aria-hidden="true">{initials(s.name)}</span>
+                  <span aria-hidden="true" className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xs bg-chrome px-1 font-mono text-[9px] leading-3 text-white/80 ring-1 ring-white/10">
+                    {ROLE_SHORT[s.crew_role] ?? ROLE_LABEL[s.crew_role] ?? s.crew_role}
                   </span>
-                );
-              })}
+                </span>
+              ))}
               {Array.from({ length: short }, (_, i) => (
                 <span key={`gap-${i}`} className="h-8 w-8 rounded-full border border-dashed border-white/25" aria-hidden />
               ))}
             </div>
+
+            <ul className="mt-1.5 hidden sm:block">
+              {seats.map((s, i) => (
+                <li key={i} className="flex min-h-7 items-center gap-3 text-sm">
+                  <span className="w-14 shrink-0 text-xs text-white/55">{ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
+                  <span className={cn("min-w-0 truncate", s.mine ? "font-semibold text-white" : "text-white/85")}>{s.name}</span>
+                  {s.mine && <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-semibold text-white">You</span>}
+                </li>
+              ))}
+              {!loading && seats.length > 0 && Array.from({ length: short }, (_, i) => (
+                <li key={`gap-${i}`} className="flex min-h-7 items-center gap-3 text-sm">
+                  <span className="w-14 shrink-0" aria-hidden />
+                  {/* web-design-ok: light status colours on the dark hero */}
+                  <span className="text-amber-300">Seat to fill</span>
+                </li>
+              ))}
+              {!loading && seats.length === 0 && <li className="flex min-h-7 items-center text-sm text-white/55">Nobody's on it yet</li>}
+            </ul>
           </div>
         );
       })}
@@ -296,7 +313,7 @@ export function ShiftHero() {
   return (
     <section
       aria-label="Shift now"
-      className="relative isolate overflow-hidden rounded-2xl bg-neutral-950 text-white ring-1 ring-white/10 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.6)] animate-in fade-in-0 slide-in-from-bottom-2 duration-500"
+      className="relative isolate overflow-hidden rounded-2xl bg-chrome text-white ring-1 ring-white/10 shadow-card animate-in fade-in-0 slide-in-from-bottom-2 duration-500"
       style={{ ["--hero-accent" as string]: accent }}
     >
       {/* Control-room texture: a faint grid fading out from the top-left, and
