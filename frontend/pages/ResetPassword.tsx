@@ -1,43 +1,51 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { backendClient } from "@/lib/backend";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { isAPIError } from "~backend/client";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Shield, CheckCircle, XCircle } from "lucide-react";
-import { useToast } from "@/components/ui/use-toast";
+import { Field } from "@/components/ui/field";
+import { FormProblem, PasswordBox, SignedOutPage } from "@/components/SignedOutPage";
+
+/** Why a link can't be used, in words, for a reset and for an invite. */
+const BAD_LINK = {
+  cut: {
+    title: "Part of this link is missing",
+    reset: "It may have been cut short when it was sent. Open it again from the message, or ask for a new one.",
+    invite: "It may have been cut short when it was sent. Open it again from the message, or ask for a new one.",
+  },
+  old: {
+    title: "This link has run out",
+    reset: "Ask for a new one, then use it the same day.",
+    invite: "Invites last two weeks. Ask for a new one and you can carry on.",
+  },
+  used: {
+    title: "This link doesn't work any more",
+    reset: "It's been used already, or a newer one has taken its place.",
+    invite: "If you've already chosen your password, just sign in. If you haven't, ask for a new link.",
+  },
+};
 
 export default function ResetPassword() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const [params] = useSearchParams();
+  const token = params.get("token") ?? "";
   // Invite links from a WC use the same one-time code to set up a new account.
-  const isInvite = searchParams.get("invite") === "1";
+  const isInvite = params.get("invite") === "1";
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const [error, setError] = useState("");
-  const navigate = useNavigate();
-  const { toast } = useToast();
+  const [badLink, setBadLink] = useState<keyof typeof BAD_LINK | null>(token ? null : "cut");
+  /** What's wrong, and where on the form it's said. */
+  const [wrong, setWrong] = useState<{ at: "password" | "again" | "form"; why: string } | null>(null);
 
-  useEffect(() => {
-    if (!token) setError("Invalid or missing link. Please request a new one.");
-  }, [token]);
-
-  const handleReset = async (e: React.FormEvent) => {
+  const save = async (e: FormEvent) => {
     e.preventDefault();
+    setWrong(null);
+    if (password.length < 8) return setWrong({ at: "password", why: "It needs at least 8 characters." });
+    if (password !== again) return setWrong({ at: "again", why: "The two passwords don't match." });
 
-    if (password !== confirmPassword) {
-      toast({ title: "Passwords don't match", variant: "destructive" });
-      return;
-    }
-    if (password.length < 8) {
-      toast({ title: "Password too short", description: "At least 8 characters required", variant: "destructive" });
-      return;
-    }
-
-    setLoading(true);
+    setBusy(true);
     try {
       const res = await backendClient.localauth.resetPassword({ token, new_password: password });
       if (res.token) {
@@ -47,128 +55,55 @@ export default function ResetPassword() {
         return;
       }
       setDone(true);
-    } catch (err: any) {
-      const msg = err?.message || "Failed to reset password";
-      if (msg.toLowerCase().includes("expired")) {
-        setError(isInvite
-          ? "This invite has expired. Ask whoever sent it for a new one, or use 'Forgot password' on the sign-in page."
-          : "This reset link has expired. Please go back and request a new one.");
-      } else if (msg.toLowerCase().includes("invalid")) {
-        setError(isInvite
-          ? "This invite is invalid or has already been used. If you've set your password, just sign in."
-          : "This reset link is invalid or has already been used.");
-      } else {
-        toast({ title: "Reset failed", description: msg, variant: "destructive" });
-      }
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      const said = err instanceof Error ? err.message : "";
+      if (isAPIError(err) && err.code === "failed_precondition") setBadLink("old");
+      else if (isAPIError(err) && err.code === "not_found") setBadLink("used");
+      else setWrong({ at: "form", why: said || "Your password wasn't saved. Try again in a minute." });
     }
+    setBusy(false);
   };
 
+  if (done) {
+    return (
+      <SignedOutPage title={isInvite ? "You're all set" : "Password changed"} about="Sign in with your new password.">
+        <Button asChild className="h-11 w-full text-base"><Link to="/sign-in">Sign in</Link></Button>
+      </SignedOutPage>
+    );
+  }
+
+  if (badLink) {
+    const words = BAD_LINK[badLink];
+    // Someone whose invite has been used most likely has a password already.
+    const signInFirst = badLink === "used" && isInvite;
+    const ask = <Button asChild variant={signInFirst ? "outline" : "default"} className="h-11 w-full text-base"><Link to="/sign-in?forgot=1">Ask for a new link</Link></Button>;
+    const signIn = <Button asChild variant={signInFirst ? "default" : "outline"} className="h-11 w-full text-base"><Link to="/sign-in">Sign in</Link></Button>;
+    return (
+      <SignedOutPage title={words.title} about={isInvite ? words.invite : words.reset}>
+        <div className="space-y-3">{signInFirst ? <>{signIn}{ask}</> : <>{ask}{signIn}</>}</div>
+      </SignedOutPage>
+    );
+  }
+
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-page p-4">
-      <Card className="w-full max-w-md shadow-xl">
-        <CardHeader className="space-y-1 text-center pb-4">
-          <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-2xl bg-brand flex items-center justify-center shadow-lg">
-              <Shield className="h-9 w-9 text-brand-foreground" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold">
-            {done
-              ? isInvite ? "You're all set" : "Password updated"
-              : error ? "Link problem"
-              : isInvite ? "Set up your account" : "Set new password"}
-          </CardTitle>
-          <CardDescription>
-            {done ? "You can now sign in with your new password."
-              : error ? "There was a problem with your link."
-              : isInvite ? "Your Watch Commander has added you. Choose a password to sign in."
-              : "Choose a strong password for your account."}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {/* ── Success ── */}
-          {done && (
-            <div className="space-y-5 text-center py-2">
-              <div className="flex justify-center">
-                <div className="h-14 w-14 rounded-full bg-emerald-500/10 flex items-center justify-center">
-                  <CheckCircle className="h-8 w-8 text-success" />
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {isInvite ? "Your account is ready." : "Your password has been changed successfully."}
-              </p>
-              <Button
-                className="w-full bg-brand text-brand-foreground hover:bg-brand/90 h-11"
-                onClick={() => navigate("/sign-in")}
-              >
-                Sign in
-              </Button>
-            </div>
-          )}
-
-          {/* ── Error (invalid/expired token) ── */}
-          {!done && error && (
-            <div className="space-y-5 text-center py-2">
-              <div className="flex justify-center">
-                <div className="h-14 w-14 rounded-full bg-red-500/10 flex items-center justify-center">
-                  <XCircle className="h-8 w-8 text-destructive" />
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground">{error}</p>
-              <Button
-                variant="outline"
-                className="w-full h-11"
-                onClick={() => navigate("/sign-in")}
-              >
-                Back to sign in
-              </Button>
-            </div>
-          )}
-
-          {/* ── Reset form ── */}
-          {!done && !error && (
-            <form onSubmit={handleReset} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="password">New password</Label>
-                <Input autoComplete="new-password"
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  disabled={loading}
-                  minLength={8}
-                  autoFocus
-                />
-                <p className="text-xs text-muted-foreground">At least 8 characters</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="confirm">Confirm new password</Label>
-                <Input autoComplete="new-password"
-                  id="confirm"
-                  type="password"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  disabled={loading}
-                />
-              </div>
-              <Button
-                type="submit"
-                className="w-full bg-brand text-brand-foreground hover:bg-brand/90 h-11 text-base font-medium"
-                disabled={loading}
-              >
-                {loading ? "Updating…" : isInvite ? "Set password" : "Set new password"}
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <SignedOutPage
+      title={isInvite ? "Set up your account" : "Choose a new password"}
+      about={isInvite
+        ? "Your Watch Commander has added you to the hub. Choose a password and you're in."
+        : "You'll be signed in here straight away. Any other phone or computer signed in as you will need the new one."}
+    >
+      <form onSubmit={save} className="space-y-5">
+        <Field label={isInvite ? "Password" : "New password"} hint="At least 8 characters." error={wrong?.at === "password" && wrong.why}>
+          <PasswordBox autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={busy} autoFocus />
+        </Field>
+        <Field label={isInvite ? "Password again" : "New password again"} error={wrong?.at === "again" && wrong.why}>
+          <PasswordBox autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required disabled={busy} />
+        </Field>
+        {wrong?.at === "form" && <FormProblem>{wrong.why}</FormProblem>}
+        <Button type="submit" className="h-11 w-full text-base" disabled={busy}>
+          {busy && <Loader2 className="animate-spin" />}{busy ? "Saving…" : "Save and sign in"}
+        </Button>
+      </form>
+    </SignedOutPage>
   );
 }

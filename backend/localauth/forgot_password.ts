@@ -41,8 +41,8 @@ export const forgotPassword = api<ForgotPasswordRequest, ForgotPasswordResponse>
     `;
 
     if (!user) {
-      // A slip either side — theirs, or a typo in the hub's copy (Mark
-      // Thompson's was "…gov.yk", Dec 2026). The managers get the request with
+      // A slip either side — theirs, or a typo in the hub's copy (one was
+      // "…gov.yk", Dec 2026). The managers get the request with
       // both addresses to check; no email goes to an address they didn't type.
       const everyone = await db.queryAll<{ id: string; email: string }>`
         SELECT id, email FROM users WHERE left_at IS NULL

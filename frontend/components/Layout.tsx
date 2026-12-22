@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { Lock } from "lucide-react";
+import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/App";
 import { useFeatureFlags } from "@/lib/feature-flags";
 import { pageFor, useCanOpen } from "@/lib/navigation";
@@ -8,6 +7,7 @@ import SidebarNav from "./SidebarNav";
 import TopBar from "./TopBar";
 import PageContainer from "./PageContainer";
 import { MobileBottomNav } from "./MobileBottomNav";
+import { NotSwitchedOn } from "./NoSuchPage";
 import { OfflineBar } from "./OfflineBar";
 import { QuickAddButton } from "./QuickAddButton";
 import PWAInstallPrompt from "./PWAInstallPrompt";
@@ -69,17 +69,7 @@ function PageGate() {
   if (!seesAll && !isLoaded) return null;
   if (canOpen(pathname)) return <Outlet />;
 
-  const name = pageFor(pathname)?.name;
-  return (
-    <div className="mx-auto mt-10 flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-8 text-center">
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-muted text-muted-foreground">
-        <Lock className="h-5 w-5" />
-      </span>
-      <h1 className="text-lg font-semibold">{name ? `${name} isn't switched on yet` : "Not switched on yet"}</h1>
-      <p className="text-sm text-muted-foreground">Your Watch Commander is bringing the app in a bit at a time. This part will appear in your menu when it's ready.</p>
-      <Link to="/" className="mt-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground">Back to Home</Link>
-    </div>
-  );
+  return <NotSwitchedOn name={pageFor(pathname)?.name} />;
 }
 
 // ── Layout ────────────────────────────────────────────────────────────────────
