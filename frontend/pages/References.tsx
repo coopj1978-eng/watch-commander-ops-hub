@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Pencil } from "lucide-react";
+import { ChevronDown, ExternalLink, Pencil } from "lucide-react";
 import backend from "@/lib/backend";
 import type { references } from "@/client";
 import { useAuth } from "@/App";
@@ -22,6 +22,8 @@ import { joinTypedLine, splitTypedLine } from "@/lib/lineLinks";
 // WCs and CCs can edit the wording; who holds what comes from the planner.
 // Each reference also has monthly, quarterly and annual cards of checks that
 // go on the holding watch's shift board (lib/referenceRota.ts on the server).
+// On a phone each reference folds to its heading, all but your own watch's;
+// a link to one ("#ref-3") opens it.
 
 type Ref = references.StationReference;
 
@@ -88,7 +90,7 @@ export default function References() {
               <th className="sticky left-0 z-10 bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">Watch</th>
               {blocks.map((b) => (
                 <th key={b} data-now={periodLabel(b) === periodLabel(year) ? "" : undefined} className={cn("whitespace-nowrap px-3 py-2.5 font-mono text-xs font-semibold", periodLabel(b) === periodLabel(year) ? "text-foreground" : "text-muted-foreground")}>
-                  {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">Now</span>}
+                  {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 font-sans text-[11px] font-semibold text-brand-foreground">Now</span>}
                 </th>
               ))}
             </tr>
@@ -136,7 +138,13 @@ export default function References() {
 function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?: Ref; loading: boolean; canEdit: boolean; badge: string | null }) {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const { hash, key: visit } = useLocation();
   const year = new Date().getFullYear();
+  const linkedTo = hash === `#ref-${n}`;
+  // null until this person folds or opens it themselves. Only a phone folds.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? (badge === "Your watch" || linkedTo);
+  useEffect(() => { if (linkedTo) setChosen(true); }, [linkedTo, visit]);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -155,44 +163,61 @@ function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?:
   });
 
   return (
-    <section id={`ref-${n}`} className={cn("scroll-mt-24 rounded-2xl border bg-card", badge === "Your watch" ? "border-brand/60 ring-1 ring-brand/25" : "border-border/70", all && "lg:col-span-2")}>
-      <header className="flex flex-wrap items-start gap-3 border-b border-border/60 px-4 py-3.5 sm:px-5">
+    <section id={`ref-${n}`} className={cn("scroll-mt-24 rounded-2xl border bg-card shadow-card", badge === "Your watch" ? "border-brand/60 ring-1 ring-brand/25" : "border-border", all && "lg:col-span-2")}>
+      <header className={cn("relative flex items-start gap-3 px-4 py-3.5 sm:px-5 md:border-b md:border-border/70", open && "border-b border-border/70")}>
         <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-lg font-semibold", all ? "bg-muted" : "bg-brand-soft text-brand-strong")}>{all ? "★" : n}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold">{all ? "All watches" : `Reference ${n}`}</h2>
-            {badge && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">{badge}</span>}
+            <h2 className="text-base font-semibold">
+              {/* On a phone the whole heading opens and folds it. */}
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={`ref-${n}-body`}
+                onClick={() => setChosen(!open)}
+                className="text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring md:hidden"
+              >
+                {all ? "All watches" : `Reference ${n}`}
+              </button>
+              <span className="max-md:hidden">{all ? "All watches" : `Reference ${n}`}</span>
+            </h2>
+            {badge && (
+              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", badge === "Your watch" ? "bg-brand text-brand-foreground" : "bg-brand-soft text-brand-strong")}>{badge}</span>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">{data?.title ?? (loading ? "Loading…" : "Not written up yet")}</p>
           {holders && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Main</span> <WatchDot watch={holders.main} size="sm" /> <span className="font-medium">{holders.main} Watch</span></span>
-              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Secondary</span> <WatchDot watch={holders.secondary} size="sm" /> <span className="font-medium">{holders.secondary} Watch</span></span>
+              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Main</span> <WatchDot watch={holders.main} size="sm" /> <span className="font-medium">{holders.main}<span className="max-sm:sr-only"> Watch</span></span></span>
+              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Secondary</span> <WatchDot watch={holders.secondary} size="sm" /> <span className="font-medium">{holders.secondary}<span className="max-sm:sr-only"> Watch</span></span></span>
               <span className="text-muted-foreground">
-                {cover?.as === "main" ? `On duty now: ${cover.watch} Watch` : cover?.as === "secondary" ? `${holders.main} Watch off — ${cover.watch} Watch covers it now` : `Neither is on duty now`}
+                {cover?.as === "main" ? `${cover.watch} Watch is on duty now` : cover?.as === "secondary" ? `${holders.main} Watch is off, so ${cover.watch} Watch covers it now` : "Neither is on duty now"}
               </span>
             </div>
           )}
         </div>
         {canEdit && !editing && (
-          <button
-            type="button"
-            onClick={() => { setTitle(data?.title ?? ""); setText(toText(data?.sections ?? [])); setEditing(true); }}
-            className="tap-chip inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted"
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => { setTitle(data?.title ?? ""); setText(toText(data?.sections ?? [])); setChosen(true); setEditing(true); }}
+            className={cn("relative z-10", !open && "max-md:hidden")}
           >
-            <Pencil className="h-3.5 w-3.5" /> Edit
-          </button>
+            <Pencil /><span className="max-sm:sr-only">Edit</span>
+          </Button>
         )}
+        <ChevronDown aria-hidden="true" className={cn("mt-2.5 h-5 w-5 shrink-0 text-muted-foreground transition-transform md:hidden", open && "rotate-180")} />
       </header>
 
+      <div id={`ref-${n}-body`} className={cn(!open && "max-md:hidden")}>
       <div className="px-4 py-3.5 sm:px-5">
         {editing ? (
           <div className="flex flex-col gap-2">
             <label className="text-xs font-medium text-muted-foreground">Title
-              <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm text-foreground" />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground" />
             </label>
             <label className="text-xs font-medium text-muted-foreground">Duties — a line starting "##" is a heading, each other line is a duty
-              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 font-mono text-xs leading-relaxed text-foreground" />
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} className="mt-1 w-full rounded-lg border border-input bg-background p-2.5 font-mono text-xs leading-relaxed text-foreground" />
             </label>
             <div className="flex gap-2">
               <Button disabled={save.isPending || !title.trim()} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</Button>
@@ -217,6 +242,7 @@ function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?:
         )}
       </div>
       {!all && <ReferenceCards n={n} cards={data?.cards ?? []} canEdit={canEdit} holder={holders!.main} />}
+      </div>
     </section>
   );
 }
@@ -275,9 +301,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Cards on {holder} Watch's board</h3>
         {canEdit && !editing && (
-          <button type="button" onClick={startEdit} className="tap-chip inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted">
-            <Pencil className="h-3.5 w-3.5" /> Edit cards
-          </button>
+          <Button variant="outline" size="sm" onClick={startEdit}><Pencil />Edit cards</Button>
         )}
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -302,7 +326,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
                     rows={6}
                     placeholder="One check per line"
                     aria-label={`${c.label} checks`}
-                    className="w-full rounded-lg border border-border bg-background p-2 text-xs leading-relaxed text-foreground"
+                    className="w-full rounded-lg border border-input bg-background p-2 text-xs leading-relaxed text-foreground"
                   />
                   <p className="text-[11px] leading-snug text-muted-foreground">
                     To make a check open a web page, paste the address at the end of its line. The tick still ticks.
@@ -313,7 +337,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
                     onChange={(e) => setLinks((l) => ({ ...l, [c.key]: e.target.value }))}
                     placeholder="Link (optional) — https://…"
                     aria-label={`${c.label} card link`}
-                    className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+                    className="h-8 w-full rounded-lg border border-input bg-background px-2 text-xs text-foreground"
                   />
                 </>
               ) : cur?.items.length ? (
@@ -338,7 +362,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
                   )}
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">No checks — no card.</p>
+                <p className="text-xs text-muted-foreground">No checks, so no card.</p>
               )}
             </div>
           );
