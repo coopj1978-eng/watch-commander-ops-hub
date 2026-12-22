@@ -246,5 +246,5 @@ export function boardSummary(groups: BoardGroup[]): string {
   return groups
     .filter((g) => g.lines.length > 0)
     .map((g) => `${g.lines.length} on ${g.heading === "Station" ? "the station" : g.heading}`)
-    .join(" · ");
+    .join(", ");
 }

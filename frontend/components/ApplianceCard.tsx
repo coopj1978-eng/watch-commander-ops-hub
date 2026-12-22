@@ -1,24 +1,11 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Truck,
-  ClipboardCheck,
-  Settings2,
-  Shield,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
+import { Truck, ClipboardCheck, Settings2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import backend from "@/lib/backend";
-import { format } from "date-fns";
+import { format, isToday, isYesterday } from "date-fns";
 import { useBoardDefects } from "@/components/J4Board";
 import { outstanding } from "@/lib/j4Board";
 
@@ -34,13 +21,25 @@ interface ApplianceCardProps {
   canManage: boolean;
 }
 
+/** "Today, 20:11", "Yesterday, 09:59", "Wed 16 Dec, 20:11"; the year only when it isn't this one. */
+function whenChecked(at: string | Date): string {
+  const d = new Date(at);
+  const day = isToday(d) ? "Today" : isYesterday(d) ? "Yesterday" : format(d, d.getFullYear() === new Date().getFullYear() ? "EEE d MMM" : "EEE d MMM yyyy");
+  return `${day}, ${format(d, "HH:mm")}`;
+}
+
+/**
+ * One appliance on the J4 page: when it was last checked, how much kit is on
+ * its list and how many things are on the board. Only what needs doing has a
+ * colour (never checked, something on the board); the rest is plain (Dec 2026).
+ */
 export default function ApplianceCard({
   appliance,
   onStartCheck,
   onManageEquipment,
   canManage,
 }: ApplianceCardProps) {
-  const { data: equipmentData } = useQuery({
+  const { data: equipmentData, isPending: equipmentPending } = useQuery({
     queryKey: ["equipment", appliance.id],
     queryFn: async () => {
       const result = await backend.appliance.listEquipment({
@@ -50,7 +49,7 @@ export default function ApplianceCard({
     },
   });
 
-  const { data: checksData } = useQuery({
+  const { data: checksData, isPending: checksPending } = useQuery({
     queryKey: ["checks", appliance.id, "latest"],
     queryFn: async () => {
       const result = await backend.appliance.listChecks({
@@ -62,104 +61,66 @@ export default function ApplianceCard({
   });
 
   // On the J4 board for this appliance: everything not yet cleared.
-  const { data: boardDefects = [] } = useBoardDefects();
+  const { data: boardDefects = [], isPending: boardPending } = useBoardDefects();
 
-  const equipmentCount = equipmentData?.items?.length || 0;
   const latestCheck = checksData?.checks?.[0];
   const openDefects = boardDefects.filter((d) => d.appliance_id === appliance.id && outstanding(d)).length;
-
-  const typeIcon = appliance.type === "Decon" ? Shield : Truck;
-  const TypeIcon = typeIcon;
-
-  const typeColor =
-    appliance.type === "Rescue"
-      ? "bg-red-100 text-red-700 dark:bg-red-950/30 dark:text-red-400"
-      : appliance.type === "Decon"
-      ? "bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
-      : "bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400";
+  const TypeIcon = appliance.type === "Decon" ? Shield : Truck;
 
   return (
-    <Card className="hover:shadow-lg transition-shadow">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${typeColor}`}>
-              <TypeIcon className="h-6 w-6" />
-            </div>
-            <div>
-              <CardTitle className="text-xl">{appliance.call_sign}</CardTitle>
-              <CardDescription>{appliance.name}</CardDescription>
-            </div>
-          </div>
-          <Badge variant="outline" className={typeColor}>
-            {appliance.type}
-          </Badge>
+    <Card className="h-full">
+      <div className="flex items-center gap-3 px-[var(--card-x)]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground" aria-hidden="true">
+          <TypeIcon className="h-[1.375rem] w-[1.375rem]" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-mono text-lg font-semibold leading-tight">{appliance.call_sign}</h2>
+          <p className="truncate text-sm text-muted-foreground">{appliance.name}</p>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-3">
-        {/* Equipment count */}
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Equipment Items</span>
-          <span className="font-medium">{equipmentCount}</span>
-        </div>
-
-        {/* Last check info */}
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Last J4 Check</span>
+      <dl className="flex-1 divide-y divide-border/70 px-[var(--card-x)] text-sm">
+        <Line label="Last J4 check" loading={checksPending}>
           {latestCheck ? (
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-              {format(new Date(latestCheck.started_at), "dd MMM yyyy HH:mm")}
+            <>
+              <span className="block font-medium tabular-nums">{whenChecked(latestCheck.started_at)}</span>
+              {latestCheck.watch && <span className="block text-xs text-muted-foreground">{latestCheck.watch} shift</span>}
+            </>
+          ) : (
+            <span className="font-medium text-warning">Not checked yet</span>
+          )}
+        </Line>
+        <Line label="Kit on the list" loading={equipmentPending}>
+          <span className="font-medium tabular-nums">{equipmentData?.items?.length ?? 0} {equipmentData?.items?.length === 1 ? "item" : "items"}</span>
+        </Line>
+        <Line label="On the J4 board" loading={boardPending}>
+          {openDefects > 0 ? (
+            <span className="inline-flex rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-destructive">
+              {openDefects} {openDefects === 1 ? "item" : "items"}
             </span>
           ) : (
-            <span className="flex items-center gap-1.5 text-amber-600">
-              <Clock className="h-3.5 w-3.5" />
-              No checks yet
-            </span>
+            <span className="text-muted-foreground">Nothing</span>
           )}
-        </div>
+        </Line>
+      </dl>
 
-        {/* Which shift did it (Day / Night) */}
-        {latestCheck && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Checked by</span>
-            <Badge variant="secondary" className="text-xs">
-              {latestCheck.watch} Shift
-            </Badge>
-          </div>
-        )}
-
-        {/* Open defects */}
-        {openDefects > 0 && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">On the J4 board</span>
-            <Badge variant="destructive" className="text-xs">
-              {openDefects}
-            </Badge>
-          </div>
-        )}
-      </CardContent>
-
-      <CardFooter className="gap-2 pt-3 border-t">
-        <Button
-          onClick={onStartCheck}
-          className="h-11 flex-1 bg-brand text-brand-foreground hover:bg-brand/90 sm:h-9"
-        >
-          <ClipboardCheck className="h-4 w-4 mr-2" />
-          Start J4 Check
-        </Button>
+      <div className="flex items-center gap-2 px-[var(--card-x)]">
+        <Button onClick={onStartCheck} className="flex-1"><ClipboardCheck />Start J4 check</Button>
         {canManage && (
-          <Button
-            onClick={onManageEquipment}
-            variant="outline"
-            className="h-11 w-11 sm:h-9 sm:w-9"
-            aria-label="Manage equipment"
-          >
-            <Settings2 className="h-4 w-4" />
+          <Button onClick={onManageEquipment} variant="outline" size="icon" aria-label={`Change the kit on ${appliance.call_sign}`} title="Change the kit list">
+            <Settings2 />
           </Button>
         )}
-      </CardFooter>
+      </div>
     </Card>
+  );
+}
+
+function Line({ label, loading, children }: { label: string; loading: boolean; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4 py-2">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right">{loading ? <Skeleton className="h-4 w-24" /> : children}</dd>
+    </div>
   );
 }

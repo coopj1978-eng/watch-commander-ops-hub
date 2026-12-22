@@ -110,7 +110,7 @@ describe("boardGroups", () => {
   });
 
   it("summary line", () => {
-    expect(boardSummary(boardGroups(appliances, defects))).toBe("2 on B10P1 · 1 on the station");
+    expect(boardSummary(boardGroups(appliances, defects))).toBe("2 on B10P1, 1 on the station");
     expect(boardSummary(boardGroups(appliances, []))).toBe("");
   });
 });

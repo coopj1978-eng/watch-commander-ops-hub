@@ -10,7 +10,6 @@ import {
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tabs,
@@ -75,9 +74,9 @@ export default function EquipmentChecks() {
             <Skeleton className="h-5 w-48" />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-52 w-full rounded-xl" />
+            <Skeleton key={i} className="h-64 w-full rounded-2xl" />
           ))}
         </div>
       </div>
@@ -106,11 +105,11 @@ export default function EquipmentChecks() {
         <button
           type="button"
           onClick={() => setActiveTab("defects")}
-          className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:bg-muted/40 ${
-            onBoard.length > 0 ? "border-amber-300 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20" : "bg-card"
-          }`}
+          className="flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left shadow-card transition-colors hover:border-border-strong hover:bg-muted/40 sm:px-5"
         >
-          <ClipboardList className={`h-5 w-5 shrink-0 ${onBoard.length > 0 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`} />
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${onBoard.length > 0 ? "bg-amber-500/15 text-warning" : "bg-muted text-muted-foreground"}`}>
+            <ClipboardList className="h-[1.125rem] w-[1.125rem]" />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">
               {onBoard.length === 0
@@ -118,10 +117,10 @@ export default function EquipmentChecks() {
                 : `J4 board: ${onBoard.length} ${onBoard.length === 1 ? "item" : "items"} missing or defective`}
             </span>
             {summary && (
-              <span className="block text-xs text-muted-foreground">
-                {summary}
+              <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                <span>{summary}</span>
                 {overdueDefects.length > 0 && (
-                  <span className="font-medium text-red-700 dark:text-red-400"> · {overdueDefects.length} over 30 days</span>
+                  <span className="whitespace-nowrap font-medium text-destructive">{overdueDefects.length} for over 30 days</span>
                 )}
               </span>
             )}
@@ -132,38 +131,36 @@ export default function EquipmentChecks() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
+        <TabsList className="max-sm:w-full">
           <TabsTrigger value="appliances" className="gap-2">
-            <Truck className="h-4 w-4" />
+            <Truck className="h-4 w-4 max-sm:hidden" />
             Appliances
           </TabsTrigger>
           <TabsTrigger value="defects" className="gap-2">
-            <ClipboardList className="h-4 w-4" />
+            <ClipboardList className="h-4 w-4 max-sm:hidden" />
             J4 board
             {onBoard.length > 0 && (
-              <Badge variant="destructive" className="ml-1 h-5 min-w-5 px-1 flex items-center justify-center text-xs">
-                {onBoard.length}
-              </Badge>
+              <span className="rounded-full bg-red-500/10 px-1.5 text-xs font-semibold tabular-nums text-destructive">{onBoard.length}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="history" className="gap-2">
-            <History className="h-4 w-4" />
+            <History className="h-4 w-4 max-sm:hidden" />
             History
           </TabsTrigger>
         </TabsList>
 
         {/* Appliances Tab */}
-        <TabsContent value="appliances" className="mt-6">
+        <TabsContent value="appliances" className="mt-4">
           {appliances.length === 0 ? (
             <EmptyState
               icon={Truck}
               title="No appliances configured yet"
               description={isWC
-                ? "Use \"Add Appliance\" to register your first appliance."
+                ? "Use \"Add appliance\" to register your first one."
                 : "No appliances have been registered yet."}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {appliances.map((appliance) => (
                 <ApplianceCard
                   key={appliance.id}
@@ -178,12 +175,12 @@ export default function EquipmentChecks() {
         </TabsContent>
 
         {/* Defects Tab */}
-        <TabsContent value="defects" className="mt-6">
+        <TabsContent value="defects" className="mt-4">
           <J4Board />
         </TabsContent>
 
         {/* History Tab */}
-        <TabsContent value="history" className="mt-6">
+        <TabsContent value="history" className="mt-4">
           <CheckHistory appliances={appliances} />
         </TabsContent>
       </Tabs>
