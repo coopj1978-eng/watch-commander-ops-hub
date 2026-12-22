@@ -58,8 +58,8 @@ export function SectionJumps({ label, sections, className }: { label: string; se
                 className={cn(
                   "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors",
                   active === s.id
-                    ? "border-brand bg-brand text-brand-foreground"
-                    : "border-border bg-card text-foreground group-hover:bg-muted",
+                    ? "border-brand/45 bg-brand-soft text-brand-strong"
+                    : "border-border-strong bg-background text-muted-foreground group-hover:bg-muted group-hover:text-foreground",
                 )}
               >
                 {s.label}

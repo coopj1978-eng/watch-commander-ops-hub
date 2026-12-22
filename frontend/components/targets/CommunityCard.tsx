@@ -165,8 +165,8 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
                       onClick={() => toggle.mutate(it.id)}
                       aria-label={it.completed ? "Mark not done" : "Mark done"}
                       className={cn(
-                        "tap grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors",
-                        it.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40 hover:border-foreground",
+                        "tap grid h-5 w-5 shrink-0 place-items-center rounded-sm border transition-colors",
+                        it.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-input hover:border-foreground",
                       )}
                     >
                       {it.completed && <Check className="h-3.5 w-3.5" strokeWidth={3} />}

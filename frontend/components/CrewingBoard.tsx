@@ -45,6 +45,7 @@ import { getTodayShift, getShiftsForDateRange, hasRotaConfig, crewingBoardShiftF
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
 import { drivingShort, isDriver } from "@/lib/qualifications";
 import { PersonAvatar } from "@/components/PersonAvatar";
+import { initialsOf } from "@/lib/taskUi";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
 import { ShiftNavigator } from "@/components/crewing/ShiftNavigator";
 import { AutoCrewDialog } from "@/components/crewing/AutoCrewDialog";
@@ -226,10 +227,6 @@ function shortRank(m: { rank?: string | null; system_role?: string | null }): st
   const r = (m.rank || m.system_role || "").trim();
   const known: Record<string, string> = { "watch commander": "WC", "crew commander": "CC", firefighter: "FF", "station commander": "SC" };
   return known[r.toLowerCase()] ?? r;
-}
-
-function initials(name: string) {
-  return name.split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
 /**
@@ -2731,7 +2728,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         <div className="sticky top-[calc(var(--topbar)+0.5rem)] z-20 mx-auto mb-3 max-w-sm">
           <div className="flex items-center gap-3 rounded-full bg-brand text-brand-foreground shadow-lg px-4 py-2.5">
             <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0">
-              {initials(tapSelectedMember.name)}
+              {initialsOf(tapSelectedMember.name)}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold truncate">{tapSelectedMember.name}</p>
@@ -2822,31 +2819,21 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           const toFill = pumps.reduce((n, p) => n + (p.req - p.filled), 0);
           const sickOnBoard = entries.filter(e => e.user_id && (sickIds ?? EMPTY_IDS).has(e.user_id)).length;
           return (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {pumps.map(p => {
-                const done = p.filled >= p.req;
-                return (
-                  <span
-                    key={p.a}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ${
-                      done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                      : canEdit && p.filled > 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                      : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
-                    <span className="font-mono text-xs">{p.a.toUpperCase()}</span>
-                    <span className="font-mono text-xs tabular-nums">{p.filled}/{p.req}</span>
-                  </span>
-                );
-              })}
-              {canEdit ? (
-                <span className="text-muted-foreground">
-                  {toFill === 0 ? "Both pumps crewed" : `${toFill} seat${toFill === 1 ? "" : "s"} to fill`}
-                  {plan.unfilled.some(u => u.required) && toFill > 0 && " · not enough qualified crew free — use External / CoS"}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {/* The count for each pump is on its card, so this says what's left to do. */}
+              {toFill === 0 ? (
+                <span className="inline-flex items-center gap-1.5 font-medium text-success">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Both pumps crewed
                 </span>
-              ) : toFill === 0 && (
-                <span className="text-muted-foreground">Both pumps crewed</span>
+              ) : (
+                <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                  <Truck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <span className="font-medium">{toFill} {toFill === 1 ? "seat" : "seats"} to fill</span>
+                  <span className="text-muted-foreground">
+                    {pumps.filter(p => p.filled < p.req).map(p => `${p.req - p.filled} on ${p.a.toUpperCase()}`).join(", ")}
+                    {canEdit && plan.unfilled.some(u => u.required) && ". Not enough qualified crew are free, so use External / CoS."}
+                  </span>
+                </span>
               )}
               {canEdit && sickOnBoard > 0 && (
                 <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">

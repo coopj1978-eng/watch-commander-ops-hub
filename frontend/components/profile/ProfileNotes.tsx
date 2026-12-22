@@ -269,7 +269,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-5">
       {canWrite && (
-        <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5 lg:sticky lg:top-24 lg:col-span-2">
+        <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5 lg:sticky lg:top-[calc(var(--topbar)+1.5rem)] lg:col-span-2">
           <h2 className="text-sm font-semibold">New note or 1:1</h2>
           <p className="mb-3 mt-0.5 text-xs text-muted-foreground">Only you can see your notes and their reminders.</p>
           <NoteFields draft={newNote} onChange={setNewNote} firstName={firstName} />

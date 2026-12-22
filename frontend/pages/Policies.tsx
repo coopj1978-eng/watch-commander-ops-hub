@@ -193,7 +193,6 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
     DOC_KIND_LABEL[kind],
     pages ? `${pages} ${pages === 1 ? "page" : "pages"}` : null,
     doc.version ? `version ${doc.version}` : null,
-    `added ${ukDate(doc.uploaded_at)}`,
   ].filter(Boolean).join(", ");
   const mustRead = doc.requires_ack && !doc.is_acknowledged;
 
@@ -207,7 +206,7 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
         <div className="min-w-0 flex-1 md:flex md:min-h-10 md:items-center md:gap-6">
           <div className="min-w-0 flex-1">
             <p className="break-words text-[15px] font-medium leading-snug">{name}</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">{about}</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{about}, <span className="max-sm:hidden">added </span><span className="whitespace-nowrap">{ukDate(doc.uploaded_at)}</span></p>
             {doc.category && <p className="mt-0.5 text-[13px] text-muted-foreground md:hidden">{doc.category}</p>}
             {isManager && doc.index_error && (
               <p className="mt-1 flex items-start gap-1.5 text-[13px] text-warning">

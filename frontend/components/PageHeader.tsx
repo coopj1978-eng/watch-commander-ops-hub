@@ -40,19 +40,21 @@ export function PageHeader({
   return (
     <header className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:items-end", className)}>
       <div className="min-w-0 flex-[1_1_12rem]">
-        {back && (
-          <Link to={back.to} className="tap -ml-1 mb-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            {back.label}
-          </Link>
-        )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {back && (
+            <span className={cn(saidAlready && aside ? "mr-auto md:basis-full" : "basis-full", "md:-mb-1")}>
+              <Link to={back.to} className="tap -ml-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                {back.label}
+              </Link>
+            </span>
+          )}
           <h1 className={cn("text-[1.625rem] font-semibold leading-9 tracking-tight text-foreground md:text-[1.75rem]", saidAlready && "max-md:sr-only")}>
             {title}
           </h1>
           {aside}
         </div>
-        {children && <p className="max-w-3xl text-pretty text-sm text-muted-foreground md:mt-0.5">{children}</p>}
+        {children && <p className={cn("max-w-3xl text-pretty text-sm text-muted-foreground md:mt-0.5", (back || aside) && "max-md:mt-2")}>{children}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>

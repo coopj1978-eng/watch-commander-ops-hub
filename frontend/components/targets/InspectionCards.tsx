@@ -78,8 +78,8 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
                   >
                     <span
                       className={cn(
-                        "grid h-5 w-5 shrink-0 place-items-center rounded-md border",
-                        complete ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40",
+                        "grid h-5 w-5 shrink-0 place-items-center rounded-sm border",
+                        complete ? "border-emerald-500 bg-emerald-500 text-white" : "border-input",
                       )}
                     >
                       {complete && <Check className="h-3.5 w-3.5" strokeWidth={3} />}

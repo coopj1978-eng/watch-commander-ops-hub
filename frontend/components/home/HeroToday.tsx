@@ -18,12 +18,12 @@ const ICON: Record<TodayKind, LucideIcon> = { check: ClipboardCheck, event: Cale
 /** More than this and the rest fold into "+N more". */
 const MAX_ROWS = 7;
 
-function Row({ item, accent, canOpen }: { item: TodayItem; accent: string; canOpen: (to: string) => boolean }) {
+function Row({ item, accent, timed, canOpen }: { item: TodayItem; accent: string; timed: boolean; canOpen: (to: string) => boolean }) {
   const Icon = ICON[item.kind];
   const inner = (
     <>
       {/* Left: the time for something timed, else what kind of thing it is. */}
-      <span className="flex w-11 shrink-0 items-center justify-start">
+      <span className={cn("flex shrink-0 items-center justify-start", timed ? "w-11" : "w-6")}>
         {item.done ? (
           <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-500/90 text-neutral-950">
             <Check className="h-3 w-3" strokeWidth={3.2} aria-hidden />
@@ -37,7 +37,7 @@ function Row({ item, accent, canOpen }: { item: TodayItem; accent: string; canOp
       <span
         className={cn(
           "min-w-0 flex-1 truncate text-[15px] leading-tight sm:text-sm",
-          item.done ? "text-white/45 line-through" : item.empty ? "text-white/60" : "font-medium text-white",
+          item.done ? "text-white/60" : item.empty ? "text-white/60" : "font-medium text-white",
         )}
       >
         {item.label}
@@ -125,6 +125,8 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
   const left = todayLeft(items);
   const shown = items.length > MAX_ROWS ? items.slice(0, MAX_ROWS - 1) : items;
   const more = items.length - shown.length;
+  // The times need a wider column; without one the words sit next to their icon.
+  const timed = shown.some((i) => i.time && !i.done);
 
   return (
     <div className="mt-5 overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-white/10">
@@ -145,14 +147,14 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
         <p className="px-3.5 pb-3.5 pt-1 text-sm text-white/60">No shift coming up for {watch} Watch.</p>
       ) : (
         <ul className="divide-y divide-white/[0.06] pb-1">
-          {shown.map((item) => <Row key={item.key} item={item} accent={accent} canOpen={canOpen} />)}
+          {shown.map((item) => <Row key={item.key} item={item} accent={accent} timed={timed} canOpen={canOpen} />)}
           {more > 0 && (
             <li>
               <Link
                 to="/tasks"
                 className="flex min-h-11 items-center gap-2.5 px-3.5 py-2 text-sm text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white sm:min-h-10"
               >
-                <span className="w-11 shrink-0" aria-hidden />
+                <span className={cn("shrink-0", timed ? "w-11" : "w-6")} aria-hidden />
                 <span className="flex-1">+{more} more on the shift board</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-white/25" aria-hidden />
               </Link>

@@ -351,7 +351,8 @@ export function ShiftHero() {
             <div className="min-w-0">
               <h2 className="flex items-center gap-3 text-3xl font-semibold tracking-tight sm:text-5xl">
                 <StateIcon className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" style={{ color: accent }} aria-hidden />
-                <span className="truncate">{title}</span>
+                {/* Room for the tail of the "y": cutting a long name short also cuts what hangs below the line. */}
+                <span className="-my-1.5 truncate py-1.5">{title}</span>
               </h2>
               <p className="mt-2 font-mono text-sm text-white/60">
                 {shown ? `${shown.startTime}–${shown.endTime}` : status?.nextLabel ? `Next: ${status.nextLabel}` : "No rota for this watch"}

@@ -12,14 +12,14 @@ export default function LibraryTabs() {
   if (tabs.length < 2) return null;
   return (
     <nav aria-label="Library" className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-      <div className="inline-flex gap-1 rounded-xl bg-muted p-1">
+      <div className="inline-flex gap-1 rounded-xl bg-track p-1">
         {tabs.map((t) => (
           <NavLink
             key={t.path}
             to={t.path}
             className={({ isActive }) =>
               `inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:min-h-9 ${
-                isActive ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                isActive ? "bg-raised text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground"
               }`
             }
           >
