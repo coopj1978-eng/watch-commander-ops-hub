@@ -1,14 +1,18 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, CheckCircle2, Circle, Clock, Moon, Sun, XCircle } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, Circle, Clock, Moon, Sun, XCircle } from "lucide-react";
 import backend from "@/lib/backend";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import { eventOnShift, shiftWhen, type StripShift } from "@/lib/shiftStrip";
+import ComingCardSheet from "@/components/tasks/ComingCardSheet";
 import type { task } from "~backend/client";
 
 // What a shift has on, picked from the shift strip (John, Dec 2026). Past
 // shifts show what was done and missed; the shift that's on shows its cards;
 // shifts to come show the checks that will come up, the watch's tasks due by
-// then and the calendar. Tapping a card that's been made opens it.
+// then and the calendar. Tapping a card that's been made opens it; tapping
+// one still to come shows what it will hold (John, Dec 2026: "we should be
+// able to view all the upcoming tasks we require").
 
 type PlanItem = task.PlanItem;
 
@@ -38,6 +42,7 @@ interface CalItem { id: number; title: string; start_time: string; end_time: str
 export default function ShiftPlanView({ shift, myWatch, isManager, onOpenTask, onBack, compact }: Props) {
   const now = new Date();
   const when = shiftWhen(shift, now);
+  const [peek, setPeek] = useState<PlanItem | null>(null);
   const ownWatch = !!myWatch && (shift.watch ?? "").toLowerCase() === myWatch.toLowerCase();
   const showWatchCal = !!shift.watch && (ownWatch || isManager);
 
@@ -123,7 +128,7 @@ export default function ShiftPlanView({ shift, myWatch, isManager, onOpenTask, o
 
       {when === "ahead" && (
         <p style={{ margin: 0, fontSize: 13, color: "var(--cal-ink-2)", padding: "0 4px" }}>
-          The checks come up on {shift.watch ? `${shift.watch} Watch's` : "the"} board 2 hours before the shift starts, ready to tick off from then.
+          The checks come up on {shift.watch ? `${shift.watch} Watch's` : "the"} board 2 hours before the shift starts, ready to tick off from then. Tap one to see what's on it.
         </p>
       )}
 
@@ -133,15 +138,15 @@ export default function ShiftPlanView({ shift, myWatch, isManager, onOpenTask, o
       {data && (
         <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "repeat(auto-fit, minmax(300px, 1fr))", gap: 14, alignItems: "start" }}>
           <Group title="Station checks" empty={when === "past" ? "No checks were on this shift." : "No station checks on this shift."}>
-            {checks.map((i, n) => <Row key={`c${n}`} item={i} when={when} onOpenTask={onOpenTask} />)}
+            {checks.map((i, n) => <Row key={`c${n}`} item={i} when={when} onOpenTask={onOpenTask} onPeek={setPeek} />)}
           </Group>
           {routine.length > 0 && (
             <Group title="Weekly routine">
-              {routine.map((i, n) => <Row key={`r${n}`} item={i} when={when} onOpenTask={onOpenTask} />)}
+              {routine.map((i, n) => <Row key={`r${n}`} item={i} when={when} onOpenTask={onOpenTask} onPeek={setPeek} />)}
             </Group>
           )}
           <Group title={shift.watch ? `${shift.watch} Watch tasks` : "Watch tasks"} empty={when === "past" ? "No watch tasks were finished on this shift." : "Nothing due for the watch by the end of this shift."}>
-            {watchTasks.map((i, n) => <Row key={`w${n}`} item={i} when={when} onOpenTask={onOpenTask} />)}
+            {watchTasks.map((i, n) => <Row key={`w${n}`} item={i} when={when} onOpenTask={onOpenTask} onPeek={setPeek} />)}
           </Group>
           <Group title="Calendar" empty={showWatchCal ? "Nothing in the watch or station calendar." : "Nothing in the station calendar."}>
             {events.map((e) => (
@@ -162,9 +167,20 @@ export default function ShiftPlanView({ shift, myWatch, isManager, onOpenTask, o
           </Group>
         </div>
       )}
+
+      <ComingCardSheet
+        item={peek}
+        shiftLabel={`${shift.watch ? `${shift.watch} Watch · ` : ""}${longDay(shift.date)} · ${shift.type === "night" ? "Night" : "Day"}`}
+        kindLabel={peek ? [kindOf(peek), peek.watch && peek.watch !== shift.watch ? `${peek.watch} Watch` : null].filter(Boolean).join(" · ") : ""}
+        onClose={() => setPeek(null)}
+      />
     </section>
   );
 }
+
+/** "Every shift", "Weekly routine", "Reference". */
+const kindOf = (item: PlanItem) =>
+  item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? item.check_freq : null;
 
 const rowStyle: React.CSSProperties = {
   display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px", borderRadius: 12,
@@ -185,15 +201,17 @@ function Group({ title, empty, children }: { title: string; empty?: string; chil
   );
 }
 
-function Row({ item, when, onOpenTask }: { item: PlanItem; when: "past" | "now" | "ahead"; onOpenTask: (t: task.Task) => void }) {
+function Row({ item, when, onOpenTask, onPeek }: { item: PlanItem; when: "past" | "now" | "ahead"; onOpenTask: (t: task.Task) => void; onPeek: (item: PlanItem) => void }) {
   const s = item.status;
+  const lines = item.preview?.checklist.length ?? 0;
   const look =
     s === "Done" ? { Icon: CheckCircle2, colour: "var(--cal-leave-dot)", text: item.completed_by_name ? `Done · ${item.completed_by_name}` : "Done" }
     : s === "Missed" ? { Icon: XCircle, colour: "var(--cal-danger-dot)", text: "Missed" }
-    : s === "Coming" ? { Icon: Clock, colour: "var(--cal-muted)", text: "Comes up 2h before" }
+    : s === "Coming" ? { Icon: Clock, colour: "var(--cal-muted)", text: item.preview ? `Comes up ${hhmm(item.preview.comes_up_at)}` : "Comes up 2h before" }
     : { Icon: Circle, colour: "var(--cal-todo-dot)", text: when === "past" ? "Not done" : s === "InProgress" ? "In progress" : "To do" };
   const bits = [
-    item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? item.check_freq : null,
+    kindOf(item),
+    lines ? `${lines} item${lines === 1 ? "" : "s"}` : null,
     item.watch && item.kind !== "watch" ? `${item.watch} Watch` : null,
     item.carried ? "Carried over" : null,
     item.kind === "watch" && item.due_at ? `Due ${new Date(item.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}` : null,
@@ -213,9 +231,12 @@ function Row({ item, when, onOpenTask }: { item: PlanItem; when: "past" | "now" 
       </span>
     </>
   );
-  return item.task ? (
-    <button type="button" onClick={() => onOpenTask(item.task!)} className="cal-focus" style={{ ...rowStyle, cursor: "pointer" }}>
+  // Made cards open; ones still to come show what they'll hold.
+  const open = item.task ? () => onOpenTask(item.task!) : item.preview ? () => onPeek(item) : null;
+  return open ? (
+    <button type="button" onClick={open} aria-haspopup="dialog" className="cal-focus" style={{ ...rowStyle, cursor: "pointer" }}>
       {body}
+      <ChevronRight aria-hidden="true" className="h-4 w-4" style={{ flex: "none", alignSelf: "center", color: "var(--cal-muted)" }} />
     </button>
   ) : (
     <div style={rowStyle}>{body}</div>

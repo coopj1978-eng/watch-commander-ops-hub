@@ -1,6 +1,6 @@
 import { api, APIError, Query } from "encore.dev/api";
 import db from "../db";
-import { CHECKS_LEAD_MS, ensureStationChecks, loadCheckTemplates, planStationChecks } from "../lib/stationChecks";
+import { CHECKS_LEAD_MS, cardPreview, comesUpAt, ensureStationChecks, loadCheckTemplates, planStationChecks } from "../lib/stationChecks";
 import { referenceCardPlans } from "../lib/referenceRota";
 import { sendBackToWorkReminders } from "../lib/backToWork";
 import { addDaysIso, shiftSlot, slotAt, slotForWatch, ukParts, watchForSlot, type SlotType } from "../lib/shiftRota";
@@ -208,6 +208,24 @@ export interface PlanItem {
   carried?: boolean;
   /** The card, for one that's been made (opens it). */
   task?: Task | null;
+  /** For a card still to come: what it will hold and when it comes up, so it can be opened before then. */
+  preview?: PlanPreview | null;
+}
+
+/** What a card still to come will hold, from its template (lib/stationChecks cardPreview). */
+export interface PlanPreview {
+  /** When it comes up on the board, ready to tick off. */
+  comes_up_at: Date;
+  description: string | null;
+  checklist: PreviewLine[];
+  /** The card's links: the address, or a name and the address on two lines. */
+  links: string[];
+}
+
+export interface PreviewLine {
+  label: string;
+  /** A web address the line's wording opens. */
+  url?: string;
 }
 
 export interface ShiftPlanResponse {
@@ -279,6 +297,7 @@ export const shiftPlan = api<ShiftPlanRequest, ShiftPlanResponse>(
           kind: routine ? "routine" : "check", title: p.title, status: "Coming",
           check_freq: checkFreq(p.template.per_shift, p.template.rrule, p.template.routine_slot),
           due_at: p.due, watch: p.owner,
+          preview: cardPreview(p.template, comesUpAt(slot.date, p.shiftKey)),
         });
       }
     }
@@ -304,6 +323,8 @@ export const shiftPlan = api<ShiftPlanRequest, ShiftPlanResponse>(
             kind: "reference", title: t.title_template, status: card?.status ?? "Coming", task_id: card?.id ?? null,
             check_freq: cadence, due_at: plan.due, watch: plan.watch,
             assigned_to_name: card?.assigned_to_name ?? null, completed_by_name: card?.completed_by_name ?? null,
+            // Made on the 1st Day of the tour, with the day's checks.
+            preview: card ? null : cardPreview(t, comesUpAt(date, "day")),
           });
         }
       }

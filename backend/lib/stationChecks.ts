@@ -129,6 +129,52 @@ export function planStationChecks(templates: CheckTemplate[], slot: ShiftSlot): 
   return plans;
 }
 
+/**
+ * What a card still to come will hold, read from its template, so a shift can
+ * be looked at ahead and its checks opened before they come up (John, Dec
+ * 2026: "we should be able to view all the upcoming tasks we require").
+ */
+export interface CardPreview {
+  /** When the card comes up on the board, ready to tick off. */
+  comes_up_at: Date;
+  description: string | null;
+  checklist: { label: string; url?: string }[];
+  /** The card's links as it will carry them: the address, or a name and the address on two lines. */
+  links: string[];
+}
+
+/**
+ * When a card comes up: CHECKS_LEAD_MS before its shift starts — before the
+ * day shift for a once-a-day card (shiftKey ""), which comes with the day.
+ */
+export function comesUpAt(date: string, shiftKey: "" | SlotType): Date {
+  return new Date(shiftSlot(date, shiftKey || "day").start.getTime() - CHECKS_LEAD_MS);
+}
+
+const WEB_LINK = /^https?:\/\/\S+$/i;
+
+/** A template's description, checklist and links, as its card will have them (nobody's ticks). */
+export function cardPreview(
+  t: Pick<CheckTemplate, "task_description" | "checklist" | "card_links">,
+  comes_up_at: Date,
+): CardPreview {
+  let lines: unknown = t.checklist;
+  if (typeof lines === "string") {
+    try { lines = JSON.parse(lines); } catch { lines = []; }
+  }
+  const checklist = (Array.isArray(lines) ? lines : []).flatMap((line) => {
+    const label = (typeof line === "string" ? line : typeof line?.label === "string" ? line.label : "").trim();
+    if (!label) return [];
+    const url = typeof line?.url === "string" ? line.url.trim() : "";
+    return [WEB_LINK.test(url) ? { label, url } : { label }];
+  });
+  const links = (Array.isArray(t.card_links) ? t.card_links : []).filter(
+    (l): l is string => typeof l === "string" && l.trim() !== "",
+  );
+  const description = t.task_description?.trim() || null;
+  return { comes_up_at, description, checklist, links };
+}
+
 export async function loadCheckTemplates(): Promise<CheckTemplate[]> {
   return db.rawQueryAll<CheckTemplate>(`SELECT * FROM task_templates WHERE is_active = true`);
 }

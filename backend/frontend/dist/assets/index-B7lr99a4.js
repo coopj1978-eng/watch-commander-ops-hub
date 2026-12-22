@@ -35495,7 +35495,7 @@ function listOf(v) {
   return Array.isArray(arr) ? arr : [];
 }
 const hhmm$8 = (iso2) => new Date(iso2).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-const ukDay = (iso2) => new Date(iso2).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+const ukDay$1 = (iso2) => new Date(iso2).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 function shortName$1(name) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length < 2) return parts[0] ?? "";
@@ -35529,7 +35529,7 @@ function shiftToday(i) {
     }
   }
   const shown = /* @__PURE__ */ new Set();
-  const timed = i.events.map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm$8(e.when) === "00:00" })).filter(({ e, at, allDay }) => allDay ? ukDay(e.when) === shift2.date : at >= start && at < end).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
+  const timed = i.events.map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm$8(e.when) === "00:00" })).filter(({ e, at, allDay }) => allDay ? ukDay$1(e.when) === shift2.date : at >= start && at < end).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
   for (const { e, allDay } of timed) {
     const calId = e.id.startsWith("cal-") ? Number(e.id.slice(4)) : NaN;
     const card = Number.isFinite(calId) ? tasks.find((t) => t.calendar_event_id === calId) : void 0;
@@ -64969,6 +64969,158 @@ function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, onSelect, compact })
     !compact && arrow2(1)
   ] });
 }
+const KIND$1 = { check: "Station check", routine: "Weekly routine", reference: "Reference card" };
+const ukTime = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const ukDay = (d) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+function At({ d, strong }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontWeight: strong ? 600 : void 0 }, children: ukTime(d) }),
+    " on ",
+    ukDay(d)
+  ] });
+}
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function ComingCardSheet({ item, shiftLabel: shiftLabel2, kindLabel, onClose }) {
+  const isPhone = useIsPhone();
+  const titleId = reactExports.useId();
+  const dialogRef = reactExports.useRef(null);
+  const onCloseRef = reactExports.useRef(onClose);
+  onCloseRef.current = onClose;
+  const open = !!(item == null ? void 0 : item.preview);
+  reactExports.useEffect(() => {
+    var _a3;
+    if (!open) return;
+    const opener = document.activeElement;
+    (_a3 = dialogRef.current) == null ? void 0 : _a3.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const els = [...dialogRef.current.querySelectorAll(FOCUSABLE)];
+      if (!els.length) return;
+      const first = els[0], last = els[els.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === dialogRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      var _a4;
+      document.removeEventListener("keydown", onKey);
+      (_a4 = opener == null ? void 0 : opener.focus) == null ? void 0 : _a4.call(opener, { preventScroll: true });
+    };
+  }, [open]);
+  if (!(item == null ? void 0 : item.preview)) return null;
+  const p = item.preview;
+  const links = taskLinks(p.links);
+  const upAlready = new Date(p.comes_up_at).getTime() <= Date.now();
+  return reactDomExports.createPortal(
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-ui", style: { position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: isPhone ? "end stretch" : "center", padding: isPhone ? 0 : 20 }, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, "aria-hidden": "true", style: { position: "absolute", inset: 0, background: "var(--cal-scrim)" } }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "div",
+        {
+          ref: dialogRef,
+          tabIndex: -1,
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-labelledby": titleId,
+          style: {
+            position: "relative",
+            width: isPhone ? "100%" : "min(560px, 100%)",
+            maxHeight: isPhone ? "88dvh" : "calc(100dvh - 40px)",
+            display: "flex",
+            flexDirection: "column",
+            background: "var(--cal-surface)",
+            color: "var(--cal-ink)",
+            outline: "none",
+            borderRadius: isPhone ? "28px 28px 0 0" : 26,
+            boxShadow: "var(--cal-pop)",
+            overflow: "hidden"
+          },
+          children: [
+            isPhone && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": "true", style: { display: "flex", justifyContent: "center", paddingTop: 8 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 40, height: 5, borderRadius: 3, background: "var(--cal-line-2)" } }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { style: { display: "flex", alignItems: "flex-start", gap: 12, padding: isPhone ? "10px 18px 12px" : "22px 24px 14px" }, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: [
+                  "Coming up · ",
+                  KIND$1[item.kind] ?? "Card"
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: titleId, style: { margin: 0, fontSize: isPhone ? 21 : 24, fontWeight: 600, letterSpacing: "-.01em", lineHeight: 1.2, overflowWrap: "anywhere" }, children: item.title }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: 13, color: "var(--cal-ink-2)" }, children: [
+                  shiftLabel2,
+                  kindLabel ? ` · ${kindLabel}` : ""
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Close", onClick: onClose, className: "cal-btn", style: { width: 40, height: 40, padding: 0, flex: "none" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" }) })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: isPhone ? "0 18px max(20px, env(safe-area-inset-bottom))" : "0 24px 24px", display: "flex", flexDirection: "column", gap: 16 }, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "12px 14px", borderRadius: 14, background: "var(--cal-surface-2)" }, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { "aria-hidden": "true", className: "h-[18px] w-[18px]", style: { flex: "none", marginTop: 1, color: "var(--cal-muted)" } }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.45 }, children: [
+                  upAlready ? /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: "It's due on the board now. Go back to the board to tick it off." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                    "Comes up on the board at ",
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(At, { d: p.comes_up_at, strong: true }),
+                    ", ready to tick off from then."
+                  ] }),
+                  item.due_at && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "block", color: "var(--cal-ink-2)", marginTop: 2 }, children: [
+                    "To be done by ",
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(At, { d: item.due_at }),
+                    "."
+                  ] })
+                ] })
+              ] }),
+              p.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }, children: p.description }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": `${titleId}-list`, style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { id: `${titleId}-list`, style: { margin: 0, fontSize: 14, fontWeight: 700, display: "flex", justifyContent: "space-between" }, children: [
+                  "Checklist",
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)" }, children: p.checklist.length })
+                ] }),
+                p.checklist.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, color: "var(--cal-muted)" }, children: "Nothing listed on this card." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }, children: p.checklist.map((line, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 2px", borderTop: i ? "1px solid var(--cal-line)" : void 0, fontSize: 14 }, children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Circle, { "aria-hidden": "true", className: "h-[18px] w-[18px]", style: { flex: "none", marginTop: 1, color: "var(--cal-line-2)" } }),
+                  line.url ? /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: line.label, url: line.url }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, lineHeight: 1.35, overflowWrap: "anywhere" }, children: line.label })
+                ] }, i)) })
+              ] }),
+              links.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": `${titleId}-links`, style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { id: `${titleId}-links`, style: { margin: 0, fontSize: 14, fontWeight: 700, display: "flex", justifyContent: "space-between" }, children: [
+                  "Links",
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)" }, children: links.length })
+                ] }),
+                links.map((l) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "a",
+                  {
+                    href: l.url,
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    className: "cal-focus",
+                    style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", borderRadius: 12, border: "1px solid var(--cal-line)", color: "var(--cal-ink)", textDecoration: "none" },
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { "aria-hidden": "true", className: "h-4 w-4", style: { flex: "none", color: "var(--cal-muted)" } }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }, children: l.label }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { "aria-hidden": "true", className: "h-3.5 w-3.5", style: { flex: "none", color: "var(--cal-muted)" } }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: " (opens in a new tab)" })
+                    ]
+                  },
+                  l.index
+                ))
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 12, color: "var(--cal-muted)" }, children: "View only. The lines can be ticked once the card is on the board." })
+            ] })
+          ]
+        }
+      )
+    ] }),
+    document.body
+  );
+}
 const FREQ = {
   shift: "Every shift",
   daily: "Daily",
@@ -64988,6 +65140,7 @@ const longDay = (date2) => {
 function ShiftPlanView({ shift: shift2, myWatch, isManager, onOpenTask, onBack, compact }) {
   const now = /* @__PURE__ */ new Date();
   const when2 = shiftWhen(shift2, now);
+  const [peek, setPeek] = reactExports.useState(null);
   const ownWatch = !!myWatch && (shift2.watch ?? "").toLowerCase() === myWatch.toLowerCase();
   const showWatchCal = !!shift2.watch && (ownWatch || isManager);
   const { data, isLoading, isError } = useQuery({
@@ -65060,14 +65213,14 @@ function ShiftPlanView({ shift: shift2, myWatch, isManager, onOpenTask, onBack, 
     when2 === "ahead" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { margin: 0, fontSize: 13, color: "var(--cal-ink-2)", padding: "0 4px" }, children: [
       "The checks come up on ",
       shift2.watch ? `${shift2.watch} Watch's` : "the",
-      " board 2 hours before the shift starts, ready to tick off from then."
+      " board 2 hours before the shift starts, ready to tick off from then. Tap one to see what's on it."
     ] }),
     isLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 14, color: "var(--cal-muted)", padding: "0 4px" }, children: "Loading the shift…" }),
     isError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 14, color: "var(--cal-danger-fg)", padding: "0 4px" }, children: "Couldn't load this shift. Try again in a moment." }),
     data && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "grid", gridTemplateColumns: compact ? "1fr" : "repeat(auto-fit, minmax(300px, 1fr))", gap: 14, alignItems: "start" }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Station checks", empty: when2 === "past" ? "No checks were on this shift." : "No station checks on this shift.", children: checks.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask }, `c${n}`)) }),
-      routine.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Weekly routine", children: routine.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask }, `r${n}`)) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: shift2.watch ? `${shift2.watch} Watch tasks` : "Watch tasks", empty: when2 === "past" ? "No watch tasks were finished on this shift." : "Nothing due for the watch by the end of this shift.", children: watchTasks.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask }, `w${n}`)) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Station checks", empty: when2 === "past" ? "No checks were on this shift." : "No station checks on this shift.", children: checks.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask, onPeek: setPeek }, `c${n}`)) }),
+      routine.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Weekly routine", children: routine.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask, onPeek: setPeek }, `r${n}`)) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: shift2.watch ? `${shift2.watch} Watch tasks` : "Watch tasks", empty: when2 === "past" ? "No watch tasks were finished on this shift." : "Nothing due for the watch by the end of this shift.", children: watchTasks.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask, onPeek: setPeek }, `w${n}`)) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Calendar", empty: showWatchCal ? "Nothing in the watch or station calendar." : "Nothing in the station calendar.", children: events2.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: rowStyle$1, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, style: { color: e.station ? "var(--cal-station-dot)" : "var(--cal-watch-dot)", display: "grid", paddingTop: 1 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-[18px] w-[18px]" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }, children: [
@@ -65084,9 +65237,19 @@ function ShiftPlanView({ shift: shift2, myWatch, isManager, onOpenTask, onBack, 
           ] })
         ] })
       ] }, e.id)) })
-    ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ComingCardSheet,
+      {
+        item: peek,
+        shiftLabel: `${shift2.watch ? `${shift2.watch} Watch · ` : ""}${longDay(shift2.date)} · ${shift2.type === "night" ? "Night" : "Day"}`,
+        kindLabel: peek ? [kindOf(peek), peek.watch && peek.watch !== shift2.watch ? `${peek.watch} Watch` : null].filter(Boolean).join(" · ") : "",
+        onClose: () => setPeek(null)
+      }
+    )
   ] });
 }
+const kindOf = (item) => item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? item.check_freq : null;
 const rowStyle$1 = {
   display: "flex",
   alignItems: "flex-start",
@@ -65111,11 +65274,14 @@ function Group$1({ title, empty, children }) {
     count2 === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, color: "var(--cal-muted)", padding: "2px 4px 4px" }, children: empty }) : list2
   ] });
 }
-function Row({ item, when: when2, onOpenTask }) {
+function Row({ item, when: when2, onOpenTask, onPeek }) {
+  var _a3;
   const s = item.status;
-  const look = s === "Done" ? { Icon: CircleCheck, colour: "var(--cal-leave-dot)", text: item.completed_by_name ? `Done · ${item.completed_by_name}` : "Done" } : s === "Missed" ? { Icon: CircleX, colour: "var(--cal-danger-dot)", text: "Missed" } : s === "Coming" ? { Icon: Clock, colour: "var(--cal-muted)", text: "Comes up 2h before" } : { Icon: Circle, colour: "var(--cal-todo-dot)", text: when2 === "past" ? "Not done" : s === "InProgress" ? "In progress" : "To do" };
+  const lines = ((_a3 = item.preview) == null ? void 0 : _a3.checklist.length) ?? 0;
+  const look = s === "Done" ? { Icon: CircleCheck, colour: "var(--cal-leave-dot)", text: item.completed_by_name ? `Done · ${item.completed_by_name}` : "Done" } : s === "Missed" ? { Icon: CircleX, colour: "var(--cal-danger-dot)", text: "Missed" } : s === "Coming" ? { Icon: Clock, colour: "var(--cal-muted)", text: item.preview ? `Comes up ${hhmm(item.preview.comes_up_at)}` : "Comes up 2h before" } : { Icon: Circle, colour: "var(--cal-todo-dot)", text: when2 === "past" ? "Not done" : s === "InProgress" ? "In progress" : "To do" };
   const bits2 = [
-    item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? item.check_freq : null,
+    kindOf(item),
+    lines ? `${lines} item${lines === 1 ? "" : "s"}` : null,
     item.watch && item.kind !== "watch" ? `${item.watch} Watch` : null,
     item.carried ? "Carried over" : null,
     item.kind === "watch" && item.due_at ? `Due ${new Date(item.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}` : null,
@@ -65134,7 +65300,11 @@ function Row({ item, when: when2, onOpenTask }) {
       ] })
     ] })
   ] });
-  return item.task ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => onOpenTask(item.task), className: "cal-focus", style: { ...rowStyle$1, cursor: "pointer" }, children: body }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: rowStyle$1, children: body });
+  const open = item.task ? () => onOpenTask(item.task) : item.preview ? () => onPeek(item) : null;
+  return open ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: open, "aria-haspopup": "dialog", className: "cal-focus", style: { ...rowStyle$1, cursor: "pointer" }, children: [
+    body,
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": "true", className: "h-4 w-4", style: { flex: "none", alignSelf: "center", color: "var(--cal-muted)" } })
+  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: rowStyle$1, children: body });
 }
 function Tasks() {
   var _a3;
