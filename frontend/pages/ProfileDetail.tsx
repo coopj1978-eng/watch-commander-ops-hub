@@ -527,7 +527,10 @@ export default function ProfileDetail() {
     <div className="flex flex-col gap-4">
       {myIndex >= 0 && watchmates.length > 1 && (
         <nav aria-label="People on this watch" className="-mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <Link to="/people" className="tap hover:text-foreground">← All people</Link>
+          <Link to="/people" className="tap -ml-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium transition-colors hover:text-foreground">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            All people
+          </Link>
           <span className="flex items-center gap-1">
             <Link
               to={`/people/${watchmates[(myIndex - 1 + watchmates.length) % watchmates.length].user.id}${tab !== "overview" ? `?tab=${tab}` : ""}`}
@@ -580,6 +583,8 @@ export default function ProfileDetail() {
         email={user?.email}
         flags={flags}
         facts={facts}
+        // On a phone they'd push every other tab's contents a screen down.
+        factsOnPhone={tab === "overview"}
         menu={adminMenu}
         own={isViewingOwnProfile}
       />

@@ -101,7 +101,7 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
                 aria-checked={on}
                 className="cal-focus"
                 onClick={act(on ? undefined : () => onMove(c.status_key))}
-                style={{ ...item, ...(on ? { background: "var(--cal-surface)", fontWeight: 600, boxShadow: "var(--cal-shadow)" } : {}) }}
+                style={{ ...item, ...(on ? { background: "var(--raised)", fontWeight: 600, boxShadow: "var(--raised-shadow)" } : {}) }}
               >
                 <span style={{ width: 10, height: 10, borderRadius: "50%", background: c.color, flex: "none" }} />
                 {c.name}

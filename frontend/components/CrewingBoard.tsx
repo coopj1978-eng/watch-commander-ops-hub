@@ -332,7 +332,7 @@ const OUTBOUND_ADJ_TYPES: ShiftAdjType[] = ["flexi", "training", "h4h", "toil"];
 const ADJ_BADGE: Record<ShiftAdjType, { label: string; cls: string }> = {
   flexi:    { label: "Flexi",    cls: "text-warning"   },
   training: { label: "Training", cls: "text-info"    },
-  h4h:      { label: "H4H Away", cls: "text-purple-700 dark:text-purple-300" },
+  h4h:      { label: "H4H away", cls: "text-purple-700 dark:text-purple-300" },
   toil:     { label: "TOIL",     cls: "text-success" },
 };
 
@@ -357,6 +357,13 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
   const onCanteen = !!useContext(CanteenContext)?.byUser.has(member.id);
   const isAssigned = !!assignedEntry;
   const free = !isAssigned && !isAbsent && !adjustment;
+  const where = adjustment ? (
+    <span className={`text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`}>{ADJ_BADGE[adjustment].label}</span>
+  ) : isAbsent ? (
+    <span className="text-[11px] font-medium text-destructive">{sickIds.has(member.id) ? "Off sick" : "Absent"}</span>
+  ) : assignedEntry ? (
+    <span className={PLACE_TAG}>{assignedEntry.appliance === "detached" ? "Detached" : assignedEntry.appliance.toUpperCase()}</span>
+  ) : null;
 
   return (
     <div
@@ -382,31 +389,22 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
           <span className={`truncate text-[13px] font-semibold ${isAbsent || adjustment ? "text-muted-foreground" : ""}`}>{member.name}</span>
           <span className="shrink-0 text-[11px] text-muted-foreground" title={member.rank || undefined}>{shortRank(member)}</span>
         </p>
-        <div className="mt-1 empty:hidden"><SkillBadges member={member} size="small" /></div>
+        <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
+          {where}
+          <SkillBadges member={member} size="small" />
+        </div>
         {tag && (
           <span className={`mt-1 block truncate text-[11px] font-medium leading-tight ${tag.cls}`}>{tag.label}</span>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 empty:hidden">
         {onCanteen && (
           <span className="grid h-5 w-5 place-items-center rounded-sm bg-amber-500/10 text-warning" title="On canteen">
             <ChefHat className="h-3 w-3" />
           </span>
         )}
-        {adjustment ? (
-          <span className={`text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`}>
-            {ADJ_BADGE[adjustment].label}
-          </span>
-        ) : isAbsent ? (
-          <span className="text-[11px] font-medium text-destructive">
-            {sickIds.has(member.id) ? "Off sick" : "Absent"}
-          </span>
-        ) : isAssigned ? (
-          <span className={PLACE_TAG}>
-            {assignedEntry!.appliance === "detached" ? "Detached" : assignedEntry!.appliance.toUpperCase()}
-          </span>
-        ) : free && !isOverlay ? (
+        {free && !isOverlay ? (
           <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" aria-hidden />
         ) : null}
       </div>

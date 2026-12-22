@@ -57,7 +57,7 @@ function NoteFields({ draft, onChange, firstName, autoFocus }: {
       <input
         value={draft.title}
         onChange={(e) => onChange({ ...draft, title: e.target.value })}
-        placeholder="Title — what was it about?"
+        placeholder="What was it about?"
         maxLength={120}
         autoFocus={autoFocus}
         className={titleCls}

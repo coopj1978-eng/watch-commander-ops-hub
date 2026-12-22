@@ -39,7 +39,7 @@ const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase() || "?";
 
 export function ProfileHero({
-  name, rank, watch, station, serviceNumber, phone, email, flags, facts, menu, own,
+  name, rank, watch, station, serviceNumber, phone, email, flags, facts, factsOnPhone = true, menu, own,
 }: {
   name: string;
   rank?: string | null;
@@ -50,6 +50,8 @@ export function ProfileHero({
   email?: string | null;
   flags: ProfileFlag[];
   facts: ProfileFact[];
+  /** Leave the figures out on a phone (still shown on a computer). */
+  factsOnPhone?: boolean;
   /** Extra actions (e.g. the admin's invite / reset links), shown as a ⋯ menu. */
   menu?: ReactNode;
   /** Your own profile: no Call / Text / Email — you don't ring yourself. */
@@ -126,7 +128,7 @@ export function ProfileHero({
       </div>
 
       {facts.length > 0 && (
-        <dl className="flex flex-wrap gap-px border-t border-border/60 bg-border/60">
+        <dl className={cn("flex flex-wrap gap-px border-t border-border/60 bg-border/60", !factsOnPhone && "max-md:hidden")}>
           {facts.map((f) => <Fact key={f.key} fact={f} />)}
         </dl>
       )}
