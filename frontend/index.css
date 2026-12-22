@@ -791,8 +791,10 @@ table.plain tbody tr:last-child td { border-bottom: none; }
    screen the shared buttons and tabs grow to that; nothing changes for a
    mouse. */
 @media (pointer: coarse) {
-  [data-slot="button"]:not([data-variant="link"]) { min-height: 44px; }
-  [data-slot="button"][data-size^="icon"] { min-width: 44px; }
+  /* A button that opens a menu is still a button: the menu renames its slot,
+     so go by the size only our buttons carry. */
+  :is([data-slot="button"], [data-slot="dropdown-menu-trigger"][data-size]):not([data-variant="link"]) { min-height: 44px; }
+  :is([data-slot="button"], [data-slot="dropdown-menu-trigger"])[data-size^="icon"] { min-width: 44px; }
   [data-slot="tabs-list"] { height: auto; min-height: 44px; }
   [data-slot="tabs-trigger"] { min-height: 38px; }
   /* Text boxes and drop-downs are finger-height too. */

@@ -4,64 +4,25 @@ import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
-import { WatchBadge, WatchDot } from "@/components/WatchBadge";
+import { WatchDot } from "@/components/WatchBadge";
+import { WATCHES } from "@/components/WatchPerson";
 import { Chip } from "@/components/ui/chip";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { ChefHat, ClipboardList, Users, Plus, ChevronDown, ChevronUp, Trash2, Pencil, Printer, Wand2, MapPin } from "lucide-react";
-import { formatDistanceToNow, parseISO, format, differenceInCalendarDays } from "date-fns";
+import { ChefHat, ClipboardList, Users, Plus, ChevronDown, Trash2, Printer, MapPin } from "lucide-react";
+import { parseISO, format, differenceInCalendarDays } from "date-fns";
 import { useUserRole } from "@/lib/rbac";
 import CrewingBoard from "@/components/CrewingBoard";
-import { handoverShiftFor, shiftDisplay } from "@/lib/shiftRota";
-import HandoverItemsEditor, { KindBadge, tagLabel } from "@/components/HandoverItemsEditor";
-import type { handover as handoverApi } from "@/client";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useConfirm } from "@/components/ConfirmBox";
+import { HandoverDialog, type Writing } from "@/components/handover/HandoverDialog";
+import { HandoverNotes } from "@/components/handover/HandoverNotes";
 import { EmptyState } from "@/components/EmptyState";
 
-const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
-type WatchName = typeof WATCHES[number];
-
-interface HandoverFormData {
-  watch: WatchName | "";
-  shift_type: "Day" | "Night";
-  shift_date: string;
-  incidents: string;
-  outstanding_tasks: string;
-  equipment_notes: string;
-  staff_notes: string;
-  general_notes: string;
-  /** The handover itself: short "needs doing" / "for info" lines. */
-  items: handoverApi.HandoverItem[];
-}
-
-const emptyForm: HandoverFormData = {
-  watch: "",
-  shift_type: "Day",
-  shift_date: new Date().toISOString().split("T")[0],
-  incidents: "",
-  outstanding_tasks: "",
-  equipment_notes: "",
-  staff_notes: "",
-  general_notes: "",
-  items: [],
-};
-
 type Tab = "crewing" | "handover" | "detachments";
-
-const PAGE_SIZE = 20;
 
 // ── Detachments helpers ───────────────────────────────────────────────────────
 
@@ -124,7 +85,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
   const canRemove = role === "WC" || role === "CC";
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [removing, setRemoving] = useState<{ id: number; label: string } | null>(null);
+  const confirm = useConfirm();
   const removeMutation = useMutation({
     mutationFn: (id: number) => backend.detachments.remove(id),
     onSuccess: () => {
@@ -186,25 +147,6 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
 
   return (
     <div className="space-y-4">
-      <AlertDialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this detachment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {removing?.label}. It comes off the history and no longer counts on the rota. This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => { if (removing) removeMutation.mutate(removing.id); setRemoving(null); }}
-            >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
       <div className="seg w-full pointer-coarse:h-11 sm:w-[30rem]" role="group" aria-label="Which rota">
         {([
           ["rota", "Detachments", "Detachment rota"],
@@ -331,7 +273,13 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                         className="-mr-2 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
                         aria-label={`Remove ${det.firefighter_name}'s detachment on ${format(parseISO(det.detachment_date), "d MMM yyyy")}`}
                         title="Remove"
-                        onClick={() => setRemoving({ id: det.id, label: `${det.firefighter_name}, ${det.to_station}, ${format(parseISO(det.detachment_date), "d MMM yyyy")}` })}
+                        onClick={async () => {
+                          if (await confirm({
+                            title: "Remove this detachment?",
+                            body: `${det.firefighter_name}, ${det.to_station}, ${format(parseISO(det.detachment_date), "d MMM yyyy")}. It comes off the history and no longer counts on the rota. It can't be brought back.`,
+                            yes: "Remove",
+                          })) removeMutation.mutate(det.id);
+                        }}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -357,8 +305,6 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
 export default function Handover() {
   const { user } = useAuth();
   const role = useUserRole();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const canWrite = role === "WC" || role === "CC";
 
@@ -370,145 +316,23 @@ export default function Handover() {
   );
   // Whose rotas an account with no watch of its own is looking at.
   const [rotaWatch, setRotaWatch]     = useState<string>("");
-  const [showForm, setShowForm]       = useState(false);
-  const [expandedId, setExpandedId]   = useState<number | null>(null);
-  const [editingId, setEditingId]     = useState<number | null>(null);
-  const [editForm, setEditForm]       = useState<{ incidents: string; outstanding_tasks: string; equipment_notes: string; staff_notes: string; general_notes: string; items: handoverApi.HandoverItem[] }>({ incidents: "", outstanding_tasks: "", equipment_notes: "", staff_notes: "", general_notes: "", items: [] });
-  const [form, setForm]               = useState<HandoverFormData>(emptyForm);
-  const [watchFilter, setWatchFilter] = useState<WatchName | "">("");
-  const [limit, setLimit]             = useState(PAGE_SIZE);
+  // The handover being written or changed, in its pop-up.
+  const [writing, setWriting] = useState<Writing>(null);
 
-  // ── Handovers query (respects watch filter + pagination) ──────────────────
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["handovers", watchFilter, limit],
-    queryFn: async () => backend.handover.list({
-      watch: watchFilter || undefined,
-      limit,
-      offset: 0,
-    }),
-  });
-
-  // ?tab=handover opens the handover tab; &new=1 (the quick-add button) also
-  // starts a new handover note.
-  const wantsNewHandover = searchParams.get("new") === "1";
+  // ?tab=handover opens the notes; &new=1 (the "+" button) starts a new one.
+  const wantsNew = searchParams.get("new") === "1";
   useEffect(() => {
     if (searchParams.get("tab") === "handover") setActiveTab("handover");
   }, []);
-
-  const createMutation = useMutation({
-    mutationFn: async (data: HandoverFormData) => {
-      if (!data.watch) throw new Error("Watch is required");
-      return backend.handover.create({
-        watch:             data.watch,
-        shift_type:        data.shift_type,
-        shift_date:        data.shift_date,
-        incidents:         data.incidents || undefined,
-        outstanding_tasks: data.outstanding_tasks || undefined,
-        equipment_notes:   data.equipment_notes || undefined,
-        staff_notes:       data.staff_notes || undefined,
-        general_notes:     data.general_notes || undefined,
-        items:             data.items,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["handovers"] });
-      queryClient.invalidateQueries({ queryKey: ["wc-latest-handover"] });
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      setForm(emptyForm);
-      setShowForm(false);
-      toast({ title: "Handover saved", description: "The handover note has been recorded." });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to save handover. Please try again.", variant: "destructive" });
-    },
-  });
-
-  // The handover waiting on "Delete it?".
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const deleteMutation = useMutation({
-    mutationFn: async (id: number) => backend.handover.deleteHandover(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["handovers"] });
-      queryClient.invalidateQueries({ queryKey: ["wc-latest-handover"] });
-      toast({ title: "Handover deleted" });
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: typeof editForm }) =>
-      // Pass empty strings through (not `|| undefined`) so the WC can actually
-      // clear a field that is no longer relevant — the backend COALESCE treats
-      // "" as a real value and writes it, while undefined keeps the old text.
-      backend.handover.update(id, {
-        incidents:         data.incidents,
-        outstanding_tasks: data.outstanding_tasks,
-        equipment_notes:   data.equipment_notes,
-        staff_notes:       data.staff_notes,
-        general_notes:     data.general_notes,
-        items:             data.items,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["handovers"] });
-      queryClient.invalidateQueries({ queryKey: ["wc-latest-handover"] });
-      setEditingId(null);
-      toast({ title: "Handover updated", description: "Your changes have been saved." });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update handover. Please try again.", variant: "destructive" });
-    },
-  });
-
-  const handovers = data?.handovers ?? [];
-  const total     = data?.total ?? 0;
-  const hasMore   = handovers.length < total;
-
-  // ── "New Handover": the shift your watch is on, or has just finished ─────
-  // From the rota, not the clock — a night belongs to the day it started, so
-  // a handover written at 07:45 is for last night; one finished at 18:10 is
-  // still the day shift's.
-  const handleNewHandover = () => {
-    const watch = (user?.watch_unit as WatchName) || "";
-    const shift = watch ? handoverShiftFor(watch) : null;
-    const now = new Date();
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    setForm({
-      ...emptyForm,
-      items: [],
-      watch,
-      shift_type: shift?.type ?? (now.getHours() >= 8 && now.getHours() < 18 ? "Day" : "Night"),
-      shift_date: shift?.date ?? todayIso,
-    });
-    setShowForm(true);
-  };
-
   useEffect(() => {
-    if (!wantsNewHandover) return;
+    if (!wantsNew) return;
     setSearchParams((p) => { p.delete("new"); return p; }, { replace: true });
     setActiveTab("handover");
-    handleNewHandover();
-  }, [wantsNewHandover]);
+    if (canWrite) setWriting("new");
+  }, [wantsNew]);
 
   return (
     <div className="space-y-5">
-      <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this handover?</AlertDialogTitle>
-            <AlertDialogDescription>
-              It's removed for everyone, including the watch it was written for. This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => { if (deletingId !== null) deleteMutation.mutate(deletingId); setDeletingId(null); }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
       {/* The tabs under it say what's here, so there's no line of text. On a phone
           the header takes no room at all: its button is under the tabs, so the
           tabs stay put when you go from one to the next. */}
@@ -520,8 +344,8 @@ export default function Handover() {
             {canWrite && (
               <Button variant="outline" className="hidden md:inline-flex" onClick={() => window.print()} title="Print handover"><Printer />Print</Button>
             )}
-            {activeTab === "handover" && canWrite && !showForm && (
-              <Button className="hidden md:inline-flex" onClick={handleNewHandover}><Plus />New handover</Button>
+            {activeTab === "handover" && canWrite && (
+              <Button className="hidden md:inline-flex" onClick={() => setWriting("new")}><Plus />New handover</Button>
             )}
           </div>
         }
@@ -571,355 +395,8 @@ export default function Handover() {
         </>
       )}
 
-      {activeTab === "handover" && (
-        <div className="space-y-6">
-
-          {canWrite && !showForm && (
-            <Button className="w-full md:hidden print:hidden" onClick={handleNewHandover}><Plus />New handover</Button>
-          )}
-
-          {/* ── Watch filter strip ──────────────────────────────────────── */}
-          {!showForm && (
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
-              {(["", ...WATCHES] as (WatchName | "")[]).map((w) => (
-                <Chip key={w || "all"} on={watchFilter === w} onClick={() => { setWatchFilter(w); setLimit(PAGE_SIZE); }}>
-                  {w && <WatchDot watch={w} size="sm" />}
-                  {w || "All watches"}
-                </Chip>
-              ))}
-              {!isLoading && total > 0 && (
-                <span className="ml-1 text-sm text-muted-foreground">
-                  {total} note{total !== 1 ? "s" : ""}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Create Form — hidden on print */}
-          {showForm && canWrite && (
-            <Card className="border-brand/25 dark:border-brand/30 handover-create-form">
-              <CardHeader>
-                <CardTitle>New handover note</CardTitle>
-                <CardDescription>What the next watch needs to know</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {/* Watch / Shift / Date row */}
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <Label>Watch *</Label>
-                    <Select
-                      value={form.watch}
-                      onValueChange={(v) => setForm((f) => ({ ...f, watch: v as WatchName }))}
-                    >
-                      <SelectTrigger><SelectValue placeholder="Select watch" /></SelectTrigger>
-                      <SelectContent>
-                        {WATCHES.map((w) => (
-                          <SelectItem key={w} value={w}>{w} Watch</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label>Shift *</Label>
-                    <Select
-                      value={form.shift_type}
-                      onValueChange={(v) => setForm((f) => ({ ...f, shift_type: v as "Day" | "Night" }))}
-                    >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Day">Day</SelectItem>
-                        <SelectItem value="Night">Night</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label>Date *</Label>
-                    <Input
-                      type="date"
-                      value={form.shift_date}
-                      onChange={(e) => setForm((f) => ({ ...f, shift_date: e.target.value }))}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label>Handover for the next watch</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Short lines, as you'd say them at changeover. "Needs doing" goes on the board until someone does it; "For info" shows on the next watch's Tasks page.
-                  </p>
-                  <HandoverItemsEditor items={form.items} onChange={(items) => setForm((f) => ({ ...f, items }))} />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label>Anything else <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                  <Textarea
-                    placeholder="A longer note, if one is needed…"
-                    rows={2}
-                    value={form.general_notes}
-                    onChange={(e) => setForm((f) => ({ ...f, general_notes: e.target.value }))}
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <Button variant="outline" onClick={() => { setShowForm(false); setForm(emptyForm); }}>
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={() => createMutation.mutate(form)}
-                    disabled={!form.watch || !form.shift_date || (form.items.length === 0 && !form.general_notes.trim()) || createMutation.isPending}
-                  >
-                    {createMutation.isPending ? "Saving…" : "Save handover"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Handover history */}
-          {isLoading ? (
-            <div className="space-y-3">
-              {[...Array(3)].map((_, i) => (
-                <Skeleton key={i} className="h-20 w-full rounded-2xl" />
-              ))}
-            </div>
-          ) : handovers.length === 0 ? (
-            <EmptyState
-              icon={ClipboardList}
-              title="No handover notes yet"
-              description={canWrite
-                ? "Write the first one with the button above."
-                : "They show here once a watch writes one."}
-            />
-          ) : (
-            <div className="space-y-3">
-              {handovers.map((h) => {
-                const isExpanded = expandedId === h.id;
-
-                const timeAgo = formatDistanceToNow(parseISO(h.created_at), { addSuffix: true });
-                const isOwn = h.written_by_user_id === user?.id;
-                const wasEdited = Math.abs(
-                  parseISO(h.updated_at).getTime() - parseISO(h.created_at).getTime()
-                ) > 60_000; // edited if updated >60s after creation
-                const editedAt = wasEdited
-                  ? format(parseISO(h.updated_at), "HH:mm d MMM")
-                  : null;
-
-                return (
-                  <Card key={h.id}>
-                    <CardHeader
-                      className="cursor-pointer select-none"
-                      onClick={() => setExpandedId(isExpanded ? null : h.id)}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-foreground">
-                              {format(parseISO(h.shift_date), "EEE d MMM yyyy")}
-                            </span>
-                            <span className="text-sm text-muted-foreground">{h.shift_type}</span>
-                            <WatchBadge watch={h.watch} />
-                            {(() => {
-                              const actions = (h.items ?? []).filter((i) => i.kind === "action");
-                              const open = actions.filter((i) => i.task_status !== "Done").length;
-                              const infos = (h.items ?? []).filter((i) => i.kind === "info").length;
-                              return (
-                                <>
-                                  {actions.length > 0 && (
-                                    <Badge variant={open ? "warning" : "success"}>
-                                      {open ? `${open} of ${actions.length} still to do` : `${actions.length} done`}
-                                    </Badge>
-                                  )}
-                                  {infos > 0 && <Badge variant="secondary">{infos} for info</Badge>}
-                                </>
-                              );
-                            })()}
-                            {h.incidents && <Badge variant="secondary">Incidents</Badge>}
-                            {h.outstanding_tasks && <Badge variant="secondary">Outstanding tasks</Badge>}
-                            {h.equipment_notes && <Badge variant="secondary">Equipment</Badge>}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            By {h.written_by_name ?? "someone who has left"}, {timeAgo}{editedAt && `, edited ${editedAt}`}.
-                            {h.next_watch && (
-                              <> For {h.next_watch} Watch{h.read_at
-                                ? <span className="font-medium text-success">, read{h.read_by_name ? ` by ${h.read_by_name}` : ""}</span>
-                                : (h.items ?? []).some((i) => i.kind === "info") ? ", not read yet" : ""}</>
-                            )}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0 handover-card-actions">
-                          {(isOwn || role === "WC") && editingId !== h.id && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                              aria-label="Edit this handover"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditForm({
-                                  incidents:         h.incidents         ?? "",
-                                  outstanding_tasks: h.outstanding_tasks ?? "",
-                                  equipment_notes:   h.equipment_notes   ?? "",
-                                  staff_notes:       h.staff_notes       ?? "",
-                                  general_notes:     h.general_notes     ?? "",
-                                  items:             h.items             ?? [],
-                                });
-                                setEditingId(h.id);
-                                setExpandedId(h.id);
-                              }}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          {(isOwn || role === "WC") && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                              aria-label="Delete this handover"
-                              onClick={(e) => { e.stopPropagation(); setDeletingId(h.id); }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          {isExpanded
-                            ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                            : <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                          }
-                        </div>
-                      </div>
-                    </CardHeader>
-
-                    <CardContent className={`border-t handover-card-body ${isExpanded ? "" : "hidden"}`}>
-                      {editingId === h.id ? (
-                        <div className="space-y-4 pt-4">
-                          <div className="space-y-1.5">
-                            <Label>Handover lines</Label>
-                            <HandoverItemsEditor items={editForm.items} onChange={(items) => setEditForm((f) => ({ ...f, items }))} />
-                          </div>
-                          <EditField
-                            label="Anything else"
-                            value={editForm.general_notes}
-                            onChange={(v) => setEditForm((f) => ({ ...f, general_notes: v }))}
-                          />
-                          {h.incidents && <EditField
-                            label="Incidents"
-                            value={editForm.incidents}
-                            onChange={(v) => setEditForm((f) => ({ ...f, incidents: v }))}
-                          />}
-                          {h.outstanding_tasks && <EditField
-                            label="Outstanding tasks"
-                            value={editForm.outstanding_tasks}
-                            onChange={(v) => setEditForm((f) => ({ ...f, outstanding_tasks: v }))}
-                          />}
-                          {h.equipment_notes && <EditField
-                            label="Equipment and defects"
-                            value={editForm.equipment_notes}
-                            onChange={(v) => setEditForm((f) => ({ ...f, equipment_notes: v }))}
-                          />}
-                          {h.staff_notes && <EditField
-                            label="Staff notes"
-                            value={editForm.staff_notes}
-                            onChange={(v) => setEditForm((f) => ({ ...f, staff_notes: v }))}
-                          />}
-                          <div className="flex justify-end gap-2 pt-1">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => { e.stopPropagation(); setEditingId(null); }}
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              size="sm"
-                              disabled={updateMutation.isPending}
-                              onClick={(e) => { e.stopPropagation(); updateMutation.mutate({ id: h.id, data: editForm }); }}
-                            >
-                              {updateMutation.isPending ? "Saving…" : "Save changes"}
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-4 pt-0">
-                          {(h.items ?? []).length > 0 && (
-                            <ul className="cal-ui" style={{ listStyle: "none", margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                              {(h.items ?? []).map((it) => (
-                                <li key={it.id} style={{ display: "flex", alignItems: "flex-start", gap: 8, flexWrap: "wrap", padding: "8px 10px", borderRadius: 10, background: "var(--cal-surface-2)" }}>
-                                  <KindBadge kind={it.kind} />
-                                  {it.tag && <span style={{ fontSize: 11, fontWeight: 600, color: "var(--cal-muted)", lineHeight: "22px" }}>{tagLabel(it.tag) ?? it.tag}</span>}
-                                  <span style={{ flex: "1 1 200px", fontSize: 14, lineHeight: "22px", ...(it.task_status === "Done" ? { color: "var(--cal-muted)" } : {}) }}>{it.text}</span>
-                                  {it.kind === "action" && (
-                                    <span style={{ fontSize: 12, fontWeight: 600, lineHeight: "22px", color: it.task_status === "Done" ? "var(--cal-leave-fg)" : "var(--cal-day-fg)" }}>
-                                      {it.task_status === "Done" ? `Done${it.done_by_name ? ` by ${it.done_by_name}` : ""}` : it.task_id ? "On the board" : "Taken off the board"}
-                                    </span>
-                                  )}
-                                  {it.kind === "info" && it.show_until && (
-                                    <span style={{ fontSize: 12, lineHeight: "22px", color: "var(--cal-muted)" }}>
-                                      showing until {format(parseISO(it.show_until), "EEE d MMM")}
-                                    </span>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          {h.general_notes && <Section label="Anything else" value={h.general_notes} />}
-                          {h.incidents && <Section label="Incidents" value={h.incidents} />}
-                          {h.outstanding_tasks && <Section label="Outstanding tasks" value={h.outstanding_tasks} />}
-                          {h.equipment_notes && <Section label="Equipment and defects" value={h.equipment_notes} />}
-                          {h.staff_notes && <Section label="Staff notes" value={h.staff_notes} />}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
-
-              {/* Load more */}
-              {hasMore && (
-                <div className="pt-2 text-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isFetching}
-                    onClick={() => setLimit(l => l + PAGE_SIZE)}
-                  >
-                    {isFetching ? "Loading…" : `Load more (${total - handovers.length} remaining)`}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Edit field helper ─────────────────────────────────────────────────────────
-
-function EditField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Textarea aria-label={label}
-        rows={3}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="text-sm resize-none"
-        onClick={(e) => e.stopPropagation()}
-      />
-    </div>
-  );
-}
-
-// ── Section helper ───────────────────────────────────────────────────────────
-
-function Section({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="mt-4">
-      <h3 className="mb-1 text-sm font-semibold">{label}</h3>
-      <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
+      {activeTab === "handover" && <HandoverNotes canWrite={canWrite} onWrite={setWriting} />}
+      <HandoverDialog writing={writing} onClose={() => setWriting(null)} />
     </div>
   );
 }

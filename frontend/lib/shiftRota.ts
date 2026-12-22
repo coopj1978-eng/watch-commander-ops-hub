@@ -357,6 +357,15 @@ export function handoverShiftFor(watch: string, now: Date = new Date()): { date:
   return null;
 }
 
+/** The watch on the shift straight after this one: who its handover is for. The server works it out the same way. */
+export function watchOnNext(isoDate: string, type: "Day" | "Night"): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const date = new Date(y, m - 1, type === "Night" ? d + 1 : d);
+  const next = type === "Night" ? "Day" : "Night";
+  return Object.keys(REFERENCE_MONDAYS).find((w) => getShiftForDate(w, date)?.shiftType.endsWith(next)) ?? null;
+}
+
 /**
  * Day or Night for a watch's rostered shift on a date (YYYY-MM-DD) — so a
  * form can pick the shift from the rota instead of defaulting to Day (Nov

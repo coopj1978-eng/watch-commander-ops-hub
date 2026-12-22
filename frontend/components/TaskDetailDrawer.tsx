@@ -1,5 +1,5 @@
 import { dueDayDiff } from "@/lib/taskDue";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { assigneeList, mineAlone } from "@/lib/taskAssign";
@@ -18,6 +18,7 @@ import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
 import { autoStatusFor, canEditTaskDetails, priorityKey, rewordLine, tickTime } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton, LineLinkText } from "@/components/tasks/LineEditInput";
 import { readTypedLink } from "@/lib/lineLinks";
+import { useGrowing } from "@/lib/useGrowing";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import type { Task, TaskColumn, ChecklistItem, TaskPriority } from "~backend/task/types";
@@ -187,6 +188,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const fileInputRef = useRef<HTMLInputElement>(null);
   const newItemInputRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  useGrowing(titleRef);
   const pickerRef = useRef<HTMLElement>(null);
   const focusedNewRef = useRef<number | null>(null);
 
@@ -223,14 +225,6 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     if (!server) return;
     setChecklist((prev) => prev.map((it, i) => (server[i] && server[i].label === it.label && server[i].done === it.done ? { ...it, ...server[i] } : it)));
   }, [task?.checklist]);
-
-  // The title grows with its text (one line until it wraps).
-  useLayoutEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + (el.offsetHeight - el.clientHeight)}px`;
-  }, [title, task?.id]);
 
   // A brand-new task opens with its placeholder title selected, ready to type over.
   useEffect(() => {
@@ -713,7 +707,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
             <textarea
               ref={titleRef}
               aria-label="Task title"
-              className="tdd-title sm:-mt-1.5"
+              className="tdd-title field-sizing-content sm:-mt-1.5"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={handleTitleBlur}

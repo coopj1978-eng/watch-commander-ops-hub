@@ -18,6 +18,7 @@ import { WatchDot } from "@/components/WatchBadge";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
@@ -36,6 +37,7 @@ import {
 type RouteHydrant = hydrants.RouteHydrant;
 type Inspection = hydrants.HydrantInspection;
 type Filter = "all" | "todo" | "done" | "faults";
+const FILTERS = [{ value: "all", label: "All" }, { value: "todo", label: "To do" }, { value: "done", label: "Done" }, { value: "faults", label: "Faults" }] as const;
 
 const FIRST_YEAR = 2019;
 const thisYear = () => new Date().getFullYear();
@@ -305,11 +307,7 @@ export default function Hydrants() {
           {/* ── Search and filter ──────────────────────────────────────── */}
           <div className="flex flex-wrap items-center gap-2">
             <SearchField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Street, location or ID" aria-label="Search hydrants" className="min-w-[200px] flex-1" />
-            <div className="seg h-10 w-full sm:w-[320px]" role="group" aria-label="Show">
-              {([["all", "All"], ["todo", "To do"], ["done", "Done"], ["faults", "Faults"]] as [Filter, string][]).map(([k, label]) => (
-                <button key={k} type="button" data-on={filter === k} aria-pressed={filter === k} onClick={() => { setFilter(k); setFlipped(new Set()); }}>{label}</button>
-              ))}
-            </div>
+            <Segmented label="Show" className="w-full sm:w-[320px]" value={filter} onChange={(k) => { setFilter(k); setFlipped(new Set()); }} options={FILTERS} />
           </div>
 
           {/* ── The routes ─────────────────────────────────────────────── */}
@@ -403,7 +401,7 @@ function HydrantRow({
             aria-pressed={!!i}
             aria-label={i ? `Untick hydrant ${h.seq}, ${h.street}` : `Tick hydrant ${h.seq}, ${h.street} as inspected`}
             className={cn(
-              "grid h-10 w-10 shrink-0 place-items-center rounded-lg border transition-colors sm:h-9 sm:w-9",
+              "grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-colors pointer-coarse:h-11 pointer-coarse:w-11",
               fault ? "border-red-600 bg-red-600 text-white" : i ? "border-emerald-600 bg-emerald-600 text-white" : "border-input bg-background",
               canEdit ? (fault ? "hover:bg-red-700" : i ? "hover:bg-emerald-700" : "hover:border-emerald-600") : "cursor-default",
             )}
@@ -411,7 +409,7 @@ function HydrantRow({
             {i && <Check className="h-5 w-5" strokeWidth={3} />}
           </button>
         ) : (
-          <span className="grid h-10 w-10 shrink-0 place-items-center text-[10px] font-semibold uppercase text-muted-foreground sm:h-9 sm:w-9">off</span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center text-xs text-muted-foreground pointer-coarse:h-11 pointer-coarse:w-11">Off</span>
         )}
         <div className="min-w-0 flex-1 md:flex md:min-h-9 md:items-center md:gap-6">
           <div className="min-w-0 flex-1">
@@ -477,7 +475,7 @@ function HydrantRow({
             value={i.trip_hazard}
             problemWhen={true}
             disabled={!canEdit}
-            // A trip hazard is code 8 on the sheet, so "Y" puts 8 in place of 1 Fully functional.
+            // A trip hazard is code 8 on the sheet, so "Yes" puts 8 in place of 1 Fully functional.
             onChange={(v) => onSave(v && !i.inspection_codes.includes(8)
               ? { trip_hazard: true, inspection_codes: withoutContradictions([...i.inspection_codes, 8].sort((a, b) => a - b), 8) }
               : { trip_hazard: v })}
@@ -526,7 +524,6 @@ function CodePicker({
   problem?: boolean;
   onChange: (codes: number[], picked: number) => void;
 }) {
-  const summary = codes.length === 0 ? "Pick a code" : `${codes[0]} · ${names[codes[0]]}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -537,7 +534,9 @@ function CodePicker({
         )}
       >
         <span className="shrink-0 text-[11px] text-muted-foreground">{label}</span>
-        <span className="min-w-0 flex-1 truncate font-medium">{summary}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">
+          {codes.length === 0 ? "Pick a code" : <><span className="mr-1 font-mono text-xs text-muted-foreground">{codes[0]}</span> {names[codes[0]]}</>}
+        </span>
         {codes.length > 1 && <span className="shrink-0 rounded bg-muted px-1 font-mono text-[11px] font-semibold">+{codes.length - 1}</span>}
         {!disabled && <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
       </DropdownMenuTrigger>
@@ -574,14 +573,20 @@ function YesNo({
   disabled: boolean;
   onChange: (v: boolean) => void;
 }) {
-  const problem = value === problemWhen;
   return (
-    <div className="flex items-center justify-between gap-2 sm:justify-start" role="group" aria-label={label}>
-      <span className={cn("text-xs", problem ? "font-semibold text-destructive" : "text-muted-foreground")}>{label}</span>
-      <div className="seg" style={{ width: 76 }}>
-        <button data-on={value === true} disabled={disabled} onClick={() => onChange(true)}>Y</button>
-        <button data-on={value === false} disabled={disabled} onClick={() => onChange(false)}>N</button>
-      </div>
+    <div className="min-w-0 lg:flex lg:items-center lg:gap-2">
+      <span className={cn("block whitespace-nowrap text-xs max-lg:mb-1", value === problemWhen ? "font-semibold text-destructive" : "text-muted-foreground")}>{label}</span>
+      <Segmented
+        label={label}
+        className="lg:w-[7rem]"
+        value={value === null ? null : value ? "yes" : "no"}
+        onChange={(v) => onChange(v === "yes")}
+        disabled={disabled}
+        options={[
+          { value: "yes", label: "Yes", tone: problemWhen ? "danger" : undefined },
+          { value: "no", label: "No", tone: problemWhen ? undefined : "danger" },
+        ]}
+      />
     </div>
   );
 }
@@ -590,19 +595,17 @@ function CommentBox({ initial, wanted, disabled, onSave }: { initial: string; wa
   const [text, setText] = useState(initial);
   const commit = () => { if (text.trim() !== initial.trim()) onSave(text.trim() || null); };
   return (
-    <input
+    <Input
       value={text}
       disabled={disabled}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
       placeholder={wanted ? "This code needs a comment" : "Comment (optional)"}
       aria-label="Comment"
+      aria-invalid={wanted || undefined}
       maxLength={500}
-      className={cn(
-        "col-span-2 h-10 rounded-lg border bg-background px-2.5 text-sm outline-none focus:ring-2 focus:ring-brand/40 sm:h-9 lg:col-span-4",
-        wanted ? "border-destructive placeholder:text-destructive" : "border-input",
-      )}
+      className={cn("col-span-2 lg:col-span-4", wanted && "placeholder:text-destructive")}
     />
   );
 }
