@@ -1,512 +1,426 @@
-import { useState, useCallback } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check, CheckCircle2, ClipboardList, Clock, Loader2, Plus, Printer, Trash2 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { quarterly_report } from "@/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
+import { useIsCrewCommander } from "@/lib/rbac";
+import { fyQuarter, type QuarterNo } from "@/lib/quarters";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  CheckSquare,
-  Square,
-  Printer,
-  ArrowLeft,
-  Plus,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-  AlertTriangle,
-} from "lucide-react";
+import { useConfirm } from "@/components/ConfirmBox";
+import { EmptyState } from "@/components/EmptyState";
+import { PageHeader } from "@/components/PageHeader";
 
-// ── helpers ──────────────────────────────────────────────────────────────────
+// One quarter's checklist: tick what was met, say why something wasn't, add
+// what the Station Commander set, then print it. Everything saves as you go.
 
-function quarterLabel(q: number, fy: number): string {
-  const periods = ["Apr–Jun", "Jul–Sep", "Oct–Dec", "Jan–Mar"];
-  return `Q${q} ${periods[q - 1]} ${fy}/${String(fy + 1).slice(2)}`;
+type Report = quarterly_report.QuarterlyReport;
+type Target = quarterly_report.QuarterlyReportItem;
+type Action = quarterly_report.QuarterlyReportCustomItem;
+type TargetChange = Parameters<typeof backend.quarterly_report.updateItem>[2];
+type ActionChange = Parameters<typeof backend.quarterly_report.updateCustomItem>[2];
+
+/** Sends a change and says whether it was saved. */
+type Save<T> = (change: T) => Promise<boolean>;
+
+/**
+ * What a box says while it's typed in. It saves on leaving the box, or the page,
+ * and only if it changed. What was typed stays in the box until it's saved, so a
+ * lost connection doesn't lose it.
+ */
+function useSavedOnLeaving(saved: string, save: Save<string>) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const now = useRef({ typed, saved, save });
+  now.current = { typed, saved, save };
+  const saveIt = () => {
+    const { typed, saved, save } = now.current;
+    if (typed === null || typed === saved) return;
+    void save(typed).then((ok) => { if (ok) setTyped((t) => (t === typed ? null : t)); });
+  };
+  useEffect(() => saveIt, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return { value: typed ?? saved, onChange: (e: { target: { value: string } }) => setTyped(e.target.value), onBlur: saveIt };
 }
 
-function rowStyle(color: string): React.CSSProperties {
-  return { backgroundColor: `#${color}` };
+/** What `change` is about to replace, to put back if it doesn't save. */
+const heldBefore = <T extends object>(was: T, change: Partial<T>) =>
+  Object.fromEntries(Object.keys(change).map((k) => [k, was[k as keyof T]])) as Partial<T>;
+
+/** Met or not, for someone who can't change it. */
+function MetMark({ met }: { met: boolean }) {
+  return (
+    <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", met ? "border-emerald-600 bg-emerald-600 text-white" : "border-border-strong")}>
+      {met && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
+      <span className="sr-only">{met ? "Met" : "Not met"}</span>
+    </span>
+  );
 }
 
-// ── KPI row component ─────────────────────────────────────────────────────────
+/** A line of the checklist: the tick, what it is, its target, and why it wasn't met. */
+function Row({ tick, what, target, children }: { tick: ReactNode; what: ReactNode; target: ReactNode; children?: ReactNode }) {
+  return (
+    <li className="flex gap-3.5 px-4 py-3.5 sm:px-5">
+      <span className="flex h-6 shrink-0 items-center">{tick}</span>
+      <div className="min-w-0 flex-1">
+        <div className="sm:flex sm:items-start sm:gap-6">
+          <div className="min-w-0 flex-1">{what}</div>
+          <div className="mt-2.5 sm:mt-0 sm:w-44 sm:shrink-0">{target}</div>
+        </div>
+        {children}
+      </div>
+    </li>
+  );
+}
 
-function KpiRow({
-  item,
-  onToggle,
-  onRationale,
-  onTargetText,
-}: {
-  item: quarterly_report.QuarterlyReportItem;
-  onToggle: (itemId: number, met: boolean) => void;
-  onRationale: (itemId: number, text: string) => void;
-  onTargetText: (itemId: number, text: string) => void;
-}) {
-  const [showRationale, setShowRationale] = useState(!!item.rationale);
-  const [localTarget, setLocalTarget] = useState(item.target_text);
-  const [localRationale, setLocalRationale] = useState(item.rationale ?? "");
+/** Why a target wasn't met. Out of the way until there's something to say. */
+function Reason({ saved, onSave, open }: { saved: string; onSave: Save<string>; open: boolean }) {
+  const box = useSavedOnLeaving(saved, onSave);
+  return (
+    <Field label="Why it wasn't met" className="mt-3">
+      <Textarea {...box} rows={2} autoFocus={open} />
+    </Field>
+  );
+}
+
+function TargetRow({ item, canChange, onChange }: { item: Target; canChange: boolean; onChange: Save<TargetChange> }) {
+  const [asked, setAsked] = useState(false);
+  const target = useSavedOnLeaving(item.target_text, (target_text) => onChange({ target_text }));
+  const id = `target-${item.id}`;
+  const reason = item.rationale ?? "";
+  const kind = (
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+      <span className="font-mono">{item.kpi_code}</span>
+      <span className="inline-flex items-center gap-1.5">
+        {/* The colour this group has on the paper form. */}
+        <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ backgroundColor: `#${item.row_color}` }} />
+        {item.category}
+      </span>
+      {canChange && !item.met && !reason && !asked && (
+        <button type="button" onClick={() => setAsked(true)} className="tap rounded-md font-medium text-foreground underline-offset-4 hover:underline">
+          Say why not
+        </button>
+      )}
+    </span>
+  );
+
+  if (!canChange) {
+    return (
+      <Row
+        tick={<MetMark met={item.met} />}
+        what={<><p className="text-pretty text-sm font-medium leading-6">{item.description}</p>{kind}</>}
+        target={<p className="text-sm leading-6"><span className="text-muted-foreground sm:sr-only">Target: </span>{item.target_text}</p>}
+      >
+        {!item.met && reason && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{reason}</p>}
+      </Row>
+    );
+  }
 
   return (
-    <div
-      className="border-b border-gray-200 dark:border-gray-700 last:border-b-0"
-      style={rowStyle(item.row_color)}
-    >
-      {/* Main row */}
-      <div className="flex items-center gap-3 px-4 py-2.5">
-        {/* Tick */}
-        <button
-          onClick={() => onToggle(item.id, !item.met)}
-          className="flex-shrink-0 hover:opacity-70 transition-opacity"
-          aria-label={item.met ? "Mark incomplete" : "Mark complete"}
-        >
-          {item.met ? (
-            <CheckSquare className="h-5 w-5 text-success" />
-          ) : (
-            <Square className="h-5 w-5 text-gray-500" />
-          )}
-        </button>
-
-        {/* KPI code */}
-        <span className="w-16 flex-shrink-0 text-xs font-bold text-gray-700 dark:text-gray-300">
-          {item.kpi_code}
+    <Row
+      // web-design-ok: tiny-target: the words beside it tick it too, and it's 44px to hit on a phone
+      tick={<Checkbox id={id} className="size-5" checked={item.met} onCheckedChange={(met) => onChange({ met: met === true })} />}
+      what={<><label htmlFor={id} className="block cursor-pointer text-pretty text-sm font-medium leading-6">{item.description}</label>{kind}</>}
+      target={(
+        <span className="flex items-center gap-3">
+          <span aria-hidden="true" className="text-xs text-muted-foreground sm:hidden">Target</span>
+          <Input {...target} aria-label={`Target for ${item.kpi_code}`} autoComplete="off" />
         </span>
-
-        {/* Description */}
-        <span className="flex-1 text-sm text-gray-800 dark:text-gray-200">{item.description}</span>
-
-        {/* Target (editable for "Set by SC") */}
-        <div className="w-44 flex-shrink-0">
-          <Input aria-label="Target"
-            value={localTarget}
-            onChange={(e) => setLocalTarget(e.target.value)}
-            onBlur={() => {
-              if (localTarget !== item.target_text) {
-                onTargetText(item.id, localTarget);
-              }
-            }}
-            className="h-7 text-xs bg-white/50 border-gray-300 dark:bg-gray-800/50 dark:border-gray-600"
-          />
-        </div>
-
-        {/* Rationale toggle */}
-        {!item.met && (
-          <button
-            onClick={() => setShowRationale((s) => !s)}
-            className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1"
-          >
-            <AlertTriangle className="h-3.5 w-3.5 text-warning" />
-            {showRationale ? (
-              <ChevronUp className="h-3 w-3" />
-            ) : (
-              <ChevronDown className="h-3 w-3" />
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Rationale textarea */}
-      {showRationale && !item.met && (
-        <div className="px-4 pb-3 pt-0">
-          <Textarea aria-label="Reason for not meeting this target"
-            placeholder="Reason for not meeting this target…"
-            value={localRationale}
-            onChange={(e) => setLocalRationale(e.target.value)}
-            onBlur={() => {
-              if (localRationale !== (item.rationale ?? "")) {
-                onRationale(item.id, localRationale);
-              }
-            }}
-            className="text-xs h-20 bg-white/70 border-gray-300 dark:bg-gray-800/70 dark:border-gray-600 resize-none"
-          />
-        </div>
       )}
-    </div>
+    >
+      {!item.met && (asked || reason) && <Reason saved={reason} onSave={(rationale) => onChange({ rationale })} open={asked} />}
+    </Row>
   );
 }
 
-// ── Custom item row ───────────────────────────────────────────────────────────
-
-function CustomRow({
-  item,
-  onToggle,
-  onUpdate,
-  onDelete,
+function ActionRow({
+  item, canChange, isNew, deleting, onChange, onDelete,
 }: {
-  item: quarterly_report.QuarterlyReportCustomItem;
-  onToggle: (itemId: number, met: boolean) => void;
-  onUpdate: (itemId: number, field: "description" | "target_text" | "rationale", val: string) => void;
-  onDelete: (itemId: number) => void;
+  item: Action;
+  canChange: boolean;
+  isNew: boolean;
+  deleting: boolean;
+  onChange: Save<ActionChange>;
+  onDelete: () => void;
 }) {
-  const [localDesc, setLocalDesc] = useState(item.description);
-  const [localTarget, setLocalTarget] = useState(item.target_text ?? "");
-  const [localRationale, setLocalRationale] = useState(item.rationale ?? "");
-  const [showRationale, setShowRationale] = useState(!!item.rationale);
+  const [asked, setAsked] = useState(false);
+  const what = useSavedOnLeaving(item.description, (description) => onChange({ description }));
+  const target = useSavedOnLeaving(item.target_text ?? "", (target_text) => onChange({ target_text }));
+  const reason = item.rationale ?? "";
+  const name = item.description || "this action";
+
+  if (!canChange) {
+    return (
+      <Row
+        tick={<MetMark met={item.met} />}
+        what={<p className="text-pretty text-sm font-medium leading-6">{item.description || "Nothing written yet"}</p>}
+        target={item.target_text && <p className="text-sm leading-6"><span className="text-muted-foreground sm:sr-only">Target: </span>{item.target_text}</p>}
+      >
+        {!item.met && reason && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{reason}</p>}
+      </Row>
+    );
+  }
 
   return (
-    <div className="border-b border-gray-200 dark:border-gray-700 last:border-b-0 bg-gray-50 dark:bg-gray-800/30">
-      <div className="flex items-center gap-3 px-4 py-2.5">
-        <button
-          onClick={() => onToggle(item.id, !item.met)}
-          className="flex-shrink-0 hover:opacity-70"
-        >
-          {item.met ? (
-            <CheckSquare className="h-5 w-5 text-success" />
-          ) : (
-            <Square className="h-5 w-5 text-gray-500" />
+    <Row
+      // web-design-ok: tiny-target: nothing else within 14px of it, and it's 44px to hit on a phone
+      tick={<Checkbox className="size-5 sm:mt-3" checked={item.met} onCheckedChange={(met) => onChange({ met: met === true })} aria-label={`Met: ${name}`} />}
+      what={(
+        <>
+          <Input {...what} autoFocus={isNew} aria-label="What was set" placeholder="e.g. Driving licence checks" autoComplete="off" />
+          {!item.met && !reason && !asked && (
+            <button type="button" onClick={() => setAsked(true)} className="tap mt-1.5 rounded-md text-xs font-medium underline-offset-4 hover:underline">
+              Say why not
+            </button>
           )}
-        </button>
-
-        <Input aria-label="Description"
-          value={localDesc}
-          onChange={(e) => setLocalDesc(e.target.value)}
-          onBlur={() => {
-            if (localDesc !== item.description) onUpdate(item.id, "description", localDesc);
-          }}
-          placeholder="Description…"
-          className="flex-1 h-7 text-xs"
-        />
-
-        <Input aria-label="Target"
-          value={localTarget}
-          onChange={(e) => setLocalTarget(e.target.value)}
-          onBlur={() => {
-            if (localTarget !== (item.target_text ?? ""))
-              onUpdate(item.id, "target_text", localTarget);
-          }}
-          placeholder="Target…"
-          className="w-44 flex-shrink-0 h-7 text-xs"
-        />
-
-        {!item.met && (
-          <button aria-label="Show why the target was missed" aria-expanded={showRationale}
-            onClick={() => setShowRationale((s) => !s)}
-            className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-700"
-          >
-            <AlertTriangle className="h-3.5 w-3.5 text-warning" />
-          </button>
-        )}
-
-        <button aria-label="Delete target"
-          onClick={() => onDelete(item.id)}
-          className="flex-shrink-0 text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-      </div>
-
-      {showRationale && !item.met && (
-        <div className="px-4 pb-3">
-          <Textarea aria-label="Reason for not meeting this target"
-            value={localRationale}
-            onChange={(e) => setLocalRationale(e.target.value)}
-            onBlur={() => {
-              if (localRationale !== (item.rationale ?? ""))
-                onUpdate(item.id, "rationale", localRationale);
-            }}
-            placeholder="Reason for not meeting this target…"
-            className="text-xs h-16 resize-none"
-          />
-        </div>
+        </>
       )}
-    </div>
+      target={(
+        <span className="flex items-center gap-3 sm:gap-1">
+          <span aria-hidden="true" className="text-xs text-muted-foreground sm:hidden">Target</span>
+          <Input {...target} aria-label={`Target for ${name}`} autoComplete="off" />
+          <Button type="button" variant="ghost" size="icon" className="shrink-0 text-muted-foreground sm:-mr-2" aria-label={`Delete ${name}`} onClick={onDelete} disabled={deleting}>
+            {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+          </Button>
+        </span>
+      )}
+    >
+      {!item.met && (asked || reason) && <Reason saved={reason} onSave={(rationale) => onChange({ rationale })} open={asked} />}
+    </Row>
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+const CARD = "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card";
+
+/** The column names, once there's room for columns. */
+const Columns = ({ first }: { first: string }) => (
+  <div aria-hidden="true" className="hidden gap-6 border-y border-border/60 bg-muted/50 px-5 py-1.5 text-xs font-medium text-muted-foreground sm:flex">
+    <span className="flex-1">{first}</span>
+    <span className="w-44">Target</span>
+  </div>
+);
 
 export default function QuarterlyReportPage() {
-  const { id } = useParams<{ id: string }>();
-  const reportId = Number(id);
-  const navigate = useNavigate();
+  const reportId = Number(useParams<{ id: string }>().id);
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
+  const canChange = useIsCrewCommander();
+  const [added, setAdded] = useState<number | null>(null);
 
-  const [notesValue, setNotesValue] = useState<string | null>(null);
-
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["quarterly-report", reportId],
+  const key = ["quarterly-report", reportId];
+  const { data, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: key,
     queryFn: async () => backend.quarterly_report.get(reportId),
     enabled: !!reportId,
   });
-
   const report = data?.report;
 
-  // Initialise local notes from fetched data (only once)
-  const notes = notesValue !== null ? notesValue : (report?.notes ?? "");
-
-  // ── Mutations ──────────────────────────────────────────────────────────────
-
-  // Inline param types where the generated client doesn't export named
-  // request interfaces (the Encore client treats inline param objects on
-  // updateItem / updateReport / updateCustomItem as anonymous types).
-  // Using `Parameters<typeof fn>` keeps the page in lockstep with the
-  // client signatures without re-declaring the shapes here.
-  const updateItemMut = useMutation({
-    mutationFn: ({
-      itemId,
-      params,
-    }: {
-      itemId: number;
-      params: Parameters<typeof backend.quarterly_report.updateItem>[2];
-    }) => backend.quarterly_report.updateItem(reportId, itemId, params),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["quarterly-report", reportId] });
-      queryClient.invalidateQueries({ queryKey: ["quarterly-reports"] });
+  // A change shows at once and is sent behind it, one after another. If it
+  // doesn't save, the page says so and puts that one thing back.
+  const put = (to: (r: Report) => Report) => queryClient.setQueryData<typeof data>(key, (was) => was && { ...was, report: to(was.report) });
+  const listChanged = () => queryClient.invalidateQueries({ queryKey: ["quarterly-reports"] });
+  const change = useMutation({
+    scope: { id: `quarterly-report-${reportId}` },
+    mutationFn: (c: { to: (r: Report) => Report; back: (r: Report) => Report; send: () => Promise<unknown>; done?: string }) => c.send(),
+    onMutate: async (c) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      put(c.to);
     },
-    onError: () => toast({ title: "Error", description: "Failed to update item", variant: "destructive" }),
+    onSuccess: (_, c) => {
+      if (c.done) toast({ title: c.done });
+      listChanged();
+    },
+    onError: (_, c) => {
+      put(c.back);
+      toast({ title: "That change wasn't saved", description: "Check your connection and try again.", variant: "destructive" });
+    },
   });
+  const save = (c: Parameters<typeof change.mutateAsync>[0]) => change.mutateAsync(c).then(() => true, () => false);
 
-  const updateReportMut = useMutation({
-    mutationFn: (params: Parameters<typeof backend.quarterly_report.updateReport>[1]) =>
-      backend.quarterly_report.updateReport(reportId, params),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["quarterly-report", reportId] });
-      queryClient.invalidateQueries({ queryKey: ["quarterly-reports"] });
-    },
-    onError: () => toast({ title: "Error", description: "Failed to save", variant: "destructive" }),
-  });
-
-  const addCustomMut = useMutation({
-    mutationFn: () =>
-      backend.quarterly_report.addCustomItem(reportId, { description: "", target_text: "" }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["quarterly-report", reportId] }),
-    onError: () => toast({ title: "Error", description: "Failed to add row", variant: "destructive" }),
-  });
-
-  const updateCustomMut = useMutation({
-    mutationFn: ({
-      itemId,
-      params,
-    }: {
-      itemId: number;
-      params: Parameters<typeof backend.quarterly_report.updateCustomItem>[2];
-    }) => backend.quarterly_report.updateCustomItem(reportId, itemId, params),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["quarterly-report", reportId] }),
-    onError: () => toast({ title: "Error", description: "Failed to update row", variant: "destructive" }),
-  });
-
-  const deleteCustomMut = useMutation({
-    mutationFn: (itemId: number) =>
-      backend.quarterly_report.deleteCustomItem(reportId, itemId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["quarterly-report", reportId] }),
-    onError: () => toast({ title: "Error", description: "Failed to delete row", variant: "destructive" }),
-  });
-
-  // ── Handlers ───────────────────────────────────────────────────────────────
-
-  const handleToggle = useCallback(
-    (itemId: number, met: boolean) => {
-      updateItemMut.mutate({ itemId, params: { met } });
-    },
-    [updateItemMut]
-  );
-
-  const handleRationale = useCallback(
-    (itemId: number, text: string) => {
-      updateItemMut.mutate({ itemId, params: { rationale: text } });
-    },
-    [updateItemMut]
-  );
-
-  const handleTargetText = useCallback(
-    (itemId: number, text: string) => {
-      updateItemMut.mutate({ itemId, params: { target_text: text } });
-    },
-    [updateItemMut]
-  );
-
-  const handleCustomToggle = useCallback(
-    (itemId: number, met: boolean) => {
-      updateCustomMut.mutate({ itemId, params: { met } });
-    },
-    [updateCustomMut]
-  );
-
-  const handleCustomUpdate = useCallback(
-    (itemId: number, field: "description" | "target_text" | "rationale", val: string) => {
-      updateCustomMut.mutate({ itemId, params: { [field]: val } });
-    },
-    [updateCustomMut]
-  );
-
-  const handleNotesSave = () => {
-    updateReportMut.mutate({ notes });
-    toast({ title: "Notes saved" });
+  const changeTarget = (item: Target, to: TargetChange) => {
+    const set = (c: Partial<Target>) => (r: Report) => ({ ...r, items: r.items.map((i) => (i.id === item.id ? { ...i, ...c } : i)) });
+    return save({ to: set(to), back: set(heldBefore(item, to)), send: () => backend.quarterly_report.updateItem(reportId, item.id, to) });
   };
+  const changeAction = (item: Action, to: ActionChange) => {
+    const set = (c: Partial<Action>) => (r: Report) => ({ ...r, custom_items: r.custom_items.map((i) => (i.id === item.id ? { ...i, ...c } : i)) });
+    return save({ to: set(to), back: set(heldBefore(item, to)), send: () => backend.quarterly_report.updateCustomItem(reportId, item.id, to) });
+  };
+  const changeReport = (was: Report, to: { notes?: string; status?: Report["status"] }, done?: string) => save({
+    to: (r) => ({ ...r, ...to }),
+    back: (r) => ({ ...r, ...heldBefore(was, to) }),
+    send: () => backend.quarterly_report.updateReport(reportId, to),
+    done,
+  });
 
-  // ── Loading / error states ─────────────────────────────────────────────────
+  const add = useMutation({
+    mutationFn: () => backend.quarterly_report.addCustomItem(reportId, { description: "", target_text: "" }),
+    onSuccess: (r) => {
+      setAdded(r.item.id);
+      put((was) => ({ ...was, custom_items: [...was.custom_items, r.item] }));
+      listChanged();
+    },
+    onError: () => toast({ title: "It wasn't added", description: "Check your connection and try again.", variant: "destructive" }),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) => backend.quarterly_report.deleteCustomItem(reportId, id),
+    onSuccess: (_, id) => {
+      put((was) => ({ ...was, custom_items: was.custom_items.filter((i) => i.id !== id) }));
+      listChanged();
+    },
+    onError: () => toast({ title: "It wasn't deleted", description: "Check your connection and try again.", variant: "destructive" }),
+  });
+  const deleteAction = async (item: Action) => {
+    const empty = !item.description && !item.target_text && !item.rationale;
+    if (!empty && !(await confirm({ title: `Delete “${item.description || "this action"}”?`, body: "It comes off the report. It can't be brought back.", yes: "Delete" }))) return;
+    remove.mutate(item.id);
+  };
 
   if (isLoading) {
     return (
-      <div className="p-8 space-y-4">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-96 w-full" />
+      <div className="space-y-6" aria-busy="true" aria-label="Loading the report">
+        <Skeleton className="h-16 w-full max-w-md" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );
   }
 
-  if (isError || !report) {
+  if (!report) {
     return (
-      <div className="p-8">
-        <p className="text-destructive">Failed to load report.</p>
-        <Button variant="outline" className="mt-4" onClick={() => navigate("/reports")}>
-          Back to Reports
-        </Button>
+      <div className="space-y-6">
+        <PageHeader title="Quarterly report" back={{ to: "/reports", label: "Reports" }} />
+        <EmptyState
+          icon={ClipboardList}
+          title="The report didn't load"
+          description="It may have been deleted, or the connection dropped."
+          action={<Button onClick={() => refetch()} disabled={isRefetching}>{isRefetching && <Loader2 className="animate-spin" />}Try again</Button>}
+        />
       </div>
     );
   }
 
-  const metCount = report.items.filter((i) => i.met).length +
-    report.custom_items.filter((i) => i.met).length;
-  const totalCount = report.items.length + report.custom_items.length;
+  const period = fyQuarter(report.financial_year, report.quarter as QuarterNo);
+  const all = [...report.items, ...report.custom_items];
+  const met = all.filter((i) => i.met).length;
+  const sent = report.status === "submitted";
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <button
-            onClick={() => navigate("/reports")}
-            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Reports
-          </button>
-          <h1 className="text-2xl font-bold text-foreground">
-            {report.watch} Watch · {quarterLabel(report.quarter, report.financial_year)}
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            {report.station_name} · WC: {report.watch_commander_name}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <Badge variant={report.status === "submitted" ? "success" : "warning"}>
-            {report.status === "submitted" ? "Submitted" : "Draft"}
+      <PageHeader
+        title={`${report.watch} Watch, ${period.label}`}
+        back={{ to: "/reports", label: "Reports" }}
+        aside={(
+          <Badge variant={sent ? "success" : "warning"}>
+            {sent ? <CheckCircle2 /> : <Clock />}
+            {sent ? "Submitted" : "Draft"}
           </Badge>
-          <span className="text-sm text-muted-foreground">
-            {metCount}/{totalCount} complete
-          </span>
-          <Link to={`/reports/quarterly/${reportId}/print`} target="_blank">
-            <Button className="bg-brand text-brand-foreground hover:bg-brand/90 gap-2">
-              <Printer className="h-4 w-4" />
-              Generate Report
-            </Button>
-          </Link>
+        )}
+        actions={(
+          <Button variant="outline" asChild>
+            <Link to={`/reports/quarterly/${reportId}/print`}><Printer />Print or save as PDF</Link>
+          </Button>
+        )}
+      >
+        {period.months}, {report.station_name}. Watch commander: {report.watch_commander_name}.
+      </PageHeader>
+
+      <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-sm font-semibold">{met} of {all.length} met</h2>
+          {canChange && <p className="text-[13px] text-muted-foreground">Everything saves as you go.</p>}
         </div>
-      </div>
+        <Progress className="mt-3" value={all.length ? (met / all.length) * 100 : 0} aria-label={`${met} of ${all.length} met`} />
+      </section>
 
-      {/* KPI table */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">
-            CITY OF GLASGOW LSO AREA PERFORMANCE — Watch Based Quarterly Checklist
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {/* Column headers */}
-          <div
-            className="flex items-center gap-3 px-4 py-2 border-b border-gray-300"
-            // web-design-ok: the printed form's header grey; its text is a fixed dark grey, readable in both modes
-            style={{ backgroundColor: "#BFBFBF" }}
-          >
-            <span className="w-5 flex-shrink-0" />
-            <span className="w-16 flex-shrink-0 text-xs font-bold text-gray-700">KPI</span>
-            <span className="flex-1 text-xs font-bold text-gray-700">Description</span>
-            <span className="w-44 flex-shrink-0 text-xs font-bold text-gray-700">Target</span>
-            <span className="w-4 flex-shrink-0" />
-          </div>
-
+      <section className={CARD}>
+        <div className="px-4 py-4 sm:px-5">
+          <h2 className="text-sm font-semibold">Watch based quarterly checklist</h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">City of Glasgow LSO area performance{canChange && ". Tick what was met"}.</p>
+        </div>
+        <Columns first="What's measured" />
+        <ul className="divide-y divide-border/60 max-sm:border-t max-sm:border-border/60">
           {report.items.map((item) => (
-            <KpiRow
-              key={item.id}
-              item={item}
-              onToggle={handleToggle}
-              onRationale={handleRationale}
-              onTargetText={handleTargetText}
-            />
+            <TargetRow key={item.id} item={item} canChange={canChange} onChange={(to) => changeTarget(item, to)} />
           ))}
-        </CardContent>
-      </Card>
+        </ul>
+      </section>
 
-      {/* Other Actions */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-medium">
-            Other Actions as Designated by Station Commander
-          </CardTitle>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => addCustomMut.mutate()}
-            disabled={addCustomMut.isPending}
-            className="gap-1"
-          >
-            <Plus className="h-4 w-4" />
-            Add Row
-          </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          {report.custom_items.length === 0 ? (
-            <p className="text-sm text-muted-foreground px-4 py-4">
-              No custom actions added yet. Click "Add Row" to add one.
-            </p>
-          ) : (
-            report.custom_items.map((item) => (
-              <CustomRow
-                key={item.id}
-                item={item}
-                onToggle={handleCustomToggle}
-                onUpdate={handleCustomUpdate}
-                onDelete={(itemId) => deleteCustomMut.mutate(itemId)}
-              />
-            ))
+      <section className={CARD}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+          <div className="min-w-0 flex-[1_1_12rem]">
+            <h2 className="text-sm font-semibold">Other actions</h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">Set by the station commander, such as CybSafe modules or driving licence checks.</p>
+          </div>
+          {canChange && (
+            <Button size="sm" variant="outline" onClick={() => add.mutate()} disabled={add.isPending}>
+              {add.isPending ? <Loader2 className="animate-spin" /> : <Plus />}Add an action
+            </Button>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Notes */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Notes</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Textarea aria-label="General notes"
-            value={notes}
-            onChange={(e) => setNotesValue(e.target.value)}
-            placeholder="General notes, rationale for missed targets, additional context…"
-            className="min-h-28 resize-y"
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleNotesSave}
-            disabled={updateReportMut.isPending}
-          >
-            Save Notes
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Mark submitted */}
-      {report.status === "draft" && (
-        <div className="flex justify-end">
-          <Button
-            onClick={() => updateReportMut.mutate({ status: "submitted" })}
-            disabled={updateReportMut.isPending}
-          >
-            Mark as submitted
-          </Button>
         </div>
+        {report.custom_items.length === 0 ? (
+          <p className="border-t border-border/60 px-4 py-4 text-sm text-muted-foreground sm:px-5">None this quarter.</p>
+        ) : (
+          <>
+            <Columns first="What was set" />
+            <ul className="divide-y divide-border/60 max-sm:border-t max-sm:border-border/60">
+              {report.custom_items.map((item) => (
+                <ActionRow
+                  key={item.id}
+                  item={item}
+                  canChange={canChange}
+                  isNew={item.id === added}
+                  deleting={remove.isPending && remove.variables === item.id}
+                  onChange={(to) => changeAction(item, to)}
+                  onDelete={() => deleteAction(item)}
+                />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
+        {canChange
+          ? <Notes saved={report.notes ?? ""} onSave={(notes) => changeReport(report, { notes })} />
+          : (
+            <>
+              <h2 className="text-sm font-semibold">Notes</h2>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{report.notes || "None."}</p>
+            </>
+          )}
+      </section>
+
+      {canChange && (
+        <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <h2 className="text-sm font-semibold">{sent ? "Marked as submitted" : "Finished?"}</h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              {sent ? "You can still change anything above." : "Marking it only changes the list here. To hand it in, print it or save it as a PDF."}
+            </p>
+          </div>
+          {sent
+            ? <Button variant="outline" className="max-sm:w-full" onClick={() => changeReport(report, { status: "draft" }, "Back to a draft")}>Back to a draft</Button>
+            : <Button className="max-sm:w-full" onClick={() => changeReport(report, { status: "submitted" }, "Marked as submitted")}>Mark as submitted</Button>}
+        </section>
       )}
     </div>
+  );
+}
+
+function Notes({ saved, onSave }: { saved: string; onSave: Save<string> }) {
+  const box = useSavedOnLeaving(saved, onSave);
+  return (
+    <Field label="Notes" hint="They go at the end of the printed form.">
+      <Textarea {...box} rows={4} />
+    </Field>
   );
 }
