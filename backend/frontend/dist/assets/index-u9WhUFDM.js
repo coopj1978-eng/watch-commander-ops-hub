@@ -35929,10 +35929,10 @@ function shiftBounds(s) {
 function formatSpan(ms) {
   const mins = Math.max(0, Math.round(ms / 6e4));
   const days = Math.floor(mins / 1440);
-  const hours = Math.floor(mins % 1440 / 60);
+  const hours2 = Math.floor(mins % 1440 / 60);
   const m = mins % 60;
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${String(m).padStart(2, "0")}m`;
+  if (days > 0) return `${days}d ${hours2}h`;
+  if (hours2 > 0) return `${hours2}h ${String(m).padStart(2, "0")}m`;
   return `${m}m`;
 }
 const hhmm$6 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -35945,10 +35945,10 @@ function ShiftTimeline({ shift: shift2, now }) {
   const { start, end } = shiftBounds(shift2);
   const total = end.getTime() - start.getTime();
   const pct = Math.min(100, Math.max(0, (now.getTime() - start.getTime()) / total * 100));
-  const hours = total / 36e5;
-  const ticks = Array.from({ length: hours / 2 + 1 }, (_, i) => {
+  const hours2 = total / 36e5;
+  const ticks = Array.from({ length: hours2 / 2 + 1 }, (_, i) => {
     const t = new Date(start.getTime() + i * 2 * 36e5);
-    return { left: i * 2 * 100 / hours, label: hhmm$6(t).slice(0, 2) };
+    return { left: i * 2 * 100 / hours2, label: hhmm$6(t).slice(0, 2) };
   });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-2 rounded-full bg-white/10", children: [
@@ -37472,8 +37472,8 @@ const formatters = {
   },
   // AM or PM
   a: function(date2, token, localize2) {
-    const hours = date2.getHours();
-    const dayPeriodEnumValue = hours / 12 >= 1 ? "pm" : "am";
+    const hours2 = date2.getHours();
+    const dayPeriodEnumValue = hours2 / 12 >= 1 ? "pm" : "am";
     switch (token) {
       case "a":
       case "aa":
@@ -37501,14 +37501,14 @@ const formatters = {
   },
   // AM, PM, midnight, noon
   b: function(date2, token, localize2) {
-    const hours = date2.getHours();
+    const hours2 = date2.getHours();
     let dayPeriodEnumValue;
-    if (hours === 12) {
+    if (hours2 === 12) {
       dayPeriodEnumValue = dayPeriodEnum.noon;
-    } else if (hours === 0) {
+    } else if (hours2 === 0) {
       dayPeriodEnumValue = dayPeriodEnum.midnight;
     } else {
-      dayPeriodEnumValue = hours / 12 >= 1 ? "pm" : "am";
+      dayPeriodEnumValue = hours2 / 12 >= 1 ? "pm" : "am";
     }
     switch (token) {
       case "b":
@@ -37537,13 +37537,13 @@ const formatters = {
   },
   // in the morning, in the afternoon, in the evening, at night
   B: function(date2, token, localize2) {
-    const hours = date2.getHours();
+    const hours2 = date2.getHours();
     let dayPeriodEnumValue;
-    if (hours >= 17) {
+    if (hours2 >= 17) {
       dayPeriodEnumValue = dayPeriodEnum.evening;
-    } else if (hours >= 12) {
+    } else if (hours2 >= 12) {
       dayPeriodEnumValue = dayPeriodEnum.afternoon;
-    } else if (hours >= 4) {
+    } else if (hours2 >= 4) {
       dayPeriodEnumValue = dayPeriodEnum.morning;
     } else {
       dayPeriodEnumValue = dayPeriodEnum.night;
@@ -37572,9 +37572,9 @@ const formatters = {
   // Hour [1-12]
   h: function(date2, token, localize2) {
     if (token === "ho") {
-      let hours = date2.getHours() % 12;
-      if (hours === 0) hours = 12;
-      return localize2.ordinalNumber(hours, { unit: "hour" });
+      let hours2 = date2.getHours() % 12;
+      if (hours2 === 0) hours2 = 12;
+      return localize2.ordinalNumber(hours2, { unit: "hour" });
     }
     return lightFormatters.h(date2, token);
   },
@@ -37587,20 +37587,20 @@ const formatters = {
   },
   // Hour [0-11]
   K: function(date2, token, localize2) {
-    const hours = date2.getHours() % 12;
+    const hours2 = date2.getHours() % 12;
     if (token === "Ko") {
-      return localize2.ordinalNumber(hours, { unit: "hour" });
+      return localize2.ordinalNumber(hours2, { unit: "hour" });
     }
-    return addLeadingZeros(hours, token.length);
+    return addLeadingZeros(hours2, token.length);
   },
   // Hour [1-24]
   k: function(date2, token, localize2) {
-    let hours = date2.getHours();
-    if (hours === 0) hours = 24;
+    let hours2 = date2.getHours();
+    if (hours2 === 0) hours2 = 24;
     if (token === "ko") {
-      return localize2.ordinalNumber(hours, { unit: "hour" });
+      return localize2.ordinalNumber(hours2, { unit: "hour" });
     }
-    return addLeadingZeros(hours, token.length);
+    return addLeadingZeros(hours2, token.length);
   },
   // Minute
   m: function(date2, token, localize2) {
@@ -37712,12 +37712,12 @@ const formatters = {
 function formatTimezoneShort(offset2, delimiter = "") {
   const sign = offset2 > 0 ? "-" : "+";
   const absOffset = Math.abs(offset2);
-  const hours = Math.trunc(absOffset / 60);
+  const hours2 = Math.trunc(absOffset / 60);
   const minutes = absOffset % 60;
   if (minutes === 0) {
-    return sign + String(hours);
+    return sign + String(hours2);
   }
-  return sign + String(hours) + delimiter + addLeadingZeros(minutes, 2);
+  return sign + String(hours2) + delimiter + addLeadingZeros(minutes, 2);
 }
 function formatTimezoneWithOptionalMinutes(offset2, delimiter) {
   if (offset2 % 60 === 0) {
@@ -37729,9 +37729,9 @@ function formatTimezoneWithOptionalMinutes(offset2, delimiter) {
 function formatTimezone(offset2, delimiter = "") {
   const sign = offset2 > 0 ? "-" : "+";
   const absOffset = Math.abs(offset2);
-  const hours = addLeadingZeros(Math.trunc(absOffset / 60), 2);
+  const hours2 = addLeadingZeros(Math.trunc(absOffset / 60), 2);
   const minutes = addLeadingZeros(absOffset % 60, 2);
-  return sign + hours + delimiter + minutes;
+  return sign + hours2 + delimiter + minutes;
 }
 const dateLongFormatter = (pattern, formatLong2) => {
   switch (pattern) {
@@ -37916,8 +37916,8 @@ function formatDistance(laterDate, earlierDate, options) {
   } else if (minutes < 90) {
     return locale.formatDistance("aboutXHours", 1, localizeOptions);
   } else if (minutes < minutesInDay) {
-    const hours = Math.round(minutes / 60);
-    return locale.formatDistance("aboutXHours", hours, localizeOptions);
+    const hours2 = Math.round(minutes / 60);
+    return locale.formatDistance("aboutXHours", hours2, localizeOptions);
   } else if (minutes < minutesInAlmostTwoDays) {
     return locale.formatDistance("xDays", 1, localizeOptions);
   } else if (minutes < minutesInMonth) {
@@ -37989,8 +37989,8 @@ function formatDistanceStrict(laterDate, earlierDate, options) {
     const roundedMinutes = roundingMethod(minutes);
     return locale.formatDistance("xMinutes", roundedMinutes, localizeOptions);
   } else if (unit === "hour") {
-    const hours = roundingMethod(minutes / 60);
-    return locale.formatDistance("xHours", hours, localizeOptions);
+    const hours2 = roundingMethod(minutes / 60);
+    return locale.formatDistance("xHours", hours2, localizeOptions);
   } else if (unit === "day") {
     const days = roundingMethod(dstNormalizedMinutes / minutesInDay);
     return locale.formatDistance("xDays", days, localizeOptions);
@@ -38131,13 +38131,13 @@ function parseDateUnit(value) {
 function parseTime(timeString) {
   const captures = timeString.match(timeRegex);
   if (!captures) return NaN;
-  const hours = parseTimeUnit(captures[1]);
+  const hours2 = parseTimeUnit(captures[1]);
   const minutes = parseTimeUnit(captures[2]);
   const seconds = parseTimeUnit(captures[3]);
-  if (!validateTime(hours, minutes, seconds)) {
+  if (!validateTime(hours2, minutes, seconds)) {
     return NaN;
   }
-  return hours * millisecondsInHour + minutes * millisecondsInMinute + seconds * 1e3;
+  return hours2 * millisecondsInHour + minutes * millisecondsInMinute + seconds * 1e3;
 }
 function parseTimeUnit(value) {
   return value && parseFloat(value.replace(",", ".")) || 0;
@@ -38147,12 +38147,12 @@ function parseTimezone(timezoneString) {
   const captures = timezoneString.match(timezoneRegex);
   if (!captures) return 0;
   const sign = captures[1] === "+" ? -1 : 1;
-  const hours = parseInt(captures[2]);
+  const hours2 = parseInt(captures[2]);
   const minutes = captures[3] && parseInt(captures[3]) || 0;
-  if (!validateTimezone(hours, minutes)) {
+  if (!validateTimezone(hours2, minutes)) {
     return NaN;
   }
-  return sign * (hours * millisecondsInHour + minutes * millisecondsInMinute);
+  return sign * (hours2 * millisecondsInHour + minutes * millisecondsInMinute);
 }
 function dayOfISOWeekYear(isoWeekYear, week, day2) {
   const date2 = /* @__PURE__ */ new Date(0);
@@ -38175,11 +38175,11 @@ function validateDayOfYearDate(year, dayOfYear) {
 function validateWeekDate(_year, week, day2) {
   return week >= 1 && week <= 53 && day2 >= 0 && day2 <= 6;
 }
-function validateTime(hours, minutes, seconds) {
-  if (hours === 24) {
+function validateTime(hours2, minutes, seconds) {
+  if (hours2 === 24) {
     return minutes === 0 && seconds === 0;
   }
-  return seconds >= 0 && seconds < 60 && minutes >= 0 && minutes < 60 && hours >= 0 && hours < 25;
+  return seconds >= 0 && seconds < 60 && minutes >= 0 && minutes < 60 && hours2 >= 0 && hours2 < 25;
 }
 function validateTimezone(_hours, minutes) {
   return minutes >= 0 && minutes <= 59;
@@ -40399,11 +40399,11 @@ function ToilTile({ index: index2 }) {
       index: index2,
       to: "/profile?tab=hours",
       label: "My TOIL",
-      value: q.isLoading ? null : balance,
-      unit: "hours to take",
+      value: q.isLoading ? null : Math.abs(balance),
+      unit: balance < 0 ? "hours short" : "hours to take",
       loading: q.isLoading,
       tone: "quiet",
-      note: q.isLoading ? "Loading your hours…" : pending > 0 ? `${pending}h waiting to be approved` : earned > 0 ? `${earned}h earned in ${year}` : "Nothing banked yet",
+      note: q.isLoading ? "Loading your hours…" : pending > 0 ? `${pending}h waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${earned}h earned in ${year}` : "Nothing banked yet",
       children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-2 overflow-hidden rounded-full bg-muted", role: "img", "aria-label": `${balance} of ${earned} hours left`, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { "--i": 0, width: `${share * 100}%` }, className: "viz-seg block h-full rounded-full bg-foreground/80" }) })
     }
   );
@@ -41882,6 +41882,14 @@ function FFH4HBalanceWidget() {
     ] })
   ] });
 }
+const toilNumber = (h) => String(Math.round(h * 100) / 100).replace("-", "−");
+const hours = (h) => `${toilNumber(h)} ${Math.abs(h) === 1 ? "hour" : "hours"}`;
+function toilAfter(available, use2, who = "they") {
+  const left = Math.round((available - use2) * 100) / 100;
+  if (left >= 0) return { left, short: false, text: `${hours(available)} of TOIL on the hub, ${toilNumber(left)} left after this.` };
+  const now = available > 0 ? `Only ${hours(available)} of TOIL on the hub` : available === 0 ? "No TOIL hours on the hub" : `Already at ${hours(available)} of TOIL on the hub`;
+  return { left, short: true, text: `${now}, so this leaves ${toilNumber(left)} until the hours ${who === "you" ? "you've" : "they've"} earned are added.` };
+}
 function clamp(value, [min2, max2]) {
   return Math.min(max2, Math.max(min2, value));
 }
@@ -43178,6 +43186,7 @@ function ToilWidget({ withH4H = false }) {
     enabled: !!(user2 == null ? void 0 : user2.id)
   });
   const myBalance = (_a3 = balanceData == null ? void 0 : balanceData.balances) == null ? void 0 : _a3[0];
+  const myHours = (myBalance == null ? void 0 : myBalance.balance) ?? 0;
   const { data: entriesData } = useQuery({
     queryKey: ["toil-entries", user2 == null ? void 0 : user2.id],
     queryFn: () => backendClient.toil.list({ user_id: user2.id }),
@@ -43271,11 +43280,11 @@ function ToilWidget({ withH4H = false }) {
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn(withH4H && "@[22rem]:pr-4"), children: [
             withH4H && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground", children: "TOIL" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-2xl font-semibold tabular-nums", children: [
-                (myBalance == null ? void 0 : myBalance.balance) ?? 0,
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("font-mono text-2xl font-semibold tabular-nums", myHours < 0 && "text-warning"), children: [
+                toilNumber(Math.abs(myHours)),
                 "h"
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: "available" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: myHours < 0 ? "short" : "available" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [
               (myBalance == null ? void 0 : myBalance.total_earned) ?? 0,
@@ -43352,8 +43361,8 @@ function ToilWidget({ withH4H = false }) {
               b.total_spent,
               "h"
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap py-1.5 pl-3 text-right font-mono font-semibold tabular-nums", b.balance <= 0 && "text-muted-foreground"), children: [
-              b.balance,
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap py-1.5 pl-3 text-right font-mono font-semibold tabular-nums", b.balance < 0 ? "text-warning" : b.balance === 0 && "text-muted-foreground"), children: [
+              toilNumber(b.balance),
               "h"
             ] })
           ] }, b.user_id)) })
@@ -46266,8 +46275,8 @@ function ProfileToilSection({
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-5 w-5 text-emerald-600 dark:text-emerald-400" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] uppercase tracking-widest text-muted-foreground", children: "Available" }),
-              balanceQ.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-7 w-20 mt-0.5" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-2xl font-bold tabular-nums leading-tight", children: [
-                (balance == null ? void 0 : balance.balance) ?? 0,
+              balanceQ.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-7 w-20 mt-0.5" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: cn("text-2xl font-bold tabular-nums leading-tight", ((balance == null ? void 0 : balance.balance) ?? 0) < 0 && "text-warning"), children: [
+                toilNumber((balance == null ? void 0 : balance.balance) ?? 0),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm font-normal text-muted-foreground ml-1", children: "hrs" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] text-muted-foreground", children: [
@@ -46277,7 +46286,8 @@ function ProfileToilSection({
                 "hrs earned · ",
                 (balance == null ? void 0 : balance.total_spent) ?? 0,
                 "hrs used"
-              ] })
+              ] }),
+              ((balance == null ? void 0 : balance.balance) ?? 0) < 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-warning", children: "More TOIL has been taken than there are hours on the hub. Add the hours earned to put it right." })
             ] })
           ] }),
           ((balance == null ? void 0 : balance.pending_earned) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 text-right", children: [
@@ -46542,7 +46552,7 @@ function LedgerRow({
     ] }) : "—" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-muted-foreground whitespace-nowrap font-mono tabular-nums", children: authDateStr }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "px-3 py-2 align-top text-right whitespace-nowrap font-mono tabular-nums", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-2", children: [
-      counts ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: balanceAfter ?? 0 }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/50", children: "—" }),
+      counts ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-semibold", (balanceAfter ?? 0) < 0 && "text-warning"), children: toilNumber(balanceAfter ?? 0) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground/50", children: "—" }),
       canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "span",
@@ -46585,7 +46595,7 @@ function AddHoursDialog({
 }) {
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
-  const [hours, setHours] = reactExports.useState("1");
+  const [hours2, setHours] = reactExports.useState("1");
   const [reason, setReason] = reactExports.useState("");
   const [jobNumber, setJobNumber] = reactExports.useState("");
   const [incidentDate, setIncidentDate] = reactExports.useState(
@@ -46593,7 +46603,7 @@ function AddHoursDialog({
   );
   const mutation = useMutation({
     mutationFn: () => backendClient.toil.earn({
-      hours: Number(hours),
+      hours: Number(hours2),
       reason: reason.trim(),
       job_number: jobNumber.trim() || void 0,
       incident_date: `${incidentDate}T00:00:00.000Z`,
@@ -46623,7 +46633,7 @@ function AddHoursDialog({
       variant: "destructive"
     })
   });
-  const valid2 = Number(hours) > 0 && reason.trim().length > 0 && incidentDate.length > 0;
+  const valid2 = Number(hours2) > 0 && reason.trim().length > 0 && incidentDate.length > 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-md", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { className: "flex items-center gap-2 text-base", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-success" }),
@@ -46646,7 +46656,7 @@ function AddHoursDialog({
             min: "0.5",
             max: "24",
             step: "0.5",
-            value: hours,
+            value: hours2,
             onChange: (e) => setHours(e.target.value),
             className: "mt-1 h-8 text-sm"
           }
@@ -46708,7 +46718,7 @@ function AddHoursDialog({
           children: mutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin mr-1" }),
             "Logging…"
-          ] }) : `Submit ${hours}hrs for approval`
+          ] }) : `Submit ${hours2}hrs for approval`
         }
       )
     ] })
@@ -46729,11 +46739,11 @@ function overtimeByMonth(bookings) {
   const months = /* @__PURE__ */ new Map();
   for (const b of bookings) {
     if (b.type !== "overtime") continue;
-    const hours = Number(b.overtime_hours ?? 0);
-    if (!Number.isFinite(hours) || hours <= 0) continue;
+    const hours2 = Number(b.overtime_hours ?? 0);
+    if (!Number.isFinite(hours2) || hours2 <= 0) continue;
     const month = monthOf(b.start_date);
     const m = months.get(month) ?? { month, hours: 0, shifts: 0 };
-    m.hours += hours;
+    m.hours += hours2;
     m.shifts += 1;
     months.set(month, m);
   }
@@ -46749,14 +46759,14 @@ function watchOvertime(roster, bookings, month) {
   );
   for (const b of bookings) {
     if (b.type !== "overtime" || monthOf(b.start_date) !== month) continue;
-    const hours = Number(b.overtime_hours ?? 0);
+    const hours2 = Number(b.overtime_hours ?? 0);
     const person = byPerson.get(b.user_id);
-    if (!person || !Number.isFinite(hours) || hours <= 0) continue;
-    person.hours += hours;
+    if (!person || !Number.isFinite(hours2) || hours2 <= 0) continue;
+    person.hours += hours2;
     person.entries.push({
       id: b.id,
       date: isoDay$1(b.start_date),
-      hours,
+      hours: hours2,
       dayNight: b.shift_day_night ?? void 0,
       withWatch: b.covering_watch ?? void 0,
       notes: b.notes ?? void 0
@@ -46868,6 +46878,7 @@ function watchForSlot(slot) {
   }
   return null;
 }
+const TOIL_MIN_HOURS = 4;
 const REQUEST_LABEL = {
   flexi: "Flexi Day",
   h4h: "Head for Head"
@@ -47223,7 +47234,7 @@ const TYPE_CONFIG = {
     color: "text-emerald-600 dark:text-emerald-400",
     bg: "bg-emerald-50 dark:bg-emerald-950/40",
     border: "border-emerald-300 dark:border-emerald-700",
-    description: "Use your banked TOIL hours for a shift off. Someone covers for you and receives payment (min 4hrs)."
+    description: "A shift, or 4 hours or more of one, off using TOIL hours."
   },
   overtime: {
     label: "Overtime",
@@ -47236,6 +47247,7 @@ const TYPE_CONFIG = {
 };
 const WATCHES$g = ["Red", "White", "Green", "Blue", "Amber"];
 function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
+  var _a3;
   const { user: user2 } = useAuth();
   const userRole = useUserRole();
   const isManager = ["WC", "CC"].includes(userRole);
@@ -47260,7 +47272,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   const [overtimeShift, setOvertimeShift] = reactExports.useState("Day");
   const [overtimeHours, setOvertimeHours] = reactExports.useState(shiftHours$1("Day"));
   const [outboundShift, setOutboundShift] = reactExports.useState("Day");
-  const [toilHours, setToilHours] = reactExports.useState(4);
+  const [toilPicked, setToilPicked] = reactExports.useState(null);
   const [forAnother, setForAnother] = reactExports.useState(false);
   const [forWatch, setForWatch] = reactExports.useState("");
   const [forUserId, setForUserId] = reactExports.useState("");
@@ -47285,7 +47297,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       setOvertimeShift("Day");
       setOvertimeHours(shiftHours$1("Day"));
       setOutboundShift("Day");
-      setToilHours(4);
+      setToilPicked(null);
       setForAnother(false);
       setForWatch("");
       setForUserId("");
@@ -47326,9 +47338,9 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   };
   const createMutation = useMutation({
     mutationFn: () => {
-      var _a3;
+      var _a4;
       const covering_user_id = coverMode === "roster" && coverUserId ? coverUserId : void 0;
-      const covering_name = coverMode === "roster" && coverUserId ? (_a3 = coverRoster.find((m) => m.id === coverUserId)) == null ? void 0 : _a3.name : coverMode === "freetext" && coverName.trim() ? coverName.trim() : void 0;
+      const covering_name = coverMode === "roster" && coverUserId ? (_a4 = coverRoster.find((m) => m.id === coverUserId)) == null ? void 0 : _a4.name : coverMode === "freetext" && coverName.trim() ? coverName.trim() : void 0;
       const isFlexiPayback = type === "flexi_payback";
       const isOrangeDay = type === "orange_day";
       const isOvertime = type === "overtime";
@@ -47362,7 +47374,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       invalidateAdjustmentViews();
       toast2({
         title: `${TYPE_CONFIG[type].label} logged`,
-        description: "Your Watch Commander has been notified."
+        description: "It's on the calendar and the crewing board."
       });
       onClose();
     },
@@ -47378,14 +47390,15 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   });
   const updateMutation = useMutation({
     mutationFn: () => {
-      var _a3;
+      var _a4;
       const covering_user_id = coverMode === "roster" && coverUserId ? coverUserId : void 0;
-      const covering_name = coverMode === "roster" && coverUserId ? (_a3 = coverRoster.find((m) => m.id === coverUserId)) == null ? void 0 : _a3.name : coverMode === "freetext" && coverName.trim() ? coverName.trim() : void 0;
+      const covering_name = coverMode === "roster" && coverUserId ? (_a4 = coverRoster.find((m) => m.id === coverUserId)) == null ? void 0 : _a4.name : coverMode === "freetext" && coverName.trim() ? coverName.trim() : void 0;
       return backendClient.shift_adjustments.update(editingId, {
         start_date: `${startDate}T00:00:00.000Z`,
         end_date: `${endDate}T00:00:00.000Z`,
-        // "" clears a previous roster cover when switching to a free-text name.
-        ...type === "h4h" || type === "toil" ? { covering_user_id: covering_user_id ?? "", covering_name, shift_day_night: outboundShift } : {},
+        // "" clears a previous roster cover when switching to a free-text name,
+        // and the name too when there's no cover any more.
+        ...type === "h4h" || type === "toil" ? { covering_user_id: covering_user_id ?? "", covering_name: coverMode === "none" ? "" : covering_name, shift_day_night: outboundShift } : {},
         ...type === "toil" ? { toil_hours: toilHours } : {},
         ...type === "flexi_payback" ? { covering_watch: inboundWatch || void 0, shift_day_night: inboundShift } : {},
         ...type === "orange_day" ? { shift_day_night: orangeShift } : {},
@@ -47447,14 +47460,15 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       setOvertimeHours(Number(a.overtime_hours ?? shiftHours$1(a.shift_day_night ?? "Day")));
     }
     if (a.type === "toil") {
-      setToilHours(Number(a.toil_hours ?? 4));
+      const booked = Number(a.toil_hours ?? 0);
+      setToilPicked(booked && booked !== shiftHours$1(a.shift_day_night ?? "Day") ? booked : null);
       if (a.covering_user_id) {
         setCoverMode("roster");
         setCoverUserId(a.covering_user_id);
         setCoverWatch(a.covering_user_watch ?? "");
         setCoverName(a.covering_name ?? "");
       } else {
-        setCoverMode("freetext");
+        setCoverMode(a.covering_name ? "freetext" : "none");
         setCoverName(a.covering_name ?? "");
       }
       setOutboundShift(a.shift_day_night ?? "Day");
@@ -47466,6 +47480,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     if (!startDate || !endDate) return false;
     if (forAnother && !forUserId) return false;
     if (type === "h4h" || type === "toil") {
+      if (coverMode === "none") return type === "toil";
       if (coverMode === "roster") return !!coverWatch && !!coverUserId;
       return coverName.trim().length > 0;
     }
@@ -47507,6 +47522,22 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     const dn = rotaDayNight(overtimeWatch, startDate);
     if (dn) pickOvertimeShift(dn);
   }, [open, startDate, overtimeWatch, editingId, editAdjustment, type]);
+  const toilMost = shiftHours$1(outboundShift) * Math.min(4, Math.max(1, daysBooked));
+  const toilHours = toilPicked === null ? shiftHours$1(outboundShift) : editingId ? toilPicked : Math.min(toilPicked, toilMost);
+  const toilFor = (editingAdj == null ? void 0 : editingAdj.user_id) ?? (forAnother ? forUserId : user2 == null ? void 0 : user2.id) ?? "";
+  const toilYear = (/* @__PURE__ */ new Date()).getFullYear();
+  const { data: toilData } = useQuery({
+    queryKey: ["toil-balance", toilFor, toilYear],
+    queryFn: () => backendClient.toil.balance({ user_id: toilFor, year: toilYear }),
+    enabled: open && type === "toil" && !!toilFor && (isManager || toilFor === (user2 == null ? void 0 : user2.id))
+  });
+  const toilLeft = toilData ? toilAfter(
+    (((_a3 = toilData.balances.find((b) => b.user_id === toilFor)) == null ? void 0 : _a3.balance) ?? 0) + (editingAdj ? Number(editingAdj.toil_hours ?? 0) : 0),
+    toilHours,
+    toilFor === (user2 == null ? void 0 : user2.id) ? "you" : "they"
+  ) : null;
+  const toilTooFew = type === "toil" && !isManager && !!(toilLeft == null ? void 0 : toilLeft.short) && (!editingAdj || toilHours > Number(editingAdj.toil_hours ?? 0));
+  const noCoverOffered = type === "toil" && (isManager || !!editingAdj && !editingAdj.covering_user_id && !editingAdj.covering_name);
   const overtimeFor = (editingAdj == null ? void 0 : editingAdj.user_id) ?? (forAnother ? forUserId : user2 == null ? void 0 : user2.id) ?? "";
   const overtimeMonth = monthOf(startDate || today);
   const { data: overtimeMonthData } = useQuery({
@@ -47713,13 +47744,14 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
           (type === "h4h" || type === "toil") && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/30 p-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-purple-500" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-purple-700 dark:text-purple-300", children: "Who is covering for you?" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-sm font-medium text-purple-700 dark:text-purple-300", children: "Who's covering?" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "button",
                 {
                   type: "button",
+                  "aria-pressed": coverMode === "roster",
                   onClick: () => setCoverMode("roster"),
                   className: `flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "roster" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`,
                   children: "From roster"
@@ -47729,9 +47761,20 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 "button",
                 {
                   type: "button",
+                  "aria-pressed": coverMode === "freetext",
                   onClick: () => setCoverMode("freetext"),
-                  className: `flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 text-purple-700 font-semibold" : "border-border text-muted-foreground"}`,
+                  className: `flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "freetext" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`,
                   children: "Type name"
+                }
+              ),
+              noCoverOffered && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  "aria-pressed": coverMode === "none",
+                  onClick: () => setCoverMode("none"),
+                  className: `flex-1 h-11 text-sm rounded-lg border transition ${coverMode === "none" ? "border-purple-400 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold" : "border-border text-muted-foreground"}`,
+                  children: "No cover"
                 }
               )
             ] }),
@@ -47757,7 +47800,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                   ] }, m.id))
                 ] })
               ] })
-            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ] }) : coverMode === "none" ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: toilFor === (user2 == null ? void 0 : user2.id) ? "You come off the crewing board, with nobody in your place." : "They come off the crewing board, with nobody in their place." }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
               Input,
               {
                 "aria-label": "Covered by",
@@ -47816,8 +47859,8 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               s
             )) }),
             (() => {
-              var _a3;
-              const riding = startDate ? (_a3 = watchForSlot(shiftSlot(startDate, orangeShift === "Night" ? "night" : "day"))) == null ? void 0 : _a3.watch : void 0;
+              var _a4;
+              const riding = startDate ? (_a4 = watchForSlot(shiftSlot(startDate, orangeShift === "Night" ? "night" : "day"))) == null ? void 0 : _a4.watch : void 0;
               return riding ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-orange-800 dark:text-orange-200", children: [
                 "You'll ride with ",
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold", children: [
@@ -47928,20 +47971,36 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 "input",
                 {
                   type: "range",
-                  min: 4,
-                  max: 16,
+                  "aria-label": "TOIL hours",
+                  min: TOIL_MIN_HOURS,
+                  max: Math.max(toilMost, toilHours),
                   step: 0.5,
                   value: toilHours,
-                  onChange: (e) => setToilHours(Number(e.target.value)),
+                  onChange: (e) => {
+                    const h = Number(e.target.value);
+                    setToilPicked(h === shiftHours$1(outboundShift) ? null : h);
+                  },
                   className: "flex-1 accent-emerald-500"
                 }
               ),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-lg font-bold text-emerald-700 dark:text-emerald-300 w-16 text-right", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-lg font-bold text-emerald-700 dark:text-emerald-300 w-20 text-right", children: [
                 toilHours,
                 "hrs"
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "Minimum 4hrs, up to 16hrs (full night shift). Deducted from your TOIL balance." })
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] text-muted-foreground", children: [
+              "A whole ",
+              outboundShift.toLowerCase(),
+              " shift is ",
+              shiftHours$1(outboundShift),
+              " hours. The least you can take is ",
+              TOIL_MIN_HOURS,
+              "."
+            ] }),
+            toilLeft && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: `text-xs border-t border-emerald-200 dark:border-emerald-800 pt-2 ${toilLeft.short ? "text-warning" : "text-emerald-800 dark:text-emerald-200"}`, children: [
+              toilLeft.text,
+              toilTooFew && " Ask your Watch or Crew Commander to add them, or to log this for you."
+            ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Label, { className: "text-xs text-muted-foreground mb-1 block", children: "Notes (optional)" }),
@@ -47984,7 +48043,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               Button,
               {
                 className: "w-full",
-                disabled: !canSubmit || createMutation.isPending || updateMutation.isPending,
+                disabled: !canSubmit || toilTooFew || createMutation.isPending || updateMutation.isPending,
                 onClick: () => editingId ? updateMutation.mutate() : createMutation.mutate(),
                 children: createMutation.isPending || updateMutation.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin mr-2" }),
@@ -48021,9 +48080,9 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                   a.shift_day_night ?? "Day",
                   " Shift"
                 ] }) : a.toil_hours ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground truncate", children: [
-                  a.toil_hours,
-                  "hrs · Cover: ",
-                  a.covering_name
+                  toilNumber(Number(a.toil_hours)),
+                  "hrs · ",
+                  a.covering_name ? `Cover: ${a.covering_name}` : "No cover"
                 ] }) : a.covering_watch ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground truncate", children: [
                   a.covering_watch,
                   " Watch · ",
@@ -50348,8 +50407,9 @@ function ProfileDetail() {
     ...canSeeHours && toilData ? [{
       key: "toil",
       label: "TOIL",
-      value: `${(toil2 == null ? void 0 : toil2.balance) ?? 0}h`,
-      sub: (toil2 == null ? void 0 : toil2.pending_earned) ? `${toil2.pending_earned}h awaiting approval` : "available",
+      value: `${toilNumber((toil2 == null ? void 0 : toil2.balance) ?? 0)}h`,
+      sub: (toil2 == null ? void 0 : toil2.pending_earned) ? `${toil2.pending_earned}h awaiting approval` : ((toil2 == null ? void 0 : toil2.balance) ?? 0) < 0 ? "hours to be added" : "available",
+      tone: ((toil2 == null ? void 0 : toil2.balance) ?? 0) < 0 ? "warning" : "neutral",
       onClick: () => {
         setHoursView("toil");
         openTab("hours");
@@ -78813,6 +78873,7 @@ function ExternalDragGhost({ ext }) {
 const coverTapId = (name) => `cover:${name}`;
 function CoverNameTile({
   name,
+  kind,
   placed,
   canEdit,
   isTapSelected,
@@ -78831,13 +78892,16 @@ function CoverNameTile({
       ...usable ? listeners2 : {},
       ...usable ? attributes : {},
       onClick: usable ? onTap : void 0,
-      "aria-label": placed ? `${name}, H4H cover, on the board` : `${name}, H4H cover. Tap, then tap a seat`,
+      "aria-label": placed ? `${name}, ${kind} cover, on the board` : `${name}, ${kind} cover. Tap, then tap a seat`,
       className: `w-full flex items-center gap-2 rounded-lg border px-2 py-1.5 select-none ${placed ? "border-border bg-muted/40 opacity-60" : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`} ${isTapSelected ? "ring-2 ring-brand" : ""} ${isDragging ? "opacity-40" : ""}`,
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0", children: initials(name) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold leading-tight truncate", children: name }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[9px] font-bold text-purple-600 uppercase tracking-wide leading-tight mt-0.5", children: "H4H Cover" })
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-[9px] font-bold text-purple-600 uppercase tracking-wide leading-tight mt-0.5", children: [
+            kind,
+            " Cover"
+          ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[9px] text-muted-foreground", children: placed ? "On the board" : usable ? null : "Not in the app" })
       ]
@@ -79474,7 +79538,7 @@ function RosterPanel({
                   assignedEntry: assignedByUserId.get(cover.userId),
                   isAbsent: absentIds.has(cover.userId),
                   isPending: pendingAssignIds.has(cover.userId),
-                  tag: { label: "H4H Cover", cls: "text-purple-600" },
+                  tag: { label: `${cover.kind} Cover`, cls: "text-purple-600" },
                   ...tapProps(cover.userId)
                 },
                 cover.userId
@@ -79484,6 +79548,7 @@ function RosterPanel({
               CoverNameTile,
               {
                 name: cover.name,
+                kind: cover.kind,
                 placed: placedNames.has(cover.name.trim().toLowerCase()),
                 canEdit,
                 isTapSelected: tapSelectedId === coverTapId(cover.name),
@@ -80052,7 +80117,8 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       seen.add(key2);
       result.push({
         name: a.covering_name || "Unknown cover",
-        userId: a.covering_user_id
+        userId: a.covering_user_id,
+        kind: a.type === "toil" ? "TOIL" : "H4H"
       });
     }
     return result;
@@ -80097,7 +80163,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     for (const p of pendingExternal) {
       if (p.userId) add2(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
     }
-    for (const c of h4hCovers) if (c.userId) add2(c.userId, c.name, "H4H cover", false);
+    for (const c of h4hCovers) if (c.userId) add2(c.userId, c.name, `${c.kind} cover`, false);
     for (const c of inboundCovers) add2(c.userId, c.name, `${INBOUND_LABEL[c.type]} · ${c.watchUnit}`, false, c.watchUnit);
     return out;
   }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);
@@ -82937,6 +83003,7 @@ const KIND = {
   calendar: { label: "Calendar entry", Icon: CalendarPlus },
   h4h: { label: "Head for Head", Icon: Repeat2 },
   flexi: { label: "Flexi day", Icon: Sun },
+  toil: { label: "TOIL", Icon: Clock },
   training: { label: "Training session", Icon: GraduationCap },
   note: { label: "Knowledge base note", Icon: BookmarkPlus },
   form: { label: "Form to fill in", Icon: FilePen }
@@ -82954,6 +83021,10 @@ async function carryOut(p) {
       const r2 = await backendClient.shift_adjustments.createRequest(body);
       return ((_a3 = r2 == null ? void 0 : r2.request) == null ? void 0 : _a3.id) ? `Booked (record #${r2.request.id})` : "Booked";
     }
+    case "toil": {
+      const a = await backendClient.shift_adjustments.create(body);
+      return `Booked, and off the crewing board that shift (booking ${a.id})`;
+    }
     case "training": {
       const t = await backendClient.training.create(body);
       return (t == null ? void 0 : t.id) ? `Planned (training ${t.id})` : "Planned";
@@ -82963,7 +83034,7 @@ async function carryOut(p) {
 }
 const errText = (e) => (e instanceof Error ? e.message : "It didn't work.").replace(/^.*?:\s(?=[A-Z])/, "");
 function ProposalCard({ proposal, onChanged }) {
-  var _a3;
+  var _a3, _b3;
   const qc = useQueryClient();
   const [p, setP] = reactExports.useState(proposal);
   const [showNote, setShowNote] = reactExports.useState(false);
@@ -82976,7 +83047,20 @@ function ProposalCard({ proposal, onChanged }) {
     retry: false,
     staleTime: 6e4
   });
-  const warnings = (((_a3 = preview.data) == null ? void 0 : _a3.checks) ?? []).filter((c) => c.state === "warn" || c.state === "fail");
+  const { user: user2 } = useAuth();
+  const toil2 = p.kind === "toil" ? p.payload : null;
+  const toilFor = (toil2 == null ? void 0 : toil2.for_user_id) ?? (user2 == null ? void 0 : user2.id);
+  const year = (/* @__PURE__ */ new Date()).getFullYear();
+  const hours2 = useQuery({
+    queryKey: ["toil-balance", toilFor, year],
+    queryFn: () => backendClient.toil.balance({ user_id: toilFor, year }),
+    enabled: !!toil2 && !!toilFor && p.status === "pending"
+  });
+  const after = toil2 && hours2.data ? toilAfter(((_a3 = hours2.data.balances.find((b) => b.user_id === toilFor)) == null ? void 0 : _a3.balance) ?? 0, Number(toil2.toil_hours ?? 0), toil2.for_user_id ? "they" : "you") : null;
+  const warnings = [
+    ...(((_b3 = preview.data) == null ? void 0 : _b3.checks) ?? []).filter((c) => c.state === "warn" || c.state === "fail"),
+    ...(after == null ? void 0 : after.short) ? [{ key: "toil_hours", label: "TOIL hours", detail: after.text }] : []
+  ];
   const confirm2 = useMutation({
     mutationFn: async () => {
       if (p.kind === "note" || p.kind === "form") return backendClient.assistant.decideProposal(p.id, { action: "confirm" });
@@ -83034,7 +83118,7 @@ function ProposalCard({ proposal, onChanged }) {
 Source: ${note2.source}` : ""
             ] }),
             form && /* @__PURE__ */ jsxRuntimeExports.jsx(FormDetails, { payload: form, folded: p.status === "done" || p.status === "skipped" }),
-            isBooking && p.status === "pending" && warnings.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-2 space-y-1", children: warnings.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300", children: [
+            p.status === "pending" && warnings.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-2 space-y-1", children: warnings.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-3.5 w-3.5 shrink-0", "aria-hidden": "true" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium", children: [
@@ -83604,7 +83688,7 @@ function AssistantPage() {
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquareText, { className: "h-6 w-6" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-lg font-semibold", children: "Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2 text-left sm:grid-cols-2", children: SUGGESTIONS.map((s, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
