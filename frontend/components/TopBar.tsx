@@ -407,6 +407,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
           <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
             <DialogContent
               showCloseButton={false}
+              phoneSheet={false}
               className="fixed top-0 right-0 left-auto translate-x-0 translate-y-0 h-[100dvh] max-h-none overflow-hidden pt-[env(safe-area-inset-top)] w-full max-w-[calc(100%-2rem)] sm:max-w-sm rounded-none border-0 border-l p-0 gap-0 flex flex-col data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
             >
               {/* Visually-hidden title for Radix a11y — the shared panel

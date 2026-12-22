@@ -838,6 +838,10 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 :root[data-keyboard] [data-slot="dialog-content"] {
   max-height: calc(var(--vvh) - 1rem) !important;
 }
+/* The strip beside the home bar is under the keyboard then, so it isn't needed. */
+@media (width < 40rem) {
+  :root[data-keyboard] [data-slot="dialog-content"] { border-bottom-width: 0; }
+}
 /* A full-screen overlay (fixed, inset 0) that should cover only the part of
    the screen still visible, so a bottom sheet in it sits on top of a phone's
    keyboard rather than under it. Same as inset 0 when there's no keyboard. */
@@ -885,4 +889,13 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bento-item, .viz-bar, .viz-seg, .viz-dot { animation: none; }
+  /* Sheets, pop-ups and menus fade in where they are instead of sliding or growing. */
+  [data-state] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+  }
 }

@@ -49,11 +49,14 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  phoneSheet = true,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** False for one that keeps its own shape on a phone (the notifications panel). */
+  phoneSheet?: boolean
 }) {
   // On touch the pop-up itself takes the focus, not its first box (see lib/touchPopupFocus).
   const handleOpenAutoFocus = (e: Event) => {
@@ -69,6 +72,13 @@ function DialogContent({
         onCloseAutoFocus={(e) => { onCloseAutoFocus?.(e); leaveOpenerAloneOnTouch(e) }}
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[calc(var(--vvt,0px)+var(--vvh,100dvh)/2)] left-[50%] z-50 grid max-h-[calc(var(--vvh,100dvh)-2rem-env(safe-area-inset-top))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
+          // On a phone it's a sheet: the screen's full width, up from the bottom
+          // and in reach of a thumb, like a task or the event form (Dec 2026).
+          // Its foot is the bottom of what's visible, so it stands on the
+          // keyboard. The bottom border is the strip beside the iPhone's home
+          // bar, in the sheet's own colour: whatever padding or sticky buttons
+          // a pop-up has, they end above it.
+          phoneSheet && "max-sm:top-[calc(var(--vvt,0px)+var(--vvh,100dvh))] max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-[-100%] max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-[length:env(safe-area-inset-bottom,0px)] max-sm:border-b-background max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100",
           className
         )}
         {...props}
@@ -92,7 +102,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      // The space on the right keeps a long title clear of the close button.
+      className={cn("flex flex-col gap-1.5 pr-8 text-left", className)}
       {...props}
     />
   )
@@ -103,7 +114,8 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        // A phone's buttons share the width, and wrap if their words don't fit.
+        "flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 sm:justify-end sm:pt-1",
         className
       )}
       {...props}
@@ -118,7 +130,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-none font-semibold", className)}
+      className={cn("text-lg leading-snug font-semibold tracking-tight text-pretty", className)}
       {...props}
     />
   )
