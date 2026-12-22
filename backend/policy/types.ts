@@ -20,6 +20,12 @@ export interface PolicyDoc {
    *  current version of the policy. Flipped on explicitly by an author
    *  / WC — defaults false so reference material isn't noisy. */
   requires_ack: boolean;
+  /** When the Station Assistant read it, how many pages it found, and why it
+   *  couldn't if it couldn't. (`vector_id` is from an older search and is
+   *  never filled in now.) */
+  indexed_at?: Date | null;
+  index_pages?: number | null;
+  index_error?: string | null;
   /** Per-caller fields populated by list + getStats endpoints. */
   is_acknowledged?: boolean;
   audience_count?: number;

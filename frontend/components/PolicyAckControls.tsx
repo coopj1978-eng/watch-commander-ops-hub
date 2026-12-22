@@ -1,187 +1,60 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { useAuth } from "@/App";
 import backend from "@/lib/backend";
+import { docTitle } from "@/lib/docTitle";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  CheckCheck,
-  AlertTriangle,
-  ShieldCheck,
-  ShieldOff,
-  CircleCheck,
-  CircleDashed,
-  Users,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+import { CheckCheck, CircleCheck, CircleDashed } from "lucide-react";
 import type { policy } from "@/client";
 
-// ──────────────────────────────────────────────────────────────────────────────
-// PolicyAckControls
-//
-// Drop-in row of controls for the Policies page:
-//   • FF / CC view: ack status badge + "Mark as read" button when the policy
-//     requires acknowledgement and they haven't ack'd the current version.
-//   • WC view: same as above, plus a "Require ack" toggle + expandable
-//     read-receipts panel.
-//
-// Kept small and inline so the existing grid / table layouts on /policies
-// don't need a restructure — each row just renders <PolicyAckControls />
-// alongside the existing Download button.
-// ──────────────────────────────────────────────────────────────────────────────
-export function PolicyAckControls({
-  policyDoc,
-  compact = false,
-}: {
-  policyDoc: policy.PolicyDoc;
-  compact?: boolean;
-}) {
-  const { user } = useAuth();
+// Some documents must be read by everyone: the crew confirm they have, and a
+// WC or CC can see who. These are the pieces the Documents page uses for it.
+
+/** The two things people do about it: confirm you've read it, or (WC) ask everyone to. */
+export function usePolicyAck(doc: policy.PolicyDoc) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const isWC = user?.role === "WC";
-  const isWCorCC = isWC || user?.role === "CC";
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["policies"] });
+    queryClient.invalidateQueries({ queryKey: ["policy-stats", doc.id] });
+    queryClient.invalidateQueries({ queryKey: ["policy-acks-tile"] });
+  };
+  const failed = (e: unknown) =>
+    toast({ title: "Couldn't save that", description: e instanceof Error ? e.message : "Please try again.", variant: "destructive" });
 
-  const [showReceipts, setShowReceipts] = useState(false);
-
-  const ackMutation = useMutation({
-    mutationFn: () => backend.policy.acknowledge(policyDoc.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["policies"] });
-      queryClient.invalidateQueries({ queryKey: ["policy-stats", policyDoc.id] });
-      queryClient.invalidateQueries({ queryKey: ["policy-acks-tile"] });
-      toast({ title: "Acknowledged", description: policyDoc.title });
-    },
+  const confirmRead = useMutation({
+    mutationFn: () => backend.policy.acknowledge(doc.id),
+    onSuccess: () => { refresh(); toast({ title: "Marked as read", description: docTitle(doc.title) }); },
+    onError: failed,
   });
-
-  const toggleMutation = useMutation({
-    mutationFn: (next: boolean) =>
-      backend.policy.setRequiresAck(policyDoc.id, { requires_ack: next }),
-    onSuccess: (_, next) => {
-      queryClient.invalidateQueries({ queryKey: ["policies"] });
-      queryClient.invalidateQueries({ queryKey: ["policy-stats", policyDoc.id] });
-      queryClient.invalidateQueries({ queryKey: ["policy-acks-tile"] });
-      toast({
-        title: next
-          ? "Acknowledgement required"
-          : "Acknowledgement no longer required",
-      });
-    },
+  const setRequired = useMutation({
+    mutationFn: (next: boolean) => backend.policy.setRequiresAck(doc.id, { requires_ack: next }),
+    onSuccess: (_, next) => { refresh(); toast({ title: next ? "Everyone is asked to read it" : "No longer asking everyone to read it", description: docTitle(doc.title) }); },
+    onError: failed,
   });
+  return { confirmRead, setRequired };
+}
 
-  // Status badge — one source of truth for "what does this policy mean to me"
-  let statusBadge: React.ReactNode = null;
-  if (policyDoc.requires_ack) {
-    if (policyDoc.is_acknowledged) {
-      statusBadge = (
-        <Badge
-          variant="outline"
-          className="gap-1 bg-green-50 border-green-300 text-green-700 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900"
-        >
-          <CheckCheck className="h-3 w-3" />
-          Acknowledged
-        </Badge>
-      );
-    } else {
-      statusBadge = (
-        <Badge className="gap-1 bg-red-100 text-red-700 border border-red-300 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900">
-          <AlertTriangle className="h-3 w-3" />
-          ACK required
-        </Badge>
-      );
-    }
-  } else if (policyDoc.is_acknowledged) {
-    statusBadge = (
-      <Badge variant="outline" className="gap-1 text-muted-foreground">
-        <CheckCheck className="h-3 w-3" />
-        Acked
-      </Badge>
+/** "Read by you", or the button to say you have. Nothing for a document nobody is asked to read. */
+export function PolicyReadStatus({ doc, onConfirm, busy }: { doc: policy.PolicyDoc; onConfirm: () => void; busy: boolean }) {
+  if (doc.is_acknowledged) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
+        <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />You've read this
+      </span>
     );
   }
-
+  if (!doc.requires_ack) return null;
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${compact ? "" : "mt-2"}`}>
-      {statusBadge}
-
-      {/* Acknowledge button — shown when the policy requires it and the
-          caller hasn't yet acked the current version. */}
-      {policyDoc.requires_ack && !policyDoc.is_acknowledged && (
-        <Button
-          size="sm"
-          className="h-7 text-xs bg-brand hover:bg-brand/90 text-brand-foreground"
-          disabled={ackMutation.isPending}
-          onClick={() => ackMutation.mutate()}
-        >
-          <CheckCheck className="h-3.5 w-3.5 mr-1" />
-          I've read &amp; understood
-        </Button>
-      )}
-
-      {/* WC toggle — flip requires_ack on / off. */}
-      {isWC && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 text-xs"
-          disabled={toggleMutation.isPending}
-          onClick={() => toggleMutation.mutate(!policyDoc.requires_ack)}
-          title={
-            policyDoc.requires_ack
-              ? "Stop requiring acknowledgement"
-              : "Require every crew member to acknowledge this policy"
-          }
-        >
-          {policyDoc.requires_ack ? (
-            <>
-              <ShieldOff className="h-3.5 w-3.5 mr-1" />
-              Stop requiring ack
-            </>
-          ) : (
-            <>
-              <ShieldCheck className="h-3.5 w-3.5 mr-1" />
-              Require ack
-            </>
-          )}
-        </Button>
-      )}
-
-      {/* Receipts toggle — WC/CC see an expandable list of who's acked
-          the current version. Only surfaced when requires_ack is on
-          (otherwise it's noise). */}
-      {isWCorCC && policyDoc.requires_ack && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-7 text-xs ml-auto"
-          onClick={() => setShowReceipts((v) => !v)}
-        >
-          <Users className="h-3.5 w-3.5 mr-1" />
-          Receipts
-          {showReceipts ? (
-            <ChevronUp className="h-3.5 w-3.5 ml-1" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5 ml-1" />
-          )}
-        </Button>
-      )}
-
-      {showReceipts && (
-        <div className="w-full mt-2">
-          <PolicyAckReceipts id={policyDoc.id} />
-        </div>
-      )}
-    </div>
+    <Button size="sm" onClick={onConfirm} disabled={busy}>
+      <CheckCheck />I've read and understood this
+    </Button>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PolicyAckReceipts — per-user ack table. Only queried when expanded.
-// ─────────────────────────────────────────────────────────────────────────────
-function PolicyAckReceipts({ id }: { id: number }) {
+/** Who has read it, name by name. */
+export function PolicyAckReceipts({ id }: { id: number }) {
   const q = useQuery({
     queryKey: ["policy-stats", id],
     queryFn: () => backend.policy.getStats(id),
@@ -210,12 +83,9 @@ function PolicyAckReceipts({ id }: { id: number }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs">
-        <h4 className="font-semibold uppercase tracking-wide text-muted-foreground">
-          Acknowledgements
-        </h4>
-        <span className="text-muted-foreground font-mono tabular-nums">
-          {p.acknowledged_count ?? 0}/{p.audience_count ?? 0}{" "}
-          <span className="text-muted-foreground/60">({pct}%)</span>
+        <h3 className="font-medium">Who has read it</h3>
+        <span className="tabular-nums text-muted-foreground">
+          {p.acknowledged_count ?? 0} of {p.audience_count ?? 0} ({pct}%)
         </span>
       </div>
       <ul className="divide-y divide-border/60 border rounded-lg overflow-hidden max-h-72 overflow-y-auto">
@@ -229,7 +99,7 @@ function PolicyAckReceipts({ id }: { id: number }) {
               {acked ? (
                 <CircleCheck className="h-3.5 w-3.5 text-success shrink-0" />
               ) : (
-                <CircleDashed className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                <CircleDashed className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               )}
               <span className="flex-1 min-w-0 truncate font-medium">
                 {a.name}
@@ -242,10 +112,10 @@ function PolicyAckReceipts({ id }: { id: number }) {
                   {a.watch_unit}
                 </span>
               )}
-              <span className="text-muted-foreground shrink-0 min-w-[110px] text-right font-mono tabular-nums">
+              <span className="min-w-[92px] shrink-0 text-right tabular-nums text-muted-foreground">
                 {acked
-                  ? `Acked ${format(parseISO(a.acknowledged_at!), "d MMM HH:mm")}`
-                  : "Not acked"}
+                  ? format(parseISO(a.acknowledged_at!), "d MMM, HH:mm")
+                  : "Not yet"}
               </span>
             </li>
           );

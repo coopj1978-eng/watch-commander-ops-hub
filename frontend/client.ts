@@ -3772,6 +3772,9 @@ export namespace policy {
         "created_at": string
         "updated_at": string
         "requires_ack": boolean
+        "indexed_at"?: string | null
+        "index_pages"?: number | null
+        "index_error"?: string | null
         "is_acknowledged"?: boolean
         "audience_count"?: number
         "acknowledged_count"?: number
