@@ -5326,6 +5326,24 @@ export namespace task {
         carried?: boolean
         /** The card, for one that's been made (opens it). */
         task?: Task | null
+        /** For a card still to come: what it will hold and when it comes up, so it can be opened before then. */
+        preview?: PlanPreview | null
+    }
+
+    /** What a card still to come will hold, from its template. */
+    export interface PlanPreview {
+        /** When it comes up on the board, ready to tick off. */
+        "comes_up_at": string
+        description: string | null
+        checklist: PreviewLine[]
+        /** The card's links: the address, or a name and the address on two lines. */
+        links: string[]
+    }
+
+    export interface PreviewLine {
+        label: string
+        /** A web address the line's wording opens. */
+        url?: string
     }
 
     export interface ShiftPlanResponse {
