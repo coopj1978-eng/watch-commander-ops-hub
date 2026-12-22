@@ -170,7 +170,7 @@ function WatchCommanderDashboard() {
             <BulletinsTile />
             <PolicyAcksTile />
           </Cell>
-          {show("crew") && <Cell i={7} order="max-lg:order-4"><CrewOnWatchTable compact /></Cell>}
+          {show("crew") && <Cell i={7} order="max-lg:order-4"><CrewOnWatchTable /></Cell>}
           {show("reference") && <Cell i={9} order="max-lg:order-6"><OurReference /></Cell>}
         </div>
 

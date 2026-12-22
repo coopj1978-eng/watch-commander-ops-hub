@@ -121,7 +121,7 @@ export function StationComparison({
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-5 py-4">
         <div>
-          <h2 className="text-[15px] font-semibold">Station · {fq.label} · {fq.months}</h2>
+          <h2 className="text-[15px] font-semibold">The whole station, {fq.months}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Every watch against an even pace through the quarter. Hydrants are the {year} route.</p>
         </div>
         {loading && <span className="text-xs text-muted-foreground">Loading…</span>}

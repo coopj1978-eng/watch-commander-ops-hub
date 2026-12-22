@@ -68,6 +68,11 @@ export default function QuarterlyReportPrint() {
         .print-page table { border-collapse: collapse; width: 100%; }
         .print-page td, .print-page th { border: 1px solid #999; padding: 4px 8px; }
         .print-page th { font-weight: bold; }
+        /* A small phone: smaller words, or the tables run off the side. */
+        @media screen and (max-width: 400px) {
+          .print-page { font-size: 9.5pt; }
+          .print-page td, .print-page th { padding: 3px 5px; }
+        }
         /* On paper: the whole form on one sheet of A4. */
         @page { size: A4; margin: 12mm; }
         @media print {

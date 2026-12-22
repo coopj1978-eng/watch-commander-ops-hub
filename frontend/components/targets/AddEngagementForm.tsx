@@ -32,7 +32,7 @@ export function AddEngagementForm({ busy, onAdd, onCancel }: {
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onCancel(); } }}
-          placeholder="e.g. Fire safety talk, Springburn Library"
+          placeholder="e.g. Talk at the library"
         />
       </Field>
       <div className="flex flex-wrap items-center gap-3">

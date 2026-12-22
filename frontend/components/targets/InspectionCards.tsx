@@ -43,7 +43,7 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
       reference={3}
       icon={<Building2 className="h-[18px] w-[18px]" />}
       title="Multi-storey inspections"
-      subtitle={`Inspection programme · Q${period.quarter} ${period.year} · ${fq.months}`}
+      subtitle={`From the inspection plan, ${fq.months}`}
       pill={<PacePill state={p.state} label={total === 0 && !isLoading ? "None this quarter" : undefined} />}
       ring={
         <TargetRing actual={done} target={total} pace={p}>
@@ -125,7 +125,7 @@ export function HydrantCard({ watch, fq, id }: { watch: string; fq: FyQuarter; i
       reference={2}
       icon={<Flame className="h-[18px] w-[18px]" />}
       title="Hydrant inspections"
-      subtitle={mine ? `${mine.label} · ${year} route` : `Annual route · ${year}`}
+      subtitle={mine ? `${mine.label}, the ${year} route` : `The ${year} route`}
       pill={<PacePill state={p.state} label={total === 0 && !isLoading ? "No route" : undefined} />}
       ring={
         <TargetRing actual={done} target={total} pace={p}>

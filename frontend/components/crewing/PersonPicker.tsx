@@ -185,7 +185,7 @@ export function PersonPicker({
               aria-label="Name of someone who isn't listed"
               value={ext}
               onChange={(e) => setExt(e.target.value)}
-              placeholder="Someone not listed? Type a name"
+              placeholder="Not listed? Type a name"
               autoComplete="off"
               className="flex-1"
             />

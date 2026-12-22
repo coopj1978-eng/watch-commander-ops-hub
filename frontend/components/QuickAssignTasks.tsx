@@ -129,7 +129,7 @@ export function QuickAssignTasks() {
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g. Read the new high rise SOP"
+                placeholder="e.g. Read the BA update"
               />
             </div>
 

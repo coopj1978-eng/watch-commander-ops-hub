@@ -143,7 +143,7 @@ function LogForm({ session, onClose }: { session: training.TrainingRecord; onClo
               <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_5.5rem_minmax(0,1fr)]">
                 <Input autoFocus className="max-sm:col-span-2" value={v.name} onChange={(e) => setVisitor(v.key, { name: e.target.value })} aria-label={`Visitor ${i + 1}: name`} placeholder="Name" autoComplete="off" />
                 <Input value={v.rank} onChange={(e) => setVisitor(v.key, { rank: e.target.value })} aria-label={`Visitor ${i + 1}: rank`} placeholder="Rank" autoComplete="off" />
-                <Input value={v.from} onChange={(e) => setVisitor(v.key, { from: e.target.value })} aria-label={`Visitor ${i + 1}: watch or station`} placeholder="Watch or station" autoComplete="off" />
+                <Input value={v.from} onChange={(e) => setVisitor(v.key, { from: e.target.value })} aria-label={`Visitor ${i + 1}: watch or station`} placeholder="Where from" autoComplete="off" />
               </div>
               <Button type="button" variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label={`Take off visitor ${i + 1}`} onClick={() => setVisitors((all) => all.filter((x) => x.key !== v.key))}>
                 <X />

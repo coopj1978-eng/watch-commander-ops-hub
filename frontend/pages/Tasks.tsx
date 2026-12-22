@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
@@ -265,7 +265,7 @@ export default function Tasks() {
     if (!found && (isLoading || shiftLoading)) return;
     setSearchParams((p) => { p.delete("task"); return p; }, { replace: true });
     if (found) { setIsNewTask(false); setSelectedTask(found); }
-    else toast({ title: "That task isn't on your board", description: "It may have been finished or removed." });
+    else toast({ variant: "info", title: "That task isn't on your board", description: "It may have been finished or removed." });
   }, [linkedTask, filteredTasks, isLoading, shiftLoading]);
 
   const handleTitleEdit = (taskId: number, newTitle: string) => {
@@ -790,6 +790,12 @@ const sheetCaption: React.CSSProperties = { fontSize: 12, fontWeight: 600, color
 /** A small panel under its button; closes on Escape or a click elsewhere. */
 function Popover({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // It opens level with its button, and slides left when that would run off the screen (a tablet).
+  const [left, setLeft] = useState(0);
+  useLayoutEffect(() => {
+    const over = (ref.current?.getBoundingClientRect().right ?? 0) - (document.documentElement.clientWidth - 16);
+    if (over > 0) setLeft(-over);
+  }, []);
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const el = ref.current;
@@ -807,7 +813,7 @@ function Popover({ onClose, children }: { onClose: () => void; children: React.R
       role="dialog"
       aria-label="Filter the board"
       className="cal-card"
-      style={{ position: "absolute", left: 0, top: 48, zIndex: 40, width: 380, maxWidth: "calc(100vw - 32px)", padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "var(--cal-pop)" }}
+      style={{ position: "absolute", left, top: 48, zIndex: 40, width: 380, maxWidth: "calc(100vw - 32px)", padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "var(--cal-pop)" }}
     >
       {children}
     </div>

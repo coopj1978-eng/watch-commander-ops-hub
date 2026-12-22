@@ -305,6 +305,15 @@ const orangeTone = (m?: MyDay): "orange" | "maybe" | null => (m?.tone === "orang
 function MyDayPill({ note, small }: { note?: MyDay; small?: boolean }) {
   const open = useContext(MyDayOpenContext);
   if (!note) return null;
+  const words = myDayText(note);
+  const mine = small ? /^You're (in|off)(: .+)$/.exec(words) : null;
+  const text = !mine ? words : (
+    <>
+      <span className="@max-[7.5rem]/day:hidden">You're {mine[1]}</span>
+      <span className="hidden @max-[7.5rem]/day:inline">{mine[1] === "in" ? "In" : "Off"}</span>
+      {mine[2]}
+    </>
+  );
   const k = myKind(note) ?? "personal";
   // A request still waiting: dashed and quiet until it's decided.
   // An orange day not confirmed yet: faint and dashed, darker once it is
@@ -330,15 +339,15 @@ function MyDayPill({ note, small }: { note?: MyDay; small?: boolean }) {
       <button
         type="button"
         data-event
-        title={`${myDayText(note)} — open to ${note.state === "maybe" ? "confirm or change" : "change or delete"}`}
+        title={`${words} — open to ${note.state === "maybe" ? "confirm or change" : "change or delete"}`}
         onClick={(e) => { e.stopPropagation(); open(note); }}
         style={{ ...style, border: colours.border ?? "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}
       >
-        {myDayText(note)}
+        {text}
       </button>
     );
   }
-  return <span title={myDayText(note)} style={style}>{myDayText(note)}</span>;
+  return <span title={words} style={style}>{text}</span>;
 }
 
 // Yours first, then the watch's, then the station's.
@@ -519,7 +528,8 @@ function blockBg(item: CalendarItem): string {
     : tok(k, "bg");
 }
 
-/** A pill used in all-day lanes, month cells and the phone agenda. */
+/** A pill used in all-day lanes and month cells. In a narrow month cell (a
+ *  tablet) the time steps aside, so the title still shows. */
 function EventPill({
   item, onClick, showTime, extra, style,
 }: {
@@ -546,7 +556,7 @@ function EventPill({
     >
       <Dot k={k} />
       {showTime && !item.allDay && (
-        <span className="cal-mono" style={{ fontWeight: 400, fontSize: 11, opacity: 0.85 }}>{hhmm(item.startTime)}</span>
+        <span className="cal-mono @max-[7.5rem]/day:hidden" style={{ fontWeight: 400, fontSize: 11, opacity: 0.85 }}>{hhmm(item.startTime)}</span>
       )}
       <span style={{ ...titleStyle(item), fontSize: 12 }}>{item.title}</span>
       {extra && <span className="cal-mono" style={{ fontWeight: 400, opacity: 0.8, marginLeft: "auto", fontSize: 11 }}>{extra}</span>}
@@ -617,7 +627,7 @@ function EventBlock({ placed, onClick }: { placed: Placed; onClick: (e: React.Mo
       title={itemTooltip(item)}
       aria-label={`${item.title}, ${hhmm(item.startTime)} to ${hhmm(item.endTime)}${ev?.cancelled_at ? ", cancelled" : ""}${ev?.rescheduled_from ? ", moved" : ""}`}
       onClick={(e) => { e.stopPropagation(); onClick(e); }}
-      className="cal-focus"
+      className="cal-focus @container/event"
       style={{
         position: "absolute",
         top: top + 1,
@@ -637,7 +647,7 @@ function EventBlock({ placed, onClick }: { placed: Placed; onClick: (e: React.Mo
         {!compact && <ItemIcons item={item} />}
       </span>
       <span className="cal-mono" style={{ fontSize: 11, opacity: 0.85, whiteSpace: "nowrap" }}>
-        {hhmm(item.startTime)}{compact ? "" : ` – ${hhmm(item.endTime)}`}
+        {hhmm(item.startTime)}{!compact && <span className="@max-[4.6rem]/event:hidden">–{hhmm(item.endTime)}</span>}
       </span>
       {!compact && height >= 64 && <StateBadges item={item} />}
     </button>
@@ -734,7 +744,7 @@ function DayColumn({
           }}
         >
           <span style={{ fontSize: 12, fontWeight: 600 }}>New event</span>
-          <span className="cal-mono" style={{ fontSize: 11 }}>{hhmm(pendingSlot)} – {hhmm(new Date(pendingSlot.getTime() + 3600000))}</span>
+          <span className="cal-mono" style={{ fontSize: 11 }}>{hhmm(pendingSlot)}–{hhmm(new Date(pendingSlot.getTime() + 3600000))}</span>
         </div>
       )}
     </div>
@@ -811,7 +821,7 @@ function PhoneEvent({ item, onClick }: { item: CalendarItem; onClick: (e: React.
           <ItemIcons item={item} />
         </span>
         {!item.allDay && (
-          <span className="cal-mono" style={{ fontSize: 11.5, opacity: 0.85 }}>{hhmm(item.startTime)} – {hhmm(item.endTime)}</span>
+          <span className="cal-mono" style={{ fontSize: 11.5, opacity: 0.85 }}>{hhmm(item.startTime)}–{hhmm(item.endTime)}</span>
         )}
         <StateBadges item={item} />
       </span>
@@ -890,7 +900,7 @@ function TimeGridCard({
   const cols = `${TIME_COL}px repeat(${days.length}, minmax(0, 1fr))`;
   return (
     <section className="cal-card" style={{ borderRadius: 24, overflowX: "auto" }}>
-      <div style={{ minWidth: days.length > 1 ? 820 : 0, padding: "12px 12px 16px 0" }}>
+      <div style={{ minWidth: days.length > 1 ? 600 : 0, padding: "12px 12px 16px 0" }}>
         {days.length === 1 ? showShift && (
           // One day: the heading above says which, so this is only the shift.
           <div style={{ padding: "4px 8px 12px 20px", borderBottom: "1px solid var(--cal-line)" }}>
@@ -985,7 +995,7 @@ function MonthView({
               tabIndex={0}
               onClick={(e) => openDay(anchorOf(e))}
               onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) openDay(); }}
-              className="cal-focus"
+              className="cal-focus @container/day"
               style={{
                 minHeight: 120, borderRadius: 14, padding: 8, cursor: "pointer", display: "flex", flexDirection: "column", gap: 4,
                 // Shift days get a faint wash and a coloured top edge (day
@@ -1001,13 +1011,14 @@ function MonthView({
               }}
               aria-label={outside ? `${day.getDate()} ${MONTH_NAMES[day.getMonth()]}` : undefined}
             >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+              {/* The shift goes under the date where there isn't room beside it. */}
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "2px 4px" }}>
                 <span
                   className="cal-mono"
                   style={{
                     fontSize: 13, fontWeight: isToday ? 700 : 500, width: outside && day.getDate() === 1 ? "auto" : 26, height: 26, borderRadius: 8,
                     padding: outside && day.getDate() === 1 ? "0 4px" : 0,
-                    display: "grid", placeItems: "center",
+                    display: "grid", placeItems: "center", flex: "none", whiteSpace: "nowrap",
                     ...(isToday ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)" } : { color: "var(--cal-ink)" }),
                   }}
                 >

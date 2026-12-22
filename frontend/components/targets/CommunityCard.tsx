@@ -30,7 +30,7 @@ function RenameInput({ item, onSave, onDone }: { item: Engagement; onSave: (titl
       autoFocus
       aria-label="Engagement name"
       defaultValue={needsName(item.title) ? "" : item.title}
-      placeholder="e.g. Fire safety talk, Springburn Library"
+      placeholder="e.g. Talk at the library"
       className="h-8 min-w-0 flex-1 text-base sm:text-sm"
       onKeyDown={(e) => {
         if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }

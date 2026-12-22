@@ -88,7 +88,7 @@ function BulletinForm({ onWritten, onLeave, onPosted }: { onWritten: (written: b
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e: FormEvent) => { e.preventDefault(); if (ready && !post.isPending) post.mutate(); }}>
         <DialogBody>
           <Field label="Title" hint={left < 40 && `${left} letters left`}>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={LONGEST_TITLE} placeholder="e.g. New BA procedure from Monday" />
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={LONGEST_TITLE} placeholder="e.g. New BA procedure" />
           </Field>
           <Field label="What it says">
             <Textarea rows={5} className="min-h-28" value={body} onChange={(e) => setBody(e.target.value)} placeholder="What's changed, from when, and what (if anything) crews need to do" />

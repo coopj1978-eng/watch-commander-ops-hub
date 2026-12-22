@@ -98,14 +98,15 @@ export function QuarterStrip({
               onClick={() => onSelect(q)}
               aria-pressed={isSel}
               className={cn(
-                "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
+                "group @container min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
                 isSel ? "border-brand shadow-md ring-1 ring-brand" : "border-border/70 hover:border-brand/40 hover:shadow-sm",
               )}
             >
               <div className="flex items-baseline justify-between gap-2">
                 <div>
                   <span className="text-lg font-semibold">Q{q}</span>
-                  <span className="ml-2 text-sm text-muted-foreground">{fq.months}</span>
+                  {/* On its own line in a narrow card (a tablet), rather than split in two. */}
+                  <span className="ml-2 whitespace-nowrap text-sm text-muted-foreground @max-[10rem]:ml-0 @max-[10rem]:block">{fq.months}</span>
                 </div>
                 {isNow ? (
                   <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">Now</span>

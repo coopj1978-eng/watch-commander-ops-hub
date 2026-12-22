@@ -58,7 +58,7 @@ const ANSWER_LOOK = {
 } as const;
 const TEXT: Record<Answer, string> = { OK: "text-success", Defective: "text-warning", Missing: "text-destructive" };
 /** What to write beside something that isn't OK. */
-const ASK: Record<Problem, string> = { Defective: "What's wrong with it? (optional)", Missing: "Where is it? (optional)" };
+const ASK: Record<Problem, string> = { Defective: "What's wrong? (optional)", Missing: "Where is it? (optional)" };
 
 /** The shift this check is for, from the watch's rota (the clock if there's no rota). */
 function shiftNow(watch: string | undefined): "Day" | "Night" {

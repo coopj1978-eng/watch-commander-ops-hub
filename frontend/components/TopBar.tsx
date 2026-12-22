@@ -365,10 +365,11 @@ export default function TopBar({ onSearch }: TopBarProps) {
         <button
           type="button"
           onClick={onSearch}
-          className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-border bg-muted px-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex lg:w-72"
+          className="hidden h-9 w-40 items-center gap-2 rounded-lg border border-border bg-muted px-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex lg:w-72"
+          aria-label="Search people, pages and actions"
         >
           <Search className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="flex-1 text-left truncate">Search people, pages, actions…</span>
+          <span className="flex-1 text-left truncate">Search<span className="max-lg:hidden"> people, pages, actions</span>…</span>
           <kbd className="font-mono text-[11px]">⌘K</kbd>
         </button>
         <Button

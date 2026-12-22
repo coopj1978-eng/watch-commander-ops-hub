@@ -1,10 +1,12 @@
 import * as React from "react"
 
+import { sideScroll } from "@/lib/sideScroll"
 import { cn } from "@/lib/utils"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
+      ref={sideScroll}
       data-slot="table-container"
       className="relative w-full overflow-x-auto"
     >

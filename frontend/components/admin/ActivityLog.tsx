@@ -80,7 +80,7 @@ export function ActivityLog() {
         </div>
       </header>
 
-      <div className={cn("grid grid-cols-2 gap-3 border-t border-border/60 px-4 py-4 sm:px-5 md:grid-cols-[1.2fr_1.2fr_1fr_1fr_1fr]", !showFilters && "max-md:hidden")}>
+      <div className={cn("grid grid-cols-2 gap-3 border-t border-border/60 px-4 py-4 sm:px-5 md:grid-cols-3 lg:grid-cols-[1.2fr_1.2fr_1fr_1fr_1fr]", !showFilters && "max-md:hidden")}>
         <Field label="Who" className="max-md:col-span-2">
           <Select value={who} onValueChange={(v) => set({ who: v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -108,8 +108,8 @@ export function ActivityLog() {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="From"><Input type="date" value={from} max={to || undefined} onChange={(e) => set({ from: e.target.value })} /></Field>
-        <Field label="To"><Input type="date" value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} /></Field>
+        <Field label="From" className="max-[359px]:col-span-2"><Input type="date" value={from} max={to || undefined} onChange={(e) => set({ from: e.target.value })} /></Field>
+        <Field label="To" className="max-[359px]:col-span-2"><Input type="date" value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} /></Field>
       </div>
 
       {isLoading ? (

@@ -36,7 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { invalidateAbsenceViews, localTodayIso, useSickOn } from "@/lib/absences";
+import { invalidateAbsenceViews, localTodayIso, useSickOn, fitQuestion } from "@/lib/absences";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import { ukDate } from "@/lib/ukDate";
@@ -636,7 +636,6 @@ export default function People() {
               and about twice as many people do too. On a narrower screen the
               table scrolls sideways and the last column stays in reach. */}
           <div className="card-flush hidden md:block">
-            <div className="overflow-x-auto">
             <Table className="plain">
             <TableHeader>
               <TableRow>
@@ -681,7 +680,7 @@ export default function People() {
                 {visibleColumns.lastConversation && (
                   <TableHead aria-sort={ariaSort("lastConversation")}>{sortButton("lastConversation", "Last conversation")}</TableHead>
                 )}
-                {canLogSick && <TableHead className="sticky right-0 w-28 shadow-[-1px_0_0_var(--border)]"><span className="sr-only">Sickness</span></TableHead>}
+                {canLogSick && <TableHead className="stays-right w-28"><span className="sr-only">Sickness</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -838,7 +837,7 @@ export default function People() {
                       </TableCell>
                     )}
                     {canLogSick && (
-                      <TableCell className="sticky right-0 bg-card shadow-[-1px_0_0_var(--border)]" onClick={(e) => e.stopPropagation()}>
+                      <TableCell className="stays-right bg-card" onClick={(e) => e.stopPropagation()}>
                         {sickToday?.has(user.id) ? (
                           <div className="flex items-center gap-1.5">
                             <Badge variant="outline" className="gap-1 border-red-500/30 bg-red-500/10 text-xs text-destructive">
@@ -881,7 +880,6 @@ export default function People() {
               })}
             </TableBody>
           </Table>
-          </div>
         </div>
         </>
       )}
@@ -931,14 +929,6 @@ export default function People() {
 }
 
 /** An empty table cell: a dash on screen, "None" to a screen reader. */
-/** "Mark fit" books their sickness closed, so it's asked first. */
-const fitQuestion = (name: string) => ({
-  title: `Mark ${name} fit for duty?`,
-  body: "This books them back from today and closes the sickness.",
-  yes: "Mark fit",
-  danger: false,
-});
-
 function NoValue() {
   return (
     <span className="text-muted-foreground">

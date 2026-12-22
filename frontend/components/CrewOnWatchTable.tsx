@@ -5,38 +5,28 @@ import { useAuth } from "@/App";
 import { useIsCrewCommander } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { PersonAvatar } from "@/components/PersonAvatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmBox";
 import { LogSickDialog } from "@/components/LogSickDialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Users, ChevronRight, Stethoscope, Heart } from "lucide-react";
+import { HeartPulse, Stethoscope } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { invalidateAbsenceViews, latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
+import { fitQuestion, invalidateAbsenceViews, latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
 
 // ──────────────────────────────────────────────────────────────────────────────
-// CrewOnWatchTable — read-only tabular view of the current watch's personnel,
-// modelled on the "Crew on watch" table in the design refresh mockup.
+// CrewOnWatchTable: the watch's crew on a WC's Home. Who's off comes first, one
+// line each, then everyone else as names.
 //
-// Joins three existing data sources, all of which have shared query caches
-// with other components on the dashboard so this adds no extra network
-// traffic:
+// Joins three things other cards on Home read too, so it asks for nothing new:
 //
-//   1. backend.crewing.roster({ watch })    → id/name/rank/quals
-//   2. backend.profile.list({ watch })      → service_number + trigger_stage
-//   3. backend.absence.list({ today })      → today's sickness / leave
+//   1. backend.crewing.roster({ watch })    → who's on the watch
+//   2. backend.profile.list({ watch })      → absence triggers
+//   3. backend.absence.list({ today })      → today's sickness and leave
 //
-// Status column derivation (in priority order):
-//   Absence triggers hit → "Triggers hit" (red) — never a stage; that's
-//     the Station Commander's note on the attendance file
-//   Sickness absence today → "Sick"
-//   Non-sickness absence today → "Leave"
-//   Otherwise → "On duty"
-//
-// This is deliberately a READ-ONLY table. Editing crew is still done on the
-// Crewing board (/handover) with drag-and-drop — this component is the
-// at-a-glance view an incoming WC wants to scan.
+// Never a stage for the triggers: that's the Station Commander's note on the
+// attendance file. Crewing itself is done on the crewing board (/handover).
 // ──────────────────────────────────────────────────────────────────────────────
 
 type Status =
@@ -50,42 +40,19 @@ function StatusBadge({ status }: { status: Status }) {
   return <Badge variant={tone}>{status.label}</Badge>;
 }
 
-// Tiny coloured pill for a qualification
-function Qual({ label, tone = "default" }: { label: string; tone?: "default" | "orange" | "blue" | "purple" | "amber" }) {
-  const cls =
-    tone === "orange"
-      ? "bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300"
-      : tone === "blue"
-      ? "bg-blue-500/10 text-info"
-      : tone === "purple"
-      ? "bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300"
-      : tone === "amber"
-      ? "bg-amber-500/10 text-warning"
-      : "bg-muted text-muted-foreground";
-  return (
-    <span className={`inline-flex px-1.5 py-px rounded text-[9px] font-mono font-semibold tracking-wide ${cls}`}>
-      {label}
-    </span>
-  );
-}
-
-// Format a short rank label for the Rank column
-function shortRank(m: { rank?: string; system_role: string }): string {
+/** Their rank, or the one their role implies. */
+function rankOf(m: { rank?: string; system_role: string }): string {
   if (m.rank) return m.rank;
   if (m.system_role === "WC") return "Watch Commander";
   if (m.system_role === "CC") return "Crew Commander";
   return "Firefighter";
 }
 
-/** `compact`: the dashboard's narrow crew list — who's off first, one line each. */
-export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}) {
+export function CrewOnWatchTable() {
   const { user } = useAuth();
   const watch = user?.watch_unit ?? "";
   const canLogSick = useIsCrewCommander(); // WC or CC
 
-  // ── Log Sick dialog — shared component handles state, mutation, eForm
-  //    gate, and cache invalidations (union of keys the old duplicated
-  //    inline dialog invalidated). Parent just owns open/person.
   const [logSickOpen, setLogSickOpen] = useState(false);
   const [logSickPerson, setLogSickPerson] = useState<{ id: string; name: string } | null>(null);
 
@@ -94,10 +61,9 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
     setLogSickOpen(true);
   };
 
-  // Book a sick FF back fit. Closes the absence so the dashboard stops
-  // counting them as off without needing the WC to fiddle with the
-  // end_date field. Invalidates every cache that gates on "is this
-  // person sick today" so the row flips to "On duty" immediately.
+  // Marking someone fit closes their sickness, and every view of who's off
+  // refreshes with it.
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const bookBackFit = useMutation({
@@ -107,13 +73,13 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
       invalidateAbsenceViews(queryClient);
       queryClient.invalidateQueries({ queryKey: ["back-to-work"] });
       toast({
-        title: "Booked back fit",
+        title: "Marked fit",
         description: `The WC and CC on their watch have been notified.${res.back_to_work_due ? ` Back to work interview due on their first shift back: ${res.back_to_work_due}.` : ""}`,
       });
     },
     onError: (err: any) =>
       toast({
-        title: "Couldn't book back fit",
+        title: `Couldn't mark them fit`,
         description: err?.message ?? "Please try again.",
         variant: "destructive",
       }),
@@ -162,17 +128,7 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
     return {
       id: m.id,
       name: m.name,
-      rank: shortRank(m),
-      service_number: profile?.service_number,
-      driver_lgv: m.driver_lgv,
-      driver_erd: m.driver_erd,
-      quals: [
-        m.ba && "BA",
-        m.prps && "PRPS",
-        m.oic && "OIC",
-        m.mass_decon && "DECON",
-        m.hooklift_operator && "HOOKLIFT",
-      ].filter(Boolean) as string[],
+      rank: rankOf(m),
       status,
       stage3: !!profile?.trigger_stage && profile.trigger_stage !== "None", // absence triggers hit
       absence_id: absence?.id ?? null,
@@ -193,263 +149,86 @@ export function CrewOnWatchTable({ compact = false }: { compact?: boolean } = {}
 
   const onDutyCount = rows.filter((r) => r.status.kind === "on_duty").length;
 
-  if (compact) {
-    const off = rows.filter((r) => r.status.kind !== "on_duty");
-    const here = rows.filter((r) => r.status.kind === "on_duty");
-    return (
-      <section aria-label="Crew" className="rounded-2xl border border-border/70 bg-card shadow-card p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">{watch} Watch crew</h2>
-          <Link to="/people" className="tap text-xs text-muted-foreground hover:text-foreground">
-            {isLoading ? "…" : <><span className="font-medium tabular-nums text-foreground">{onDutyCount} of {rows.length}</span> available →</>}
-          </Link>
-        </div>
-        {isLoading ? (
-          <div className="mt-3 space-y-1.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
-        ) : rows.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No crew on {watch || "this"} watch.</p>
-        ) : (
-          <>
-            {/* Who's off — the part a WC needs to act on. */}
-            {off.length > 0 && (
-              <ul className="mt-2 divide-y divide-border/50">
-                {off.map((r) => (
-                  <li key={r.id} className="flex items-center gap-2 py-1.5">
-                    <Link to={`/people/${r.id}`} className="flex min-w-0 flex-1 items-center gap-2.5 hover:text-primary">
-                      <PersonAvatar size="xs" name={r.name} />
-                      <span className="min-w-0 truncate text-sm font-medium">{r.name}</span>
-                    </Link>
-                    {r.stage3 && <StatusBadge status={{ kind: "stage3", label: "Triggers hit" }} />}
-                    <StatusBadge status={r.status} />
-                    {canLogSick && r.status.kind === "sick" && r.absence_id && (
-                      <button
-                        onClick={() => bookBackFit.mutate(r.absence_id!)}
-                        disabled={bookBackFit.isPending}
-                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-success hover:bg-emerald-500/10"
-                        title="Book back fit and close the sickness"
-                      >
-                        <Heart className="h-3 w-3" /> Fit
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {/* Everyone else, as names. */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {here.map((r) => (
-                <Link
-                  key={r.id}
-                  to={`/people/${r.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 py-0.5 pl-0.5 pr-2.5 text-xs hover:bg-muted"
-                  title={`${r.name}${r.stage3 ? " — absence triggers hit" : ""}`}
-                >
-                  <PersonAvatar size="xs" name={r.name} />
-                  {r.name.split(" ")[0]} {r.name.split(" ").slice(-1)[0]?.[0]}
-                  {r.stage3 && <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label="Absence triggers hit" />}
-                </Link>
-              ))}
-            </div>
-            {canLogSick && here.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted">
-                  <Stethoscope className="h-3.5 w-3.5" /> Log sick…
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="max-h-[50vh] overflow-y-auto">
-                  {here.map((r) => (
-                    <DropdownMenuItem key={r.id} onSelect={() => openLogSickFor(r.id, r.name)}>{r.name}</DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </>
-        )}
-        <LogSickDialog open={logSickOpen} onOpenChange={setLogSickOpen} person={logSickPerson} />
-      </section>
-    );
-  }
+  const off = rows.filter((r) => r.status.kind !== "on_duty");
+  const here = rows.filter((r) => r.status.kind === "on_duty");
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="text-sm font-medium">Crew on watch</CardTitle>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {!isLoading && (
-            <Badge variant="secondary" className="font-mono tabular-nums">
-              {onDutyCount} / {rows.length} on duty
-            </Badge>
+    <section aria-label="Crew" className="rounded-2xl border border-border/70 bg-card shadow-card p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold">{watch} Watch crew</h2>
+        <Link to="/people" className="tap text-xs text-muted-foreground hover:text-foreground">
+          {isLoading ? "…" : <><span className="font-medium tabular-nums text-foreground">{onDutyCount} of {rows.length}</span> available →</>}
+        </Link>
+      </div>
+      {isLoading ? (
+        <div className="mt-3 space-y-1.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
+      ) : rows.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">No crew on {watch || "this"} watch.</p>
+      ) : (
+        <>
+          {/* Who's off: the part a WC needs to act on. */}
+          {off.length > 0 && (
+            <ul className="mt-2 divide-y divide-border/50">
+              {off.map((r) => (
+                <li key={r.id} className="flex items-center gap-2 py-1.5">
+                  <Link to={`/people/${r.id}`} className="group flex min-w-0 flex-1 items-center gap-2.5 pointer-coarse:min-h-11">
+                    <PersonAvatar size="xs" name={r.name} />
+                    {/* The tags drop under the name when the card is narrow. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 truncate text-sm font-medium group-hover:underline">{r.name}</span>
+                      <span className="flex gap-1.5">
+                        {r.stage3 && <StatusBadge status={{ kind: "stage3", label: "Triggers hit" }} />}
+                        <StatusBadge status={r.status} />
+                      </span>
+                    </span>
+                  </Link>
+                  {/* Nobody marks themselves fit: the server refuses it. */}
+                  {canLogSick && r.status.kind === "sick" && r.absence_id && r.id !== user?.id && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="-mr-2 text-success hover:bg-emerald-500/10 hover:text-success"
+                      disabled={bookBackFit.isPending}
+                      aria-label={`Mark ${r.name} fit`}
+                      onClick={async () => { if (await confirm(fitQuestion(r.name))) bookBackFit.mutate(r.absence_id!); }}
+                    >
+                      <HeartPulse /> Mark fit
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-          <Link
-            to="/people"
-            className="flex items-center gap-0.5 hover:text-primary transition-colors"
-          >
-            View people <ChevronRight className="h-3 w-3" />
-          </Link>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-0">
-        {isLoading ? (
-          <div className="space-y-1 px-4 pb-4">
-            {[...Array(6)].map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+          {/* Everyone else, as names. */}
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {here.map((r) => (
+              <Link
+                key={r.id}
+                to={`/people/${r.id}`}
+                className="tap-chip inline-flex items-center gap-1.5 rounded-full border border-border/70 py-0.5 pl-0.5 pr-2.5 text-xs hover:bg-muted"
+                title={`${r.name}${r.stage3 ? ", absence triggers hit" : ""}`}
+              >
+                <PersonAvatar size="xs" name={r.name} />
+                {r.name.split(" ")[0]} {r.name.split(" ").slice(-1)[0]?.[0]}
+                {r.stage3 && <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label="Absence triggers hit" />}
+              </Link>
             ))}
           </div>
-        ) : rows.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground italic">
-            No crew assigned to {watch || "this"} watch.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-t border-b border-border/60 bg-muted/30">
-                  <th className="text-left font-medium text-[10px] uppercase tracking-widest text-muted-foreground pl-3 pr-2 sm:px-4 py-2">Name</th>
-                  <th className="text-left font-medium text-[10px] uppercase tracking-widest text-muted-foreground px-3 py-2 hidden md:table-cell">Rank</th>
-                  <th className="text-left font-medium text-[10px] uppercase tracking-widest text-muted-foreground px-3 py-2 hidden 2xl:table-cell">Service #</th>
-                  <th className="text-left font-medium text-[10px] uppercase tracking-widest text-muted-foreground px-3 py-2 hidden md:table-cell">Driver</th>
-                  <th className="text-left font-medium text-[10px] uppercase tracking-widest text-muted-foreground px-3 py-2 hidden sm:table-cell">Quals</th>
-                  <th className="text-left font-medium text-[10px] uppercase tracking-widest text-muted-foreground px-2 sm:px-4 py-2">Status</th>
-                  {canLogSick && (
-                    <th className="text-right font-medium text-[10px] uppercase tracking-widest text-muted-foreground px-2 sm:px-4 py-2 sm:w-28">
-                      <span className="sr-only sm:not-sr-only">Actions</span>
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="border-b border-border/40 last:border-0 hover:bg-muted/30 transition-colors"
-                  >
-                    <td className="pl-3 pr-2 sm:px-4" style={{ paddingBlock: "var(--pad-row)" }}>
-                      <Link
-                        to={`/people/${r.id}`}
-                        className="inline-flex items-center gap-2.5 min-w-0 hover:text-primary transition-colors"
-                      >
-                        <PersonAvatar size="xs" name={r.name} />
-                        <span className="min-w-0 max-w-[150px] sm:max-w-none">
-                          <span className="block font-medium truncate">{r.name}</span>
-                          {/* Phones: quals sit under the name instead of a column */}
-                          {r.quals.length > 0 && (
-                            <span className="sm:hidden mt-0.5 block truncate font-mono text-[10px] text-muted-foreground">
-                              {r.quals.join(" · ")}
-                            </span>
-                          )}
-                        </span>
-                      </Link>
-                    </td>
-                    <td
-                      className="px-3 text-xs text-muted-foreground hidden md:table-cell"
-                      style={{ paddingBlock: "var(--pad-row)" }}
-                    >
-                      {r.rank}
-                    </td>
-                    <td
-                      className="px-3 hidden 2xl:table-cell"
-                      style={{ paddingBlock: "var(--pad-row)" }}
-                    >
-                      {r.service_number ? (
-                        <span className="font-mono text-xs text-muted-foreground">{r.service_number}</span>
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
-                    </td>
-                    <td
-                      className="px-3 hidden md:table-cell"
-                      style={{ paddingBlock: "var(--pad-row)" }}
-                    >
-                      {r.driver_lgv && r.driver_erd ? (
-                        <div className="flex gap-1">
-                          <Qual label="Driver" tone="blue" />
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground/40 text-xs">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 hidden sm:table-cell min-w-[110px]" style={{ paddingBlock: "var(--pad-row)" }}>
-                      {r.quals.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {r.quals.map((q) => (
-                            <Qual
-                              key={q}
-                              label={q}
-                              tone={
-                                q === "BA" ? "orange" :
-                                q === "OIC" ? "purple" :
-                                q === "DECON" || q === "HOOKLIFT" ? "amber" :
-                                "default"
-                              }
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground/40 text-xs">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 sm:px-4" style={{ paddingBlock: "var(--pad-row)" }}>
-                      <span className="inline-flex flex-wrap items-center gap-1 whitespace-nowrap">
-                        <StatusBadge status={r.status} />
-                        {r.stage3 && <StatusBadge status={{ kind: "stage3", label: "Triggers hit" }} />}
-                      </span>
-                    </td>
-                    {canLogSick && (
-                      <td
-                        className="px-2 sm:px-4 text-right"
-                        style={{ paddingBlock: "var(--pad-row)" }}
-                      >
-                        {r.status.kind === "on_duty" ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-xs text-destructive hover:text-destructive hover:bg-red-500/10"
-                            onClick={() => openLogSickFor(r.id, r.name)}
-                            aria-label={`Log ${r.name} sick`}
-                          >
-                            <Stethoscope className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
-                            <span className="hidden sm:inline">Log sick</span>
-                          </Button>
-                        ) : r.status.kind === "sick" ? (
-                          r.absence_id ? (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-xs text-success hover:text-success hover:bg-emerald-500/10"
-                              disabled={bookBackFit.isPending}
-                              onClick={() => bookBackFit.mutate(r.absence_id!)}
-                              title="Book this firefighter back fit and close the sickness"
-                              aria-label={`Mark ${r.name} fit`}
-                            >
-                              <Heart className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
-                              <span className="hidden sm:inline">Mark fit</span>
-                            </Button>
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground italic">Booked off</span>
-                          )
-                        ) : (
-                          <span className="text-muted-foreground/40 text-xs">—</span>
-                        )}
-                      </td>
-                    )}
-                  </tr>
+          {canLogSick && here.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="mt-3"><Stethoscope /> Log sick…</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-[50vh] overflow-y-auto">
+                {here.map((r) => (
+                  <DropdownMenuItem key={r.id} onSelect={() => openLogSickFor(r.id, r.name)}>{r.name}</DropdownMenuItem>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-
-      {/* Log Sick — shared with the People page. WC/CC only (gated by the
-          caller rendering the Actions column). */}
-      <LogSickDialog
-        open={logSickOpen}
-        onOpenChange={setLogSickOpen}
-        person={logSickPerson}
-      />
-    </Card>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </>
+      )}
+      <LogSickDialog open={logSickOpen} onOpenChange={setLogSickOpen} person={logSickPerson} />
+    </section>
   );
 }

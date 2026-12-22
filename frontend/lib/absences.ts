@@ -30,6 +30,14 @@ export function invalidateAbsenceViews(queryClient: QueryClient) {
   });
 }
 
+/** "Mark fit" books someone's sickness closed, so it asks first: `await confirm(fitQuestion(name))`. */
+export const fitQuestion = (name = "them") => ({
+  title: `Mark ${name} fit for duty?`,
+  body: "This books them back from today and closes the sickness.",
+  yes: "Mark fit",
+  danger: false,
+});
+
 /** One row per person: an open sickness wins over a closed one, otherwise the most recent. */
 export function latestAbsencePerPerson<
   T extends { firefighter_id: string; start_date: string | Date; returned_to_work_at?: string | Date | null; type?: string },

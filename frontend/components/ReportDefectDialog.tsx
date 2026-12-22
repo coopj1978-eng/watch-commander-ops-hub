@@ -159,14 +159,14 @@ function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () =
               value={item}
               onChange={(e) => setItem(e.target.value)}
               maxLength={120}
-              placeholder={kind === "station" ? "e.g. bay door" : "e.g. tool box, pager, warning light"}
+              placeholder={kind === "station" ? "e.g. bay door" : "e.g. tool box, pager, light"}
             />
           </Field>
         )}
 
         {kind === "station" && (
           <Field label="Where" optional>
-            <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. appliance bay 2, mess kitchen" />
+            <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. bay 2, mess kitchen" />
           </Field>
         )}
 
@@ -197,7 +197,7 @@ function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () =
             </button>
             {copying && (
               <div className="space-y-4 border-t border-border/60 p-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 min-[360px]:grid-cols-2">
                   <Field label="Went up on"><Input type="date" max={today} value={reportedOn} onChange={(e) => setReportedOn(e.target.value)} /></Field>
                   <Field label="Found by">
                     <Select value={watch} onValueChange={setWatch}>

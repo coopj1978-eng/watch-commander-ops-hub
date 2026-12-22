@@ -313,6 +313,8 @@
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
+/* The smallest phones: three answers still fit in the groove. */
+@media (max-width: 359px) { .seg button { padding-inline: 4px; font-size: 12px; } }
 .seg button:hover { color: var(--foreground); }
 .seg button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .seg button:is([data-on="true"], [aria-checked="true"]) {
@@ -383,6 +385,26 @@ table.plain td {
 }
 table.plain tbody tr:hover td { background: var(--muted); }
 table.plain tbody tr:last-child td { border-bottom: none; }
+
+/* The column that stays put while its table scrolls sideways (the name, or the
+   button at the end). Its edge is shaded while there's more on that side:
+   lib/sideScroll marks the table. The shade is a strip beside the cell, because
+   browsers don't draw a box-shadow on the cells of a collapsed table. */
+.stays-left, .stays-right { --shade: rgb(17 20 39 / 0.13); position: sticky; z-index: 1; }
+.dark .stays-left, .dark .stays-right { --shade: rgb(0 0 0 / 0.55); }
+.stays-left { left: 0; }
+.stays-right { right: 0; }
+.stays-left::after, .stays-right::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 -1px;
+  width: 14px;
+  opacity: 0;
+  pointer-events: none;
+}
+.stays-left::after { left: 100%; border-left: 1px solid var(--border); background: linear-gradient(to right, var(--shade), transparent); }
+.stays-right::before { right: 100%; border-right: 1px solid var(--border); background: linear-gradient(to left, var(--shade), transparent); }
+[data-more-left] .stays-left::after, [data-more-right] .stays-right::before { opacity: 1; }
 
 /* Card-flush wrapper for plain tables — matches the design's `.card.flush` */
 .card-flush {
@@ -831,6 +853,13 @@ table.plain tbody tr:last-child td { border-bottom: none; }
     max-width: 100%;
   }
   input::-webkit-date-and-time-value { text-align: left; }
+}
+/* A hint too long for its box ends in "…", not in half a letter. */
+input:placeholder-shown { text-overflow: ellipsis; }
+/* On the smallest phones two dates side by side lost the end of the year
+   behind the calendar mark. */
+@media (max-width: 359px) {
+  input[type="date"] { padding-inline: 8px; }
 }
 /* An empty date or time box on an iPhone is a blank white box — nothing says
    it can be tapped. Give it a hint, on iOS only (other phones show their own

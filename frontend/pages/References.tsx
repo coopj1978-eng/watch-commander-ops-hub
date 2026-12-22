@@ -14,6 +14,8 @@ import { REFERENCE_START, REFERENCE_WATCHES, nextChangeYear, nextReferenceCard, 
 import { coverNow, useReferences } from "@/lib/references";
 import { ReferenceHeader } from "@/components/tasks/RoutineHeader";
 import { joinTypedLine, splitTypedLine } from "@/lib/lineLinks";
+import { glide } from "@/lib/glide";
+import { sideScroll } from "@/lib/sideScroll";
 
 // Station references (Nov 2026): the station standards' Appendix A (the five
 // watch references and the duties for all watches) and Appendix B (the
@@ -56,7 +58,7 @@ export default function References() {
 
   useEffect(() => {
     if (!hash || isLoading) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: glide(), block: "start" });
   }, [hash, isLoading]);
 
   const blocks = [0, 1, 2, 3, 4].map((i) => REFERENCE_START + i * 2 + 10 * Math.floor((year - REFERENCE_START) / 10));
@@ -72,6 +74,7 @@ export default function References() {
     if (!el || !now || !first || el.scrollWidth <= el.clientWidth) return;
     el.scrollTo({ left: now.offsetLeft - first.offsetWidth });
   }, []);
+  useEffect(() => sideScroll(planner.current), []);
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
@@ -87,7 +90,7 @@ export default function References() {
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border/60 text-left">
-              <th className="sticky left-0 z-10 bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">Watch</th>
+              <th className="stays-left bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">Watch</th>
               {blocks.map((b) => (
                 <th key={b} data-now={periodLabel(b) === periodLabel(year) ? "" : undefined} className={cn("whitespace-nowrap px-3 py-2.5 font-mono text-xs font-semibold", periodLabel(b) === periodLabel(year) ? "text-foreground" : "text-muted-foreground")}>
                   {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 font-sans text-[11px] font-semibold text-brand-foreground">Now</span>}
@@ -98,7 +101,7 @@ export default function References() {
           <tbody>
             {REFERENCE_WATCHES.map((w) => (
               <tr key={w} className={cn("border-b border-border/40 last:border-0", w === watch && "bg-muted/40")}>
-                <td className={cn("sticky left-0 z-10 whitespace-nowrap px-4 py-2 font-medium", w === watch ? "bg-muted" : "bg-card")}><WatchDot watch={w} size="sm" /> <span className="ml-1.5">{w}</span>{w === watch && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</td>
+                <td className={cn("stays-left whitespace-nowrap px-4 py-2 font-medium", w === watch ? "bg-muted" : "bg-card")}><WatchDot watch={w} size="sm" /> <span className="ml-1.5">{w}</span>{w === watch && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</td>
                 {blocks.map((b) => {
                   const r = watchReferences(w, b)!;
                   const now = periodLabel(b) === periodLabel(year);

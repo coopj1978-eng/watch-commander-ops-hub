@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { AlertTriangle, CalendarOff, CheckCircle2, FileImage, HeartPulse, Loader2, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import type { AbsenceType } from "~backend/absence/types";
-import { invalidateAbsenceViews, localTodayIso } from "@/lib/absences";
+import { invalidateAbsenceViews, localTodayIso, fitQuestion } from "@/lib/absences";
 import { HANDBOOK_TRIGGERS, checkSickness, countDays } from "~backend/lib/sicknessMath";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
 import { ukDate } from "@/lib/ukDate";
@@ -336,12 +336,7 @@ export function AbsenceHistorySection({
                         <Button
                           size="sm" variant="outline" className="mr-1" disabled={bookFitMutation.isPending}
                           onClick={async () => {
-                            if (await confirm({
-                              title: "Mark them fit for duty?",
-                              body: "This books them back from today and closes the sickness.",
-                              yes: "Mark fit",
-                              danger: false,
-                            })) bookFitMutation.mutate(absence.id);
+                            if (await confirm(fitQuestion())) bookFitMutation.mutate(absence.id);
                           }}
                         >
                           <HeartPulse />Mark fit

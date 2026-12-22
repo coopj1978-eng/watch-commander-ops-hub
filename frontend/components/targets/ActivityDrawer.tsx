@@ -292,7 +292,7 @@ function EngagementForm({ item, period, onDone }: {
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (ok && !busy) save.mutate(); }}>
       <DialogBody>
         <Field label="What was it?" error={typed && !ok ? "Give it a name people will recognise, not just a number." : undefined}>
-          <Input autoFocus={!item} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Fire safety talk, Springburn Library" autoComplete="off" />
+          <Input autoFocus={!item} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Talk at the library" autoComplete="off" />
         </Field>
         <Field label="Date" optional className="sm:w-1/2">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-no-hint />
