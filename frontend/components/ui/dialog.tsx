@@ -124,7 +124,10 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-body"
-      className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5", className)}
+      // "relative" keeps words that are only for screen readers inside it. They
+      // sit out of the flow, and without it they made the pop-up itself taller
+      // than its frame, so reaching one could scroll the heading out of sight.
+      className={cn("relative min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5", className)}
       {...props}
     />
   )
