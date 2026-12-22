@@ -18,6 +18,7 @@ import { ToastAction } from "@/components/ui/toast";
 import { canEditTaskDetails, useIsPhone } from "@/lib/taskUi";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
+import { glide } from "@/lib/glide";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 
 interface TaskBoardFilters {
@@ -284,7 +285,7 @@ export default function TaskBoard({
   // the board back into view, so a shorter column isn't an empty screen.
   useEffect(() => {
     const el = pagerRef.current;
-    if (isPhone && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (isPhone && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: glide() });
   }, [phoneCol, isPhone]);
 
   // ── Collapse state ─────────────────────────────────────────────────────────
@@ -574,7 +575,7 @@ export default function TaskBoard({
       const el = pagerRef.current;
       if (!col || !el) return;
       setPhoneCol(col.status_key);
-      el.scrollTo({ left: pageLeft(i), behavior: "smooth" });
+      el.scrollTo({ left: pageLeft(i), behavior: glide() });
     };
     // Which column is showing follows the pager as it's swiped.
     const onPagerScroll = () => {

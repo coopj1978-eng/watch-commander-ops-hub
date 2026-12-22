@@ -77,7 +77,7 @@ export function CalendarKeySettings() {
       await navigator.clipboard.writeText(shown);
       setCopied(true);
     } catch {
-      toast({ title: "Couldn't copy", description: "Press and hold the key to select it, then copy." });
+      toast({ variant: "info", title: "Couldn't copy", description: "Press and hold the key to select it, then copy." });
     }
   };
   const toggle = (s: string) => setScopes((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
@@ -144,8 +144,8 @@ export function CalendarKeySettings() {
                   <span className="font-mono text-xs text-muted-foreground"> ···{k.hint}</span>
                   <span className="block text-xs text-muted-foreground">
                     {(k.scopes ?? []).map((s) => SCOPE_LABEL[s] ?? s).join(" + ")}
-                    {k.expires_at ? ` · runs out ${when(k.expires_at)}` : ""}
-                    {" · "}{k.last_used_at ? `last used ${when(k.last_used_at)}` : "not used yet"}
+                    {k.expires_at ? `, runs out ${when(k.expires_at)}` : ""}
+                    {", "}{k.last_used_at ? `last used ${when(k.last_used_at)}` : "not used yet"}
                   </span>
                 </span>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setChanging({ id: k.id, scopes: k.scopes ?? [] })} aria-label={`Change what ${k.name} may do`}>
@@ -154,8 +154,7 @@ export function CalendarKeySettings() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
+                  variant="destructive-ghost"
                   disabled={revoke.isPending}
                   onClick={async () => { if (await confirm({ title: `Remove the key “${k.name}”?`, body: "Anything using it stops working.", yes: "Remove" })) revoke.mutate(k.id); }}
                   aria-label={`Remove the key ${k.name}`}

@@ -133,6 +133,7 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
     onTickLine: () => {},
     onTickCard: () => {},
     onShut: () => toast({
+      variant: "info",
       title: `This opens at ${hhmm(opens)} on ${shortDay(opens)}`,
       description: "Checks can be ticked from 2 hours before the shift, so they're done on the day.",
     }),

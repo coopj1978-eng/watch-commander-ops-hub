@@ -61,7 +61,7 @@ export function useCanteen(watch: string, shiftDate: string, shiftType: ShiftTyp
     const id = byUser.get(userId);
     if (id) return remove.mutate(id);
     if (duties.length >= MAX) {
-      toast({ title: `Canteen already has ${MAX}`, description: "Take someone off first." });
+      toast({ variant: "info", title: `Canteen already has ${MAX}`, description: "Take someone off first." });
       return;
     }
     add.mutate(userId);

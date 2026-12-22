@@ -376,7 +376,7 @@ export default function UnifiedCalendar() {
         setBookingToEdit(booking);
         return;
       }
-      toast({ title: "Only they, whoever's covering, or a WC/CC can change this booking." });
+      toast({ variant: "info", title: "Only they, whoever's covering, or a WC/CC can change this booking." });
       return;
     }
 

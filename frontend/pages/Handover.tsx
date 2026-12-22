@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { ChefHat, ClipboardList, Users, Plus, ChevronDown, Trash2, Printer, MapPin } from "lucide-react";
 import { parseISO, format, differenceInCalendarDays } from "date-fns";
 import { useUserRole } from "@/lib/rbac";
+import { glide } from "@/lib/glide";
 import CrewingBoard from "@/components/CrewingBoard";
 import { useConfirm } from "@/components/ConfirmBox";
 import { HandoverDialog, type Writing } from "@/components/handover/HandoverDialog";
@@ -370,7 +371,7 @@ export default function Handover() {
           onOpenCanteenRota={() => {
             setRotaSub("canteen");
             setActiveTab("detachments");
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({ top: 0, behavior: glide() });
           }}
         />
       )}

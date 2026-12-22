@@ -300,7 +300,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
     setEditingIdx(null);
     const res = rewordLine(form.checklist.map((i) => i.label), idx, next);
     if ("skip" in res) {
-      if (res.skip === "duplicate") toast({ title: "Already there", description: "Another item on this list says the same." });
+      if (res.skip === "duplicate") toast({ variant: "info", title: "Already there", description: "Another item on this list says the same." });
       return;
     }
     setF({ checklist: form.checklist.map((item, i) => (i === idx ? { ...item, label: res.labels[idx] } : item)) });
@@ -847,7 +847,7 @@ const TTM_CSS = `
 .ttm-input{display:block;width:100%;min-width:0;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink);font:inherit;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;outline:none}
 .ttm-input::placeholder{color:var(--cal-muted);font-weight:400}
 .ttm-input:focus{border-color:var(--cal-brand);box-shadow:inset 0 0 0 1px var(--cal-brand)}
-textarea.ttm-input{height:auto;padding:10px 12px;resize:none;background:var(--cal-surface-2);font-weight:400;line-height:1.45}
+textarea.ttm-input{height:auto;padding:10px 12px;resize:none;font-weight:400;line-height:1.45}
 select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer}
 .ttm-select-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--cal-muted);pointer-events:none}
 

@@ -22,6 +22,7 @@ import { readTypedLink } from "@/lib/lineLinks";
 import { useGrowing } from "@/lib/useGrowing";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
+import { glide } from "@/lib/glide";
 import type { Task, TaskColumn, ChecklistItem, TaskPriority } from "~backend/task/types";
 
 interface TaskDetailDrawerProps {
@@ -235,7 +236,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   useEffect(() => {
     if (!showCoverPicker) return;
     const el = pickerRef.current;
-    if (el && window.matchMedia("(max-width: 639.98px)").matches) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (el && window.matchMedia("(max-width: 639.98px)").matches) el.scrollIntoView({ block: "nearest", behavior: glide() });
   }, [showCoverPicker]);
 
   const updateMutation = useMutation({
@@ -310,11 +311,11 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const handleLinkAdd = () => {
     const url = tidyUrl(linkUrl);
     if (!url) {
-      toast({ title: "That doesn't look like a link", description: "Paste the full web address, for example https://…" });
+      toast({ variant: "info", title: "That doesn't look like a link", description: "Paste the full web address, for example https://…" });
       return;
     }
     if (links.some((l) => l.url === url)) {
-      toast({ title: "Already there", description: "That link is on this card." });
+      toast({ variant: "info", title: "Already there", description: "That link is on this card." });
       return;
     }
     const updated = [...attachments, formatTaskLink(url, linkName)];
@@ -411,7 +412,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     setEditingIdx(null);
     const res = rewordLine(checklist.map((i) => i.label), idx, next);
     if ("skip" in res) {
-      if (res.skip === "duplicate") toast({ title: "Already there", description: "Another line on this card says the same." });
+      if (res.skip === "duplicate") toast({ variant: "info", title: "Already there", description: "Another line on this card says the same." });
       return;
     }
     // The tick, and who ticked it, stay with the line.

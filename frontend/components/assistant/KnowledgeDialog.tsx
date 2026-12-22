@@ -63,6 +63,7 @@ function Knowledge({ focusNote, onClose }: { focusNote: number | null; onClose: 
     },
     onSuccess: ({ done, problems }) => {
       toast({
+        variant: problems ? "warning" : done ? "default" : "info",
         title: done ? `Read ${done} document${done === 1 ? "" : "s"}` : "Nothing new to read",
         description: problems ? `${problems} couldn't be read. The list says why.` : undefined,
       });

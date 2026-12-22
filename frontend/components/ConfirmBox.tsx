@@ -62,7 +62,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             {...(question.body ? {} : { "aria-describedby": undefined })}
           >
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-pretty break-words">{question.title}</AlertDialogTitle>
+              <AlertDialogTitle>{question.title}</AlertDialogTitle>
               {question.body && <AlertDialogDescription>{question.body}</AlertDialogDescription>}
             </AlertDialogHeader>
             <AlertDialogFooter>

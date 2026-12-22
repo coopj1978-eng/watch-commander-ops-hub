@@ -59,7 +59,7 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
       });
       onSuccess();
       if (invite.already_active) {
-        toast({ title: "Already set up", description: `${invite.user_name} already has a login.` });
+        toast({ variant: "info", title: "Already set up", description: `${invite.user_name} already has a login.` });
         handleClose();
         return;
       }

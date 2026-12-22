@@ -53,7 +53,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
       }
       const next = slots.filter((i) => !i.completed).sort((a, b) => (a.item_number ?? 0) - (b.item_number ?? 0))[0];
       if (!next) {
-        toast({ title: "All 36 visits are already logged" });
+        toast({ variant: "info", title: "All 36 visits are already logged" });
         return;
       }
       const typed = address.trim();

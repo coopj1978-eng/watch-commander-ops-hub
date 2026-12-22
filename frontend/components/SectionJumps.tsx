@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { glide } from "@/lib/glide";
 
 // Jump buttons for a page that's one long column on a phone (Dec 2026: first
 // the Targets page, about 15 screens; then a shift opened in full). They stick
@@ -34,8 +35,7 @@ export function SectionJumps({ label, sections, className }: { label: string; se
   }, [ids]);
 
   const jump = (id: string) => {
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    document.getElementById(id)?.scrollIntoView({ behavior: glide(), block: "start" });
     setActive(id);
   };
 

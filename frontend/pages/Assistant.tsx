@@ -23,6 +23,7 @@ import {
   DOCUMENT_ACCEPT, MAX_DOCS, MAX_SEND_CHARS, documentKind, documentProblem, fileSizeLabel, readAsBase64,
 } from "@/lib/assistantFiles";
 import { DOC_CATEGORIES } from "@/lib/docCategories";
+import { glide } from "@/lib/glide";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
@@ -44,7 +45,7 @@ const MAX_SIDE = 2000;
 
 const SUGGESTIONS = [
   "What's the process when someone returns to work after sickness?",
-  "What BA sets do we have, and what's missing on the J4 — when did it go missing and which watch was on?",
+  "What BA sets do we have, and what's missing on the J4? When did it go missing, and which watch was on?",
   "Make this email short and save it to the knowledge base:",
   "Put this in my calendar with a reminder the day before (add a screenshot)",
   "Fill in the overtime claim form for my shift last Saturday, ready to email",
@@ -225,7 +226,7 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
   };
   const cite = (n: number) => {
     setLit(n);
-    document.getElementById(`src-${item.text.length}-${n}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    document.getElementById(`src-${item.text.length}-${n}`)?.scrollIntoView({ block: "nearest", behavior: glide() });
   };
 
   return (
@@ -356,7 +357,7 @@ export default function AssistantPage() {
 
   const addPictures = async (list: File[]) => {
     const room = MAX_IMAGES - images.length;
-    if (list.length > room) toast({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
+    if (list.length > room) toast({ variant: "info", title: `Up to ${MAX_IMAGES} screenshots at a time` });
     // Each on its own, so one picture the browser can't open doesn't lose the rest.
     const results = await Promise.allSettled(list.slice(0, Math.max(0, room)).map(readImage));
     const read = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
@@ -369,7 +370,7 @@ export default function AssistantPage() {
 
   const addDocuments = async (list: File[]) => {
     const room = MAX_DOCS - docs.length;
-    if (list.length > room) toast({ title: `Up to ${MAX_DOCS} files at a time` });
+    if (list.length > room) toast({ variant: "info", title: `Up to ${MAX_DOCS} files at a time` });
     const read: PendingDoc[] = [];
     for (const file of list.slice(0, Math.max(0, room))) {
       const problem = documentProblem(documentKind(file.name, file.type)!, file.size);
@@ -391,7 +392,7 @@ export default function AssistantPage() {
     const pictures = all.filter(isPictureFile);
     const documents = all.filter((f) => !isPictureFile(f) && documentKind(f.name, f.type));
     if (!pictures.length && !documents.length) {
-      toast({ title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file — or paste an email's text into the box." });
+      toast({ variant: "info", title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file. Or paste an email's text into the box." });
       return;
     }
     if (pictures.length) await addPictures(pictures);
@@ -423,7 +424,7 @@ export default function AssistantPage() {
         <div>
           <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm.
+            Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
           </p>
         </div>
         <div className="grid gap-2 text-left sm:grid-cols-2">

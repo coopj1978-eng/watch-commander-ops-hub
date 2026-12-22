@@ -155,6 +155,7 @@ export function FormFileActions({ id, payload }: { id: number; payload: FormCard
     saveFile(f);
     openLink(mailtoLink(email));
     toast({
+      variant: "info",
       title: "Attach the form to the email",
       description: `${f.name} is in your Downloads. Your email app opens with the ${email.to.length ? "address and " : ""}subject filled in.`,
     });

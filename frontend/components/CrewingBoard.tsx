@@ -1455,7 +1455,7 @@ function RosterPanel({
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Extra cover ({inboundCovers.length})
                 </p>
-                <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
+                <p className="mb-2 text-[11px] text-muted-foreground">Drag onto a seat, or tap then tap a seat</p>
                 <div className={ROSTER_LIST}>
                   {inboundCovers.map((cover) => {
                     const isOrange = cover.type === "orange_day";
@@ -1494,7 +1494,7 @@ function RosterPanel({
               External / CoS ({pendingExternal.length})
             </p>
             {canEdit && pendingExternal.some(p => !extPlacedOn.has(p.tempId)) && (
-              <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
+              <p className="mb-2 text-[11px] text-muted-foreground">Drag onto a seat, or tap then tap a seat</p>
             )}
             <div className={ROSTER_LIST}>
               {pendingExternal.map(p => (
@@ -1763,7 +1763,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     onSuccess: (data) => {
       refreshBoard();
       if (!data.entries.length) {
-        toast({ title: "Nothing to copy", description: `There's no earlier ${shiftType} with a crew on it.` });
+        toast({ variant: "info", title: "Nothing to copy", description: `There's no earlier ${shiftType} with a crew on it.` });
       } else {
         toast({ title: "Crew copied", description: `${data.entries.length} from the last ${shiftType}.` });
       }
@@ -2184,6 +2184,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     const why = member && seatWarning(member, role);
     if (member && why) {
       toast({
+        variant: "warning",
         title: "Check this seat before turnout",
         description: `${member.name}: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`,
         // Their record is updated by their own watch's managers.

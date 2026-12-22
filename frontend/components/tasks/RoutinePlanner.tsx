@@ -201,7 +201,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     const card = cardsOf(slot).find((c) => c.key === key);
     if (!card) return;
     if (card.items.some((i) => i.toLowerCase() === label.toLowerCase())) {
-      toast({ title: "Already there", description: `"${label}" is already on this card.` });
+      toast({ variant: "info", title: "Already there", description: `"${label}" is already on this card.` });
       return;
     }
     patchCard(slot, key, { items: [...card.items, label] });
@@ -211,7 +211,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     if (!card) return;
     const res = rewordLine(card.items, idx, label);
     if ("skip" in res) {
-      if (res.skip === "duplicate") toast({ title: "Already there", description: "Another check on this card says the same." });
+      if (res.skip === "duplicate") toast({ variant: "info", title: "Already there", description: "Another check on this card says the same." });
       return;
     }
     // The line's link follows its new wording.
@@ -251,7 +251,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     const dest = cardsOf(slot).find((c) => c.key === cardKey);
     if (!dest) return;
     if (dest.items.some((i) => i.toLowerCase() === label.toLowerCase())) {
-      toast({ title: "Already there", description: `"${label}" is already on that card.` });
+      toast({ variant: "info", title: "Already there", description: `"${label}" is already on that card.` });
       return;
     }
     const items = [...dest.items];
@@ -319,12 +319,12 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
         <header style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: isPhone ? "16px 16px 12px" : "22px 28px 16px", background: "var(--cal-surface)", borderBottom: "1px solid var(--cal-line)" }}>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="cal-mono" style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
-              Station routine · repeats every week{canManage ? "" : " · view only"}
+              The station's checks{canManage ? "" : ", view only"}
             </span>
             <h2 id="rp-title" style={{ margin: 0, fontSize: isPhone ? 24 : 30, fontWeight: 600, letterSpacing: "-.02em", lineHeight: 1.1 }}>Weekly routine</h2>
             {!isPhone && (
               <p style={{ margin: 0, fontSize: 14, color: "var(--cal-ink-2)", maxWidth: 820 }}>
-                Each day can have several cards — weekly, plus monthly or quarterly ones that only come round in their week. Whichever watch is on duty gets the cards due that shift, and ticks show who did each item.
+                Each day can have several cards: weekly ones, plus monthly or quarterly ones that only come round in their week. Whichever watch is on duty gets the cards due that shift, and ticks show who did each item.
               </p>
             )}
           </div>

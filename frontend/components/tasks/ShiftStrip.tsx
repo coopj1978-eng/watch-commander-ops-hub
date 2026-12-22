@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { CalendarClock, Check, ChevronLeft, ChevronRight, Moon, Sun } from "lucide-react";
 import { chipDay, sameWatch, type StripShift } from "@/lib/shiftStrip";
+import { glide } from "@/lib/glide";
 
 // A row of every shift to scroll through (John, Dec 2026: "I need a way to
 // scroll through each shift to see what we have that day"). Your own watch's
@@ -27,7 +28,6 @@ interface Props {
 export default function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, myNext, onlyMine, onOnlyMine, onSelect, compact }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
   const now = new Date();
-  const glide = (): ScrollBehavior => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
   // Keep the picked shift in view (and start there).
   useEffect(() => {
