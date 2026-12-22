@@ -1,16 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, parseISO } from "date-fns";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useConfirm } from "@/components/ConfirmBox";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -19,23 +14,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Clock,
-  Plus,
-  Hourglass,
-  Check,
-  X,
-  Loader2,
-  ShieldCheck,
-  Pencil,
-  Trash2,
-  Save,
-} from "lucide-react";
+import { Check, Clock, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ukDate } from "@/lib/ukDate";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { cn } from "@/lib/utils";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // ProfileToilSection
@@ -73,6 +60,7 @@ export function ProfileToilSection({
   const { user } = useAuth();
   const role = useUserRole();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   // Available carries over until used; earned/used this year reset 1 January.
   const year = new Date().getFullYear();
@@ -187,11 +175,9 @@ export function ProfileToilSection({
     // Guard for misuse — parent should already hide the tab. Render a
     // permission-denied placeholder rather than empty space.
     return (
-      <Card>
-        <CardContent className="py-6 text-center text-muted-foreground text-sm">
-          You don't have permission to view this section.
-        </CardContent>
-      </Card>
+      <p className="rounded-2xl border border-border/70 bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-card">
+        Only they and a Watch or Crew Commander can see this.
+      </p>
     );
   }
 
@@ -242,201 +228,106 @@ export function ProfileToilSection({
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-success" />
-            <CardTitle className="text-sm font-medium">
-              TOIL
-            </CardTitle>
-          </div>
-          {canAdd && (
-            <Button
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setAddOpen(true)}
-            >
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              Add hours
-            </Button>
-          )}
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {/* ── Available headline ────────────────────────────────────────
-                Single big number — that's the only figure people use day-
-                to-day. "Earned" and "Used" are visible inline in the
-                ledger via the running balance column, so a separate tile
-                just duplicates the data. */}
-          <div className="rounded-xl border bg-muted/30 px-4 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-                <Clock className="h-5 w-5 text-success" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Available
-                </p>
-                {balanceQ.isLoading ? (
-                  <Skeleton className="h-7 w-20 mt-0.5" />
-                ) : (
-                  <p className="text-2xl font-bold tabular-nums leading-tight">
-                    {balance?.balance ?? 0}
-                    <span className="text-sm font-normal text-muted-foreground ml-1">
-                      hrs
-                    </span>
-                  </p>
-                )}
-                <p className="text-[11px] text-muted-foreground">
-                  {year}: {balance?.total_earned ?? 0}hrs earned · {balance?.total_spent ?? 0}hrs used
-                </p>
-              </div>
-            </div>
-            {(balance?.pending_earned ?? 0) > 0 && (
-              <div className="flex items-center gap-1.5 text-xs text-warning text-right">
-                <Hourglass className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  <span className="font-semibold">{balance!.pending_earned}hrs</span>
-                  <br />
-                  pending approval
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* ── Pending entries — any WC/CC can approve / reject, including
-                entries they themselves logged. The created_by + approved_by
-                columns plus the activity log preserve the audit trail. */}
-          {pendingEntries.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Pending approval ({pendingEntries.length})
+      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+        {/* ── What they have to take ──────────────────────────────────────
+              The one figure people come here for. */}
+        <header className="flex items-start justify-between gap-3 px-4 py-4 sm:px-5">
+          <div>
+            <h2 className="text-sm font-semibold">TOIL</h2>
+            {balanceQ.isLoading ? (
+              <Skeleton className="mt-2 h-8 w-32" />
+            ) : (
+              <p className="mt-1 flex items-baseline gap-2">
+                <span className="text-3xl font-semibold tabular-nums tracking-tight">{balance?.balance ?? 0}</span>
+                <span className="text-sm text-muted-foreground">hours to take</span>
               </p>
+            )}
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {balance?.total_earned ?? 0} earned and {balance?.total_spent ?? 0} used in {year}
+              {(balance?.pending_earned ?? 0) > 0 && <span className="font-medium text-warning">, {balance!.pending_earned} waiting for approval</span>}
+            </p>
+          </div>
+          {canAdd && <Button size="sm" onClick={() => setAddOpen(true)}><Plus />Add hours</Button>}
+        </header>
+
+        {/* ── Waiting for approval ───────────────────────────────────────
+              Any WC/CC can approve or reject, including what they logged
+              themselves. Who logged and who approved it are both kept. */}
+        {pendingEntries.length > 0 && (
+          <div className="border-t border-border/60 bg-amber-500/5">
+            <h3 className="px-4 pb-1 pt-3 text-xs font-medium text-warning sm:px-5">Waiting for approval</h3>
+            <ul className="divide-y divide-border/60">
               {pendingEntries.map((e) => (
-                <div
-                  key={e.id}
-                  className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium">
-                      {e.hours}hrs · {e.reason || "—"}
-                    </p>
+                <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm"><span className="font-medium tabular-nums">{e.hours} hours</span>{e.reason && `, ${e.reason}`}</p>
                     <p className="text-xs text-muted-foreground">
-                      {e.incident_date
-                        ? `Incident ${format(parseISO(String(e.incident_date)), "d MMM yyyy")}`
-                        : `Logged ${format(parseISO(String(e.created_at)), "d MMM yyyy")}`}
-                      {e.job_number ? ` · Job ${e.job_number}` : ""}
+                      {e.incident_date ? `Incident ${ukDate(e.incident_date)}` : `Logged ${ukDate(e.created_at)}`}
+                      {e.job_number ? `, job ${e.job_number}` : ""}
                     </p>
                   </div>
                   {isManager && (
-                    <>
-                      <button
-                        onClick={() =>
-                          approveMutation.mutate({
-                            id: e.id,
-                            action: "approved",
-                          })
-                        }
-                        disabled={approveMutation.isPending}
-                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-emerald-500/10 text-success hover:bg-emerald-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                        title="Approve"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() =>
-                          approveMutation.mutate({
-                            id: e.id,
-                            action: "rejected",
-                          })
-                        }
-                        disabled={approveMutation.isPending}
-                        className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center bg-red-500/10 text-destructive hover:bg-red-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                        title="Reject"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </>
+                    <div className="flex shrink-0 gap-2">
+                      <Button size="sm" variant="outline" disabled={approveMutation.isPending} onClick={() => approveMutation.mutate({ id: e.id, action: "rejected" })}>Reject</Button>
+                      <Button size="sm" disabled={approveMutation.isPending} onClick={() => approveMutation.mutate({ id: e.id, action: "approved" })}><Check />Approve</Button>
+                    </div>
                   )}
-                </div>
+                </li>
               ))}
-            </div>
-          )}
-
-          {/* ── Running-total ledger ──────────────────────────────────────
-                Bank-statement style. Each row shows when, what, hours,
-                job #, who authorised it, when, and the running balance
-                after that movement. Approved earned and spent rows
-                contribute to the running total; rejected and pending
-                rows are listed but marked. */}
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-              Ledger
-            </p>
-            {entriesQ.isLoading ? (
-              <div className="space-y-1.5">
-                {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} className="h-7 w-full" />
-                ))}
-              </div>
-            ) : ledgerRows.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic text-center py-4">
-                No TOIL recorded yet.
-              </p>
-            ) : (
-              <div className="border rounded-lg overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b bg-muted/50 text-[10px] uppercase tracking-widest text-muted-foreground">
-                        <th className="text-left font-semibold px-3 py-2">Date</th>
-                        <th className="text-left font-semibold px-3 py-2">Reason</th>
-                        <th className="text-right font-semibold px-3 py-2">Hours</th>
-                        <th className="text-left font-semibold px-3 py-2">Job #</th>
-                        <th className="text-left font-semibold px-3 py-2">Authorised by</th>
-                        <th className="text-left font-semibold px-3 py-2">Auth date</th>
-                        <th className="text-right font-semibold px-3 py-2">Balance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/50">
-                      {ledgerRows.map((e) => {
-                        const iLoggedThis = e.created_by === user?.id;
-                        const canManage =
-                          iLoggedThis ||
-                          isManager; // WC + CC can manage on their watch
-                        return (
-                          <LedgerRow
-                            key={e.id}
-                            entry={e}
-                            balanceAfter={balancesById.get(e.id)}
-                            canManage={canManage}
-                            onUpdate={(payload) =>
-                              updateMutation.mutate({ id: e.id, ...payload })
-                            }
-                            onDelete={() => {
-                              const isBooking = e.type === "spent" && !!e.shift_adjustment_id;
-                              if (
-                                confirm(
-                                  isBooking
-                                    ? `This is a booked TOIL shift. Deleting it refunds ${e.hours}hrs and also removes the booking from the calendar and crewing board. Continue?`
-                                    : `Delete this ${e.type} entry of ${e.hours}hrs? This cannot be undone.`
-                                )
-                              ) {
-                                deleteMutation.mutate(e.id);
-                              }
-                            }}
-                            saving={updateMutation.isPending || deleteMutation.isPending}
-                          />
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+            </ul>
           </div>
-        </CardContent>
-      </Card>
+        )}
+
+        {/* ── The record ─────────────────────────────────────────────────
+              Like a bank statement: what, when, who approved it, and what
+              was left after it. Rejected and waiting rows are listed but
+              don't count. On a phone each line stacks, so nothing runs off
+              the side. */}
+        {entriesQ.isLoading ? (
+          <div className="space-y-2 border-t border-border/60 p-4">
+            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
+          </div>
+        ) : ledgerRows.length === 0 ? (
+          <EmptyState variant="plain" icon={Clock} title="No TOIL recorded yet" className="border-t border-border/60" />
+        ) : (
+          <table className="w-full border-t border-border/60 text-sm max-sm:block">
+            <thead className="max-sm:sr-only">
+              <tr className="border-b border-border/60 text-xs text-muted-foreground">
+                <th scope="col" className="py-2 pl-5 pr-3 text-left font-medium">Date</th>
+                <th scope="col" className="px-3 py-2 text-left font-medium">Reason</th>
+                <th scope="col" className="px-3 py-2 text-left font-medium">Job number</th>
+                <th scope="col" className="px-3 py-2 text-left font-medium">Approved by</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Hours</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Left after</th>
+                <th scope="col" className="w-24 py-2 pl-3 pr-3"><span className="sr-only">Change</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60 max-sm:block">
+              {ledgerRows.map((e) => (
+                <LedgerRow
+                  key={e.id}
+                  entry={e}
+                  balanceAfter={balancesById.get(e.id)}
+                  // Whoever logged it, or a WC/CC.
+                  canManage={e.created_by === user?.id || isManager}
+                  onUpdate={(payload) => updateMutation.mutate({ id: e.id, ...payload })}
+                  onDelete={async () => {
+                    const isBooking = e.type === "spent" && !!e.shift_adjustment_id;
+                    if (await confirm({
+                      title: isBooking ? "Delete this TOIL shift?" : `Delete these ${e.hours} hours?`,
+                      body: isBooking
+                        ? `It's a booked shift off. The ${e.hours} hours are given back, and the booking comes off the calendar and the crewing board.`
+                        : "They come off the record and can't be brought back.",
+                      yes: "Delete",
+                    })) deleteMutation.mutate(e.id);
+                  }}
+                  saving={updateMutation.isPending || deleteMutation.isPending}
+                />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       <AddHoursDialog
         open={addOpen}
@@ -451,17 +342,9 @@ export function ProfileToilSection({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LedgerRow — bank-statement-style row with running balance.
-//
-// Earned/Approved → green +Xhrs, contributes to balance
-// Earned/Pending  → muted +Xhrs with "pending" badge, doesn't contribute
-// Earned/Rejected → strikethrough +Xhrs with "rejected" badge
-// Spent           → red −Xhrs, contributes to balance
-//
-// When `canManage` is true the row exposes inline edit (hours / reason /
-// job # / date) and delete buttons. Edit opens an in-row form; delete
-// confirms then removes. Both invalidate the parent's TOIL caches so the
-// table + balance refresh together.
+// LedgerRow: one line of the record. Earned is +, used is −; a rejected or
+// waiting line says so and doesn't change what's left. Whoever may change it
+// gets Edit (which opens a small form in the row) and Delete.
 // ─────────────────────────────────────────────────────────────────────────────
 function LedgerRow({
   entry,
@@ -500,14 +383,9 @@ function LedgerRow({
   const isRejected = entry.status === "rejected";
   const counts = (isEarned && entry.status === "approved") || entry.type === "spent";
 
-  const dateStr = entry.incident_date
-    ? format(parseISO(String(entry.incident_date)), "d MMM yyyy")
-    : format(parseISO(String(entry.created_at)), "d MMM yyyy");
-
-  const authDateStr =
-    entry.status === "approved" && entry.approved_at
-      ? format(parseISO(String(entry.approved_at)), "d MMM yyyy")
-      : "—";
+  const dateStr = ukDate(entry.incident_date ?? entry.created_at);
+  const approvedOn = entry.status === "approved" && entry.approved_at ? ukDate(entry.approved_at) : null;
+  const approved = [entry.approved_by_name, approvedOn].filter(Boolean).join(", ");
 
   const startEdit = () => {
     setEditHours(String(entry.hours));
@@ -533,66 +411,33 @@ function LedgerRow({
     setEditing(false);
   };
 
+  const id = `toil-${entry.id}`;
   if (editing) {
     return (
-      <tr className="bg-brand-soft/50">
-        <td className="px-3 py-2 align-top whitespace-nowrap">
-          <input aria-label="Date"
-            type="date"
-            value={editDate}
-            onChange={(e) => setEditDate(e.target.value)}
-            className="h-7 w-32 rounded border border-border px-2 text-xs bg-background"
-          />
-        </td>
-        <td className="px-3 py-2 align-top">
-          <input aria-label="Reason"
-            type="text"
-            value={editReason}
-            onChange={(e) => setEditReason(e.target.value)}
-            placeholder="Reason"
-            className="h-7 w-full rounded border border-border px-2 text-xs bg-background"
-          />
-        </td>
-        <td className="px-3 py-2 align-top text-right whitespace-nowrap">
-          <input aria-label="Hours"
-            type="number"
-            min="0.5"
-            step="0.5"
-            value={editHours}
-            onChange={(e) => setEditHours(e.target.value)}
-            className="h-7 w-16 rounded border border-border px-2 text-xs bg-background text-right font-mono tabular-nums"
-          />
-        </td>
-        <td className="px-3 py-2 align-top">
-          <input aria-label="Job number"
-            type="text"
-            value={editJob}
-            onChange={(e) => setEditJob(e.target.value)}
-            placeholder="Job #"
-            className="h-7 w-28 rounded border border-border px-2 text-xs bg-background font-mono"
-          />
-        </td>
-        <td colSpan={2} className="px-3 py-2 align-top text-muted-foreground text-[10px]">
-          Editing — approver / auth date unchanged
-        </td>
-        <td className="px-3 py-2 align-top whitespace-nowrap text-right">
-          <div className="inline-flex gap-1">
-            <button
-              onClick={() => setEditing(false)}
-              className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-              title="Cancel"
-              disabled={saving}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={saveEdit}
-              className="h-6 w-6 rounded flex items-center justify-center bg-emerald-500/10 text-success hover:bg-emerald-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-              title="Save"
-              disabled={saving}
-            >
-              <Save className="h-3.5 w-3.5" />
-            </button>
+      <tr className="bg-brand-soft/50 max-sm:block">
+        <td colSpan={7} className="px-4 py-4 max-sm:block sm:px-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_10rem_6rem]">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-date`}>Date</Label>
+              <Input id={`${id}-date`} type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5 max-sm:order-first max-sm:col-span-2">
+              <Label htmlFor={`${id}-reason`}>Reason</Label>
+              <Input id={`${id}-reason`} value={editReason} onChange={(e) => setEditReason(e.target.value)} />
+            </div>
+            <div className="space-y-1.5 max-sm:order-last max-sm:col-span-2">
+              <Label htmlFor={`${id}-job`}>Job number <span className="font-normal text-muted-foreground">(optional)</span></Label>
+              <Input id={`${id}-job`} value={editJob} onChange={(e) => setEditJob(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-hours`}>Hours</Label>
+              <Input id={`${id}-hours`} type="number" inputMode="decimal" min="0.5" step="0.5" value={editHours} onChange={(e) => setEditHours(e.target.value)} />
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+            <p className="mr-auto text-xs text-muted-foreground">Who approved it, and when, stays as it is.</p>
+            <Button size="sm" variant="outline" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
+            <Button size="sm" disabled={saving} onClick={saveEdit}><Check />Save</Button>
           </div>
         </td>
       </tr>
@@ -600,84 +445,35 @@ function LedgerRow({
   }
 
   return (
-    <tr className="hover:bg-muted/30 transition-colors group">
-      <td className="px-3 py-2 align-top whitespace-nowrap font-mono tabular-nums text-muted-foreground">
-        {dateStr}
+    <tr className="align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-4 max-sm:py-3">
+      <td className="whitespace-nowrap py-3 pl-5 pr-3 text-muted-foreground max-sm:col-start-1 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs">{dateStr}</td>
+      <td className="px-3 py-3 max-sm:col-start-1 max-sm:row-start-1 max-sm:p-0 max-sm:font-medium">
+        <span className={isRejected ? "text-muted-foreground" : ""}>{entry.reason || (isEarned ? "Hours earned" : "Shift off")}</span>
+        {isPending && <Badge variant="warning" className="ml-2">Waiting</Badge>}
+        {isRejected && <Badge variant="danger" className="ml-2">Rejected</Badge>}
       </td>
-      <td className="px-3 py-2 align-top">
-        <span className={isRejected ? "line-through text-muted-foreground" : ""}>
-          {entry.reason || (isEarned ? "Hours earned" : "Shift off (TOIL spent)")}
-        </span>
-        {(isPending || isRejected) && (
-          <Badge
-            variant={isRejected ? "destructive" : "outline"}
-            className="ml-2 text-[9px] px-1 py-0 align-middle"
-          >
-            {isPending ? "pending" : "rejected"}
-          </Badge>
-        )}
+      <td className={cn("whitespace-nowrap px-3 py-3 text-muted-foreground max-sm:col-start-1 max-sm:p-0 max-sm:text-xs", !entry.job_number && "max-sm:hidden")}>
+        <span className="sm:hidden">Job </span>{entry.job_number}
       </td>
-      <td
-        className={`px-3 py-2 align-top text-right font-mono tabular-nums whitespace-nowrap ${
-          isRejected
-            ? "line-through text-muted-foreground"
-            : isEarned
-            ? "text-success font-semibold"
-            : "text-destructive font-semibold"
-        }`}
-      >
-        {isEarned ? "+" : "−"}
-        {entry.hours}
+      <td className={cn("px-3 py-3 text-muted-foreground max-sm:col-start-1 max-sm:p-0 max-sm:text-xs", !approved && "max-sm:hidden")}>
+        <span className="sm:hidden">Approved by </span>{approved}
       </td>
-      <td className="px-3 py-2 align-top text-muted-foreground whitespace-nowrap">
-        {entry.job_number || "—"}
+      <td className={cn("whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0", isRejected && "font-normal text-muted-foreground")}>
+        {isEarned ? "+" : "−"}{entry.hours}
       </td>
-      <td className="px-3 py-2 align-top text-muted-foreground whitespace-nowrap">
-        {entry.approved_by_name ? (
-          <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="h-3 w-3 text-success" />
-            {entry.approved_by_name}
+      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground">
+        {counts && <>{balanceAfter ?? 0}<span className="sm:hidden"> left</span></>}
+      </td>
+      <td className="py-1.5 pl-3 pr-3 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-3 max-sm:-mr-2 max-sm:self-end max-sm:p-0">
+        {canManage && (
+          <span className="flex justify-end">
+            {/* A booked shift's hours and date belong to the booking. */}
+            {!isBooking && (
+              <Button variant="ghost" size="icon" className="text-muted-foreground" disabled={saving} onClick={startEdit} aria-label={`Edit ${entry.hours} hours on ${dateStr}`}><Pencil /></Button>
+            )}
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-red-500/10 hover:text-destructive" disabled={saving} onClick={onDelete} aria-label={`Delete ${entry.hours} hours on ${dateStr}`}><Trash2 /></Button>
           </span>
-        ) : (
-          "—"
         )}
-      </td>
-      <td className="px-3 py-2 align-top text-muted-foreground whitespace-nowrap font-mono tabular-nums">
-        {authDateStr}
-      </td>
-      <td className="px-3 py-2 align-top text-right whitespace-nowrap font-mono tabular-nums">
-        <div className="inline-flex items-center gap-2">
-          {counts ? (
-            <span className="font-semibold">{balanceAfter ?? 0}</span>
-          ) : (
-            <span className="text-muted-foreground/50">—</span>
-          )}
-          {canManage && (
-            <span className="inline-flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
-              {/* Title on a wrapper: disabled buttons don't show tooltips in every browser. */}
-              <span
-                className="inline-flex"
-                title={isBooking ? "Booked TOIL shift — edit it from the Shift Adjustments tab" : "Edit"}
-              >
-                <button aria-label="Edit TOIL entry"
-                  onClick={startEdit}
-                  disabled={saving || isBooking}
-                  className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
-              </span>
-              <button
-                onClick={onDelete}
-                disabled={saving}
-                className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-red-500/10 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                title="Delete"
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-        </div>
       </td>
     </tr>
   );
@@ -731,7 +527,7 @@ function AddHoursDialog({
       toast({
         title: "TOIL logged",
         description:
-          "Submitted for approval — a WC or CC will be notified.",
+          "Sent for approval. A WC or CC will be told.",
       });
       // Reset and close
       setHours("1");
@@ -755,22 +551,14 @@ function AddHoursDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Clock className="h-4 w-4 text-success" />
-            Log TOIL hours
-          </DialogTitle>
+          <DialogTitle>Add TOIL hours{profileName && !isOwn ? ` for ${profileName}` : ""}</DialogTitle>
+          <DialogDescription>A Watch or Crew Commander approves them before they count.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 pt-2">
-          {profileName && !isOwn && (
-            <p className="text-xs text-muted-foreground">
-              Logging hours for{" "}
-              <span className="font-semibold text-foreground">{profileName}</span>.
-            </p>
-          )}
+        <div className="space-y-4">
 
           <div>
-            <Label htmlFor="toil-hours" className="text-xs">
+            <Label htmlFor="toil-hours" >
               Hours worked
             </Label>
             <Input
@@ -781,12 +569,12 @@ function AddHoursDialog({
               step="0.5"
               value={hours}
               onChange={(e) => setHours(e.target.value)}
-              className="mt-1 h-8 text-sm"
+              className="mt-1.5"
             />
           </div>
 
           <div>
-            <Label htmlFor="toil-date" className="text-xs">
+            <Label htmlFor="toil-date" >
               Incident date
             </Label>
             <Input
@@ -794,12 +582,12 @@ function AddHoursDialog({
               type="date"
               value={incidentDate}
               onChange={(e) => setIncidentDate(e.target.value)}
-              className="mt-1 h-8 text-sm"
+              className="mt-1.5"
             />
           </div>
 
           <div>
-            <Label htmlFor="toil-job" className="text-xs">
+            <Label htmlFor="toil-job" >
               Job number{" "}
               <span className="text-muted-foreground font-normal">(optional)</span>
             </Label>
@@ -808,31 +596,25 @@ function AddHoursDialog({
               placeholder="e.g. INC-2026-04821"
               value={jobNumber}
               onChange={(e) => setJobNumber(e.target.value)}
-              className="mt-1 h-8 text-sm"
+              className="mt-1.5"
             />
           </div>
 
           <div>
-            <Label htmlFor="toil-reason" className="text-xs">
+            <Label htmlFor="toil-reason" >
               Reason
             </Label>
             <Input
               id="toil-reason"
-              placeholder="e.g. Held up at incident — Maryhill Rd fire"
+              placeholder="e.g. Held up at an incident, Maryhill Road fire"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="mt-1 h-8 text-sm"
+              className="mt-1.5"
             />
           </div>
-
-          <p className="text-[11px] text-muted-foreground">
-            All TOIL entries are submitted as pending and require sign-off
-            by a WC or CC. Audit trail records who logged it and who
-            approved it.
-          </p>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -846,7 +628,7 @@ function AddHoursDialog({
                 Logging…
               </>
             ) : (
-              `Submit ${hours}hrs for approval`
+              `Send ${Number(hours) || 0} ${Number(hours) === 1 ? "hour" : "hours"} for approval`
             )}
           </Button>
         </DialogFooter>

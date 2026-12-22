@@ -382,7 +382,7 @@ export default function ProfileDetail() {
           key: "oneone",
           label: "Last 1:1",
           value: lastNote ? dayMonth(lastNote) : "None yet",
-          sub: lastNote ? `${daysSince(lastNote)} days ago, in your notes` : "your notes are private to you",
+          sub: lastNote ? `${daysSince(lastNote)} days ago, in your notes` : "only you see your notes",
           onClick: () => openTab("notes"),
         }]
       : []),
@@ -772,7 +772,7 @@ export default function ProfileDetail() {
       {tab === "hours" && userId && (
         <div className="flex flex-col gap-4">
           {hoursOptions.length > 1 && (
-            <div role="tablist" aria-label="Hours" className="grid w-full max-w-md rounded-xl bg-muted p-1" style={{ gridTemplateColumns: `repeat(${hoursOptions.length}, minmax(0, 1fr))` }}>
+            <div role="tablist" aria-label="Hours" className="grid w-full max-w-md rounded-xl bg-track p-1" style={{ gridTemplateColumns: `repeat(${hoursOptions.length}, minmax(0, 1fr))` }}>
               {hoursOptions.map((o) => (
                 <button
                   key={o.key}
@@ -782,7 +782,7 @@ export default function ProfileDetail() {
                   onClick={() => setHoursView(o.key)}
                   className={cn(
                     "h-8 rounded-lg text-xs font-medium transition-colors pointer-coarse:h-10",
-                    hoursActive === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    hoursActive === o.key ? "bg-raised font-semibold text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {o.label}
@@ -792,9 +792,7 @@ export default function ProfileDetail() {
           )}
           {hoursActive === "toil" && <ProfileToilSection profileUserId={userId} profileName={user?.name} />}
           {hoursActive === "h4h" && (
-            <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
-              <H4HLedgerSection userId={userId} canSettle={isViewingOwnProfile} />
-            </section>
+            <H4HLedgerSection userId={userId} canSettle={isViewingOwnProfile} />
           )}
           {hoursActive === "adjustments" && <ProfileShiftAdjustmentsSection profileUserId={userId} />}
         </div>

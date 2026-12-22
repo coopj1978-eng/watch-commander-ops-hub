@@ -6,6 +6,7 @@ import backend from "@/lib/backend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 
 // What the Station Assistant answers from: every PDF, Word and Excel file in
 // Documents (read page by page, section by section or sheet by sheet, so
@@ -19,6 +20,7 @@ const day = (iso?: string | null) =>
 export function KnowledgeDialog({ open, onOpenChange, focusNote }: { open: boolean; onOpenChange: (o: boolean) => void; focusNote?: number | null }) {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [openNote, setOpenNote] = useState<number | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const { data, isLoading, isError } = useQuery({
@@ -151,7 +153,7 @@ export function KnowledgeDialog({ open, onOpenChange, focusNote }: { open: boole
                         <Button
                           size="sm" variant="ghost" className="text-destructive hover:text-destructive" aria-label={`Remove the note ${n.title}`}
                           disabled={removeNote.isPending}
-                          onClick={() => { if (confirm(`Remove the note "${n.title}"? The assistant won't find it any more.`)) removeNote.mutate(n.id); }}
+                          onClick={async () => { if (await confirm({ title: `Remove the note “${n.title}”?`, body: "The assistant won't find it any more.", yes: "Remove" })) removeNote.mutate(n.id); }}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

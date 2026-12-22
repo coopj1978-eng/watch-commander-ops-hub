@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { priorityKey, priorityLabel, rewordLine } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "@/components/tasks/LineEditInput";
 import { readTypedLink } from "@/lib/lineLinks";
@@ -223,6 +224,7 @@ function Tag({ bg, fg, weight = 600, children }: { bg: string; fg: string; weigh
 
 export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }: TaskTemplateManagerProps) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<"list" | "create" | "edit">("list");
@@ -443,8 +445,8 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
     scrollFormTop();
   };
 
-  const handleDelete = (t: TaskTemplate) => {
-    if (confirm(`Delete template "${t.name}"?`)) {
+  const handleDelete = async (t: TaskTemplate) => {
+    if (await confirm({ title: `Delete the template “${t.name}”?`, yes: "Delete" })) {
       deleteMutation.mutate(t.id, { onSuccess: () => { if (editingId === t.id) setMode("list"); } });
     }
   };
@@ -942,7 +944,7 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
 .dark .ttm-input,.dark .ttm-num{color-scheme:dark}
 .ttm-select-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--cal-muted);pointer-events:none}
 
-.ttm-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--cal-surface-3)}
+.ttm-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--track)}
 .ttm-seg-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ttm-seg-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ttm-seg-6{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -950,7 +952,7 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
 .ttm-seg button{height:34px;padding:0 6px;border-radius:9px;border:none;background:transparent;color:var(--cal-ink-2);font:inherit;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .ttm-seg-4 button{height:36px}
 .ttm-seg button:hover{color:var(--cal-ink)}
-.ttm-seg button[aria-checked="true"]{background:var(--cal-surface);color:var(--cal-ink);font-weight:600;box-shadow:var(--cal-shadow)}
+.ttm-seg button[aria-checked="true"]{background:var(--raised);color:var(--cal-ink);font-weight:600;box-shadow:var(--raised-shadow)}
 
 .ttm-cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ttm-cl-item{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 12px;border-radius:10px;background:var(--cal-surface-2);color:var(--cal-ink);font-size:14px}

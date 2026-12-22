@@ -420,7 +420,7 @@ export default function Tasks() {
 
   // Your watch isn't on: switch between the shift on duty and your own watch's next shift.
   const viewSwitch = !myWatchOnDuty && shiftData?.on_duty_watch && user?.watch_unit ? (
-    <div role="group" aria-label="Which board" style={{ display: "inline-flex", alignSelf: "flex-start", padding: 4, borderRadius: 12, background: "var(--cal-surface-3)", gap: 2 }}>
+    <div role="group" aria-label="Which board" style={{ display: "inline-flex", alignSelf: "flex-start", padding: 4, borderRadius: 12, background: "var(--track)", gap: 2 }}>
       {([["mine", `My watch · ${user.watch_unit}`], ["duty", `On duty now · ${shiftData.on_duty_watch}`]] as const).map(([v, label]) => (
         <button
           key={v}
@@ -431,7 +431,7 @@ export default function Tasks() {
           style={{
             height: 34, padding: "0 12px", borderRadius: 9, border: "none", font: "inherit", fontSize: 13, cursor: "pointer",
             ...(boardView === v
-              ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+              ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
               : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
           }}
         >
@@ -545,7 +545,7 @@ export default function Tasks() {
             ) : (
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
                 {/* Board / List */}
-                <div role="group" aria-label="View" style={{ display: "inline-flex", padding: 4, borderRadius: 14, background: "var(--cal-surface-3)", gap: 2 }}>
+                <div role="group" aria-label="View" style={{ display: "inline-flex", padding: 4, borderRadius: 14, background: "var(--track)", gap: 2 }}>
                   {([["board", "Shift board", LayoutGrid], ["list", "All tasks", List]] as const).map(([mode, label, Icon]) => (
                     <button
                       key={mode}
@@ -557,7 +557,7 @@ export default function Tasks() {
                         height: 36, padding: "0 14px", borderRadius: 10, border: "none", font: "inherit", fontSize: 14, cursor: "pointer",
                         display: "inline-flex", alignItems: "center", gap: 6,
                         ...(viewMode === mode
-                          ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+                          ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
                           : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
                       }}
                     >

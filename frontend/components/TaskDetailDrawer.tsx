@@ -9,6 +9,7 @@ import { getNextShiftDate, getShiftForDate } from "@/lib/shiftRota";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { loadImageFile } from "@/lib/loadImage";
 import {
   X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink, Eye, Lock,
@@ -76,11 +77,11 @@ const CSS = `
 .tdd-chip[aria-pressed="true"]{border:2px solid var(--cal-ink);background:var(--cal-surface-2);color:var(--cal-ink);font-weight:600;padding:0 11px}
 .tdd-chip:disabled{cursor:default}
 @media (min-width:640px){.tdd-chip{height:32px;padding:0 11px}.tdd-chip[aria-pressed="true"]{padding:0 10px}}
-.tdd-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--cal-surface-3)}
+.tdd-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--track)}
 .tdd-seg-btn{height:34px;border-radius:9px;border:none;background:transparent;color:var(--cal-ink-2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
 .tdd-seg-btn:hover:not(:disabled){color:var(--cal-ink)}
 .tdd-seg-btn:disabled{cursor:default}
-.tdd-seg-btn[aria-checked="true"],.tdd-seg-btn[aria-selected="true"]{background:var(--cal-surface);color:var(--cal-ink);font-weight:600;box-shadow:var(--cal-shadow)}
+.tdd-seg-btn[aria-checked="true"],.tdd-seg-btn[aria-selected="true"]{background:var(--raised);color:var(--cal-ink);font-weight:600;box-shadow:var(--raised-shadow)}
 .tdd-soft{border:none;background:var(--cal-surface-2);color:var(--cal-ink-2);cursor:pointer;transition:background-color .15s}
 .tdd-soft:hover{background:var(--cal-surface-3);color:var(--cal-ink)}
 .tdd-soft[aria-expanded="true"]{background:var(--cal-brand-soft);color:var(--cal-brand-text)}
@@ -147,6 +148,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   // so nobody is offered a change that would then be refused.
   const canEdit = canWork && (isNewTask || canEditTaskDetails(task as any, user, userRole));
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
 
   const [title, setTitle] = useState("");
@@ -436,8 +438,8 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
 
   const cancelAddItem = () => { setAddingItem(false); setNewChecklistItem(""); };
 
-  const handleDelete = () => {
-    if (confirm(`Delete "${task.title}"? This cannot be undone.`)) deleteMutation.mutate();
+  const handleDelete = async () => {
+    if (await confirm({ title: `Delete “${task.title}”?`, body: "It can't be brought back.", yes: "Delete" })) deleteMutation.mutate();
   };
 
   const onPriorityKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

@@ -366,7 +366,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
               {oneDay ? (
                 <>
-                  <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--cal-surface-3)" }}>
+                  <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--track)" }}>
                     {DAYS.map((d) => {
                       const on = phoneDay === d.key;
                       const n = cardsOf(`${d.key}-day`).length + cardsOf(`${d.key}-night`).length;
@@ -381,7 +381,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                           style={{
                             height: 48, borderRadius: 10, border: "none", font: "inherit", fontSize: 12, cursor: "pointer",
                             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3,
-                            ...(on ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 700, boxShadow: "var(--cal-shadow)" } : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
+                            ...(on ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" } : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
                           }}
                         >
                           {d.short}

@@ -18,6 +18,7 @@ import {
   Building2, Check, Flame, Home, Wrench, RefreshCw, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { useIsWC } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
@@ -196,6 +197,7 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
   const sections = SECTION_CONFIG.filter((c) => !exclude.includes(c.type));
   const annualOnly = exclude.includes("multistory");
   const { toast } = useToast();
+  const confirm = useConfirm();
   const qc        = useQueryClient();
   const isWC      = useIsWC();
   const { user }  = useAuth();
@@ -324,8 +326,8 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
               size="sm"
               className="gap-2"
               disabled={generateMutation.isPending}
-              onClick={() => {
-                if (confirm(`Generate inspection assignments for ${year}? Existing assignments will not be duplicated.`)) {
+              onClick={async () => {
+                if (await confirm({ title: `Generate the inspections for ${year}?`, body: "Any already there are kept as they are, not doubled up.", yes: "Generate", danger: false })) {
                   generateMutation.mutate();
                 }
               }}

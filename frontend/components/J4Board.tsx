@@ -104,8 +104,8 @@ export default function J4Board() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Which lines" className="inline-flex rounded-lg border bg-muted/40 p-0.5">
-          {([["board", `On the board${onBoard.length ? ` · ${onBoard.length}` : ""}`], ["cleared", "Cleared"]] as const).map(([key, label]) => (
+        <div role="tablist" aria-label="Which lines" className="inline-flex gap-0.5 rounded-xl bg-track p-[3px]">
+          {([["board", onBoard.length ? `On the board (${onBoard.length})` : "On the board"], ["cleared", "Cleared"]] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -113,8 +113,8 @@ export default function J4Board() {
               aria-selected={view === key}
               onClick={() => setView(key)}
               className={cn(
-                "min-h-9 rounded-md px-3 text-sm font-medium transition-colors",
-                view === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                "min-h-9 rounded-[9px] px-3 text-sm font-medium transition-colors",
+                view === key ? "bg-raised font-semibold text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {label}

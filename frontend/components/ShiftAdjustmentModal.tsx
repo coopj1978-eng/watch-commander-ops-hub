@@ -4,6 +4,7 @@ import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -109,6 +110,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   const userRole = useUserRole();
   const isManager = ["WC", "CC"].includes(userRole);
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
 
   const today = defaultDate
@@ -336,10 +338,12 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
     setType(null);
   };
 
-  const confirmDelete = (a: { id: number; type: AdjType }, onDone?: () => void) => {
-    if (!confirm(
-      `Delete this ${TYPE_CONFIG[a.type].label} booking? Its calendar entries are removed and any TOIL hours refunded.`
-    )) return;
+  const confirmDelete = async (a: { id: number; type: AdjType }, onDone?: () => void) => {
+    if (!(await confirm({
+      title: `Delete this ${TYPE_CONFIG[a.type].label} booking?`,
+      body: "It comes off the calendar, and any TOIL hours spent on it are given back.",
+      yes: "Delete",
+    }))) return;
     deleteMutation.mutate(a.id, { onSuccess: () => onDone?.() });
   };
 

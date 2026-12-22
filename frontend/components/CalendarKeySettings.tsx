@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 
 // Helper keys (John, Dec 2026): make a key here, tick what it may do, and
 // give it to your helper (Claude). It then works like your own login — with
@@ -32,6 +33,7 @@ const when = (iso?: string | null) =>
 export function CalendarKeySettings() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [name, setName] = useState("Claude");
   const [scopes, setScopes] = useState<string[]>(["calendar"]);
   const [days, setDays] = useState(30);
@@ -155,7 +157,7 @@ export function CalendarKeySettings() {
                   variant="ghost"
                   className="text-destructive hover:text-destructive"
                   disabled={revoke.isPending}
-                  onClick={() => { if (confirm(`Remove the key "${k.name}"? Anything using it stops working.`)) revoke.mutate(k.id); }}
+                  onClick={async () => { if (await confirm({ title: `Remove the key “${k.name}”?`, body: "Anything using it stops working.", yes: "Remove" })) revoke.mutate(k.id); }}
                   aria-label={`Remove the key ${k.name}`}
                 >
                   <Trash2 className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">Remove</span>

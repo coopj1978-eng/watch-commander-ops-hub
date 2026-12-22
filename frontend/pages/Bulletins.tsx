@@ -6,6 +6,7 @@ import backend from "@/lib/backend";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import {
   Card,
   CardContent,
@@ -173,6 +174,7 @@ function BulletinRow({
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const scopeLabel =
     b.scope === "station"
@@ -286,8 +288,8 @@ function BulletinRow({
                   variant="ghost"
                   className="ml-auto text-destructive hover:bg-red-500/10 hover:text-destructive"
                   disabled={deleteMutation.isPending}
-                  onClick={() => {
-                    if (confirm("Delete this bulletin? This cannot be undone.")) {
+                  onClick={async () => {
+                    if (await confirm({ title: "Delete this bulletin?", body: "It can't be brought back.", yes: "Delete" })) {
                       deleteMutation.mutate();
                     }
                   }}

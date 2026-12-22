@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/App";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { cn } from "@/lib/utils";
 import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInline } from "@/lib/assistantText";
 import { ProposalCard } from "@/components/assistant/ProposalCard";
@@ -279,6 +280,7 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
 export default function AssistantPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
   const [text, setText] = useState("");
@@ -656,7 +658,7 @@ export default function AssistantPage() {
                   </button>
                   <Button
                     size="icon" variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete the chat ${c.title}`}
-                    onClick={() => { if (confirm("Delete this chat?")) removeChat.mutate(c.id); }}
+                    onClick={async () => { if (await confirm({ title: "Delete this chat?", body: c.title, yes: "Delete" })) removeChat.mutate(c.id); }}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

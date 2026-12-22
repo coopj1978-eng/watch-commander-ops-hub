@@ -38,6 +38,7 @@ import ResetPassword from "./pages/ResetPassword";
 import { applyTheme, getStoredTheme } from "./lib/theme";
 import { backendClient } from "./lib/backend";
 import { FeatureFlagProvider } from "./lib/feature-flags";
+import { ConfirmProvider } from "./components/ConfirmBox";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -159,7 +160,9 @@ function AppInner() {
       }}
     >
       <FeatureFlagProvider>
-        <AppRoutes />
+        <ConfirmProvider>
+          <AppRoutes />
+        </ConfirmProvider>
       </FeatureFlagProvider>
     </AuthContext.Provider>
   );

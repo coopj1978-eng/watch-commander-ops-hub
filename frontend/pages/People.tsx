@@ -37,6 +37,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { invalidateAbsenceViews, localTodayIso, useSickOn } from "@/lib/absences";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { ukDate } from "@/lib/ukDate";
 import { drivingSkill } from "@/lib/qualifications";
 import { PATHWAY_FILTERS, isDriverSearch, matchesPathwayFilter, pathwayLabel } from "@/lib/driverPathway";
@@ -67,6 +68,7 @@ export default function People() {
   const isPhone = useIsPhone();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [searchParams, setSearchParams] = useSearchParams();
   
@@ -608,8 +610,8 @@ export default function People() {
                     <button
                       type="button"
                       disabled={bookBackFit.isPending}
-                      onClick={() => {
-                        if (confirm(`Book ${user.name} back fit for duty from today?`)) {
+                      onClick={async () => {
+                        if (await confirm(fitQuestion(user.name))) {
                           bookBackFit.mutate(sickOn.openAbsence.get(user.id)!);
                         }
                       }}
@@ -848,8 +850,8 @@ export default function People() {
                                 variant="ghost"
                                 className="h-7 px-2 text-xs text-success hover:bg-emerald-500/10 hover:text-success"
                                 disabled={bookBackFit.isPending}
-                                onClick={() => {
-                                  if (confirm(`Book ${user.name} back fit for duty from today?`)) {
+                                onClick={async () => {
+                                  if (await confirm(fitQuestion(user.name))) {
                                     bookBackFit.mutate(sickOn.openAbsence.get(user.id)!);
                                   }
                                 }}
@@ -930,6 +932,14 @@ export default function People() {
 }
 
 /** An empty table cell: a dash on screen, "None" to a screen reader. */
+/** "Mark fit" books their sickness closed, so it's asked first. */
+const fitQuestion = (name: string) => ({
+  title: `Mark ${name} fit for duty?`,
+  body: "This books them back from today and closes the sickness.",
+  yes: "Mark fit",
+  danger: false,
+});
+
 function NoValue() {
   return (
     <span className="text-muted-foreground">

@@ -1514,7 +1514,7 @@ function Toolbar({
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {filters}
-        <div role="group" aria-label="View" style={{ display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--cal-surface-3)", gap: 2 }}>
+        <div role="group" aria-label="View" style={{ display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--track)", gap: 2 }}>
           {(["day", "week", "month", "year", "agenda"] as CalendarViewType[]).map((v) => (
             <button
               key={v}
@@ -1525,7 +1525,7 @@ function Toolbar({
               style={{
                 height: 34, padding: "0 14px", borderRadius: 9, border: "none", font: "inherit", fontSize: 14, cursor: "pointer",
                 ...(view === v
-                  ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+                  ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
                   : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
               }}
             >
@@ -1568,7 +1568,7 @@ function PhoneHeader({ date, onPrev, onNext, onToday, filters, list, onListChang
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <button type="button" onClick={onToday} className="cal-btn" style={{ height: 40, padding: "0 14px", fontWeight: 600, fontSize: 14 }}>Today</button>
         {filters}
-        <div role="group" aria-label="View" style={{ marginLeft: "auto", display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--cal-surface-3)" }}>
+        <div role="group" aria-label="View" style={{ marginLeft: "auto", display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--track)" }}>
           {[false, true].map((l) => (
             <button
               key={String(l)}
@@ -1579,7 +1579,7 @@ function PhoneHeader({ date, onPrev, onNext, onToday, filters, list, onListChang
               style={{
                 height: 40, padding: "0 14px", borderRadius: 9, border: "none", font: "inherit", fontSize: 13, cursor: "pointer",
                 ...(list === l
-                  ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+                  ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
                   : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
               }}
             >

@@ -164,8 +164,8 @@ export default function DriverPathwayPage() {
           </Select>
         )}
       >
-        {!isLoading && <>{drivers} {drivers === 1 ? "driver" : "drivers"} and {onPathway} on the pathway. </>}
-        Someone is a driver once they pass ERD. Change a person's stage on their profile and it shows here straight away.
+        {!isLoading && <>{drivers} {drivers === 1 ? "driver" : "drivers"} (passed ERD) and {onPathway} on the pathway. </>}
+        Change a stage on the person's profile.
       </PageHeader>
 
       {/* ── Every watch at a glance ─────────────────────────────────────── */}

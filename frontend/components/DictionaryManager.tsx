@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { useIsWC } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { Loader2, Plus, Pencil, Trash2, X, Check, BookOpen, Award, Lock } from "lucide-react";
@@ -41,6 +42,7 @@ interface DictionaryManagerProps {
 export function DictionaryManager({ type, title, description, icon, isOpen, onClose }: DictionaryManagerProps) {
   const backend = useBackend();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const isWC = useIsWC();
   const { user } = useAuth();
@@ -188,8 +190,8 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
     updateMutation.mutate({ id, value: editValue.trim() });
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this entry? It may be in use by firefighter profiles.")) {
+  const handleDelete = async (id: number, name: string) => {
+    if (await confirm({ title: `Delete “${name}”?`, body: "It may still be on someone's profile.", yes: "Delete" })) {
       deleteMutation.mutate(id);
     }
   };
@@ -319,7 +321,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                             <Button aria-label="Delete"
                               size="sm"
                               variant="ghost"
-                              onClick={() => handleDelete(item.id)}
+                              onClick={() => handleDelete(item.id, item.value)}
                               disabled={deleteMutation.isPending}
                             >
                               <Trash2 className="h-4 w-4" />

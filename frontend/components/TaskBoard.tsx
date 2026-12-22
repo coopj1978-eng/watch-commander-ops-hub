@@ -13,6 +13,7 @@ import TaskCard from "./TaskCard";
 import QuickAddCard from "./QuickAddCard";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { ToastAction } from "@/components/ui/toast";
 import { canEditTaskDetails, useIsPhone } from "@/lib/taskUi";
 import { useAuth } from "@/App";
@@ -246,6 +247,7 @@ export default function TaskBoard({
   shiftStart,
 }: TaskBoardProps) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const role = useUserRole();
@@ -354,13 +356,14 @@ export default function TaskBoard({
     setNewColName(""); setAddingColumn(false);
   };
 
-  const handleDeleteColumn = (id: number) => {
+  const handleDeleteColumn = async (id: number) => {
     const col = columns.find((c) => c.id === id);
     const count = tasks.filter((t) => t.status === col?.status_key).length;
-    if (confirm(count > 0
-      ? `Delete "${col?.name}"? ${count} task${count !== 1 ? "s" : ""} will be moved to the first column.`
-      : `Delete column "${col?.name}"?`
-    )) deleteColumnMutation.mutate(id);
+    if (await confirm({
+      title: `Delete the column “${col?.name}”?`,
+      body: count > 0 ? `Its ${count === 1 ? "task moves" : `${count} tasks move`} to the first column.` : undefined,
+      yes: "Delete",
+    })) deleteColumnMutation.mutate(id);
   };
 
   // Delete hides the card at once and only deletes after a few seconds, so Undo can bring it back.
@@ -633,7 +636,7 @@ export default function TaskBoard({
           role="tablist"
           aria-label="Columns"
           style={{
-            padding: 4, borderRadius: 14, background: "var(--cal-surface-3)", gap: 4,
+            padding: 4, borderRadius: 14, background: "var(--track)", gap: 4,
             ...(fewTabs
               ? { display: "grid", gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }
               : { display: "flex", overflowX: "auto" }),
@@ -656,7 +659,7 @@ export default function TaskBoard({
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 10px", whiteSpace: "nowrap",
                   ...(fewTabs ? {} : { flex: "1 0 auto" }),
                   ...(on
-                    ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+                    ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
                     : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
                 }}
               >

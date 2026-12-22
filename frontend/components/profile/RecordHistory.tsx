@@ -38,7 +38,7 @@ function describe(e: Entry): string[] {
     else if (k === "driver" && v && typeof v === "object") ((v as { lgv?: boolean }).lgv ? ticked : unticked).push("LGV");
     else if (k === "driverPathway" && v && typeof v === "object") {
       const step = DRIVER_STEPS.find((s) => s.value === (v as { status?: string }).status);
-      out.push(step ? `moved their driver pathway to ${step.label.toLowerCase()}` : "updated their driver pathway");
+      out.push(step ? `moved their driver pathway to ${softStart(step.label)}` : "updated their driver pathway");
     } else if (k === "rank" && v) out.push(`changed their rank to ${v}`);
     else if (k === "station" && v) out.push(`moved them to ${v}`);
     else if (k === "watch") out.push(v ? `moved them to ${v} Watch` : "took them off a watch");
@@ -48,6 +48,9 @@ function describe(e: Entry): string[] {
   if (unticked.length) out.push(`took ${unticked.join(", ")} off`);
   return [...new Set(out)].length ? [...new Set(out)] : ["updated their record"];
 }
+
+/** Mid-sentence: "passed LGV", but ERD keeps its capitals. */
+const softStart = (label: string) => label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });

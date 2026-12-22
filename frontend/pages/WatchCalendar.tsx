@@ -20,6 +20,7 @@ import RosterDayDialog, { ROSTER_DAYS_KEY } from "@/components/RosterDayDialog";
 import WatchRosterDays from "@/components/WatchRosterDays";
 import { withRosterDays } from "@/lib/rosterDays";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import type { CalendarVisibility } from "~backend/calendar/types";
 import type { Task } from "~backend/task/types";
 import type { Inspection } from "~backend/inspection/types";
@@ -35,6 +36,7 @@ import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 export default function UnifiedCalendar() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const userId = user?.id ?? "user_123";
 
@@ -421,13 +423,16 @@ export default function UnifiedCalendar() {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!editingEvent) return;
     const isBooking = !!(editingEvent.data as { shift_adjustment_id?: number | null })?.shift_adjustment_id;
-    const message = isBooking
-      ? `Delete "${editingEvent.title}"?\n\nThis cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and the cover entries are removed.`
-      : `Delete "${editingEvent.title}"? This cannot be undone.`;
-    if (confirm(message)) deleteMutation.mutate(editingEvent.id);
+    if (await confirm({
+      title: `Delete “${editingEvent.title}”?`,
+      body: isBooking
+        ? "This cancels the whole booking: any TOIL hours are given back and the cover comes off the calendar."
+        : "It can't be brought back.",
+      yes: "Delete",
+    })) deleteMutation.mutate(editingEvent.id);
   };
 
   const toggleCalendar = (key: string) => {
