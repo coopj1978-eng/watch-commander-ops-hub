@@ -48,8 +48,9 @@ export function QualificationsPanel({
   const tiles = [...QUALIFICATIONS.slice(0, 2), null, ...QUALIFICATIONS.slice(2)];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-6">
+    <div className="@container flex flex-col gap-4">
+      {/* Six across only where "Hooklift" and its tick fit on a tile; otherwise two rows of three. */}
+      <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 @[42.5rem]:grid-cols-6">
         {tiles.map((q) => {
           if (!q) {
             const on = driver;
@@ -82,7 +83,7 @@ export function QualificationsPanel({
                 >
                   {erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}`
                     : driver ? "Passed ERD (blue lights)"
-                    : driving.lgv ? "Passed LGV — a Driver once ERD is passed"
+                    : driving.lgv ? "Passed LGV. A Driver once ERD is passed"
                     : editing ? "Set on the driver pathway" : "Not held"}
                 </span>
               </div>
@@ -120,7 +121,8 @@ export function QualificationsPanel({
                     : "text-muted-foreground"
                 )}
               >
-                {note ? note.text : on ? q.label : editing ? "Tap to add" : "Not held"}
+                {/* A soft hyphen: "decontamination" is wider than a narrow tile. */}
+                {note ? note.text : on ? q.label.replace("decontamination", "decon\u00adtamination") : editing ? "Tap to add" : "Not held"}
               </span>
             </Tile>
           );
@@ -160,7 +162,7 @@ export function QualificationsPanel({
         )}
       </div>
       {editing && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           The crewing board uses these. Each one is also a skill: adding one puts it on their Skills tab, and removing it takes the skill (and its dates) off. Driving is set on the driver pathway below.
         </p>
       )}

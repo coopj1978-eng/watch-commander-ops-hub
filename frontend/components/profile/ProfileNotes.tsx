@@ -1,163 +1,148 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Bell, Calendar as CalendarIcon, Download, FileText, Loader2, MoreHorizontal, Paperclip, Pencil, Plus, Trash2, X,
-  StickyNote,
-} from "lucide-react";
+import { format, isSameDay, parseISO, startOfToday } from "date-fns";
+import { CalendarDays, FileText, Loader2, MoreHorizontal, Paperclip, Pencil, Plus, StickyNote, Trash2, X } from "lucide-react";
+import { useAuth } from "@/App";
 import { useBackend } from "@/lib/rbac";
 import type { note as noteApi } from "@/client";
-import { Button } from "@/components/ui/button";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useToast } from "@/components/ui/use-toast";
-import { cn } from "@/lib/utils";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { useConfirm } from "@/components/ConfirmBox";
 import { EmptyState } from "@/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/use-toast";
+import { fileSizeLabel } from "@/lib/assistantFiles";
+import { refreshCalendar } from "@/lib/calendarQueries";
+import { useKept } from "@/lib/useKept";
+import { cn } from "@/lib/utils";
 
-// The Notes & 1:1s tab (Nov 2026). Each note has a title — what it was about —
-// so the list reads at a glance, and the writer can edit or delete it. Notes
-// stay private to whoever wrote them (the server only ever lists your own).
+// The Notes & 1:1s tab. A title says what each note was about, so the list
+// reads at a glance, and its writer can change or delete it. Notes stay private
+// to whoever wrote them (the server only ever lists your own).
+//
+// On a computer a new one is written beside the earlier ones, so last time's is
+// there to read. A phone shows the notes first, with a button for a new one.
 
 type Note = noteApi.Note;
-
-const longDate = (d: string) =>
-  new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 // A note can hold as many files as it needs (the server's limit is per file).
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif";
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
-const sizeText = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-const titleCls = "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm font-medium placeholder:font-normal";
-const textCls = "w-full rounded-xl border border-border bg-background p-3 text-sm";
-const dateCls = "h-8 pointer-coarse:h-11 rounded-lg border border-border bg-background px-2 text-xs text-foreground";
 
 interface Draft {
   title: string;
-  note_text: string;
-  next_follow_up_date: string;
-  reminder_enabled: boolean;
+  text: string;
+  /** YYYY-MM-DD, or "" for none. */
+  followUp: string;
+  onCalendar: boolean;
+  files: File[];
 }
-const EMPTY: Draft = { title: "", note_text: "", next_follow_up_date: "", reminder_enabled: false };
+const BLANK: Draft = { title: "", text: "", followUp: "", onCalendar: false, files: [] };
+const draftOf = (n: Note): Draft => ({ title: n.title ?? "", text: n.note_text, followUp: n.next_follow_up_date ?? "", onCalendar: n.reminder_enabled, files: [] });
+const same = (a: Draft, b: Draft) => a.title === b.title && a.text === b.text && a.followUp === b.followUp && a.onCalendar === b.onCalendar && a.files.length === b.files.length;
+/** The day goes on the writer's calendar only when there is a day. */
+const onCalendar = (d: Draft) => d.onCalendar && !!d.followUp;
 
-/** Title, note, follow-up date and reminder — shared by "new note" and "edit". */
-function NoteFields({ draft, onChange, firstName, autoFocus }: {
-  draft: Draft;
-  onChange: (d: Draft) => void;
+/**
+ * Half-written notes on a computer, by writer and person, kept while the hub is
+ * open: a look at another tab or another person doesn't lose one, and it never
+ * turns up on someone else's page.
+ */
+const halfWritten = new Map<string, Draft>();
+
+export function ProfileNotes({ profileId, firstName, notes, failed, onRetry, canWrite }: {
+  profileId: number;
   firstName: string;
-  autoFocus?: boolean;
+  /** Undefined until they've loaded. */
+  notes: Note[] | undefined;
+  failed: boolean;
+  onRetry: () => void;
+  /** Can add new notes about this person (changing your own is always allowed). */
+  canWrite: boolean;
 }) {
+  const { refresh, attach, fits } = useNoteHelpers(profileId);
+  const [writing, setWriting] = useState<Note | "new" | null>(null);
+  const [attachingTo, setAttachingTo] = useState<number | null>(null);
+  const { toast } = useToast();
+  const fileBox = useRef<HTMLInputElement>(null);
+  const filesFor = useRef<number | null>(null);
+
+  const addFiles = async (picked: FileList | null) => {
+    const id = filesFor.current;
+    const files = fits(picked);
+    if (!id || !files.length) return;
+    setAttachingTo(id);
+    const lost = await attach(id, files);
+    setAttachingTo(null);
+    refresh(false);
+    if (lost.length) toast({ title: lost.length === 1 ? "A file wasn't attached" : `${lost.length} files weren't attached`, description: `${lost.join(", ")}. Check your connection and try again.`, variant: "destructive" });
+    else toast({ title: files.length === 1 ? "File attached" : `${files.length} files attached` });
+  };
+
+  const newestFirst = [...(notes ?? [])].sort((a, b) => parseISO(b.created_at).getTime() - parseISO(a.created_at).getTime());
+
   return (
-    <>
-      <input
-        value={draft.title}
-        onChange={(e) => onChange({ ...draft, title: e.target.value })}
-        placeholder="What was it about?"
-        maxLength={120}
-        autoFocus={autoFocus}
-        className={titleCls}
-        aria-label="Title"
-      />
-      <textarea
-        value={draft.note_text}
-        onChange={(e) => onChange({ ...draft, note_text: e.target.value })}
-        placeholder={`What did you and ${firstName} talk about?`}
-        rows={5}
-        className={cn(textCls, "mt-2")}
-        aria-label="Note"
-      />
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          Follow up
-          <input
-            type="date"
-            value={draft.next_follow_up_date}
-            onChange={(e) => onChange({ ...draft, next_follow_up_date: e.target.value })}
-            className={dateCls}
-          />
-        </label>
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs pointer-coarse:min-h-11">
-          <input
-            type="checkbox"
-            checked={draft.reminder_enabled}
-            onChange={(e) => onChange({ ...draft, reminder_enabled: e.target.checked })}
-            className="h-4 w-4"
-          />
-          Remind me
-        </label>
-      </div>
-      {draft.reminder_enabled && !draft.next_follow_up_date && (
-        <p className="mt-1 text-xs text-warning">Pick a follow-up date for the reminder.</p>
-      )}
-    </>
+    <div className={cn("grid grid-cols-1 items-start gap-4", canWrite && "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
+      {canWrite && <Composer profileId={profileId} firstName={firstName} />}
+
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+        <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">Your notes</h2>
+            <p className={cn("mt-0.5 text-[13px] text-muted-foreground", canWrite && "lg:hidden")}>Only you can see them.</p>
+          </div>
+          {canWrite && <Button size="sm" className="lg:hidden" onClick={() => setWriting("new")}><Plus />New note</Button>}
+        </div>
+        <div className="border-t border-border/60">
+          {notes ? (
+            newestFirst.length ? (
+              <ul className="divide-y divide-border/60">
+                {newestFirst.map((n) => (
+                  <NoteRow
+                    key={n.id}
+                    note={n}
+                    profileId={profileId}
+                    attaching={attachingTo === n.id}
+                    onChange={() => setWriting(n)}
+                    onAttach={() => { filesFor.current = n.id; fileBox.current?.click(); }}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <EmptyState variant="plain" icon={StickyNote} title="No notes yet" description={canWrite ? `What you write about ${firstName} is kept here.` : undefined} />
+            )
+          ) : failed ? (
+            <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
+              Your notes didn't load. <Button variant="link" className="h-auto p-0" onClick={onRetry}>Try again</Button>
+            </p>
+          ) : (
+            <div aria-busy="true" className="space-y-2.5 px-4 py-4 sm:px-5">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-3 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* One file box for the whole list: each note's menu opens it. */}
+      <input ref={fileBox} type="file" multiple accept={ACCEPT} className="hidden" tabIndex={-1} aria-hidden="true" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+      <NoteDialog writing={writing} profileId={profileId} firstName={firstName} onClose={() => setWriting(null)} />
+    </div>
   );
 }
 
-export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
-  profileId: number;
-  firstName: string;
-  notes: Note[];
-  /** Can add new notes about this person (editing your own is always allowed). */
-  canWrite: boolean;
-}) {
+/** What every part of the tab needs: refreshing, and putting files on a note. */
+function useNoteHelpers(profileId: number) {
   const backend = useBackend();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [newNote, setNewNote] = useState<Draft>(EMPTY);
-  const [uploadingFiles, setUploadingFiles] = useState<File[]>([]);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [edit, setEdit] = useState<Draft>(EMPTY);
-  const [deleting, setDeleting] = useState<Note | null>(null);
-  const [addingTo, setAddingTo] = useState<number | null>(null);
-  const [removingFile, setRemovingFile] = useState<{ note: Note; key: string; filename: string } | null>(null);
-
-  // New note: each pick ADDS to the list (on a phone you choose one photo at
-  // a time), and any of them can be taken off again before saving.
-  const addPicked = (list: FileList | null) => {
-    if (!list?.length) return;
-    const picked = Array.from(list);
-    const tooBig = picked.filter((f) => f.size > MAX_FILE_BYTES);
-    if (tooBig.length) {
-      toast({
-        title: tooBig.length === 1 ? `${tooBig[0].name} is over 10 MB` : `${tooBig.length} files are over 10 MB`,
-        description: "Each file can be up to 10 MB.",
-        variant: "destructive",
-      });
-    }
-    setUploadingFiles((prev) => {
-      const have = new Set(prev.map(fileKey));
-      return [...prev, ...picked.filter((f) => f.size <= MAX_FILE_BYTES && !have.has(fileKey(f)))];
-    });
-  };
-
-  // A note already saved: more files go straight on.
-  const addFilesToNote = async (note: Note, list: FileList | null) => {
-    if (!list?.length) return;
-    setAddingTo(note.id);
-    let ok = 0;
-    const failed: string[] = [];
-    for (const file of Array.from(list)) {
-      if (file.size > MAX_FILE_BYTES) { failed.push(`${file.name} (over 10 MB)`); continue; }
-      try {
-        await backend.note.uploadFile(note.id, file, file.name);
-        ok++;
-      } catch (error) {
-        console.error(`Failed to upload ${file.name}:`, error);
-        failed.push(file.name);
-      }
-    }
-    setAddingTo(null);
-    queryClient.invalidateQueries({ queryKey: ["notes", profileId] });
-    if (ok) toast({ title: ok === 1 ? "File attached" : `${ok} files attached` });
-    if (failed.length) {
-      toast({ title: "Some files weren't attached", description: failed.join(", "), variant: "destructive" });
-    }
-  };
 
   const refresh = (calendarToo: boolean) => {
     queryClient.invalidateQueries({ queryKey: ["notes", profileId] });
@@ -167,345 +152,326 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
     }
   };
 
-  const createNote = useMutation({
-    mutationFn: async () => {
-      if (newNote.reminder_enabled && !newNote.next_follow_up_date) {
-        throw new Error("Pick a follow-up date for the reminder");
-      }
-      const note = await backend.note.create({
-        profile_id: profileId,
-        title: newNote.title.trim() || undefined,
-        note_text: newNote.note_text,
-        next_follow_up_date: newNote.next_follow_up_date || undefined,
-        reminder_enabled: newNote.reminder_enabled,
-      });
-
-      for (const file of uploadingFiles) {
-        try {
-          await backend.note.uploadFile(note.id, file, file.name);
-        } catch (error) {
-          console.error(`Failed to upload ${file.name}:`, error);
-          toast({
-            title: "File upload warning",
-            description: `Couldn't upload ${file.name}. The note was saved without it.`,
-            variant: "destructive",
-          });
-        }
-      }
-      return note;
-    },
-    onSuccess: () => {
-      refresh(newNote.reminder_enabled);
+  /** The files small enough to go on, saying which aren't. */
+  const fits = (picked: FileList | null): File[] => {
+    const files = Array.from(picked ?? []);
+    const big = files.filter((f) => f.size > MAX_FILE_BYTES);
+    if (big.length) {
       toast({
-        title: "Note added",
-        description: [
-          uploadingFiles.length ? (uploadingFiles.length === 1 ? "1 file attached" : `${uploadingFiles.length} files attached`) : "",
-          newNote.reminder_enabled ? "reminder set" : "",
-        ].filter(Boolean).join(", ") || undefined,
+        title: big.length === 1 ? `${big[0].name} is over 10 MB` : `${big.length} files are over 10 MB`,
+        description: "Each file can be up to 10 MB.",
+        variant: "destructive",
       });
-      setNewNote(EMPTY);
-      setUploadingFiles([]);
-    },
-    onError: (error: any) => {
-      toast({ title: "Couldn't add the note", description: error?.message || "Check your connection and try again.", variant: "destructive" });
-    },
-  });
-
-  const updateNote = useMutation({
-    mutationFn: async (note: Note) =>
-      backend.note.update(note.id, {
-        title: edit.title.trim(),
-        note_text: edit.note_text,
-        next_follow_up_date: edit.next_follow_up_date,
-        reminder_enabled: edit.reminder_enabled,
-      }),
-    onSuccess: (_, note) => {
-      refresh(note.reminder_enabled || edit.reminder_enabled);
-      setEditingId(null);
-      toast({ title: "Note saved" });
-    },
-    onError: (error: any) => {
-      toast({ title: "Couldn't save the note", description: error?.message || "Check your connection and try again.", variant: "destructive" });
-    },
-  });
-
-  const deleteNote = useMutation({
-    mutationFn: async (note: Note) => backend.note.deleteNote(note.id),
-    onSuccess: (_, note) => {
-      refresh(note.reminder_enabled);
-      setDeleting(null);
-      if (editingId === note.id) setEditingId(null);
-      toast({ title: "Note deleted" });
-    },
-    onError: (error: any) => {
-      toast({ title: "Couldn't delete the note", description: error?.message || "Check your connection and try again.", variant: "destructive" });
-    },
-  });
-
-  const removeFile = useMutation({
-    mutationFn: async (f: { note: Note; key: string }) => backend.note.removeFile(f.note.id, { key: f.key }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes", profileId] });
-      setRemovingFile(null);
-      toast({ title: "File removed" });
-    },
-    onError: (error: any) => {
-      toast({ title: "Couldn't remove the file", description: error?.message || "Check your connection and try again.", variant: "destructive" });
-    },
-  });
-
-  const startEdit = (note: Note) => {
-    setEditingId(note.id);
-    setEdit({
-      title: note.title ?? "",
-      note_text: note.note_text,
-      next_follow_up_date: note.next_follow_up_date ?? "",
-      reminder_enabled: note.reminder_enabled,
-    });
+    }
+    return files.filter((f) => f.size <= MAX_FILE_BYTES);
   };
 
-  const sorted = [...notes].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  /** Puts files on a saved note. Answers the names of any that didn't go on. */
+  const attach = async (noteId: number, files: File[]): Promise<string[]> => {
+    const lost: string[] = [];
+    for (const file of files) {
+      try {
+        await backend.note.uploadFile(noteId, file, file.name);
+      } catch {
+        lost.push(file.name);
+      }
+    }
+    return lost;
+  };
+
+  return { refresh, fits, attach };
+}
+
+/** Saves a note: a new one, or changes to one already there. */
+function useSaveNote(profileId: number, note: Note | null, onSaved: () => void) {
+  const backend = useBackend();
+  const { toast } = useToast();
+  const { refresh, attach } = useNoteHelpers(profileId);
+  return useMutation({
+    mutationFn: async (d: Draft) => {
+      if (note) {
+        await backend.note.update(note.id, { title: d.title.trim(), note_text: d.text, next_follow_up_date: d.followUp, reminder_enabled: onCalendar(d) });
+        return [];
+      }
+      const added = await backend.note.create({
+        profile_id: profileId,
+        title: d.title.trim() || undefined,
+        note_text: d.text,
+        next_follow_up_date: d.followUp || undefined,
+        reminder_enabled: onCalendar(d),
+      });
+      return attach(added.id, d.files);
+    },
+    onSuccess: (lost, d) => {
+      refresh(onCalendar(d) || !!note?.reminder_enabled);
+      // One message for the lot: a second one takes the place of the first.
+      if (lost.length) {
+        toast({ title: `Your note is saved, without ${lost.length === 1 ? "one of its files" : `${lost.length} of its files`}`, description: `${lost.join(", ")} didn't upload. Try again from the note's menu.`, variant: "destructive" });
+      } else {
+        const n = d.files.length;
+        toast({ title: note ? "Note saved" : "Note added", description: n ? (n === 1 ? "1 file attached." : `${n} files attached.`) : undefined });
+      }
+      onSaved();
+    },
+    onError: (e: Error) => toast({ title: note ? "The note wasn't saved" : "The note wasn't added", description: e.message || "Check your connection and try again.", variant: "destructive" }),
+  });
+}
+
+/** A new note, on the page beside the earlier ones (computers only). */
+function Composer({ profileId, firstName }: { profileId: number; firstName: string }) {
+  const { user } = useAuth();
+  const key = `${user?.id}:${profileId}`;
+  const [draft, setDraft] = useState(() => halfWritten.get(key) ?? BLANK);
+  const change = (next: Draft) => {
+    setDraft(next);
+    if (same(next, BLANK)) halfWritten.delete(key);
+    else halfWritten.set(key, next);
+  };
+  const save = useSaveNote(profileId, null, () => change(BLANK));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (draft.text.trim() && !save.isPending) save.mutate(draft);
+  };
+  return (
+    <section className="hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card lg:sticky lg:top-[calc(var(--topbar)+1.5rem)] lg:block lg:max-h-[calc(100dvh-var(--topbar)-3rem)] lg:overflow-y-auto">
+      <h2 className="text-sm font-semibold">New note or 1:1</h2>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">Only you can see your notes.</p>
+      <form className="mt-4 space-y-4" onSubmit={submit}>
+        <NoteBoxes draft={draft} onChange={change} firstName={firstName} withFiles profileId={profileId} />
+        <Button type="submit" className="w-full" disabled={!draft.text.trim() || save.isPending}>
+          {save.isPending && <Loader2 className="animate-spin" />}{save.isPending ? "Saving…" : "Add note"}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+/** Changing a note, or writing a new one on a phone. */
+function NoteDialog({ writing, profileId, firstName, onClose }: { writing: Note | "new" | null; profileId: number; firstName: string; onClose: () => void }) {
+  const confirm = useConfirm();
+  const shown = useKept(writing);
+  const [written, setWritten] = useState(false);
+  const note = shown === "new" ? null : shown;
+  // A tap beside the pop-up closes it, so ask before anything written goes.
+  const leave = async () => {
+    if (!written || (await confirm({ title: "Leave this note?", body: note ? "Your changes won't be kept." : "What you've written won't be kept.", yes: "Leave it" }))) onClose();
+  };
+  return (
+    <Dialog open={!!writing} onOpenChange={(to) => { if (!to) void leave(); }}>
+      <DialogContent pinned className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{note ? "Change this note" : "New note or 1:1"}</DialogTitle>
+          <DialogDescription>{note ? "Only you can see it." : `About ${firstName}. Only you can see it.`}</DialogDescription>
+        </DialogHeader>
+        <DialogForm note={note} profileId={profileId} firstName={firstName} onWritten={setWritten} onLeave={leave} onSaved={onClose} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DialogForm({ note, profileId, firstName, onWritten, onLeave, onSaved }: {
+  note: Note | null;
+  profileId: number;
+  firstName: string;
+  onWritten: (written: boolean) => void;
+  onLeave: () => void;
+  onSaved: () => void;
+}) {
+  const [start] = useState(() => (note ? draftOf(note) : BLANK));
+  const [draft, setDraft] = useState(start);
+  const written = !same(draft, start);
+  useEffect(() => onWritten(written), [written]);
+  const save = useSaveNote(profileId, note, onSaved);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (draft.text.trim() && !save.isPending) save.mutate(draft);
+  };
+  return (
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+      <DialogBody>
+        <NoteBoxes draft={draft} onChange={setDraft} firstName={firstName} withFiles={!note} profileId={profileId} />
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onLeave}>Cancel</Button>
+        <Button type="submit" disabled={!draft.text.trim() || save.isPending}>
+          {save.isPending && <Loader2 className="animate-spin" />}{save.isPending ? "Saving…" : note ? "Save" : "Add note"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function NoteBoxes({ draft, onChange, firstName, withFiles, profileId }: {
+  draft: Draft;
+  onChange: (next: Draft) => void;
+  firstName: string;
+  /** Files are picked with a new note. A saved one takes them from its own menu. */
+  withFiles: boolean;
+  profileId: number;
+}) {
+  const { fits } = useNoteHelpers(profileId);
+  const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
+  // Each pick adds to the list: on a phone you choose one photo at a time.
+  const pick = (picked: FileList | null) => {
+    const have = new Set(draft.files.map(fileKey));
+    set({ files: [...draft.files, ...fits(picked).filter((f) => !have.has(fileKey(f)))] });
+  };
+  return (
+    <>
+      <Field label="What it was about" optional>
+        <Input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} placeholder="e.g. Driving course" />
+      </Field>
+      <Field label="Note">
+        <Textarea rows={5} className="min-h-28" value={draft.text} onChange={(e) => set({ text: e.target.value })} placeholder={`What you and ${firstName} talked about`} />
+      </Field>
+      <Field label="Follow up on" optional>
+        <Input type="date" value={draft.followUp} onChange={(e) => set({ followUp: e.target.value })} />
+      </Field>
+      {draft.followUp && (
+        <label className="flex cursor-pointer items-center justify-between gap-3">
+          <span className="text-sm">
+            <span className="font-medium">Put it on my calendar</span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">Nobody else sees it there.</span>
+          </span>
+          <Switch checked={draft.onCalendar} onCheckedChange={(on) => set({ onCalendar: on })} />
+        </label>
+      )}
+      {withFiles && (
+        <Field label="Files" optional group>
+          {draft.files.length > 0 && (
+            <Files
+              files={draft.files.map((f) => ({ key: fileKey(f), name: f.name, size: f.size }))}
+              onRemove={(f) => set({ files: draft.files.filter((x) => fileKey(x) !== f.key) })}
+            />
+          )}
+          {/* The file box lies over the button, so a tap or a file dropped on it lands there. */}
+          <Button asChild variant="outline" className="relative cursor-pointer self-start has-focus-visible:ring-2 has-focus-visible:ring-ring">
+            <label>
+              <Paperclip />{draft.files.length ? "Add another file" : "Attach files"}
+              <input type="file" multiple accept={ACCEPT} className="absolute inset-0 cursor-pointer opacity-0 file:cursor-pointer" onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+            </label>
+          </Button>
+        </Field>
+      )}
+    </>
+  );
+}
+
+interface FileInfo {
+  key?: string;
+  name: string;
+  size?: number;
+  url?: string;
+}
+
+/** A note's files: a saved one opens in a new tab, and each can be taken off. */
+function Files({ files, onRemove, removing }: { files: FileInfo[]; onRemove: (file: FileInfo) => void; removing?: string }) {
+  return (
+    <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70">
+      {files.map((f, i) => {
+        const about = (
+          <>
+            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 truncate">{f.name}</span>
+            {!!f.size && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{fileSizeLabel(f.size)}</span>}
+          </>
+        );
+        const line = "flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-3 text-sm pointer-coarse:min-h-11";
+        return (
+          <li key={f.key ?? i} className={cn("flex items-center", removing === f.key && f.key && "opacity-50")}>
+            {f.url ? (
+              <a href={f.url} target="_blank" rel="noopener noreferrer" className={cn(line, "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset")}>{about}</a>
+            ) : (
+              <span className={line}>{about}</span>
+            )}
+            {f.key && (
+              <Button type="button" variant="ghost" size="icon" className="mx-0.5 shrink-0 text-muted-foreground" disabled={!!removing} aria-label={`Take off ${f.name}`} onClick={() => onRemove(f)}>
+                <X />
+              </Button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function NoteRow({ note, profileId, attaching, onChange, onAttach }: { note: Note; profileId: number; attaching: boolean; onChange: () => void; onAttach: () => void }) {
+  const backend = useBackend();
+  const { toast } = useToast();
+  const confirm = useConfirm();
+  const { refresh } = useNoteHelpers(profileId);
+  const files = note.attachments ?? [];
+  const when = format(parseISO(note.created_at), "EEE d MMM yyyy");
+  // Saved again more than a minute after it was written.
+  const changed = parseISO(note.updated_at).getTime() - parseISO(note.created_at).getTime() > 60_000 && format(parseISO(note.updated_at), "d MMM");
+
+  const remove = useMutation({
+    mutationFn: () => backend.note.deleteNote(note.id),
+    onSuccess: () => { refresh(note.reminder_enabled); toast({ title: "Note deleted" }); },
+    onError: (e: Error) => toast({ title: "The note wasn't deleted", description: e.message || "Check your connection and try again.", variant: "destructive" }),
+  });
+  const takeOff = useMutation({
+    mutationFn: (key: string) => backend.note.removeFile(note.id, { key }),
+    onSuccess: () => { refresh(false); toast({ title: "File removed" }); },
+    onError: (e: Error) => toast({ title: "The file wasn't removed", description: e.message || "Check your connection and try again.", variant: "destructive" }),
+  });
+
+  const askDelete = async () => {
+    const goes = [files.length > 0 && `its ${files.length === 1 ? "file" : `${files.length} files`}`, note.reminder_enabled && "its day on your calendar"].filter(Boolean).join(" and ");
+    if (await confirm({ title: "Delete this note?", body: `${note.title ? `"${note.title}" from` : "Your note from"} ${when} goes for good${goes ? `, with ${goes}` : ""}.`, yes: "Delete" })) remove.mutate();
+  };
+  const askTakeOff = async (f: FileInfo) => {
+    if (await confirm({ title: "Remove this file?", body: `${f.name} is deleted for good. The note stays.`, yes: "Remove" })) takeOff.mutate(f.key!);
+  };
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-5">
-      {canWrite && (
-        <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5 lg:sticky lg:top-[calc(var(--topbar)+1.5rem)] lg:col-span-2">
-          <h2 className="text-sm font-semibold">New note or 1:1</h2>
-          <p className="mb-3 mt-0.5 text-xs text-muted-foreground">Only you can see your notes and their reminders.</p>
-          <NoteFields draft={newNote} onChange={setNewNote} firstName={firstName} />
-          <div className="mt-2 flex">
-            <label className="ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted">
-              <Paperclip className="h-3.5 w-3.5" /> {uploadingFiles.length ? "Attach more" : "Attach files"}
-              <input
-                type="file"
-                multiple
-                accept={ACCEPT}
-                className="sr-only"
-                // Cleared after each pick so the same file can be chosen again.
-                onChange={(e) => { addPicked(e.target.files); e.target.value = ""; }}
-              />
-            </label>
-          </div>
-          {uploadingFiles.length > 0 && (
-            <ul className="mt-2 space-y-1">
-              {uploadingFiles.map((file) => (
-                <li key={fileKey(file)} className="flex items-center gap-2 rounded-lg border border-border/70 py-1 pl-2 pr-1 text-xs">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                  <span className="shrink-0 text-muted-foreground">{sizeText(file.size)}</span>
-                  <button
-                    type="button"
-                    aria-label={`Take ${file.name} off this note`}
-                    onClick={() => setUploadingFiles((prev) => prev.filter((f) => fileKey(f) !== fileKey(file)))}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Button
-            onClick={() => createNote.mutate()}
-            disabled={!newNote.note_text.trim() || createNote.isPending}
-            className="mt-3 w-full bg-brand text-brand-foreground hover:bg-brand/90"
-          >
-            <Plus className="mr-2 h-4 w-4" /> {createNote.isPending ? "Saving…" : "Add note"}
-          </Button>
-        </section>
+    <li className={cn("px-4 py-4 sm:px-5", remove.isPending && "opacity-50")}>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15px] font-semibold leading-snug [overflow-wrap:anywhere]">{note.title || when}</h3>
+          <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted-foreground">
+            {note.title ? <span>{when}{changed && `, changed ${changed}`}</span> : (
+              <>
+                {changed && <span>Changed {changed}</span>}
+                <button type="button" onClick={onChange} className="tap underline underline-offset-2 hover:text-foreground">Add a title</button>
+              </>
+            )}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="-mr-2 -mt-1.5 shrink-0 text-muted-foreground" aria-label={`More for ${note.title ? `"${note.title}"` : `the note from ${when}`}`}><MoreHorizontal /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onChange}><Pencil />Change</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onAttach} disabled={attaching}><Paperclip />Attach files</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={askDelete}><Trash2 />Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{note.note_text}</p>
+      {note.next_follow_up_date && (
+        <p className="mt-2.5 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {followUpWords(note.next_follow_up_date)}{note.reminder_enabled && ", on your calendar"}
+        </p>
       )}
-
-      <section className={cn("rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5", canWrite ? "lg:col-span-3" : "lg:col-span-5")}>
-        <h2 className="text-sm font-semibold">
-          Your notes {notes.length > 0 && <span className="font-normal text-muted-foreground">· {notes.length}</span>}
-        </h2>
-        {sorted.length ? (
-          <ol className="relative ml-1.5 mt-4 border-l border-border/70">
-            {sorted.map((note) => {
-              const isEditing = editingId === note.id;
-              const edited = new Date(note.updated_at).getTime() - new Date(note.created_at).getTime() > 60_000;
-              return (
-                <li key={note.id} className="relative pb-6 pl-5 last:pb-0">
-                  <span aria-hidden className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-foreground" />
-                  <div className="flex items-start gap-2">
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-medium text-muted-foreground">{longDate(note.created_at)}</span>
-                      {edited && <span className="text-[11px] text-muted-foreground">· edited {dayMonth(note.updated_at)}</span>}
-                      {!isEditing && note.next_follow_up_date && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                          <CalendarIcon className="h-3 w-3" /> Follow up {dayMonth(note.next_follow_up_date)}
-                        </span>
-                      )}
-                      {!isEditing && note.reminder_enabled && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                          <Bell className="h-3 w-3" /> Reminder
-                        </span>
-                      )}
-                    </div>
-                    {!isEditing && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            aria-label="Note options"
-                            className="-mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => startEdit(note)}>
-                            <Pencil className="mr-2 h-4 w-4" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setDeleting(note)} className="text-destructive focus:text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-
-                  {isEditing ? (
-                    <div className="mt-2 rounded-xl border border-foreground/30 p-3">
-                      <NoteFields draft={edit} onChange={setEdit} firstName={firstName} autoFocus />
-                      <div className="mt-3 flex justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="h-8 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateNote.mutate(note)}
-                          disabled={
-                            !edit.note_text.trim() || updateNote.isPending || (edit.reminder_enabled && !edit.next_follow_up_date)
-                          }
-                          className="h-8 rounded-lg bg-brand px-3 text-xs font-medium text-brand-foreground hover:bg-brand/90 disabled:opacity-50"
-                        >
-                          {updateNote.isPending ? "Saving…" : "Save"}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {note.title ? (
-                        <h3 className="mt-1 text-[15px] font-semibold leading-snug">{note.title}</h3>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => startEdit(note)}
-                          className="mt-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                        >
-                          + Add a title
-                        </button>
-                      )}
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/90">{note.note_text}</p>
-                    </>
-                  )}
-
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {(note.attachments ?? []).map((attachment, idx) => (
-                      <span key={attachment.key ?? idx} className="inline-flex max-w-full items-center rounded-lg border border-border text-xs">
-                        <a
-                          href={attachment.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-w-0 items-center gap-1.5 rounded-l-lg px-2 py-1.5 hover:bg-muted"
-                        >
-                          <FileText className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{attachment.filename}</span>
-                          <Download className="h-3 w-3 shrink-0 text-muted-foreground" />
-                        </a>
-                        {attachment.key && (
-                          <button
-                            type="button"
-                            aria-label={`Remove ${attachment.filename}`}
-                            onClick={() => setRemovingFile({ note, key: attachment.key!, filename: attachment.filename })}
-                            className="grid h-7 w-7 shrink-0 place-items-center rounded-r-lg border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </span>
-                    ))}
-                    {/* More files can go on a saved note at any time. */}
-                    <label
-                      className={cn(
-                        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                        addingTo === note.id && "pointer-events-none opacity-70",
-                      )}
-                    >
-                      {addingTo === note.id ? (
-                        <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Attaching…</>
-                      ) : (
-                        <><Paperclip className="h-3.5 w-3.5" /> {note.attachments?.length ? "Add files" : "Attach files"}</>
-                      )}
-                      <input
-                        type="file"
-                        multiple
-                        accept={ACCEPT}
-                        className="sr-only"
-                        disabled={addingTo === note.id}
-                        onChange={(e) => { const picked = e.target.files; void addFilesToNote(note, picked).finally(() => { e.target.value = ""; }); }}
-                      />
-                    </label>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <EmptyState variant="plain" icon={StickyNote} title="No notes yet" />
-        )}
-      </section>
-
-      <AlertDialog open={!!removingFile} onOpenChange={(open) => !open && setRemovingFile(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this file?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {removingFile?.filename} will be taken off the note and deleted. This can't be undone. The note itself stays.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); if (removingFile) removeFile.mutate(removingFile); }}
-              variant="destructive"
-            >
-              {removeFile.isPending ? "Removing…" : "Remove file"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this note?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleting?.title ? `"${deleting.title}" from ` : "Your note from "}
-              {deleting ? longDate(deleting.created_at) : ""} will be gone for good
-              {deleting?.reminder_enabled ? ", and its reminder comes off your calendar" : ""}.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (deleting) deleteNote.mutate(deleting);
-              }}
-              disabled={deleteNote.isPending}
-              variant="destructive"
-            >
-              {deleteNote.isPending ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      {files.length > 0 && (
+        <div className="mt-3">
+          <Files files={files.map((a) => ({ key: a.key, name: a.filename, size: a.fileSize, url: a.url }))} onRemove={askTakeOff} removing={takeOff.isPending ? takeOff.variables : undefined} />
+        </div>
+      )}
+      {attaching && <p role="status" className="mt-2.5 flex items-center gap-1.5 text-[13px] text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />Attaching…</p>}
+    </li>
   );
+}
+
+/** "Follow up Tue 12 Jan", and once it has gone by, "Follow-up was Fri 4 Dec". */
+function followUpWords(iso: string): string {
+  const day = parseISO(iso);
+  const today = startOfToday();
+  if (isSameDay(day, today)) return "Follow up today";
+  return `${day < today ? "Follow-up was" : "Follow up"} ${format(day, "EEE d MMM")}`;
 }

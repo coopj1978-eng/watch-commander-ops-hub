@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Mail, MessageSquare, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { shiftDisplay, getWatchShiftStatus } from "@/lib/shiftRota";
 
@@ -117,19 +118,19 @@ export function ProfileHero({
           <div className="flex items-center gap-2">
             {!own && (
               <>
-                <QuickAction href={tel ? `tel:${tel}` : undefined} icon={<Phone className="h-4 w-4" />} label="Call" />
-                <QuickAction href={tel ? `sms:${tel}` : undefined} icon={<MessageSquare className="h-4 w-4" />} label="Text" />
-                <QuickAction href={email ? `mailto:${email}` : undefined} icon={<Mail className="h-4 w-4" />} label="Email" />
+                <QuickAction href={tel ? `tel:${tel}` : undefined} icon={<Phone />} label="Call" />
+                <QuickAction href={tel ? `sms:${tel}` : undefined} icon={<MessageSquare />} label="Text" />
+                <QuickAction href={email ? `mailto:${email}` : undefined} icon={<Mail />} label="Email" />
               </>
             )}
-            {menu && <div className="max-md:absolute max-md:right-3 max-md:top-3">{menu}</div>}
+            {menu && <div className="max-md:absolute max-md:right-1.5 max-md:top-1.5">{menu}</div>}
           </div>
         )}
       </div>
 
       {facts.length > 0 && (
-        <dl className={cn("flex flex-wrap gap-px border-t border-border/60 bg-border/60", !factsOnPhone && "max-md:hidden")}>
-          {facts.map((f) => <Fact key={f.key} fact={f} />)}
+        <dl className={cn("@container flex flex-wrap gap-px border-t border-border/60 bg-border/60", !factsOnPhone && "max-md:hidden")}>
+          {facts.map((f) => <Fact key={f.key} fact={f} width={A_ROW[facts.length] ?? "basis-[150px]"} />)}
         </dl>
       )}
     </section>
@@ -137,15 +138,22 @@ export function ProfileHero({
 }
 
 function QuickAction({ href, icon, label }: { href?: string; icon: ReactNode; label: string }) {
-  const cls = "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-3 text-sm font-medium md:flex-none";
+  const cls = "min-w-0 flex-1 rounded-xl px-2 max-md:gap-1.5 md:flex-none md:px-3";
   return href ? (
-    <a href={href} className={cn(cls, "hover:bg-muted")}>{icon}{label}</a>
+    <Button asChild variant="outline" size="lg" className={cls}><a href={href}>{icon}{label}</a></Button>
   ) : (
-    <span aria-disabled className={cn(cls, "cursor-not-allowed opacity-40")} title={`No ${label === "Email" ? "email" : "phone number"} on file`}>{icon}{label}</span>
+    <Button variant="outline" size="lg" disabled className={cn(cls, "disabled:pointer-events-auto disabled:cursor-not-allowed")} title={`No ${label === "Email" ? "email" : "phone number"} on file`}>{icon}{label}</Button>
   );
 }
 
-function Fact({ fact }: { fact: ProfileFact }) {
+/** How wide each fact starts, by how many there are, so the rows come out even: six go 2, 3 or 6 to a row, never 4 and 2. */
+const A_ROW: Record<number, string> = {
+  6: "basis-[40%] @lg:basis-[28%] @4xl:basis-[14%]",
+  5: "basis-[40%] @3xl:basis-[17%]",
+  4: "basis-[40%] @xl:basis-[21%]",
+};
+
+function Fact({ fact, width }: { fact: ProfileFact; width: string }) {
   const body = (
     <>
       <dt className="text-xs font-medium text-muted-foreground">{fact.label}</dt>
@@ -162,7 +170,8 @@ function Fact({ fact }: { fact: ProfileFact }) {
   );
   const cls = cn(
     // Each fact grows to fill its row, so the 1px gaps read as dividers whatever the count.
-    "relative min-w-0 flex-[1_1_150px] bg-card px-4 py-3 text-left",
+    "relative flex min-w-0 grow flex-col bg-card px-4 py-3 text-left",
+    width,
     fact.tone && fact.tone !== "neutral" && "before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r",
     fact.tone === "critical" && "before:bg-red-500",
     fact.tone === "warning" && "before:bg-amber-500"

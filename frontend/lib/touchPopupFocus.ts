@@ -31,6 +31,12 @@ export function focusPopupItselfOnTouch(e: Event): void {
 const CAN_FOCUS = 'a[href], button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]';
 const TYPED_IN = 'textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])';
 
+/** The first thing in here to use, if that's an empty box to type in and there's a keyboard to do it with. */
+export function emptyFirstBox(within: HTMLElement | null): HTMLElement | null {
+  const first = onTouchScreen() ? null : within?.querySelector<HTMLInputElement>(CAN_FOCUS);
+  return first?.matches(TYPED_IN) && !first.value ? first : null;
+}
+
 /**
  * The same, for the shared pop-up on a computer too: one that starts with an
  * empty box is ready to type in, but any other takes the focus itself. A ring
@@ -42,8 +48,7 @@ export function focusBoxOrPopupItself(e: Event): void {
   focusPopupItselfOnTouch(e);
   if (e.defaultPrevented) return;
   const popup = e.currentTarget as HTMLElement | null;
-  const first = popup?.querySelector<HTMLInputElement>(CAN_FOCUS);
-  if (first?.matches(TYPED_IN) && !first.value) return;
+  if (emptyFirstBox(popup)) return;
   e.preventDefault();
   popup?.focus?.({ preventScroll: true });
 }

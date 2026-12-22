@@ -1,9 +1,11 @@
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useBackend } from "@/lib/rbac";
 import { ADMIN_RANK, HOME_STATION, STATION_OPTIONS } from "@/lib/constants";
 import type { FirefighterProfile, UpdateProfileRequest, DriverPathwayStatus } from "~backend/profile/types";
+import { useConfirm } from "@/components/ConfirmBox";
+import { sinceLabel } from "@/components/crewing/CanteenCard";
 import SkillsTab from "@/components/SkillsTab";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -27,6 +29,9 @@ import {
   UserCheck,
   UserX,
 } from "lucide-react";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { useCanEditProfiles, useIsAdmin, useUserRole } from "@/lib/rbac";
@@ -37,7 +42,7 @@ import { ProfileToilSection } from "@/components/ProfileToilSection";
 import { ProfileShiftAdjustmentsSection } from "@/components/ProfileShiftAdjustmentsSection";
 import { AbsenceHistorySection } from "@/components/AbsenceHistorySection";
 import { ProfileHero, type ProfileFact, type ProfileFlag } from "@/components/profile/ProfileHero";
-import { ProfileSection, Field } from "@/components/profile/ProfileSection";
+import { DetailLine, ProfileSection } from "@/components/profile/ProfileSection";
 import { QualificationsPanel, type SkillLite } from "@/components/profile/QualificationsPanel";
 import { DriverPathway } from "@/components/profile/DriverPathway";
 import { RecordHistory } from "@/components/profile/RecordHistory";
@@ -46,6 +51,8 @@ import { ProfileNotes } from "@/components/profile/ProfileNotes";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { PageTabs } from "@/components/PageTabs";
 import { toilNumber } from "@/lib/toil";
+import { glide } from "@/lib/glide";
+import { useKept } from "@/lib/useKept";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { mayIssueResetLink } from "~backend/lib/resetRights";
 
@@ -72,8 +79,19 @@ const WATCHES = ["Green", "Red", "White", "Blue", "Amber"];
 const shortDate = (d?: string | Date | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
 const dayMonth = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const selectCls = "h-9 w-full max-w-[220px] rounded-lg border border-border bg-background px-2 text-sm font-normal";
-const inputCls = "h-9 w-full max-w-[220px] rounded-lg border border-border bg-background px-2 text-right text-sm font-normal";
+
+/** Pick one of a list. What's set now stays pickable even if it isn't on the list any more. */
+function Pick({ value, onPick, options, hint }: { value: string; onPick: (value: string) => void; options: readonly { value: string; label: string }[]; hint?: string }) {
+  return (
+    <Select value={value || undefined} onValueChange={(to) => { if (to) onPick(to); }}>
+      <SelectTrigger><SelectValue placeholder={hint} /></SelectTrigger>
+      <SelectContent>
+        {value && !options.some((o) => o.value === value) && <SelectItem value={value}>{value}</SelectItem>}
+        {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
 
 export default function ProfileDetail() {
   const { userId: paramUserId } = useParams<{ userId: string }>();
@@ -91,16 +109,40 @@ export default function ProfileDetail() {
   const [editedProfile, setEditedProfile] = useState<Partial<FirefighterProfile>>({});
   // Name and email live on the account, not the profile (the admin changes them).
   const [editedUser, setEditedUser] = useState<{ name?: string; email?: string }>({});
-  const [showInviteDialog, setShowInviteDialog] = useState(false);
-  const [inviteLink, setInviteLink] = useState("");
-  const [showResetDialog, setShowResetDialog] = useState(false);
-  const [resetLink, setResetLink] = useState("");
+  // Kept with whose it is, so one person's link never shows under another's name.
+  const [link, setLink] = useState<{ kind: "invite" | "reset"; userId: string; url: string } | null>(null);
+  const linkShown = useKept(link);
   const [showLeaving, setShowLeaving] = useState(false);
   const [hoursView, setHoursView] = useState<"toil" | "h4h" | "adjustments" | null>(null);
   // Inviting people and sending reset links is the admin's job.
   const isAdmin = useIsAdmin();
   const canEdit = canEditByRole || isAdmin;
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // The arrows and the search go from one person to the next without leaving
+  // this page. An unsaved change must never go with them: Save would write one
+  // person's phone number onto the next.
+  const [editingWhose, setEditingWhose] = useState(userId);
+  if (editingWhose !== userId) {
+    setEditingWhose(userId);
+    setEditing(null);
+    setEditedProfile({});
+    setEditedUser({});
+    setLink(null);
+    setShowLeaving(false);
+  }
+  const toChange = useRef<"details" | "contact" | null>(null);
+  const confirm = useConfirm();
+  const navigate = useNavigate();
+  const unsaved = !!editing && (Object.keys(editedProfile).length > 0 || Object.keys(editedUser).length > 0);
+  const mayLeave = async () =>
+    !unsaved || confirm({ title: "Leave without saving?", body: `What you've changed for ${user?.name?.split(" ")[0] ?? "them"} won't be kept.`, yes: "Leave it" });
+  /** On a link to somewhere else: asks first when a change here hasn't been saved. */
+  const askFirst = async (e: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (!unsaved || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (await mayLeave()) navigate(to);
+  };
 
   const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["user", userId],
@@ -133,14 +175,14 @@ export default function ProfileDetail() {
     enabled: !!userId,
   });
 
-  const { data: notesData } = useQuery({
+  const { data: notesData, isError: notesFailed, refetch: refetchNotes } = useQuery({
     queryKey: ["notes", profile?.id],
     queryFn: async () => backend.note.list({ profile_id: profile!.id }),
     enabled: !!profile?.id && isManager,
   });
   const notes = notesData?.notes || [];
 
-  const { data: skillsData } = useQuery({
+  const { data: skillsData, isError: skillsFailed } = useQuery({
     queryKey: ["skill-renewals", profile?.id],
     queryFn: async () => backend.skill.list({ profile_id: profile!.id }),
     enabled: !!profile?.id,
@@ -153,7 +195,7 @@ export default function ProfileDetail() {
     queryFn: () => backend.toil.balance({ user_id: userId!, year }),
     enabled: !!userId && canSeeHours,
   });
-  const { data: h4hData } = useQuery({
+  const { data: h4hData, isError: h4hFailed } = useQuery({
     queryKey: ["h4h-ledger", userId],
     queryFn: () => backend.h4h.list({ user_id: userId!, status: "pending" }),
     enabled: !!userId,
@@ -176,18 +218,19 @@ export default function ProfileDetail() {
   const myIndex = watchmates.findIndex((p) => p.user.id === userId);
 
   const updateProfileMutation = useMutation({
-    mutationFn: async ({ data, account }: { data: UpdateProfileRequest; account: { name?: string; email?: string } }) => {
-      if (!profile) throw new Error("No profile found");
-      if (Object.keys(account).length > 0) await backend.user.update(userId!, { updates: account });
-      if (Object.keys(data).length > 0) await backend.profile.update(profile.id, data as any);
+    // Whose it is goes with it: it may come back after you've moved on to someone else.
+    mutationFn: async ({ whose, data, account }: { whose: { userId: string; profileId: number }; data: UpdateProfileRequest; account: { name?: string; email?: string } }) => {
+      if (Object.keys(account).length > 0) await backend.user.update(whose.userId, { updates: account });
+      if (Object.keys(data).length > 0) await backend.profile.update(whose.profileId, data as any);
     },
-    onSuccess: async () => {
-      queryClient.invalidateQueries({ queryKey: ["user", userId] });
-      queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+    onSuccess: async (_, { whose }) => {
+      queryClient.invalidateQueries({ queryKey: ["user", whose.userId] });
+      queryClient.invalidateQueries({ queryKey: ["profile", whose.userId] });
       queryClient.invalidateQueries({ queryKey: ["skill-renewals"] });
       queryClient.invalidateQueries({ queryKey: ["people"] });
       queryClient.invalidateQueries({ queryKey: ["profile-history"] });
       toast({ title: "Saved" });
+      if (whose.userId !== userId) return;
       setEditing(null);
       setEditedProfile({});
       setEditedUser({});
@@ -231,7 +274,8 @@ export default function ProfileDetail() {
       setEditing(null);
       return;
     }
-    updateProfileMutation.mutate({ data: profileUpdates, account });
+    if (!profile || !userId) return;
+    updateProfileMutation.mutate({ whose: { userId, profileId: profile.id }, data: profileUpdates, account });
   };
 
   const startEdit = (s: Section) => {
@@ -331,8 +375,9 @@ export default function ProfileDetail() {
     const at = String(n.created_at);
     return !latest || new Date(at) > new Date(latest) ? at : latest;
   }, null);
-  const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
 
+  /** A figure that hasn't come yet, or didn't. */
+  const notYet = (failed: boolean) => (failed ? { value: "—", sub: "didn't load" } : { value: "…", sub: "" });
   const facts: ProfileFact[] = [
     {
       key: "quals",
@@ -344,8 +389,9 @@ export default function ProfileDetail() {
     {
       key: "skills",
       label: "Skills",
-      value: !skillsData ? "…" : expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills.length),
-      sub: !skillsData ? "" : expired || dueSoon ? `of ${skills.length} skills` : skills.length ? "all in date" : "none recorded",
+      value: expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills.length),
+      sub: expired || dueSoon ? `of ${skills.length} skills` : skills.length ? "all in date" : "none recorded",
+      ...(!skillsData && notYet(skillsFailed)),
       tone: expired ? "critical" : dueSoon ? "warning" : "neutral",
       onClick: () => openTab("skills"),
     },
@@ -374,8 +420,9 @@ export default function ProfileDetail() {
     {
       key: "h4h",
       label: "H4H",
-      value: !h4hData ? "…" : !owedToThem && !theyOwe ? "Square" : theyOwe ? `Owes ${theyOwe}` : `Owed ${owedToThem}`,
-      sub: !h4hData ? "" : !owedToThem && !theyOwe ? "nothing outstanding" : [theyOwe && `owes ${theyOwe}`, owedToThem && `owed ${owedToThem}`].filter(Boolean).join(", ") + (theyOwe + owedToThem === 1 ? " shift" : " shifts"),
+      value: !owedToThem && !theyOwe ? "Square" : theyOwe ? `Owes ${theyOwe}` : `Owed ${owedToThem}`,
+      sub: !owedToThem && !theyOwe ? "nothing outstanding" : [theyOwe && `owes ${theyOwe}`, owedToThem && `owed ${owedToThem}`].filter(Boolean).join(", ") + (theyOwe + owedToThem === 1 ? " shift" : " shifts"),
+      ...(!h4hData && notYet(h4hFailed)),
       onClick: () => { setHoursView("h4h"); openTab("hours"); },
     },
     ...(isManager
@@ -383,7 +430,8 @@ export default function ProfileDetail() {
           key: "oneone",
           label: "Last 1:1",
           value: lastNote ? dayMonth(lastNote) : "None yet",
-          sub: lastNote ? `${daysSince(lastNote)} days ago, in your notes` : "only you see your notes",
+          sub: lastNote ? `${sinceLabel(lastNote)}, in your notes` : "only you see your notes",
+          ...(!notesData && notYet(notesFailed)),
           onClick: () => openTab("notes"),
         }]
       : []),
@@ -392,16 +440,15 @@ export default function ProfileDetail() {
   // Rank, watch and station are the WC's to change (a CC can't) — put it in
   // the menu as well as the Details card, where it's easy to miss on a phone.
   const canMove = userRole === "WC" && !!profile;
-  const editDetails = () => {
-    openTab("overview");
-    startEdit("details");
-    setTimeout(() => document.getElementById("profile-details")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
-  };
   const adminActions = isAdmin && !!user && !isViewingOwnProfile;
-  const editContact = () => {
+  /** From the "…" menu: opens the card to change, and brings it into view. */
+  const editCard = async (s: "details" | "contact") => {
+    if (editing !== s) {
+      if (!(await mayLeave())) return;
+      startEdit(s);
+    }
     openTab("overview");
-    startEdit("contact");
-    setTimeout(() => document.getElementById("profile-contact")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    setTimeout(() => document.getElementById(`profile-${s}`)?.scrollIntoView({ behavior: glide(), block: "start" }), 60);
   };
 
   // Reset and invite links: the admin, or a manager senior to them on their
@@ -415,11 +462,10 @@ export default function ProfileDetail() {
     try {
       const result = await backend.admin.getInviteLink({ email: user.email, frontend_url: window.location.origin });
       if (result.already_active) {
-        toast({ title: "Already registered", description: `${result.user_name} has already set up their account and can sign in normally.` });
+        toast({ variant: "info", title: "Already registered", description: `${result.user_name} has already set up their account and can sign in normally.` });
         return;
       }
-      setInviteLink(result.invite_link);
-      setShowInviteDialog(true);
+      setLink({ kind: "invite", userId: user.id, url: result.invite_link });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     } catch (error: any) {
       toast({ title: "Couldn't create an invite link", description: error?.message || "Please try again.", variant: "destructive" });
@@ -429,8 +475,7 @@ export default function ProfileDetail() {
     if (!user) return;
     try {
       const result = await backend.admin.getPasswordResetLink({ user_id: user.id, frontend_url: window.location.origin });
-      setResetLink(result.reset_link);
-      setShowResetDialog(true);
+      setLink({ kind: "reset", userId: user.id, url: result.reset_link });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     } catch (error: any) {
       toast({ title: "Couldn't create a reset link", description: error?.message || "Please try again.", variant: "destructive" });
@@ -448,19 +493,19 @@ export default function ProfileDetail() {
   const adminMenu = user && (canMove || adminActions || canSendLink) ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="More actions" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border hover:bg-muted">
-          <MoreHorizontal className="h-4 w-4" />
-        </button>
+        {/* On a phone it sits in the card's corner, so it goes without its box. */}
+        <Button variant="outline" size="icon-lg" aria-label="More actions" className="rounded-xl max-md:border-transparent max-md:bg-transparent max-md:shadow-none max-md:dark:bg-transparent"><MoreHorizontal /></Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      {/* A menu keeps hold of the keyboard until it has gone, so the card opens then. */}
+      <DropdownMenuContent align="end" onCloseAutoFocus={() => { const s = toChange.current; toChange.current = null; if (s) void editCard(s); }}>
         {(canMove || adminActions) && (
-          <DropdownMenuItem onSelect={editDetails}>
-            <Pencil className="mr-2 h-4 w-4" /> {adminActions ? "Change name, rank, watch or station" : "Change rank, watch or station"}
+          <DropdownMenuItem onSelect={() => { toChange.current = "details"; }}>
+            <Pencil /> {adminActions ? "Change name, rank, watch or station" : "Change rank, watch or station"}
           </DropdownMenuItem>
         )}
         {adminActions && (
-          <DropdownMenuItem onSelect={editContact}>
-            <AtSign className="mr-2 h-4 w-4" /> Change email or phone
+          <DropdownMenuItem onSelect={() => { toChange.current = "contact"; }}>
+            <AtSign /> Change email or phone
           </DropdownMenuItem>
         )}
         {adminActions && (user.left_at ? (
@@ -476,22 +521,22 @@ export default function ProfileDetail() {
               }
             }}
           >
-            <UserCheck className="mr-2 h-4 w-4" /> Back at the station
+            <UserCheck /> Back at the station
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onSelect={() => setShowLeaving(true)}>
-            <UserX className="mr-2 h-4 w-4" /> Has left the station…
+            <UserX /> Has left the station…
           </DropdownMenuItem>
         ))}
         {!canSendLink || user.left_at ? null : !user.has_password ? (
           <DropdownMenuItem onSelect={sendInvite}>
-            <Send className="mr-2 h-4 w-4" /> Send invite link
+            <Send /> Send invite link
           </DropdownMenuItem>
         ) : (
           // Forgotten password — a one-time link; they choose the new
           // password themselves (whoever sends it never sees it).
           <DropdownMenuItem onSelect={sendReset}>
-            <KeyRound className="mr-2 h-4 w-4" /> Send password reset link
+            <KeyRound /> Send password reset link
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -507,13 +552,15 @@ export default function ProfileDetail() {
     onSave: handleSaveProfile,
   });
 
-  /** A value in a section: an input while editing (if allowed), otherwise text — with a lock when they can't change it. */
-  const editableValue = (s: Section, field: string, display: React.ReactNode, input: React.ReactNode) =>
-    editing === s ? (canEditField(field) ? input : (
-      <span className="inline-flex items-center gap-1.5 text-muted-foreground" title="Only a WC can change this">
-        {display} <Lock className="h-3 w-3" />
-      </span>
-    )) : display;
+  /** A line in a section, or its box while the section is being changed (a lock if this isn't theirs to change). */
+  const line = (s: Section, field: string, label: string, says: ReactNode, box: ReactNode, hint?: ReactNode) =>
+    editing !== s ? <DetailLine label={label}>{says}</DetailLine>
+      : canEditField(field) ? <Field label={label} hint={hint}>{box}</Field>
+      : (
+        <DetailLine label={label}>
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground" title="Only a WC can change this">{says} <Lock className="h-3 w-3" aria-label="Only a WC can change this" /></span>
+        </DetailLine>
+      );
 
   const pathway = getDisplayValue("driverPathway");
   const watchValue = (getDisplayValue("watch") as string) || user?.watch_unit || "";
@@ -524,17 +571,20 @@ export default function ProfileDetail() {
   ];
   const hoursActive = hoursOptions.find((o) => o.key === hoursView)?.key ?? hoursOptions[0].key;
 
+  const nextOn = (by: number) => `/people/${watchmates[(myIndex + by + watchmates.length) % watchmates.length].user.id}${tab !== "overview" ? `?tab=${tab}` : ""}`;
+
   return (
     <div className="flex flex-col gap-4">
       {myIndex >= 0 && watchmates.length > 1 && (
         <nav aria-label="People on this watch" className="-mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <Link to="/people" className="tap -ml-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium transition-colors hover:text-foreground">
+          <Link to="/people" onClick={(e) => askFirst(e, "/people")} className="tap -ml-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium transition-colors hover:text-foreground">
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             All people
           </Link>
           <span className="flex items-center gap-1">
             <Link
-              to={`/people/${watchmates[(myIndex - 1 + watchmates.length) % watchmates.length].user.id}${tab !== "overview" ? `?tab=${tab}` : ""}`}
+              to={nextOn(-1)}
+              onClick={(e) => askFirst(e, nextOn(-1))}
               aria-label="Previous person on the watch"
               className="grid h-7 w-7 place-items-center rounded-lg hover:bg-muted hover:text-foreground pointer-coarse:h-10 pointer-coarse:w-10"
             >
@@ -542,7 +592,8 @@ export default function ProfileDetail() {
             </Link>
             <span className="tabular-nums">{myIndex + 1} of {watchmates.length}, {user?.watch_unit || profile?.watch} Watch</span>
             <Link
-              to={`/people/${watchmates[(myIndex + 1) % watchmates.length].user.id}${tab !== "overview" ? `?tab=${tab}` : ""}`}
+              to={nextOn(1)}
+              onClick={(e) => askFirst(e, nextOn(1))}
               aria-label="Next person on the watch"
               className="grid h-7 w-7 place-items-center rounded-lg hover:bg-muted hover:text-foreground pointer-coarse:h-10 pointer-coarse:w-10"
             >
@@ -633,36 +684,30 @@ export default function ProfileDetail() {
           <div className="flex flex-col gap-4">
             <ProfileSection id="profile-details" title="Details" {...sectionProps("details", canEdit && ["name", "rank", "station", "watch", "service_number", "hire_date"].some(canEditField))}>
               {editing === "details" && canEditField("name") && (
-                <Field label="Name">
-                  <input aria-label="Name" className={inputCls} value={editedUser.name ?? user?.name ?? ""} onChange={(e) => setEditedUser((u) => ({ ...u, name: e.target.value }))} />
-                </Field>
+                <Field label="Name"><Input autoComplete="off" value={editedUser.name ?? user?.name ?? ""} onChange={(e) => setEditedUser((u) => ({ ...u, name: e.target.value }))} /></Field>
               )}
-              <Field label="Rank">
-                {editableValue("details", "rank", profile.rank || "—", (
-                  <select className={selectCls} value={getDisplayValue("rank") || ""} onChange={(e) => set({ rank: e.target.value })}>
-                    <option value="" disabled>Choose a rank</option>
-                    {RANKS.map((r) => <option key={r} value={r}>{r}</option>)}
-                    {/* Admin: only an admin can give it (or it's what they already are). */}
-                    {(isAdmin || getDisplayValue("rank") === ADMIN_RANK) && <option value={ADMIN_RANK}>Admin (not on a watch)</option>}
-                  </select>
-                ))}
-              </Field>
-              <Field label="Watch">
-                {editableValue("details", "watch", watchValue ? `${watchValue} Watch` : "—", (
-                  <select className={selectCls} value={watchValue || "_none"} onChange={(e) => set({ watch: e.target.value as any })}>
-                    <option value="_none">No watch</option>
-                    {WATCHES.map((w) => <option key={w} value={w}>{w}</option>)}
-                  </select>
-                ))}
-              </Field>
-              <Field label="Station">
-                {editableValue("details", "station", profile.station || "—", (
-                  <select className={selectCls} value={getDisplayValue("station") || ""} onChange={(e) => set({ station: e.target.value })}>
-                    <option value="" disabled>Choose a station or area</option>
-                    {STATION_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                  </select>
-                ))}
-              </Field>
+              {line("details", "rank", "Rank", profile.rank || "—", (
+                <Pick
+                  value={getDisplayValue("rank") || ""}
+                  onPick={(rank) => set({ rank })}
+                  hint="Choose a rank"
+                  options={[
+                    ...RANKS.map((r) => ({ value: r, label: r })),
+                    // Admin: only an admin can give it (or it's what they already are).
+                    ...(isAdmin || getDisplayValue("rank") === ADMIN_RANK ? [{ value: ADMIN_RANK, label: "Admin (not on a watch)" }] : []),
+                  ]}
+                />
+              ))}
+              {line("details", "watch", "Watch", watchValue ? `${watchValue} Watch` : "—", (
+                <Pick
+                  value={watchValue || "_none"}
+                  onPick={(watch) => set({ watch: watch as any })}
+                  options={[{ value: "_none", label: "No watch" }, ...WATCHES.map((w) => ({ value: w, label: w }))]}
+                />
+              ))}
+              {line("details", "station", "Station", profile.station || "—", (
+                <Pick value={getDisplayValue("station") || ""} onPick={(station) => set({ station })} hint="Choose a station or area" options={STATION_OPTIONS} />
+              ))}
               {getDisplayValue("rank") === ADMIN_RANK && (
                 <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
                   An admin account: it can see and change every watch, but it isn't crew, so it's off the crewing boards, the rotas and the staffing count.
@@ -678,24 +723,16 @@ export default function ProfileDetail() {
                   </p>
                 );
               })()}
-              <Field label="Service number">
-                {editableValue("details", "service_number", <span className="font-mono">{profile.service_number || "—"}</span>, (
-                  <input aria-label="Service number" className={cn(inputCls, "font-mono")} value={getDisplayValue("service_number") || ""} onChange={(e) => set({ service_number: e.target.value })} />
-                ))}
-              </Field>
-              {(profile.hire_date || (editing === "details" && canEditField("hire_date"))) && (
-                <Field label="Started">
-                  {editableValue("details", "hire_date", shortDate(profile.hire_date), (
-                    <input
-                      aria-label="Started"
-                      type="date"
-                      className={inputCls}
-                      value={(() => { const v = getDisplayValue("hire_date") as unknown; return v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : ""; })()}
-                      onChange={(e) => set({ hire_date: (e.target.value || null) as any })}
-                    />
-                  ))}
-                </Field>
-              )}
+              {line("details", "service_number", "Service number", <span className="font-mono">{profile.service_number || "—"}</span>, (
+                <Input autoComplete="off" className="font-mono" value={getDisplayValue("service_number") || ""} onChange={(e) => set({ service_number: e.target.value })} />
+              ))}
+              {(profile.hire_date || (editing === "details" && canEditField("hire_date"))) && line("details", "hire_date", "Started", shortDate(profile.hire_date), (
+                <Input
+                  type="date"
+                  value={(() => { const v = getDisplayValue("hire_date") as unknown; return v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : ""; })()}
+                  onChange={(e) => set({ hire_date: (e.target.value || null) as any })}
+                />
+              ))}
             </ProfileSection>
 
             <ProfileSection
@@ -703,32 +740,19 @@ export default function ProfileDetail() {
               id="profile-contact"
               {...sectionProps("contact", (canEdit || isViewingOwnProfile) && ["phone", "email", "emergency_contact_name", "emergency_contact_phone"].some(canEditField))}
             >
-              <Field label="Phone">
-                {editableValue("contact", "phone", profile.phone ? <a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.phone}</a> : "—", (
-                  <input autoComplete="off" aria-label="Phone" className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" value={getDisplayValue("phone") || ""} onChange={(e) => set({ phone: e.target.value })} />
-                ))}
-              </Field>
+              {line("contact", "phone", "Phone", profile.phone ? <a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.phone}</a> : "—", (
+                <Input autoComplete="off" className="font-mono" type="tel" inputMode="tel" value={getDisplayValue("phone") || ""} onChange={(e) => set({ phone: e.target.value })} />
+              ))}
               {editing === "contact" && canEditField("email") ? (
-                // Stacked, full width: the whole address has to be visible on a
-                // phone, because a typo is usually right at the end (".gov.yk").
-                <div className="flex flex-col gap-1.5 border-b border-border/50 py-2">
-                  <label htmlFor="profile-email" className="text-xs text-muted-foreground">Email</label>
-                  <input
-                    id="profile-email"
-                    aria-label="Email"
-                    type="email"
-                    autoComplete="off"
-                    className={cn(inputCls, "w-full max-w-none text-left")}
-                    value={editedUser.email ?? user?.email ?? ""}
-                    onChange={(e) => setEditedUser((u) => ({ ...u, email: e.target.value }))}
-                  />
+                <Field
+                  label="Email"
+                  hint={editedUser.email !== undefined && editedUser.email.trim().toLowerCase() !== (user?.email ?? "").toLowerCase() && "They'll sign in with this from now on, on every device."}
+                >
+                  <Input type="email" autoComplete="off" value={editedUser.email ?? user?.email ?? ""} onChange={(e) => setEditedUser((u) => ({ ...u, email: e.target.value }))} />
                   <EmailTypoHint email={editedUser.email ?? user?.email ?? ""} onUse={(email) => setEditedUser((u) => ({ ...u, email }))} />
-                  {editedUser.email !== undefined && editedUser.email.trim().toLowerCase() !== (user?.email ?? "").toLowerCase() && (
-                    <span className="text-xs text-muted-foreground">They'll sign in with this from now on, on every device.</span>
-                  )}
-                </div>
+                </Field>
               ) : (
-              <Field label="Email">
+              <DetailLine label="Email">
                 {user?.email ? (
                   <span className="inline-flex max-w-full items-center gap-1">
                     <a href={`mailto:${user.email}`} className="min-w-0 hover:underline">{user.email}</a>
@@ -745,35 +769,40 @@ export default function ProfileDetail() {
                     </button>
                   </span>
                 ) : "—"}
-              </Field>
+              </DetailLine>
               )}
-              <Field label="Emergency contact">
-                {editableValue("contact", "emergency_contact_name", profile.emergency_contact_name || "—", (
-                  <input aria-label="Emergency contact name" className={inputCls} placeholder="Name" value={getDisplayValue("emergency_contact_name") || ""} onChange={(e) => set({ emergency_contact_name: e.target.value })} />
-                ))}
-              </Field>
-              <Field label="Their number">
-                {editableValue("contact", "emergency_contact_phone", profile.emergency_contact_phone ? <a href={`tel:${profile.emergency_contact_phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.emergency_contact_phone}</a> : "—", (
-                  <input autoComplete="off" aria-label="Emergency contact number" className={cn(inputCls, "font-mono")} type="tel" inputMode="tel" placeholder="Phone" value={getDisplayValue("emergency_contact_phone") || ""} onChange={(e) => set({ emergency_contact_phone: e.target.value })} />
-                ))}
-              </Field>
+              {line("contact", "emergency_contact_name", "Emergency contact", profile.emergency_contact_name || "—", (
+                <Input autoComplete="off" placeholder="Name" value={getDisplayValue("emergency_contact_name") || ""} onChange={(e) => set({ emergency_contact_name: e.target.value })} />
+              ))}
+              {line("contact", "emergency_contact_phone", "Their number", profile.emergency_contact_phone ? <a href={`tel:${profile.emergency_contact_phone.replace(/[^\d+]/g, "")}`} className="tap font-mono hover:underline">{profile.emergency_contact_phone}</a> : "—", (
+                <Input autoComplete="off" className="font-mono" type="tel" inputMode="tel" value={getDisplayValue("emergency_contact_phone") || ""} onChange={(e) => set({ emergency_contact_phone: e.target.value })} />
+              ))}
             </ProfileSection>
           </div>
         </div>
       )}
 
       {/* ── Skills ───────────────────────────────────────────────────────── */}
-      {tab === "skills" && profile && <SkillsTab profileId={profile.id} userId={userId} />}
+      {tab === "skills" && profile && <SkillsTab key={userId} profileId={profile.id} userId={userId} />}
 
       {/* ── Notes & 1:1s (WC/CC; each note is private to whoever wrote it) ── */}
       {tab === "notes" && isManager && profile && (
-        <ProfileNotes profileId={profile.id} firstName={user?.name?.split(" ")[0] ?? "them"} notes={notes} canWrite={canEdit} />
+        // Keyed by person, so nothing half done goes with you to the next one.
+        <ProfileNotes
+          key={profile.id}
+          profileId={profile.id}
+          firstName={user?.name?.split(" ")[0] ?? "them"}
+          notes={notesData?.notes}
+          failed={notesFailed}
+          onRetry={() => void refetchNotes()}
+          canWrite={canEdit}
+        />
       )}
 
       {/* ── Absences (the person, and the WC/CC on their watch) ───────────── */}
       {tab === "absences" && canSeeSickness && userId && (
         <div className="flex flex-col gap-4">
-          <AbsenceHistorySection userId={userId} canManage={isLineManager} watch={user?.watch_unit || profile?.watch || undefined} />
+          <AbsenceHistorySection key={userId} userId={userId} canManage={isLineManager} watch={user?.watch_unit || profile?.watch || undefined} />
         </div>
       )}
 
@@ -799,27 +828,29 @@ export default function ProfileDetail() {
               ))}
             </div>
           )}
-          {hoursActive === "toil" && <ProfileToilSection profileUserId={userId} profileName={user?.name} />}
+          {hoursActive === "toil" && <ProfileToilSection key={userId} profileUserId={userId} profileName={user?.name} />}
           {hoursActive === "h4h" && (
-            <H4HLedgerSection userId={userId} canSettle={isViewingOwnProfile} />
+            <H4HLedgerSection key={userId} userId={userId} canSettle={isViewingOwnProfile} />
           )}
-          {hoursActive === "adjustments" && <ProfileShiftAdjustmentsSection profileUserId={userId} />}
+          {hoursActive === "adjustments" && <ProfileShiftAdjustmentsSection key={userId} profileUserId={userId} />}
         </div>
       )}
 
       {/* ── History (WC/CC) ──────────────────────────────────────────────── */}
       {tab === "history" && isManager && profile && <RecordHistory profileId={profile.id} />}
 
-      <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
+      <Dialog open={!!link && link.userId === userId} onOpenChange={(open) => !open && setLink(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Invite {user?.name}</DialogTitle>
+            <DialogTitle>{linkShown?.kind === "reset" ? "New password for" : "Invite"} {user?.name}</DialogTitle>
             <DialogDescription>
-              Send this link to them only. They choose a password and sign in. It works once, for 14 days, and any link you made before has stopped working.
+              {linkShown?.kind === "reset"
+                ? "Send this link to them only. They choose a new password and sign in. It works once, for 24 hours, and their old password keeps working until they've changed it."
+                : "Send this link to them only. They choose a password and sign in. It works once, for 14 days, and any link you made before has stopped working."}
             </DialogDescription>
           </DialogHeader>
-          <CopyLink link={inviteLink} label="Invite link" />
-          <DialogFooter><Button variant="outline" onClick={() => setShowInviteDialog(false)}>Done</Button></DialogFooter>
+          <CopyLink link={linkShown?.url ?? ""} label={linkShown?.kind === "reset" ? "Reset link" : "Invite link"} />
+          <DialogFooter><Button variant="outline" onClick={() => setLink(null)}>Done</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -836,19 +867,6 @@ export default function ProfileDetail() {
           }}
         />
       )}
-
-      <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>New password for {user?.name}</DialogTitle>
-            <DialogDescription>
-              Send this link to them only. They choose a new password and sign in. It works once, for 24 hours, and their old password keeps working until they've changed it.
-            </DialogDescription>
-          </DialogHeader>
-          <CopyLink link={resetLink} label="Reset link" />
-          <DialogFooter><Button variant="outline" onClick={() => setShowResetDialog(false)}>Done</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
