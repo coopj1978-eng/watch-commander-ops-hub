@@ -6,6 +6,7 @@ import type { CreateTaskRequest, Task } from "./types";
 import { tellAssignee } from "./assign_notify";
 import { vetAssignee } from "./assign_check";
 import { cleanChecklistLinks } from "../lib/routine";
+import { onlyMeOnCreate } from "../lib/taskPrivacy";
 
 export const create = api<CreateTaskRequest, Task>(
   { auth: true, expose: true, method: "POST", path: "/api/tasks" },
@@ -23,10 +24,13 @@ export const create = api<CreateTaskRequest, Task>(
       watchUnit = creator?.watch_unit ?? null;
     }
 
+    // One they've given themselves is only for them.
+    const onlyMe = onlyMeOnCreate({ assignee, source_type: req.source_type, calendar_event_id: req.calendar_event_id }, auth.userID);
+
     const task = await db.rawQueryRow<Task>(
-      `INSERT INTO tasks (title, description, assigned_to_user_id, assigned_by, priority, due_at, category, checklist, attachments, rrule, tags, watch_unit, source_type, source_id, calendar_event_id, status, position)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-       RETURNING * /* tasks v102 */`,
+      `INSERT INTO tasks (title, description, assigned_to_user_id, assigned_by, priority, due_at, category, checklist, attachments, rrule, tags, watch_unit, source_type, source_id, calendar_event_id, status, position, only_me)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+       RETURNING * /* tasks v104 */`,
       req.title,
       req.description ?? null,
       assignee ?? null,
@@ -44,6 +48,7 @@ export const create = api<CreateTaskRequest, Task>(
       req.calendar_event_id ?? null,
       req.status || "NotStarted",
       req.position ?? 0,
+      onlyMe,
     );
 
     if (!task) {
@@ -55,7 +60,8 @@ export const create = api<CreateTaskRequest, Task>(
       action: "create_task",
       entity_type: "task",
       entity_id: task.id.toString(),
-      details: { title: task.title, assigned_to: task.assigned_to_user_id },
+      // Admins read the log, so a private task's wording stays out of it.
+      details: onlyMe ? { only_me: true } : { title: task.title, assigned_to: task.assigned_to_user_id },
     });
 
     // A task made for someone else: they're told.

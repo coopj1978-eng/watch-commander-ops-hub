@@ -24,6 +24,8 @@ export interface Task {
   assigned_to_user_id?: string;
   /** Who set the task. */
   assigned_by?: string;
+  /** Made by the person who has it, for themselves: nobody else sees it (lib/taskPrivacy.ts). */
+  only_me?: boolean;
   watch_unit?: string;
   status: TaskStatus;
   priority: TaskPriority;

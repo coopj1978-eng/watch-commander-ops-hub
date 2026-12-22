@@ -22,27 +22,12 @@ import {
 import { format, parseISO } from "date-fns";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 type WatchName = (typeof WATCHES)[number];
-
-const TRAINING_TYPE_LABELS: Record<string, string> = {
-  ba_drill: "BA Drill",
-  rtc: "RTC / Extrication",
-  ladder: "Ladder Drill",
-  water: "Water / Rescue",
-  hazmat: "HAZMAT",
-  first_aid: "First Aid",
-  driver: "Driver Training",
-  debrief: "Debrief",
-  physical: "Physical Training",
-  station_drill: "Station Drill",
-  lecture: "Lecture / Theory",
-  assessment: "Assessment",
-  other: "Other",
-};
 
 const COMPETENCIES = [
   "BA", "PRPS", "Driver LGV", "Driver ERD",

@@ -27617,6 +27617,14 @@ function FeatureFlagProvider({ children }) {
 function useFeatureFlags() {
   return reactExports.useContext(FeatureFlagContext);
 }
+function useIsFeatureEnabled(feature) {
+  const { user: user2 } = useAuth();
+  const { flags } = useFeatureFlags();
+  if ((user2 == null ? void 0 : user2.role) === "WC" || (user2 == null ? void 0 : user2.role) === "CC" || (user2 == null ? void 0 : user2.is_admin)) {
+    return true;
+  }
+  return flags[feature] ?? false;
+}
 const LIBRARY_TABS = [
   { name: "Guides", path: "/guides", icon: ListChecks, featureKey: "guides", keywords: "how to process procedure steps defect report sickness overtime" },
   { name: "Links", path: "/links", icon: Link2, featureKey: "links", keywords: "systems websites kronos itrent sharepoint intranet pdr hfsv" },
@@ -31973,7 +31981,7 @@ var Root3 = Menu;
 var Anchor2 = MenuAnchor;
 var Portal$2 = MenuPortal;
 var Content2$3 = MenuContent;
-var Group$2 = MenuGroup;
+var Group$1 = MenuGroup;
 var Label$2 = MenuLabel;
 var Item2$1 = MenuItem;
 var CheckboxItem = MenuCheckboxItem;
@@ -32117,7 +32125,7 @@ var DropdownMenuGroup = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeDropdownMenu, ...groupProps } = props;
     const menuScope = useMenuScope(__scopeDropdownMenu);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(Group$2, { ...menuScope, ...groupProps, ref: forwardedRef });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { ...menuScope, ...groupProps, ref: forwardedRef });
   }
 );
 DropdownMenuGroup.displayName = GROUP_NAME$1;
@@ -35494,8 +35502,8 @@ function listOf(v) {
   })() : v;
   return Array.isArray(arr) ? arr : [];
 }
-const hhmm$8 = (iso2) => new Date(iso2).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-const ukDay$1 = (iso2) => new Date(iso2).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+const hhmm$9 = (iso2) => new Date(iso2).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const ukDay = (iso2) => new Date(iso2).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 function shortName$1(name) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length < 2) return parts[0] ?? "";
@@ -35529,7 +35537,7 @@ function shiftToday(i) {
     }
   }
   const shown = /* @__PURE__ */ new Set();
-  const timed = i.events.map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm$8(e.when) === "00:00" })).filter(({ e, at, allDay }) => allDay ? ukDay$1(e.when) === shift2.date : at >= start && at < end).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
+  const timed = i.events.map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm$9(e.when) === "00:00" })).filter(({ e, at, allDay }) => allDay ? ukDay(e.when) === shift2.date : at >= start && at < end).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
   for (const { e, allDay } of timed) {
     const calId = e.id.startsWith("cal-") ? Number(e.id.slice(4)) : NaN;
     const card = Number.isFinite(calId) ? tasks.find((t) => t.calendar_event_id === calId) : void 0;
@@ -35537,7 +35545,7 @@ function shiftToday(i) {
     items.push({
       key: `event-${e.id}`,
       kind: "event",
-      time: allDay ? void 0 : hhmm$8(e.when),
+      time: allDay ? void 0 : hhmm$9(e.when),
       label: SHORT_NAME[e.type ?? ""] ?? e.what,
       to: card ? "/tasks" : e.link || "/calendar",
       done: (card == null ? void 0 : card.status) === "Done"
@@ -35691,7 +35699,7 @@ const addDays$3 = (iso2, n) => {
 const short$1 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 const shortMonth = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const dayMonth$2 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const hhmm$7 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const hhmm$8 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 function timeLeft$1(ms) {
   const mins = Math.max(0, Math.round(ms / 6e4));
   const h = Math.floor(mins / 60);
@@ -35741,7 +35749,7 @@ function shiftLine(s, now) {
     when: when2,
     date: date2,
     shift: s.state === "extra" && s.watch ? `${s.watch} · ${s.shift_type}` : s.shift_type,
-    times: `${hhmm$7(start)}–${hhmm$7(end)}`,
+    times: `${hhmm$8(start)}–${hhmm$8(end)}`,
     tag: s.state === "detached" ? "Detached" : shiftTag(s),
     detail,
     waiting,
@@ -35785,15 +35793,15 @@ const PILL$1 = {
   detached: "bg-sky-500/10 text-sky-800 dark:text-sky-300",
   extra: "bg-brand/10 text-brand dark:text-brand-bright ring-1 ring-inset ring-brand/25"
 };
-function ShiftIcon({ line }) {
-  const Icon2 = line.tone === "extra" ? ArrowLeftRight : line.tone === "detached" ? MapPin : line.night ? Moon : Sun;
+function ShiftIcon({ line: line2 }) {
+  const Icon2 = line2.tone === "extra" ? ArrowLeftRight : line2.tone === "detached" ? MapPin : line2.night ? Moon : Sun;
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     Icon2,
     {
       "aria-hidden": true,
       className: cn(
         "h-3.5 w-3.5 shrink-0",
-        line.tone === "off" ? "text-muted-foreground/60" : line.tone === "extra" ? "text-brand dark:text-brand-bright" : line.tone === "detached" ? "text-sky-600 dark:text-sky-400" : line.night ? "text-indigo-500" : "text-warning"
+        line2.tone === "off" ? "text-muted-foreground/60" : line2.tone === "extra" ? "text-brand dark:text-brand-bright" : line2.tone === "detached" ? "text-sky-600 dark:text-sky-400" : line2.night ? "text-indigo-500" : "text-warning"
       )
     }
   );
@@ -35840,38 +35848,38 @@ function MyNextShifts() {
           ] })
         ] }, "leave");
       }
-      const { line } = r2;
+      const { line: line2 } = r2;
       const body = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-[4.75rem] shrink-0", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("text-sm font-semibold leading-tight", line.now && "text-brand dark:text-brand-bright"), children: [
-            line.now && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "mr-1.5 inline-block h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-current" }),
-            line.when
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("text-sm font-semibold leading-tight", line2.now && "text-brand dark:text-brand-bright"), children: [
+            line2.now && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "mr-1.5 inline-block h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-current" }),
+            line2.when
           ] }),
-          line.date && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] leading-tight text-muted-foreground", children: line.date })
+          line2.date && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] leading-tight text-muted-foreground", children: line2.date })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftIcon, { line }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftIcon, { line: line2 }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "span",
               {
                 className: cn(
                   "truncate text-sm",
-                  line.tone === "off" ? "text-muted-foreground line-through decoration-muted-foreground/50" : "font-medium"
+                  line2.tone === "off" ? "text-muted-foreground line-through decoration-muted-foreground/50" : "font-medium"
                 ),
-                children: line.shift
+                children: line2.shift
               }
             )
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "truncate text-xs text-muted-foreground", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-mono tabular-nums", line.tone === "off" && "line-through decoration-muted-foreground/50"), children: line.times }),
-            line.detail && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn(line.waiting && "font-medium text-amber-700 dark:text-amber-400"), children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-mono tabular-nums", line2.tone === "off" && "line-through decoration-muted-foreground/50"), children: line2.times }),
+            line2.detail && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn(line2.waiting && "font-medium text-amber-700 dark:text-amber-400"), children: [
               " · ",
-              line.detail
+              line2.detail
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", PILL$1[line.tone]), children: line.tag })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", PILL$1[line2.tone]), children: line2.tag })
       ] });
       return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: r2.to ? /* @__PURE__ */ jsxRuntimeExports.jsx(
         Link,
@@ -35935,7 +35943,7 @@ function formatSpan(ms) {
   if (hours > 0) return `${hours}h ${String(m).padStart(2, "0")}m`;
   return `${m}m`;
 }
-const hhmm$6 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const hhmm$7 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 function initials$3(name) {
   var _a3;
   const parts = name.trim().split(/\s+/);
@@ -35948,7 +35956,7 @@ function ShiftTimeline({ shift: shift2, now }) {
   const hours = total / 36e5;
   const ticks = Array.from({ length: hours / 2 + 1 }, (_, i) => {
     const t = new Date(start.getTime() + i * 2 * 36e5);
-    return { left: i * 2 * 100 / hours, label: hhmm$6(t).slice(0, 2) };
+    return { left: i * 2 * 100 / hours, label: hhmm$7(t).slice(0, 2) };
   });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-2 rounded-full bg-white/10", children: [
@@ -36159,7 +36167,7 @@ function ShiftHero() {
                 /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftWeather, { start: bounds == null ? void 0 : bounds.start, end: bounds == null ? void 0 : bounds.end, shiftWord }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "mt-2 h-12 w-px bg-white/10" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-2 py-1 text-right", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90", children: hhmm$6(now) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90", children: hhmm$7(now) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40", children: "UK time" })
                 ] })
               ] })
@@ -38256,7 +38264,7 @@ function WCAlertBanner() {
     queryFn: async () => (await backendClient.profile.listWithUsers({ limit: 500 })).people ?? [],
     staleTime: 5 * 60 * 1e3
   });
-  const nameOf = (id) => {
+  const nameOf2 = (id) => {
     var _a3;
     const p = (peopleData ?? []).find((x) => x.user.id === id);
     return (p == null ? void 0 : p.user.name) || ((_a3 = p == null ? void 0 : p.user.email) == null ? void 0 : _a3.split("@")[0]) || "Unknown";
@@ -38312,7 +38320,7 @@ function WCAlertBanner() {
     });
   }
   const profiles = (profilesData == null ? void 0 : profilesData.profiles) ?? [];
-  const triggered = profiles.filter((p) => p.trigger_stage && p.trigger_stage !== "None").map((p) => ({ id: p.user_id, name: nameOf(p.user_id) }));
+  const triggered = profiles.filter((p) => p.trigger_stage && p.trigger_stage !== "None").map((p) => ({ id: p.user_id, name: nameOf2(p.user_id) }));
   if (triggered.length > 0) {
     alerts.push({
       id: "absence-triggers",
@@ -38533,7 +38541,7 @@ function CardHeader({ className, ...props }) {
     }
   );
 }
-function CardTitle({ className, ...props }) {
+function CardTitle$1({ className, ...props }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     "div",
     {
@@ -38618,7 +38626,7 @@ function BulletinsTile() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
         needsAck ? /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 text-destructive" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Megaphone, { className: "h-4 w-4 text-brand" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Bulletins to read" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Bulletins to read" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Badge,
           {
@@ -38713,7 +38721,7 @@ function PolicyAcksTile() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 text-destructive" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Policies awaiting acknowledgement" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Policies awaiting acknowledgement" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { className: "text-[10px] bg-red-500 text-white", children: unackedCount })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -38864,14 +38872,14 @@ const CALENDAR_QUARTER_MONTHS = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–D
 function multiStoryPeriod(fq) {
   return { year: fq.start.getFullYear(), quarter: Math.floor(fq.start.getMonth() / 3) + 1 };
 }
-const DAY$1 = 864e5;
+const DAY$2 = 864e5;
 const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 function quarterTime(fq, now = /* @__PURE__ */ new Date()) {
   const today = midnight(now);
-  const totalDays = Math.round((fq.end.getTime() - fq.start.getTime()) / DAY$1) + 1;
+  const totalDays = Math.round((fq.end.getTime() - fq.start.getTime()) / DAY$2) + 1;
   if (today < fq.start) return { phase: "future", elapsed: 0, dayOf: 0, totalDays, daysLeft: totalDays };
   if (today > fq.end) return { phase: "past", elapsed: 1, dayOf: totalDays, totalDays, daysLeft: 0 };
-  const dayOf = Math.round((today.getTime() - fq.start.getTime()) / DAY$1) + 1;
+  const dayOf = Math.round((today.getTime() - fq.start.getTime()) / DAY$2) + 1;
   return { phase: "now", elapsed: dayOf / totalDays, dayOf, totalDays, daysLeft: totalDays - dayOf + 1 };
 }
 function shiftsLeft(watch, fq, now = /* @__PURE__ */ new Date()) {
@@ -39680,16 +39688,16 @@ function J4Board() {
             ]
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y", children: g.lines.map((line) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y", children: g.lines.map((line2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           Line,
           {
-            line,
+            line: line2,
             cols,
             canManage,
-            onChange: (change) => update.mutate({ id: line.id, item: line.item, change }),
-            onLink: () => setLinking(line)
+            onChange: (change) => update.mutate({ id: line2.id, item: line2.item, change }),
+            onLink: () => setLinking(line2)
           },
-          line.id
+          line2.id
         )) })
       ] })
     ] }, g.key)),
@@ -39708,12 +39716,12 @@ function J4Board() {
     )
   ] });
 }
-function LinkKitDialog({ line, taken, onClose }) {
+function LinkKitDialog({ line: line2, taken, onClose }) {
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
   const [search, setSearch] = reactExports.useState("");
   const [picked, setPicked] = reactExports.useState(null);
-  const applianceId = (line == null ? void 0 : line.applianceId) ?? null;
+  const applianceId = (line2 == null ? void 0 : line2.applianceId) ?? null;
   const { data, isLoading } = useQuery({
     queryKey: ["equipment", applianceId],
     queryFn: () => backendClient.appliance.listEquipment({ appliance_id: applianceId }),
@@ -39726,7 +39734,7 @@ function LinkKitDialog({ line, taken, onClose }) {
     onClose();
   };
   const link = useMutation({
-    mutationFn: (itemId) => backendClient.appliance.updateDefect(line.id, { equipment_item_id: itemId }),
+    mutationFn: (itemId) => backendClient.appliance.updateDefect(line2.id, { equipment_item_id: itemId }),
     onSuccess: (_d2, itemId) => {
       var _a3;
       queryClient2.invalidateQueries({ queryKey: ["defects"] });
@@ -39737,7 +39745,7 @@ function LinkKitDialog({ line, taken, onClose }) {
   });
   const q = search.trim().toLowerCase();
   const found = q ? kit.filter((i) => `${i.name} ${i.locker ?? ""} ${i.shelf ?? ""}`.toLowerCase().includes(q)) : kit;
-  const likely = q || !line ? [] : kitMatches(line.typed || line.item, kit).slice(0, 4);
+  const likely = q || !line2 ? [] : kitMatches(line2.typed || line2.item, kit).slice(0, 4);
   const sections = kitSections(found);
   const row = (item, showWhere) => {
     const onBoard = taken.has(item.id);
@@ -39767,12 +39775,12 @@ function LinkKitDialog({ line, taken, onClose }) {
       }
     ) }, item.id);
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: !!line, onOpenChange: (o) => !o && close(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-lg max-h-[85vh] overflow-y-auto pb-0", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: !!line2, onOpenChange: (o) => !o && close(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { className: "sm:max-w-lg max-h-[85vh] overflow-y-auto pb-0", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { className: "pr-8 text-left", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: (line == null ? void 0 : line.kit) === "linked" ? "Change the kit item" : "Link to a kit item" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: (line2 == null ? void 0 : line2.kit) === "linked" ? "Change the kit item" : "Link to a kit item" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
         'Pick the item on the kit list that "',
-        (line == null ? void 0 : line.typed) || (line == null ? void 0 : line.item),
+        (line2 == null ? void 0 : line2.typed) || (line2 == null ? void 0 : line2.item),
         '" is about. The J4 check will then start that item as on the board.'
       ] })
     ] }),
@@ -39833,57 +39841,57 @@ const shortDate$3 = (iso2) => {
   return format(d, d.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? "d MMM" : "d MMM yy");
 };
 function Line({
-  line,
+  line: line2,
   cols,
   canManage,
   onChange,
   onLink
 }) {
-  const isCleared = line.status === "Resolved";
-  const since = format(new Date(line.date), "d MMM yyyy");
-  const where = line.where ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex min-w-0 items-start gap-1", children: [
+  const isCleared = line2.status === "Resolved";
+  const since = format(new Date(line2.date), "d MMM yyyy");
+  const where = line2.where ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex min-w-0 items-start gap-1", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "mt-0.5 h-3 w-3 shrink-0", "aria-hidden": "true" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Kept in " }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: line.where })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: line2.where })
   ] }) : null;
-  const watch = line.watch ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: line.watch, size: "sm" }),
-    line.watch
+  const watch = line2.watch ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: line2.watch, size: "sm" }),
+    line2.watch
   ] }) : null;
   const age = isCleared ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 break-words", children: [
-    line.cleared ? `Cleared ${shortDate$3(line.cleared)}` : "Cleared",
-    line.clearedBy && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "xl:block", children: [
+    line2.cleared ? `Cleared ${shortDate$3(line2.cleared)}` : "Cleared",
+    line2.clearedBy && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "xl:block", children: [
       " by ",
-      line.clearedBy
+      line2.clearedBy
     ] })
   ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "span",
     {
       title: `On the board since ${since}`,
-      className: cn("inline-flex items-center gap-1 tabular-nums", line.overdue && "font-semibold text-red-700 dark:text-red-400"),
+      className: cn("inline-flex items-center gap-1 tabular-nums", line2.overdue && "font-semibold text-red-700 dark:text-red-400"),
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3 w-3 shrink-0", "aria-hidden": "true" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Up for " }),
-        boardAge(line.date)
+        boardAge(line2.date)
       ]
     }
   );
-  const j7 = isCleared ? null : line.j7 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-medium text-foreground", children: [
+  const j7 = isCleared ? null : line2.j7 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-medium text-foreground", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", "aria-hidden": "true" }),
     "J7 in"
   ] }) : canManage ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "No J7" }) : null;
-  const ordered = line.status === "Ordered" ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-medium text-foreground", children: [
+  const ordered = line2.status === "Ordered" ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-medium text-foreground", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Package, { className: "h-3 w-3", "aria-hidden": "true" }),
     "Ordered"
   ] }) : null;
   const cells2 = (trailing) => /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(ProblemTag, { problem: line.problem, cleared: isCleared }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ProblemTag, { problem: line2.problem, cleared: isCleared }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block break-words text-sm leading-snug", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-semibold", isCleared && "text-muted-foreground"), children: line.item }),
-        line.remarks && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-semibold", isCleared && "text-muted-foreground"), children: line2.item }),
+        line2.remarks && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
           " – ",
-          line.remarks
+          line2.remarks
         ] })
       ] }),
       ordered && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1 hidden text-xs xl:block", children: ordered })
@@ -39899,7 +39907,7 @@ function Line({
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden min-w-0 text-xs text-muted-foreground xl:block", children: where ?? "—" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: watch ?? "—" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: age }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: isCleared ? "" : line.j7 ? j7 : "—" })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden text-xs text-muted-foreground xl:block", children: isCleared ? "" : line2.j7 ? j7 : "—" })
   ] });
   const row = cn(
     "grid w-full items-start gap-x-3 gap-y-1.5 px-4 py-3 text-left xl:items-center xl:gap-x-4",
@@ -39932,16 +39940,16 @@ function Line({
     ) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuContent, { align: "end", className: "w-64", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuLabel, { className: "font-normal", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate font-semibold", children: line.item }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate font-semibold", children: line2.item }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
           "Up since ",
           since,
-          line.reportedBy ? ` · ${line.reportedBy}` : ""
+          line2.reportedBy ? ` · ${line2.reportedBy}` : ""
         ] }),
-        isCleared && line.cleared && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
+        isCleared && line2.cleared && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
           "Cleared ",
-          format(new Date(line.cleared), "d MMM yyyy"),
-          line.clearedBy ? ` · ${line.clearedBy}` : ""
+          format(new Date(line2.cleared), "d MMM yyyy"),
+          line2.clearedBy ? ` · ${line2.clearedBy}` : ""
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuSeparator, {}),
@@ -39953,12 +39961,12 @@ function Line({
           DropdownMenuCheckboxItem,
           {
             className: "min-h-10 before:pointer-events-none before:absolute before:left-[7px] before:top-1/2 before:size-4 before:-translate-y-1/2 before:rounded-[4px] before:border before:border-muted-foreground/60 before:content-['']",
-            checked: line.j7,
+            checked: line2.j7,
             onCheckedChange: (on) => onChange({ patch: { j7_raised: !!on }, done: on ? "J7 ticked" : "J7 tick removed" }),
             children: "J7 in"
           }
         ),
-        line.status === "Open" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        line2.status === "Open" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
           DropdownMenuItem,
           {
             className: "min-h-10",
@@ -39972,16 +39980,16 @@ function Line({
           /* @__PURE__ */ jsxRuntimeExports.jsx(Package, {}),
           "Not ordered after all"
         ] }),
-        line.kit && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { className: "min-h-10", onSelect: onLink, children: [
+        line2.kit && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { className: "min-h-10", onSelect: onLink, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, {}),
-          line.kit === "linked" ? "Change kit item…" : "Link to a kit item…"
+          line2.kit === "linked" ? "Change kit item…" : "Link to a kit item…"
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuSeparator, {}),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           DropdownMenuItem,
           {
             className: "min-h-10",
-            onSelect: () => onChange({ patch: { status: "Resolved" }, done: "Cleared off the board", undo: { status: line.status } }),
+            onSelect: () => onChange({ patch: { status: "Resolved" }, done: "Cleared off the board", undo: { status: line2.status } }),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "text-emerald-600 dark:text-emerald-400" }),
               "Clear it: the kit's back"
@@ -40434,25 +40442,25 @@ function splitNumbers(numbers) {
   });
 }
 const fold$1 = (s) => s.toLowerCase().replace(/\s+/g, "");
-function matches(line, query) {
+function matches(line2, query) {
   const q = fold$1(query);
   if (!q) return true;
-  return [line.name, line.detail ?? "", line.section, line.numbers, line.note ?? ""].some((f) => fold$1(f).includes(q));
+  return [line2.name, line2.detail ?? "", line2.section, line2.numbers, line2.note ?? ""].some((f) => fold$1(f).includes(q));
 }
 function groupContacts(lines, query = "") {
   const sorted = lines.slice().sort((a, b) => a.position - b.position || a.id - b.id);
   const sections = [];
   const byKey = /* @__PURE__ */ new Map();
-  for (const line of sorted) {
-    if (!matches(line, query)) continue;
-    const key2 = line.section.trim().toLowerCase();
+  for (const line2 of sorted) {
+    if (!matches(line2, query)) continue;
+    const key2 = line2.section.trim().toLowerCase();
     let s = byKey.get(key2);
     if (!s) {
-      s = { section: line.section, lines: [] };
+      s = { section: line2.section, lines: [] };
       byKey.set(key2, s);
       sections.push(s);
     }
-    s.lines.push(line);
+    s.lines.push(line2);
   }
   return sections;
 }
@@ -40476,19 +40484,19 @@ function QuickDial() {
     isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-3 space-y-2", "aria-hidden": true, children: [...Array(4)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "h-9 animate-pulse rounded-lg bg-muted" }, i)) }) : lines.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-3 text-sm text-muted-foreground", children: [
       "No numbers yet. ",
       /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/contacts", className: "font-medium text-brand hover:underline", children: "Add the station's numbers" })
-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-2 divide-y divide-border/60", children: lines.map((line) => {
-      const numbers = splitNumbers(line.numbers);
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-2 divide-y divide-border/60", children: lines.map((line2) => {
+      const numbers = splitNumbers(line2.numbers);
       const n = numbers.find((x) => x.tel) ?? numbers[0];
       return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center justify-between gap-3 py-1.5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate text-sm font-medium", children: line.name }),
-          line.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate text-xs text-muted-foreground", children: line.detail })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate text-sm font-medium", children: line2.name }),
+          line2.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate text-xs text-muted-foreground", children: line2.detail })
         ] }),
         (n == null ? void 0 : n.tel) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "a",
           {
             href: `tel:${n.tel}`,
-            "aria-label": `Call ${line.name} on ${n.text}`,
+            "aria-label": `Call ${line2.name} on ${n.text}`,
             className: "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/5 px-2.5 text-xs font-semibold tabular-nums text-brand transition-colors hover:bg-brand/10",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Phone, { className: "h-3 w-3 shrink-0" }),
@@ -40496,7 +40504,7 @@ function QuickDial() {
             ]
           }
         ) : n ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums", children: n.text }) : null
-      ] }, line.id);
+      ] }, line2.id);
     }) })
   ] });
 }
@@ -41205,7 +41213,7 @@ function CrewOnWatchTable({ compact = false } = {}) {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-brand" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Crew on Watch" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Crew on Watch" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-xs text-muted-foreground", children: [
         !isLoading && /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { variant: "secondary", className: "font-mono tabular-nums", children: [
@@ -41381,7 +41389,7 @@ function WCSkillsExpiryWidget() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `col-span-full border-t-2 ${accentColor}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Expiring Skills & Certifications" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Expiring Skills & Certifications" }),
         !allClear && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
           expiredCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { className: "bg-red-500/10 text-red-600 border-red-300 text-xs font-medium", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-3 w-3 mr-1" }),
@@ -41464,16 +41472,16 @@ function SicknessTriggerList({ profiles, max: max2 = 5 }) {
     queryFn: async () => (await backendClient.profile.listWithUsers({ limit: 500 })).people ?? [],
     staleTime: 5 * 60 * 1e3
   });
-  const nameOf = (id) => {
+  const nameOf2 = (id) => {
     var _a3;
     const p = (people ?? []).find((x) => x.user.id === id);
     return (p == null ? void 0 : p.user.name) || ((_a3 = p == null ? void 0 : p.user.email) == null ? void 0 : _a3.split("@")[0]) || "Unknown";
   };
-  const flagged = profiles.filter((p) => p.trigger_stage === "Hit").sort((a, b) => nameOf(a.user_id).localeCompare(nameOf(b.user_id)));
+  const flagged = profiles.filter((p) => p.trigger_stage === "Hit").sort((a, b) => nameOf2(a.user_id).localeCompare(nameOf2(b.user_id)));
   if (flagged.length === 0) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "mt-2 space-y-1", children: [
     flagged.slice(0, max2).map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: `/people/${p.user_id}`, className: "flex items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted/60 hover:text-primary transition-colors", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate font-medium", children: nameOf(p.user_id) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate font-medium", children: nameOf2(p.user_id) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300", children: "ASM due" })
     ] }) }, p.user_id)),
     flagged.length > max2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "px-1 text-xs text-muted-foreground", children: [
@@ -41493,7 +41501,7 @@ function BackToWorkDueCard() {
   if (due.length === 0) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-t-2 border-t-amber-500", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Back to work interviews" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Back to work interviews" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-4 w-4 text-warning" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -41697,7 +41705,7 @@ function CCCrewWidget() {
   if (!stats) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-t-2 border-t-brand", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "My Crew" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "My Crew" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-brand" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -41717,7 +41725,7 @@ function CCTasksWidget() {
   const accentColor = overdue_tasks > 0 ? "border-t-amber-500" : "border-t-brand";
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 ${accentColor}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Crew Tasks" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Crew Tasks" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCheck, { className: "h-4 w-4 text-blue-500" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -41746,7 +41754,7 @@ function CCInspectionsWidget() {
   if (!stats) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-t-2 border-t-brand", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Upcoming Inspections" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Upcoming Inspections" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarCheck, { className: "h-4 w-4 text-brand" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -41766,7 +41774,7 @@ function CCOneToOnesWidget() {
   const accentColor = overdue > 0 ? "border-t-amber-500" : "border-t-brand";
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 ${accentColor}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Overdue 1:1s" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Overdue 1:1s" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: `h-4 w-4 ${overdue > 0 ? "text-orange-500" : "text-muted-foreground"}` })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -41787,7 +41795,7 @@ function CCSicknessWidget() {
   const alertColor = totalAlerts > 0 ? "text-warning" : "";
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `border-t-2 ${borderColor}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Sickness Triggers" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Sickness Triggers" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: `h-4 w-4 ${totalAlerts > 0 ? "text-red-500" : "text-muted-foreground"}` })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -41867,7 +41875,7 @@ function FFH4HBalanceWidget() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "flex flex-row items-center justify-between pb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeftRight, { className: "h-4 w-4 text-muted-foreground" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold text-muted-foreground uppercase tracking-wide", children: "H4H Balance" })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-semibold text-muted-foreground uppercase tracking-wide", children: "H4H Balance" })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(H4HSummary, {}),
@@ -43250,7 +43258,7 @@ function ToilWidget({ withH4H = false }) {
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between pb-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-muted-foreground" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold", children: withH4H ? "My hours" : "TOIL" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-semibold", children: withH4H ? "My hours" : "TOIL" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Button,
@@ -44382,7 +44390,7 @@ function TableCell({ className, ...props }) {
     }
   );
 }
-const DAY = { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" };
+const DAY$1 = { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" };
 const TIME = { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false };
 const valid = (d) => {
   if (!d) return null;
@@ -44391,11 +44399,11 @@ const valid = (d) => {
 };
 function ukDate(d, fallback = "—") {
   const x = valid(d);
-  return x ? x.toLocaleDateString("en-GB", DAY) : fallback;
+  return x ? x.toLocaleDateString("en-GB", DAY$1) : fallback;
 }
 function ukDateTime(d, fallback = "—") {
   const x = valid(d);
-  return x ? `${x.toLocaleDateString("en-GB", DAY)}, ${x.toLocaleTimeString("en-GB", TIME)}` : fallback;
+  return x ? `${x.toLocaleDateString("en-GB", DAY$1)}, ${x.toLocaleTimeString("en-GB", TIME)}` : fallback;
 }
 const QUALIFICATIONS = [
   { key: "oic", short: "OIC", label: "Officer in charge", names: ["oic"] },
@@ -44825,7 +44833,7 @@ function People() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-border/60 max-sm:gap-3 max-sm:py-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-3 max-sm:px-3 max-sm:pb-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-3 flex-wrap", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "eyebrow !text-foreground mr-1 max-sm:hidden", children: "Filters" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "eyebrow !text-foreground mr-1 max-sm:hidden", children: "Filters" }),
           WATCH_OPTIONS.map((watch) => {
             const on = watchFilters.includes(watch);
             return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -45421,7 +45429,7 @@ function DriverPathwayPage() {
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-border/60", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "eyebrow !text-foreground", children: "By watch" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "eyebrow !text-foreground", children: "By watch" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-40 w-full" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "hidden w-full text-left md:table", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b text-xs text-muted-foreground", children: [
@@ -45483,7 +45491,7 @@ function DriverPathwayPage() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-border/60", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "eyebrow !text-foreground", children: pickText || "Everyone on the pathway, and the Drivers" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "eyebrow !text-foreground", children: pickText || "Everyone on the pathway, and the Drivers" }),
         pickText && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setPick({ watch: null, stage: null }), className: "tap-chip inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" }),
           " Show all"
@@ -46245,7 +46253,7 @@ function ProfileToilSection({
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between gap-2 space-y-0 pb-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-success" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "TOIL" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "TOIL" })
         ] }),
         canAdd && /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Button,
@@ -48174,7 +48182,7 @@ function ProfileShiftAdjustmentsSection({
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between gap-2 space-y-0 pb-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-4 w-4 text-brand" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Shift Adjustments" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Shift Adjustments" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
         sorted.length,
@@ -48544,7 +48552,7 @@ function AbsenceHistorySection({
   const today = todayLocalIso();
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-between", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Absence History" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Absence History" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardDescription, { children: [
         "Last 6 months: ",
         /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: summary2(check.six) }),
@@ -50083,12 +50091,12 @@ function useActiveTabInView(active) {
   }, [active]);
   return row;
 }
-const sameWatch = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+const sameWatch$1 = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 function mayIssueResetLink(caller, target) {
   if (caller.id === target.id) return false;
   if (caller.isAdmin) return true;
   if (target.isAdmin) return false;
-  if (!sameWatch(caller.watch, target.watch)) return false;
+  if (!sameWatch$1(caller.watch, target.watch)) return false;
   if (caller.role === "WC") return target.role === "CC" || target.role === "FF";
   if (caller.role === "CC") return target.role === "FF";
   return false;
@@ -51040,8 +51048,8 @@ function MyDayPill({ note: note2, small }) {
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { title: myDayText(note2), style, children: myDayText(note2) });
 }
-const RANK = { personal: 0, tasks: 1, watch: 2, training: 2, station: 3, insp: 4 };
-const rank = (it) => RANK[calKey(it)];
+const RANK$1 = { personal: 0, tasks: 1, watch: 2, training: 2, station: 3, insp: 4 };
+const rank = (it) => RANK$1[calKey(it)];
 function listOrder(a, b) {
   return Number(b.allDay) - Number(a.allDay) || (a.allDay && b.allDay ? rank(a) - rank(b) : 0) || a.startTime.getTime() - b.startTime.getTime() || rank(a) - rank(b);
 }
@@ -51067,7 +51075,7 @@ const MONTH_NAMES = [
   "December"
 ];
 const pad$2 = (n) => String(n).padStart(2, "0");
-const hhmm$5 = (d) => `${pad$2(d.getHours())}:${pad$2(d.getMinutes())}`;
+const hhmm$6 = (d) => `${pad$2(d.getHours())}:${pad$2(d.getMinutes())}`;
 function isoDate(d) {
   return `${d.getFullYear()}-${pad$2(d.getMonth() + 1)}-${pad$2(d.getDate())}`;
 }
@@ -51272,7 +51280,7 @@ function EventPill({
       },
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Dot$1, { k }),
-        showTime && !item.allDay && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontWeight: 400, fontSize: 11, opacity: 0.85 }, children: hhmm$5(item.startTime) }),
+        showTime && !item.allDay && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontWeight: 400, fontSize: 11, opacity: 0.85 }, children: hhmm$6(item.startTime) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { ...titleStyle(item), fontSize: 12 }, children: item.title }),
         extra && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontWeight: 400, opacity: 0.8, marginLeft: "auto", fontSize: 11 }, children: extra }),
         !extra && /* @__PURE__ */ jsxRuntimeExports.jsx(ItemIcons, { item })
@@ -51334,7 +51342,7 @@ function EventBlock({ placed, onClick }) {
       type: "button",
       "data-event": true,
       title: itemTooltip(item),
-      "aria-label": `${item.title}, ${hhmm$5(item.startTime)} to ${hhmm$5(item.endTime)}${(ev == null ? void 0 : ev.cancelled_at) ? ", cancelled" : ""}${(ev == null ? void 0 : ev.rescheduled_from) ? ", moved" : ""}`,
+      "aria-label": `${item.title}, ${hhmm$6(item.startTime)} to ${hhmm$6(item.endTime)}${(ev == null ? void 0 : ev.cancelled_at) ? ", cancelled" : ""}${(ev == null ? void 0 : ev.rescheduled_from) ? ", moved" : ""}`,
       onClick: (e) => {
         e.stopPropagation();
         onClick(e);
@@ -51369,8 +51377,8 @@ function EventBlock({ placed, onClick }) {
           !compact && /* @__PURE__ */ jsxRuntimeExports.jsx(ItemIcons, { item })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11, opacity: 0.85, whiteSpace: "nowrap" }, children: [
-          hhmm$5(item.startTime),
-          compact ? "" : ` – ${hhmm$5(item.endTime)}`
+          hhmm$6(item.startTime),
+          compact ? "" : ` – ${hhmm$6(item.endTime)}`
         ] }),
         !compact && height >= 64 && /* @__PURE__ */ jsxRuntimeExports.jsx(StateBadges, { item })
       ]
@@ -51478,9 +51486,9 @@ function DayColumn({
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 600 }, children: "New event" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11 }, children: [
-                  hhmm$5(pendingSlot),
+                  hhmm$6(pendingSlot),
                   " – ",
-                  hhmm$5(new Date(pendingSlot.getTime() + 36e5))
+                  hhmm$6(new Date(pendingSlot.getTime() + 36e5))
                 ] })
               ]
             }
@@ -51542,7 +51550,7 @@ function AllDayLane({
     for (let c = c0; c <= c1; c++) rows[lane].push(c);
     const span = c1 - c0 + 1;
     const dow = (d) => DOW[(d.getDay() + 6) % 7];
-    const extra = !it.allDay ? `${dow(it.startTime)} ${hhmm$5(it.startTime)} – ${dow(it.endTime)} ${hhmm$5(it.endTime)}` : span > 1 ? `${dow(days[c0])}–${dow(days[c1])}` : void 0;
+    const extra = !it.allDay ? `${dow(it.startTime)} ${hhmm$6(it.startTime)} – ${dow(it.endTime)} ${hhmm$6(it.endTime)}` : span > 1 ? `${dow(days[c0])}–${dow(days[c1])}` : void 0;
     return { it, c0, span, lane, extra };
   });
   if (placed.length === 0) return null;
@@ -52090,7 +52098,7 @@ function AgendaView({
                     color: tok(ck, "fg")
                   },
                   children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, width: 86, flex: "none", opacity: 0.9 }, children: it.allDay ? "All day" : `${hhmm$5(it.startTime)}–${hhmm$5(it.endTime)}` }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, width: 86, flex: "none", opacity: 0.9 }, children: it.allDay ? "All day" : `${hhmm$6(it.startTime)}–${hhmm$6(it.endTime)}` }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx(Dot$1, { k: ck }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { ...titleStyle(it), fontSize: 13.5, flex: 1 }, children: it.title }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", style: { fontSize: 11, fontWeight: 600, opacity: 0.75, flex: "none" }, children: CAL_LABEL[ck] }),
@@ -52219,7 +52227,7 @@ function MobileAgenda({
             cursor: isReadOnly(it) ? "default" : "pointer"
           },
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, minWidth: 44, flex: "none", paddingTop: 1, whiteSpace: "nowrap" }, children: it.allDay ? "All day" : hhmm$5(it.startTime) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, minWidth: 44, flex: "none", paddingTop: 1, whiteSpace: "nowrap" }, children: it.allDay ? "All day" : hhmm$6(it.startTime) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", alignItems: "flex-start", gap: 6, minWidth: 0 }, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { display: "flex", flex: "none", paddingTop: 5 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Dot$1, { k }) }),
@@ -52227,9 +52235,9 @@ function MobileAgenda({
                 /* @__PURE__ */ jsxRuntimeExports.jsx(ItemIcons, { item: it })
               ] }),
               !it.allDay && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11.5, opacity: 0.85 }, children: [
-                hhmm$5(it.startTime),
+                hhmm$6(it.startTime),
                 " – ",
-                hhmm$5(it.endTime)
+                hhmm$6(it.endTime)
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(StateBadges, { item: it })
             ] })
@@ -53142,7 +53150,7 @@ function EventForm({
   );
 }
 const pad$1 = (n) => String(n).padStart(2, "0");
-const hhmm$4 = (d) => `${pad$1(d.getHours())}:${pad$1(d.getMinutes())}`;
+const hhmm$5 = (d) => `${pad$1(d.getHours())}:${pad$1(d.getMinutes())}`;
 const dayLabel$1 = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const sameDay$1 = (a, b) => a.toDateString() === b.toDateString();
 function whenText(item) {
@@ -53151,7 +53159,7 @@ function whenText(item) {
     const lastDay = new Date(e.getTime() - 1);
     return sameDay$1(s, lastDay) || e <= s ? `${dayLabel$1(s)} · All day` : `${dayLabel$1(s)} – ${dayLabel$1(lastDay)} · All day`;
   }
-  return sameDay$1(s, e) ? `${dayLabel$1(s)} · ${hhmm$4(s)}–${hhmm$4(e)}` : `${dayLabel$1(s)} ${hhmm$4(s)} – ${dayLabel$1(e)} ${hhmm$4(e)}`;
+  return sameDay$1(s, e) ? `${dayLabel$1(s)} · ${hhmm$5(s)}–${hhmm$5(e)}` : `${dayLabel$1(s)} ${hhmm$5(s)} – ${dayLabel$1(e)} ${hhmm$5(e)}`;
 }
 const STATUS = { NotStarted: "To do", InProgress: "In progress", Blocked: "Blocked", Done: "Done", Missed: "Missed" };
 function CalendarEventPeek({
@@ -53166,7 +53174,7 @@ function CalendarEventPeek({
   const ev = item.type === "event" || item.type === "training" ? item.data : null;
   const task2 = item.type === "task" ? item.data : null;
   const insp = item.type === "inspection" ? item.data : null;
-  const calendarName = task2 ? "Task · on the shift board" : insp ? "Inspection" : (ev == null ? void 0 : ev.event_type) === "reminder" ? "Private reminder · only you" : k === "station" ? "Springburn Station · everyone" : k === "watch" ? `${(ev == null ? void 0 : ev.watch) || watchName} Watch` : k === "training" ? `Training · ${(ev == null ? void 0 : ev.calendar_visibility) === "station" ? "station" : `${(ev == null ? void 0 : ev.watch) || watchName} Watch`}` : "Personal · only you";
+  const calendarName2 = task2 ? "Task · on the shift board" : insp ? "Inspection" : (ev == null ? void 0 : ev.event_type) === "reminder" ? "Private reminder · only you" : k === "station" ? "Springburn Station · everyone" : k === "watch" ? `${(ev == null ? void 0 : ev.watch) || watchName} Watch` : k === "training" ? `Training · ${(ev == null ? void 0 : ev.calendar_visibility) === "station" ? "station" : `${(ev == null ? void 0 : ev.watch) || watchName} Watch`}` : "Personal · only you";
   const title = task2 ? item.title.replace(/^Task: /, "") : item.title;
   const notes = (ev == null ? void 0 : ev.description) || (task2 == null ? void 0 : task2.description) || (insp == null ? void 0 : insp.notes);
   const row = { display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13.5, color: "var(--cal-ink-2)" };
@@ -53174,7 +53182,7 @@ function CalendarEventPeek({
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 12 }, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 12, height: 12, borderRadius: 4, marginTop: 6, flex: "none", background: `var(--cal-${k}-dot)` } }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 11.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: calendarName }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 11.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: calendarName2 }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "h2",
           {
@@ -53398,14 +53406,14 @@ function CalendarRidingPeek({
   ] });
 }
 const pad = (n) => String(n).padStart(2, "0");
-const hhmm$3 = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hhmm$4 = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 function whenOn(item, day2) {
   if (item.allDay) return "All day";
   const starts = sameDay(item.startTime, day2), ends = sameDay(item.endTime, day2);
-  if (starts && ends) return `${hhmm$3(item.startTime)}–${hhmm$3(item.endTime)}`;
-  if (starts) return `${hhmm$3(item.startTime)} →`;
-  if (ends) return `until ${hhmm$3(item.endTime)}`;
+  if (starts && ends) return `${hhmm$4(item.startTime)}–${hhmm$4(item.endTime)}`;
+  if (starts) return `${hhmm$4(item.startTime)} →`;
+  if (ends) return `until ${hhmm$4(item.endTime)}`;
   return "All day";
 }
 const dayOrder = (a, b) => Number(b.allDay) - Number(a.allDay) || a.startTime.getTime() - b.startTime.getTime() || a.title.localeCompare(b.title);
@@ -54045,9 +54053,9 @@ function isoFrom(v) {
 function parseScheduleCsv(text2) {
   const rows = [];
   let bad = 0;
-  for (const line of text2.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const [num = "", date2 = "", code = ""] = line.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+  for (const line2 of text2.split(/\r?\n/)) {
+    if (!line2.trim()) continue;
+    const [num = "", date2 = "", code = ""] = line2.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
     if (!/^\d+$/.test(num)) {
       if (rows.length || bad) bad++;
       continue;
@@ -54116,7 +54124,7 @@ function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
     ] })
   ] }) }) });
 }
-const shortDay = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const shortDay$2 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 function pill(d) {
   const when2 = d.day_night ? ` · ${d.day_night}` : "";
   if (d.kind === "orange") {
@@ -54184,7 +54192,7 @@ function WatchRosterDays({ watch, from, to, meId, onOpen }) {
                   color: "var(--cal-ink)"
                 },
                 children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { width: 92, flex: "none", fontSize: 13, color: "var(--cal-ink-2)" }, children: shortDay(d.day) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { width: 92, flex: "none", fontSize: 13, color: "var(--cal-ink-2)" }, children: shortDay$2(d.day) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, fontWeight: 500, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: d.user_name }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 12, fontWeight: 600, padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap", ...p.style }, children: p.text })
                 ]
@@ -54244,7 +54252,7 @@ function myDays(bookings, me, days, watchShift, requests = []) {
   }
   return out;
 }
-const TRAINING_TYPE_LABELS$1 = {
+const TRAINING_TYPE_LABELS = {
   ba_drill: "BA Drill",
   rtc: "RTC / Extrication",
   ladder: "Ladder Drill",
@@ -54352,7 +54360,7 @@ function ScheduleTrainingDialog({
             onValueChange: (v) => setForm((f) => ({ ...f, training_type: v })),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Select type" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: Object.entries(TRAINING_TYPE_LABELS$1).map(([key2, label2]) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: key2, children: label2 }, key2)) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: Object.entries(TRAINING_TYPE_LABELS).map(([key2, label2]) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: key2, children: label2 }, key2)) })
             ]
           }
         )
@@ -55026,6 +55034,221 @@ function dueDayDiff(due, now = /* @__PURE__ */ new Date()) {
 }
 function isTaskOverdue(due, now = /* @__PURE__ */ new Date()) {
   return !!due && dueDayDiff(new Date(due), now) < 0;
+}
+const WATCHES$d = ["Amber", "Green", "Blue", "Red", "White"];
+const UK$2 = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23"
+});
+function ukParts(now) {
+  const parts = UK$2.formatToParts(now);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+}
+function ukInstant(dateIso, hour) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const guess = new Date(Date.UTC(y, m - 1, d, hour));
+  const shown = ukParts(guess);
+  const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
+  return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
+}
+function addDaysIso(dateIso, n) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+function watchOnShift(date2, type) {
+  const [y, m, d] = date2.split("-").map(Number);
+  const day2 = new Date(y, m - 1, d);
+  for (const watch of WATCHES$d) {
+    const s = getShiftForDate(watch, day2);
+    if (!(s == null ? void 0 : s.isWorking)) continue;
+    const isNight = s.shiftType.endsWith("Night");
+    if (type === "night" === isNight) return { watch, label: s.shiftType };
+  }
+  return null;
+}
+function stripShift(date2, type) {
+  const on = watchOnShift(date2, type);
+  return {
+    key: `${date2}-${type}`,
+    date: date2,
+    type,
+    watch: (on == null ? void 0 : on.watch) ?? null,
+    label: (on == null ? void 0 : on.label) ?? null,
+    start: type === "day" ? ukInstant(date2, 8) : ukInstant(date2, 18),
+    end: type === "day" ? ukInstant(date2, 18) : ukInstant(addDaysIso(date2, 1), 8)
+  };
+}
+const DAYS_AHEAD = 92;
+function shiftFromKey(key2, now) {
+  const [, date2, type] = /^(\d{4}-\d{2}-\d{2})-(day|night)$/.exec(key2 ?? "") ?? [];
+  if (!date2 || addDaysIso(date2, 0) !== date2) return null;
+  const today = ukParts(now).date;
+  if (date2 < addDaysIso(today, -62) || date2 > addDaysIso(today, DAYS_AHEAD)) return null;
+  return stripShift(date2, type);
+}
+function shiftAt(now) {
+  const { date: date2, hour } = ukParts(now);
+  if (hour >= 8 && hour < 18) return stripShift(date2, "day");
+  return stripShift(hour < 8 ? addDaysIso(date2, -1) : date2, "night");
+}
+function stripShifts(now, back = 3, ahead = 14) {
+  const today = ukParts(now).date;
+  const out = [];
+  for (let i = -back; i <= ahead; i++) {
+    const date2 = addDaysIso(today, i);
+    out.push(stripShift(date2, "day"), stripShift(date2, "night"));
+  }
+  return out;
+}
+const sameWatch = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+function shiftsToShow(now, myWatch, onlyMine) {
+  if (!onlyMine || !myWatch) return stripShifts(now);
+  const on = shiftAt(now).key;
+  return stripShifts(now, 7, 42).filter((s) => s.key === on || sameWatch(s.watch, myWatch));
+}
+function nextShiftOf(watch, now) {
+  return stripShifts(now, 0, 14).find((s) => s.start > now && sameWatch(s.watch, watch)) ?? null;
+}
+function neighbourShift(list2, from, dir) {
+  const at = from.start.getTime();
+  return dir > 0 ? list2.find((s) => s.start.getTime() > at) ?? null : list2.filter((s) => s.start.getTime() < at).at(-1) ?? null;
+}
+function shiftWhen(s, now) {
+  return now >= s.end ? "past" : now >= s.start ? "now" : "ahead";
+}
+function chipDay(date2, now) {
+  const today = ukParts(now).date;
+  if (date2 === today) return "Today";
+  if (date2 === addDaysIso(today, 1)) return "Tomorrow";
+  if (date2 === addDaysIso(today, -1)) return "Yesterday";
+  const [y, m, d] = date2.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    ...date2.slice(0, 7) !== today.slice(0, 7) ? { month: "short" } : {},
+    timeZone: "UTC"
+  });
+}
+function isWholeDay(at) {
+  return at.getTime() % 864e5 === 0 || ukInstant(ukParts(at).date, 0).getTime() === at.getTime();
+}
+function dateOnShift(at, s) {
+  const d = new Date(at);
+  return isWholeDay(d) ? ukParts(d).date === s.date : d >= s.start && d < s.end;
+}
+function eventOnShift(e, s) {
+  const start = new Date(e.start_time);
+  const end = new Date(e.end_time);
+  if (e.all_day) {
+    const first = ukParts(start).date;
+    const last = ukParts(new Date(Math.max(start.getTime(), end.getTime() - 1))).date;
+    return first <= s.date && s.date <= last;
+  }
+  return start < s.end && end > s.start;
+}
+function overBy(due, at) {
+  const d = new Date(due);
+  return isWholeDay(d) ? ukInstant(addDaysIso(ukParts(d).date, 1), 0).getTime() <= at : d.getTime() < at;
+}
+function carriedOver(due, shiftStart2, now = /* @__PURE__ */ new Date()) {
+  return !!due && !!shiftStart2 && overBy(due, Math.min(new Date(shiftStart2).getTime(), now.getTime()));
+}
+function jobPlace(due, shift2) {
+  if (!due) return "undated";
+  return overBy(due, shift2.start.getTime()) ? "before" : "on";
+}
+const dueAt = (i) => i.due_at ? new Date(i.due_at).getTime() : Infinity;
+const RANK = { routine: 0, reference: 1, check: 2 };
+function planParts(items, shift2, onEvents = /* @__PURE__ */ new Set()) {
+  const parts = { jobs: [], undated: [], checks: [], before: [] };
+  for (const i of items) {
+    if (i.task && onEvents.has(Number(i.task.id))) continue;
+    if (i.kind === "watch") {
+      const place = jobPlace(i.due_at, shift2);
+      parts[place === "on" ? "jobs" : place].push(i);
+    } else if (i.carried || i.kind === "handover") {
+      parts.before.push(i);
+    } else {
+      parts.checks.push(i);
+    }
+  }
+  parts.jobs.sort((a, b) => dueAt(a) - dueAt(b));
+  parts.before.sort((a, b) => dueAt(a) - dueAt(b));
+  parts.checks.sort((a, b) => (RANK[a.kind] ?? 3) - (RANK[b.kind] ?? 3));
+  return parts;
+}
+function keepFinished(before, fresh) {
+  const still = new Set(fresh.flatMap((i) => i.task ? [Number(i.task.id)] : []));
+  const gone = (before ?? []).filter((i) => i.status === "Done" && i.task && !still.has(Number(i.task.id)));
+  return gone.length > 0 ? [...fresh, ...gone] : fresh;
+}
+function patchPlanItems(items, id, patch) {
+  return items.map((i) => i.task && Number(i.task.id) === Number(id) ? { ...i, title: patch.title ?? i.title, status: patch.status ?? i.status, task: { ...i.task, ...patch } } : i);
+}
+function comingCard(item) {
+  const p = item.preview;
+  return {
+    id: 0,
+    title: item.title,
+    description: p.description ?? void 0,
+    category: "Other",
+    status: "NotStarted",
+    priority: p.priority ?? "Med",
+    due_at: item.due_at ?? void 0,
+    watch_unit: item.watch ?? void 0,
+    checklist: p.checklist.map((l) => ({ ...l, done: false })),
+    attachments: p.links,
+    cover_colour: p.cover ?? void 0,
+    source_type: "template",
+    kind: "check",
+    check_freq: item.check_freq,
+    routine_slot: p.routine_slot ?? void 0,
+    routine_rule: p.routine_slot ? p.routine_rule ?? "weekly" : void 0,
+    reference_no: p.reference_no ?? void 0,
+    reference_cadence: p.reference_cadence ?? void 0,
+    reference_period: p.reference_period ?? void 0,
+    link_url: p.link_url ?? void 0,
+    available_at: p.comes_up_at,
+    created_at: p.comes_up_at,
+    updated_at: p.comes_up_at
+  };
+}
+function shiftEvents(events2, shift2, who) {
+  const seen = /* @__PURE__ */ new Set();
+  return events2.filter((e) => {
+    if (e.cancelled_at || seen.has(e.id) || !eventOnShift(e, shift2)) return false;
+    const visible = e.calendar_visibility === "station" ? true : e.calendar_visibility === "watch" ? who.watchCalendar : who.ownWatch && !!who.me && (e.user_id ? e.user_id === who.me : e.created_by === who.me);
+    if (visible) seen.add(e.id);
+    return visible;
+  }).sort((a, b) => Number(!a.all_day) - Number(!b.all_day) || a.start_time.localeCompare(b.start_time) || a.id - b.id);
+}
+const UK$1 = "Europe/London";
+const hhmm$3 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: UK$1 });
+const day$2 = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: UK$1 });
+function entryWhen(e, shift2) {
+  const s = new Date(e.start_time);
+  const end = new Date(e.end_time);
+  if (e.all_day) {
+    const last = new Date(Math.max(s.getTime(), end.getTime() - 1));
+    return ukParts(s).date === ukParts(last).date ? "All day" : `${day$2(s)} – ${day$2(last)}`;
+  }
+  const from = ukParts(s).date;
+  const to = ukParts(end).date;
+  const times = end > s ? `${hhmm$3(s)}–${hhmm$3(end)}` : hhmm$3(s);
+  if (from === to) return from === shift2.date ? times : `${day$2(s)} · ${times}`;
+  if (from === shift2.date && to === addDaysIso(from, 1)) return times;
+  return `${day$2(s)} ${hhmm$3(s)} – ${day$2(end)} ${hhmm$3(end)}`;
+}
+function calendarName(e, watch) {
+  if (e.event_type === "reminder") return "Private reminder · only you";
+  if (e.calendar_visibility === "station") return "Springburn Station · everyone";
+  if (e.calendar_visibility === "watch") return `${e.watch || watch || "Your"} Watch`;
+  return "Personal · only you";
 }
 const canUseDOM = typeof window !== "undefined" && typeof window.document !== "undefined" && typeof window.document.createElement !== "undefined";
 function isWindow(element) {
@@ -59131,6 +59354,9 @@ function LabelTag({ id }) {
     }
   );
 }
+function OnlyYouTag() {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { title: "Nobody else can see this task", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Chip, { k: "muted", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-3 w-3", "aria-hidden": "true" }), children: "Only you" }) });
+}
 const PEOPLE = ["indigo", "teal", "rose", "amber", "slate"];
 function personTint(userId) {
   let hash = 0;
@@ -59173,6 +59399,14 @@ function canEditTaskDetails(task2, user2, role) {
   if (user2.is_admin) return true;
   const sameWatch2 = !task2.watch_unit || task2.watch_unit.toLowerCase() === (user2.watch_unit ?? "").toLowerCase();
   return (role === "WC" || role === "CC") && sameWatch2;
+}
+function canTickTask(task2, user2, role, on = {}) {
+  if (!task2 || !(user2 == null ? void 0 : user2.id)) return false;
+  if (canEditTaskDetails(task2, user2, role)) return true;
+  if (role === "RO") return false;
+  if (!task2.watch_unit) return true;
+  const watches = [task2.watch_unit, on.assigneeWatch].map((w) => (w ?? "").toLowerCase()).filter(Boolean);
+  return [user2.watch_unit, on.dutyWatch].some((w) => !!w && watches.includes(w.toLowerCase()));
 }
 function autoStatusFor(status, checklist, columnKeys) {
   if (checklist.length === 0) return null;
@@ -59353,6 +59587,7 @@ function CardActionSheet({ task: task2, columns, columnCounts, onOpen, onMove, o
     document.body
   );
 }
+const menuSizeFor = (isPhone) => isPhone ? 36 : 28;
 function CardMenu(props) {
   const { task: task2, columns, onOpen, onMove, onSetPriority, onDelete } = props;
   const isPhone = useIsPhone();
@@ -59365,8 +59600,8 @@ function CardMenu(props) {
   const chevron = (open) => /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-3.5 w-3.5", style: { marginLeft: "auto", transform: open ? "rotate(90deg)" : void 0, transition: "transform .15s" } });
   const triggerStyle = {
     marginLeft: "auto",
-    width: isPhone ? 36 : 28,
-    height: isPhone ? 36 : 28,
+    width: menuSizeFor(isPhone),
+    height: menuSizeFor(isPhone),
     borderRadius: isPhone ? 10 : 8,
     border: "none",
     background: "transparent",
@@ -59477,18 +59712,19 @@ const tagStyle = (bg, fg) => ({
   background: bg,
   color: fg
 });
+const cameUp = (task2) => new Date(task2.available_at ?? task2.created_at);
 function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
   const due = task2.due_at ? new Date(task2.due_at) : null;
+  const late = task2.status !== "Done" && carriedOver(task2.due_at, shiftStart2);
   const short2 = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   if (task2.kind === "handover") {
-    const waiting = task2.status !== "Done" && due && shiftStart2 && due < new Date(shiftStart2);
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)"), title: "Handed over by an earlier shift — stays until someone does it", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRightLeft, { className: "h-3 w-3" }),
         " Handover",
         task2.handover_from ? ` · ${task2.handover_from}` : ""
       ] }),
-      waiting && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)"), children: [
+      late && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)"), children: [
         "Waiting since ",
         short2(due)
       ] })
@@ -59496,7 +59732,7 @@ function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
   }
   if (task2.kind === "check") {
     const long = ["weekly", "fortnightly", "monthly", "quarterly", "annual"].includes(task2.check_freq ?? "");
-    const carried = task2.reference_no != null && task2.status !== "Done" && due && shiftStart2 && due < new Date(shiftStart2);
+    const carried = task2.reference_no != null && late;
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-brand-soft)", "var(--cal-brand-text)"), children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCheck, { className: "h-3 w-3" }),
@@ -59506,14 +59742,14 @@ function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
       carried ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)"), title: "Not done on its tour — it stays on the board until it is", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Repeat, { className: "h-3 w-3" }),
         " Carried from ",
-        short2(new Date(task2.created_at))
+        short2(cameUp(task2))
       ] }) : long && due && task2.status !== "Done" && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)"), children: [
         "Due by ",
         short2(new Date(due.getTime() - (task2.reference_no != null ? 14 * 36e5 : 6e4)))
       ] })
     ] });
   }
-  if (task2.status !== "Done" && due && shiftStart2 && due < new Date(shiftStart2)) {
+  if (late) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)"), title: "Not finished on an earlier shift", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(History, { className: "h-3 w-3" }),
       " Carried from ",
@@ -59521,26 +59757,110 @@ function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
     ] });
   }
   if (task2.kind === "calendar") {
+    const day2 = due && shiftStart2 && ukParts(due).date !== ukParts(new Date(shiftStart2)).date ? ` · ${short2(due)}` : "";
     const time2 = due && (due.getHours() || due.getMinutes()) ? ` · ${String(due.getHours()).padStart(2, "0")}:${String(due.getMinutes()).padStart(2, "0")}` : "";
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-watch-bg)", "var(--cal-watch-fg)"), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-3 w-3" }),
       " Calendar",
+      day2,
       time2
     ] });
   }
   return null;
 }
+function routineCarriedTag(task2, shiftStart2) {
+  if (!task2.routine_slot || task2.routine_slot === "every" || task2.status === "Done" || !shiftStart2) return null;
+  const up = cameUp(task2);
+  if (up.getTime() >= Math.min(new Date(shiftStart2).getTime(), Date.now())) return null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "span",
+    {
+      style: tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)"),
+      title: `Not done yet — it stays on this watch's board until it is${task2.routine_rule === "weekly" ? ", or until their 2nd Night ends" : ""}`,
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Repeat, { className: "h-3 w-3" }),
+        " Carried from ",
+        up.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+      ]
+    }
+  );
+}
+function cardTop(task2) {
+  const t = task2;
+  const isCheck = t.kind === "check";
+  const header = isCheck && t.routine_slot ? /* @__PURE__ */ jsxRuntimeExports.jsx(RoutineHeader, { slot: t.routine_slot, rule: t.routine_rule, name: t.title, cover: t.cover_colour }) : isCheck && t.reference_no != null ? /* @__PURE__ */ jsxRuntimeExports.jsx(ReferenceHeader, { refNo: t.reference_no, cadence: t.reference_cadence, period: t.reference_period, cover: t.cover_colour }) : null;
+  const own = header ? void 0 : getCoverStyle(t.cover_colour);
+  const picture = own && isPictureCover(t.cover_colour) ? own : void 0;
+  const band = own && !picture ? own.background.includes("gradient(") ? own.background : `linear-gradient(${own.background}, ${own.background})` : null;
+  return { header, picture, band };
+}
+function cardPage(task2) {
+  const { kind, link_url: href } = task2;
+  if (kind !== "check" || !href || !/^https:\/\//i.test(href)) return null;
+  return { href, label: /\.xlsx?\b|:x:|excel|spreadsheets/i.test(href) ? "Open spreadsheet" : "Open link" };
+}
+function CardLink({ href, icon: Icon2, full, children }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "a",
+    {
+      href,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      onClick: (e) => e.stopPropagation(),
+      title: href,
+      className: `cal-focus min-h-8 ${full ? "pointer-coarse:min-h-11" : ""}`,
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        maxWidth: "100%",
+        padding: "5px 10px",
+        borderRadius: 9,
+        fontSize: full ? 13 : 12.5,
+        fontWeight: 600,
+        color: "var(--cal-brand-text)",
+        background: "var(--cal-brand-soft)",
+        textDecoration: "none"
+      },
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3.5 w-3.5", style: { flex: "none" } }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children })
+      ]
+    }
+  );
+}
 const CHECKLIST_SHOWN = 5;
-function CardChecklist({ task: task2, onToggle }) {
+function TickBox({ done, shut, size: size2 = 18 }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "span",
+    {
+      "aria-hidden": true,
+      style: {
+        width: size2,
+        height: size2,
+        borderRadius: size2 / 3,
+        flex: "none",
+        display: "grid",
+        placeItems: "center",
+        transition: "background-color .12s",
+        ...done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: shut ? "var(--cal-surface-3)" : "var(--cal-surface)" }
+      },
+      children: done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { style: { width: size2 * 0.66, height: size2 * 0.66 }, strokeWidth: 3.4, color: "var(--cal-on-brand)" })
+    }
+  );
+}
+function CardChecklist({ task: task2, onToggle, full, shut }) {
   const [all, setAll] = reactExports.useState(false);
   const isPhone = useIsPhone();
   const items = task2.checklist ?? [];
-  const shown = all ? items : items.slice(0, CHECKLIST_SHOWN);
+  const shown = all || full ? items : items.slice(0, CHECKLIST_SHOWN);
+  const fontSize = full ? 14 : 13;
   return (
     // Ticking mustn't open the card (click) or trigger its Enter-to-open (keydown).
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { onClick: (e) => e.stopPropagation(), onKeyDown: (e) => e.stopPropagation(), style: { display: "flex", flexDirection: "column", margin: "-2px -6px 0" }, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { "aria-label": "Checklist", style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }, children: shown.map((item, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: item.url ? (
         // A line with a link: the box ticks, the wording opens the page.
+        // The box keeps the other lines' place; a bigger tap area grows round it.
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 3 }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
@@ -59548,40 +59868,15 @@ function CardChecklist({ task: task2, onToggle }) {
               type: "button",
               role: "checkbox",
               "aria-checked": item.done,
+              "aria-disabled": shut || void 0,
               "aria-label": item.label,
               onClick: () => onToggle(item.label, !item.done),
-              className: "cal-focus tc-check",
-              style: {
-                width: isPhone ? 40 : 30,
-                minHeight: isPhone ? 40 : 32,
-                flex: "none",
-                display: "grid",
-                placeItems: "center",
-                padding: 0,
-                border: "none",
-                borderRadius: 9,
-                background: "transparent",
-                cursor: "pointer"
-              },
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "span",
-                {
-                  "aria-hidden": true,
-                  style: {
-                    width: 18,
-                    height: 18,
-                    borderRadius: 6,
-                    display: "grid",
-                    placeItems: "center",
-                    transition: "background-color .12s",
-                    ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
-                  },
-                  children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "var(--cal-on-brand)" })
-                }
-              )
+              className: `cal-focus tc-check grid w-[30px] flex-none items-center py-0 pl-1.5 pr-0 pointer-coarse:-ml-2 pointer-coarse:-mr-1.5 pointer-coarse:w-11 pointer-coarse:pl-3.5 ${full ? "min-h-8 pointer-coarse:min-h-11" : ""}`,
+              style: { ...full ? {} : { minHeight: isPhone ? 40 : 32 }, border: "none", borderRadius: 9, background: "transparent", cursor: "pointer" },
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: item.done, shut })
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: item.label, url: item.url, done: item.done, style: { fontSize: 13, lineHeight: 1.3, padding: "6px 6px 6px 0" } })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: item.label, url: item.url, done: item.done, className: `py-1.5 pr-1.5 ${full ? "pointer-coarse:py-[13px]" : ""}`, style: { fontSize, lineHeight: 1.3 } })
         ] })
       ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
@@ -59589,11 +59884,12 @@ function CardChecklist({ task: task2, onToggle }) {
           type: "button",
           role: "checkbox",
           "aria-checked": item.done,
+          "aria-disabled": shut || void 0,
           onClick: () => onToggle(item.label, !item.done),
-          className: "cal-focus tc-check",
+          className: `cal-focus tc-check ${full ? "min-h-8 pointer-coarse:min-h-11" : ""}`,
           style: {
             width: "100%",
-            minHeight: isPhone ? 40 : 32,
+            ...full ? {} : { minHeight: isPhone ? 40 : 32 },
             display: "flex",
             alignItems: "center",
             gap: 9,
@@ -59607,24 +59903,8 @@ function CardChecklist({ task: task2, onToggle }) {
             color: "var(--cal-ink)"
           },
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "span",
-              {
-                "aria-hidden": true,
-                style: {
-                  width: 18,
-                  height: 18,
-                  borderRadius: 6,
-                  flex: "none",
-                  display: "grid",
-                  placeItems: "center",
-                  transition: "background-color .12s",
-                  ...item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }
-                },
-                children: item.done && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3", strokeWidth: 3.4, color: "var(--cal-on-brand)" })
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, overflowWrap: "anywhere", ...item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {} }, children: item.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: item.done, shut }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize, lineHeight: 1.3, overflowWrap: "anywhere", ...item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {} }, children: item.label }),
             item.done && item.done_by_name && /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "span",
               {
@@ -59657,7 +59937,7 @@ function CardChecklist({ task: task2, onToggle }) {
           ]
         }
       ) }, `${i}-${item.label}`)) }),
-      items.length > CHECKLIST_SHOWN && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      !full && items.length > CHECKLIST_SHOWN && /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
           type: "button",
@@ -59691,29 +59971,19 @@ function TaskCard({ task: task2, onTitleEdit, onClick, onChecklistToggle, userMa
     else setTitleValue(task2.title);
     setEditingTitle(false);
   };
+  const menuSize = menuSizeFor(useIsPhone());
   const isCheck = task2.kind === "check";
   const labelIds = (task2.tags ?? []).filter((id) => getLabelById(id) && !(isCheck && id === "routine"));
-  const cover = task2.cover_colour;
   const routineSlot = task2.routine_slot;
-  const referenceNo = task2.reference_no;
-  const routineHeader = isCheck && routineSlot ? /* @__PURE__ */ jsxRuntimeExports.jsx(RoutineHeader, { slot: routineSlot, rule: task2.routine_rule, name: task2.title, cover }) : isCheck && referenceNo != null ? /* @__PURE__ */ jsxRuntimeExports.jsx(ReferenceHeader, { refNo: referenceNo, cadence: task2.reference_cadence, period: task2.reference_period, cover }) : null;
-  const ownCover = routineHeader ? void 0 : getCoverStyle(cover);
-  const coverStyle = ownCover && isPictureCover(cover) ? ownCover : void 0;
-  const coverBand = ownCover && !coverStyle ? ownCover.background.includes("gradient(") ? ownCover.background : `linear-gradient(${ownCover.background}, ${ownCover.background})` : null;
-  const linkUrl = task2.link_url;
-  const link = isCheck && linkUrl && /^https:\/\//i.test(linkUrl) ? linkUrl : null;
+  const { header: routineHeader, picture: coverStyle, band: coverBand } = cardTop(task2);
+  const page = cardPage(task2);
   const ownLinks = taskLinks(task2.attachments);
   const assignee = task2.assigned_to_user_id ? { id: task2.assigned_to_user_id, initials: ((_a3 = userMap == null ? void 0 : userMap[task2.assigned_to_user_id]) == null ? void 0 : _a3.initials) ?? task2.assigned_to_user_id.slice(0, 2).toUpperCase() } : null;
   const done = task2.status === "Done";
   const shiftTask = task2;
-  const routineRule = task2.routine_rule;
-  const carriedSince = routineSlot && routineSlot !== "every" && !done && shiftStart2 && new Date(task2.created_at) < new Date(shiftStart2) ? new Date(task2.created_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : null;
-  const tag = shiftTask.kind && !routineSlot ? /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTag, { task: shiftTask, shiftStart: shiftStart2 }) : carriedSince ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)"), title: routineRule === "weekly" ? "Not done yet — it stays on this watch's board until it is, or until their 2nd Night ends" : "Not done yet — it stays on this watch's board until it is", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Repeat, { className: "h-3 w-3" }),
-    " Carried from ",
-    carriedSince
-  ] }) : null;
-  const showDue = !!task2.due_at && (!shiftTask.kind || shiftTask.kind === "watch" && !(shiftStart2 && new Date(task2.due_at) < new Date(shiftStart2)));
+  const tag = shiftTask.kind && !routineSlot ? /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTag, { task: shiftTask, shiftStart: shiftStart2 }) : routineCarriedTag(task2, shiftStart2);
+  const showDue = !!task2.due_at && (!shiftTask.kind || shiftTask.kind === "watch" && !carriedOver(task2.due_at, shiftStart2));
+  const tagRow = labelIds.length > 0 || !!tag || !!task2.only_me;
   const footer = done && !!shiftTask.completed_by_name || showDue || task2.priority !== "Med" || !!assignee;
   const menu = onMove && columns && columns.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardMenu, { task: task2, columns, columnCounts, onOpen: onClick, onMove, onSetPriority, onDelete }) : null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -59742,9 +60012,12 @@ function TaskCard({ task: task2, onTitleEdit, onClick, onChecklistToggle, userMa
       children: [
         coverStyle && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { ...coverStyle, height: 92, borderRadius: 11, margin: "0 -4px" } }),
         routineHeader && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { margin: "0 -4px" }, children: routineHeader }),
-        (labelIds.length > 0 || tag) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, children: [
-          tag,
-          labelIds.map((id) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelTag, { id }, id)),
+        tagRow && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 6 }, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", alignContent: "flex-start", gap: 6, flexWrap: "wrap", flex: 1, minWidth: 0, ...menu ? { minHeight: menuSize, paddingTop: (menuSize - 22) / 2 } : {} }, children: [
+            tag,
+            task2.only_me && /* @__PURE__ */ jsxRuntimeExports.jsx(OnlyYouTag, {}),
+            labelIds.map((id) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelTag, { id }, id))
+          ] }),
           menu
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 8 }, onClick: (e) => (onTitleEdit || editingTitle) && e.stopPropagation(), children: [
@@ -59797,67 +60070,13 @@ function TaskCard({ task: task2, onTitleEdit, onClick, onChecklistToggle, userMa
               children: task2.title
             }
           ),
-          labelIds.length === 0 && !tag && menu && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { marginTop: -4, display: "flex" }, children: menu })
+          !tagRow && menu && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { marginTop: -4, display: "flex" }, children: menu })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(ChecklistBar, { task: task2 }),
         onChecklistToggle && !done && (((_b3 = task2.checklist) == null ? void 0 : _b3.length) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardChecklist, { task: task2, onToggle: (label2, next) => onChecklistToggle(task2.id, label2, next) }),
-        link && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "a",
-          {
-            href: link,
-            target: "_blank",
-            rel: "noopener noreferrer",
-            onClick: (e) => e.stopPropagation(),
-            style: {
-              alignSelf: "flex-start",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 10px",
-              borderRadius: 9,
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: "var(--cal-brand-text)",
-              background: "var(--cal-brand-soft)",
-              textDecoration: "none"
-            },
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3.5 w-3.5" }),
-              " ",
-              /\.xlsx?\b|:x:|excel|spreadsheets/i.test(link) ? "Open spreadsheet" : "Open link"
-            ]
-          }
-        ),
+        page && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { display: "flex" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardLink, { href: page.href, icon: ExternalLink, children: page.label }) }),
         ownLinks.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, minWidth: 0 }, children: [
-          ownLinks.slice(0, 2).map((l) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "a",
-            {
-              href: l.url,
-              target: "_blank",
-              rel: "noopener noreferrer",
-              onClick: (e) => e.stopPropagation(),
-              title: l.url,
-              style: {
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                maxWidth: "100%",
-                minHeight: 32,
-                padding: "5px 10px",
-                borderRadius: 9,
-                fontSize: 12.5,
-                fontWeight: 600,
-                color: "var(--cal-brand-text)",
-                background: "var(--cal-brand-soft)",
-                textDecoration: "none"
-              },
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "h-3.5 w-3.5", style: { flex: "none" } }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: l.label })
-              ]
-            },
-            l.index
-          )),
+          ownLinks.slice(0, 2).map((l) => /* @__PURE__ */ jsxRuntimeExports.jsx(CardLink, { href: l.url, icon: Link2, children: l.label }, l.index)),
           ownLinks.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { alignSelf: "center", fontSize: 12, fontWeight: 600, color: "var(--cal-ink-2)" }, children: [
             "+",
             ownLinks.length - 2,
@@ -60300,7 +60519,7 @@ function TaskBoard({
     if (filters.search && !t.title.toLowerCase().includes(filters.search.toLowerCase())) return false;
     if (filters.labels.length > 0 && !filters.labels.some((l) => (t.tags ?? []).includes(l))) return false;
     if (filters.overdueOnly) {
-      if (t.status === "Done" || !isTaskOverdue(t.due_at)) return false;
+      if (t.status === "Done" || !(isTaskOverdue(t.due_at) || carriedOver(t.due_at, shiftStart2))) return false;
     }
     if (filters.assignee && t.assigned_to_user_id !== filters.assignee) return false;
     if (filters.dueOn) {
@@ -61132,6 +61351,7 @@ function TaskList({ tasks, isLoading, onTaskClick }) {
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", width: "100%" }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Pill, { tone: statusTone(task2.status), size: "sm", children: statusLabels[task2.status] ?? task2.status }),
               due && /* @__PURE__ */ jsxRuntimeExports.jsx(Pill, { tone: due, size: "sm", mono: due.mono, children: due.text }),
+              task2.only_me && /* @__PURE__ */ jsxRuntimeExports.jsx(OnlyYouTag, {}),
               (task2.tags ?? []).slice(0, 2).map((id) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelTag, { id }, id)),
               check && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { marginLeft: "auto", fontSize: 12, color: "var(--cal-ink-2)" }, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Checklist " }),
@@ -61258,7 +61478,10 @@ function TaskList({ tasks, isLoading, onTaskClick }) {
                       children: priorityLabel(task2.priority)
                     }
                   ) }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { role: "cell", style: { display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }, children: (task2.tags ?? []).slice(0, 2).map((id) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelTag, { id }, id)) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { role: "cell", style: { display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }, children: [
+                    task2.only_me && /* @__PURE__ */ jsxRuntimeExports.jsx(OnlyYouTag, {}),
+                    (task2.tags ?? []).slice(0, 2).map((id) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelTag, { id }, id))
+                  ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { role: "cell", children: due ? /* @__PURE__ */ jsxRuntimeExports.jsx(Pill, { tone: due, size: "lg", mono: due.mono, children: due.text }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { color: "var(--cal-muted)" }, children: "—" }) }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { role: "cell", style: { display: "flex", alignItems: "center", gap: 8 }, children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -61305,6 +61528,9 @@ function TaskList({ tasks, isLoading, onTaskClick }) {
       }
     )
   ] });
+}
+function mineAlone(task2, me) {
+  return !!me && task2.assigned_by === me && !task2.source_type && task2.calendar_event_id == null;
 }
 function assigneeList(people, watch) {
   const mine = watch.trim().toLowerCase();
@@ -61386,8 +61612,8 @@ function linksFromChecklist(checklist) {
   for (const i of checklist ?? []) if (i.url) out[linkKey(i.label)] = i.url;
   return out;
 }
-function splitTypedLine(line) {
-  const text2 = line.replace(/^[-•*]\s*/, "").trim();
+function splitTypedLine(line2) {
+  const text2 = line2.replace(/^[-•*]\s*/, "").trim();
   const m = /^(.*\S)\s+(https?:\/\/\S+)$/i.exec(text2);
   const url = m ? tidyUrl(m[2]) : null;
   return m && url ? { label: m[1].trim(), url } : { label: text2 };
@@ -61410,7 +61636,7 @@ const COVER_TABS = [
   { id: "colours", label: "Colours" },
   { id: "upload", label: "Upload" }
 ];
-const WATCHES$d = ["Amber", "Green", "Blue", "Red", "White"];
+const WATCHES$c = ["Amber", "Green", "Blue", "Red", "White"];
 const ITEM_CLS = "rounded-[10px] py-2 pl-3 text-sm focus:bg-[var(--cal-surface-2)] focus:text-[var(--cal-ink)]";
 const CSS$1 = `
 .tdd-lbl{font-size:12px;font-weight:600;color:var(--cal-muted);letter-spacing:.06em;text-transform:uppercase}
@@ -61489,7 +61715,7 @@ function ProgressBar({ pct, className }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className, "aria-hidden": "true", style: { height: 6, borderRadius: 3, background: "var(--cal-surface-3)", overflow: "hidden" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { width: `${pct}%`, height: "100%", borderRadius: 3, background: pct === 100 ? "var(--cal-leave-dot)" : "var(--cal-brand)", transition: "width .3s" } }) });
 }
 function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: canWork = false, isNewTask = false, onCompleted, onOpenRoutine }) {
-  var _a3, _b3;
+  var _a3, _b3, _c2;
   const { user: user2 } = useAuth();
   const userRole = useUserRole();
   const canEdit = canWork && (isNewTask || canEditTaskDetails(task2, user2, userRole));
@@ -61502,6 +61728,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
   const [dueDate, setDueDate] = reactExports.useState("");
   const [watchUnit, setWatchUnit] = reactExports.useState("");
   const [assignedTo, setAssignedTo] = reactExports.useState("");
+  const [onlyMe, setOnlyMe] = reactExports.useState(false);
   const { data: people } = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backendClient.profile.listWithUsers({ limit: 500 })).people ?? [],
@@ -61544,12 +61771,14 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     setTags(task2.tags ?? []);
     setWatchUnit(task2.watch_unit ?? "");
     setAssignedTo(task2.assigned_to_user_id ?? "");
+    setOnlyMe(!!task2.only_me);
     setCoverColour(task2.cover_colour ?? "");
     setAddingItem(false);
     setNewChecklistItem("");
     setShowCoverPicker(false);
   };
   reactExports.useEffect(resetFields, [task2 == null ? void 0 : task2.id]);
+  reactExports.useEffect(() => setOnlyMe(!!(task2 == null ? void 0 : task2.only_me)), [task2 == null ? void 0 : task2.only_me]);
   reactExports.useEffect(() => {
     const server = task2 == null ? void 0 : task2.checklist;
     if (!server) return;
@@ -61599,7 +61828,11 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
   const save = async (updates) => {
     setSaving(true);
     try {
-      await updateMutation.mutateAsync(updates);
+      const saved = await updateMutation.mutateAsync(updates);
+      setOnlyMe(!!saved.only_me);
+      return saved;
+    } catch {
+      return null;
     } finally {
       setSaving(false);
     }
@@ -61654,11 +61887,16 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     setDueDate(e.target.value);
     save({ due_date: e.target.value ? new Date(e.target.value) : void 0 });
   };
-  const handleWatchChange = (v) => {
+  const handleWatchChange = async (v) => {
     const val = v === "__none__" ? "" : v;
+    const wasOnlyMe = onlyMe;
     setWatchUnit(val);
-    save({ watch_unit: val || null });
-    toast2({ title: "Task moved", description: val ? `Moved to ${val} Watch` : "Watch cleared" });
+    const saved = await save({ watch_unit: val || null });
+    if (!saved) return;
+    toast2({
+      title: "Task moved",
+      description: `${val ? `Moved to ${val} Watch.` : "Watch cleared."}${wasOnlyMe && !saved.only_me ? " Everyone can see it now." : ""}`
+    });
   };
   const handleTagToggle = (id) => {
     const updated2 = tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id];
@@ -61805,33 +62043,54 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
     /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id, className: "tdd-field cal-focus", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Assign watch…" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { className: "cal-menu", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "__none__", className: ITEM_CLS, children: "— None —" }),
-      WATCHES$d.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, className: ITEM_CLS, children: [
+      WATCHES$c.map((w) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w, className: ITEM_CLS, children: [
         w,
         " Watch"
       ] }, w))
     ] })
   ] });
-  const handleAssignChange = (v) => {
+  const handleAssignChange = async (v) => {
     const id = v === "__none__" ? "" : v;
+    const wasOnlyMe = onlyMe;
     setAssignedTo(id);
-    save({ assigned_to: id });
-    const who = assignees.find((p) => p.id === id);
-    toast2({ title: id ? `Given to ${(who == null ? void 0 : who.name) ?? "them"}` : "No longer given to anyone", description: id && id !== (user2 == null ? void 0 : user2.id) ? "They've been sent a notification." : void 0 });
+    const saved = await save({ assigned_to: id });
+    if (!saved) return;
+    if (id && id === (user2 == null ? void 0 : user2.id)) {
+      toast2(saved.only_me ? { title: "Only you can see this now", description: "Take your name off to put it back for everyone." } : { title: "Given to you", description: task2.assigned_by !== user2.id && !task2.source_type ? "Everyone can still see it, as somebody else put it up." : "Everyone can still see it, as it's the watch's job." });
+    } else if (id) {
+      const who = assignees.find((p) => p.id === id);
+      toast2({ title: `Given to ${(who == null ? void 0 : who.name) ?? "them"}`, description: `They've been sent a notification.${wasOnlyMe ? " Everyone can see it now." : ""}` });
+    } else {
+      toast2(wasOnlyMe ? { title: "Everyone can see this now", description: "It's back on the board." } : { title: "No longer given to anyone" });
+    }
   };
   const canAssignOthers = userRole === "WC" || userRole === "CC" || !!(user2 == null ? void 0 : user2.is_admin);
   const assignees = assigneeList(people ?? [], watchUnit || (user2 == null ? void 0 : user2.watch_unit) || "").filter((p) => canAssignOthers || p.id === (user2 == null ? void 0 : user2.id) || p.id === assignedTo);
+  const assignedName = assignedTo === (user2 == null ? void 0 : user2.id) ? "Me" : ((_c2 = people == null ? void 0 : people.find((p) => p.user.id === assignedTo)) == null ? void 0 : _c2.user.name) ?? "…";
+  const note2 = (text2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { color: "var(--cal-muted)" }, children: [
+    " · ",
+    text2
+  ] });
   const assigneeSelect = (id) => /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: assignedTo || "__none__", onValueChange: handleAssignChange, disabled: !canEdit, children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id, className: "tdd-field cal-focus", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Nobody in particular" }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id, "aria-describedby": `${id}-seen`, className: "tdd-field cal-focus", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { children: assignedTo ? assignedName : "Nobody in particular" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { className: "cal-menu", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "__none__", className: ITEM_CLS, children: "Nobody in particular" }),
-      assignees.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: p.id, className: ITEM_CLS, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: "__none__", className: ITEM_CLS, children: [
+        "Nobody in particular",
+        note2("everyone sees it")
+      ] }),
+      assignees.some((p) => p.id === (user2 == null ? void 0 : user2.id)) && /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: user2.id, className: ITEM_CLS, children: [
+        "Me",
+        mineAlone(task2, user2 == null ? void 0 : user2.id) && note2("only I see it")
+      ] }),
+      assignees.filter((p) => p.id !== (user2 == null ? void 0 : user2.id)).map((p) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: p.id, className: ITEM_CLS, children: [
         p.name,
-        p.note && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { color: "var(--cal-muted)" }, children: [
-          " · ",
-          p.note
-        ] })
+        p.note && note2(p.note)
       ] }, p.id))
     ] })
+  ] });
+  const seenBy = (id) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { id: `${id}-seen`, className: "flex items-center gap-1.5", style: { fontSize: 12.5, color: onlyMe ? "var(--cal-ink)" : "var(--cal-muted)" }, children: [
+    onlyMe ? /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-3.5 w-3.5", "aria-hidden": "true" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "h-3.5 w-3.5", "aria-hidden": "true" }),
+    onlyMe ? "Only you can see this task" : "Everyone can see this task"
   ] });
   const closeButtonCls = `tdd-soft cal-focus grid place-items-center flex-none ml-auto sm:ml-0 h-10 w-10 rounded-[12px] sm:h-9 sm:w-9 sm:rounded-[10px]${coverStyle ? " sm:hidden" : ""}`;
   return reactDomExports.createPortal(
@@ -62263,7 +62522,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                     )
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "order-6 sm:hidden flex flex-col gap-3.5", children: [
-                    !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who-m`, children: assigneeSelect(`${uid}-who-m`) }),
+                    !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who-m`, hint: seenBy(`${uid}-who-m`), children: assigneeSelect(`${uid}-who-m`) }),
                     userRole === "WC" && !isCheck && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Move to watch", htmlFor: `${uid}-watch-m`, children: watchSelect(`${uid}-watch-m`) }),
                     canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Cover", htmlFor: `${uid}-cover-m`, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
                       "button",
@@ -62445,7 +62704,7 @@ function TaskDetailDrawer({ task: task2, columns, onClose, onDelete, canEdit: ca
                         disabled: !canEdit
                       }
                     ) }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who`, children: assigneeSelect(`${uid}-who`) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Assigned to", htmlFor: `${uid}-who`, hint: seenBy(`${uid}-who`), children: assigneeSelect(`${uid}-who`) }),
                     userRole === "WC" && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Move to watch", htmlFor: `${uid}-watch`, children: watchSelect(`${uid}-watch`) })
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1.5", children: [
@@ -64757,104 +65016,24 @@ function ShiftProgress({ shift: shift2, stats, carriedOnly, onToggleCarried, com
     }
   );
 }
-const WATCHES$c = ["Amber", "Green", "Blue", "Red", "White"];
-const UK = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  hourCycle: "h23"
-});
-function ukParts(now) {
-  const parts = UK.formatToParts(now);
-  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
-}
-function ukInstant(dateIso, hour) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  const guess = new Date(Date.UTC(y, m - 1, d, hour));
-  const shown = ukParts(guess);
-  const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
-  return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
-}
-function addDaysIso(dateIso, n) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-function watchOnShift(date2, type) {
-  const [y, m, d] = date2.split("-").map(Number);
-  const day2 = new Date(y, m - 1, d);
-  for (const watch of WATCHES$c) {
-    const s = getShiftForDate(watch, day2);
-    if (!(s == null ? void 0 : s.isWorking)) continue;
-    const isNight = s.shiftType.endsWith("Night");
-    if (type === "night" === isNight) return { watch, label: s.shiftType };
-  }
-  return null;
-}
-function stripShift(date2, type) {
-  const on = watchOnShift(date2, type);
-  return {
-    key: `${date2}-${type}`,
-    date: date2,
-    type,
-    watch: (on == null ? void 0 : on.watch) ?? null,
-    label: (on == null ? void 0 : on.label) ?? null,
-    start: type === "day" ? ukInstant(date2, 8) : ukInstant(date2, 18),
-    end: type === "day" ? ukInstant(date2, 18) : ukInstant(addDaysIso(date2, 1), 8)
-  };
-}
-function shiftAt(now) {
-  const { date: date2, hour } = ukParts(now);
-  if (hour >= 8 && hour < 18) return stripShift(date2, "day");
-  return stripShift(hour < 8 ? addDaysIso(date2, -1) : date2, "night");
-}
-function stripShifts(now, back = 3, ahead = 14) {
-  const today = ukParts(now).date;
-  const out = [];
-  for (let i = -back; i <= ahead; i++) {
-    const date2 = addDaysIso(today, i);
-    out.push(stripShift(date2, "day"), stripShift(date2, "night"));
-  }
-  return out;
-}
-function shiftWhen(s, now) {
-  return now >= s.end ? "past" : now >= s.start ? "now" : "ahead";
-}
-function chipDay(date2, now) {
-  const today = ukParts(now).date;
-  if (date2 === today) return "Today";
-  if (date2 === addDaysIso(today, 1)) return "Tomorrow";
-  if (date2 === addDaysIso(today, -1)) return "Yesterday";
-  const [y, m, d] = date2.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
-}
-function eventOnShift(e, s) {
-  const start = new Date(e.start_time);
-  const end = new Date(e.end_time);
-  if (e.all_day) {
-    const first = ukParts(start).date;
-    const last = ukParts(new Date(Math.max(start.getTime(), end.getTime() - 1))).date;
-    return first <= s.date && s.date <= last;
-  }
-  return start < s.end && end > s.start;
-}
-function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, onSelect, compact }) {
+function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, myNext, onlyMine, onOnlyMine, onSelect, compact }) {
   const rowRef = reactExports.useRef(null);
   const now = /* @__PURE__ */ new Date();
+  const glide = () => {
+    var _a3;
+    return ((_a3 = window.matchMedia) == null ? void 0 : _a3.call(window, "(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth";
+  };
   reactExports.useEffect(() => {
     const row = rowRef.current;
     const chip2 = row == null ? void 0 : row.querySelector(`[data-key="${selectedKey ?? nowKey}"]`);
     if (!row || !chip2) return;
     const left = chip2.offsetLeft - row.clientWidth / 2 + chip2.offsetWidth / 2;
-    row.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
-  }, [selectedKey, nowKey]);
+    row.scrollTo({ left: Math.max(0, left), behavior: glide() });
+  }, [selectedKey, nowKey, onlyMine]);
   const scrollBy = (dir) => {
     var _a3;
-    return (_a3 = rowRef.current) == null ? void 0 : _a3.scrollBy({ left: dir * (rowRef.current.clientWidth * 0.7), behavior: "smooth" });
+    return (_a3 = rowRef.current) == null ? void 0 : _a3.scrollBy({ left: dir * (rowRef.current.clientWidth * 0.7), behavior: glide() });
   };
-  const mine = (s) => !!myWatch && (s.watch ?? "").toLowerCase() === myWatch.toLowerCase();
   const arrow2 = (dir) => /* @__PURE__ */ jsxRuntimeExports.jsx(
     "button",
     {
@@ -64866,260 +65045,755 @@ function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, onSelect, compact })
       children: dir < 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
     }
   );
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("nav", { "aria-label": "Shifts", style: { display: "flex", alignItems: "center", gap: 6, minWidth: 0 }, children: [
-    !compact && arrow2(-1),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(
-      "div",
-      {
-        ref: rowRef,
-        role: "group",
-        "aria-label": "Pick a shift",
-        style: {
-          display: "flex",
-          gap: 6,
-          overflowX: "auto",
-          scrollSnapType: "x proximity",
-          flex: 1,
-          minWidth: 0,
-          padding: "2px 2px 6px",
-          scrollbarWidth: "thin",
-          WebkitOverflowScrolling: "touch"
-        },
-        children: shifts.map((s) => {
-          const picked = s.key === (selectedKey ?? nowKey);
-          const isNow = s.key === nowKey;
-          const own = mine(s);
-          const past = now >= s.end;
-          const Icon2 = s.type === "night" ? Moon : Sun;
-          const tone = s.type === "night" ? "night" : "day";
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              "data-key": s.key,
-              type: "button",
-              "aria-pressed": picked,
-              "aria-label": `${chipDay(s.date, now)} ${s.type === "night" ? "night" : "day"} shift, ${s.watch ?? "no"} Watch${isNow ? ", on now" : ""}`,
-              onClick: () => onSelect(s),
-              className: "cal-focus",
-              style: {
-                flex: "none",
-                scrollSnapAlign: "center",
-                minWidth: compact ? 84 : 92,
-                minHeight: 58,
-                padding: "7px 8px",
-                borderRadius: 14,
-                font: "inherit",
-                cursor: "pointer",
-                textAlign: "left",
-                display: "flex",
-                flexDirection: "column",
-                gap: 3,
-                opacity: past && !picked ? 0.62 : 1,
-                ...picked ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)", border: "1px solid var(--cal-brand)", boxShadow: "0 6px 16px rgba(67,56,202,.28)" } : own ? { background: "var(--cal-brand-soft)", color: "var(--cal-ink)", border: "1px solid var(--cal-brand)" } : { background: "var(--cal-surface)", color: "var(--cal-ink)", border: "1px solid var(--cal-line-2)" }
-              },
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }, children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "span",
-                    {
-                      "aria-hidden": true,
-                      style: {
-                        width: 18,
-                        height: 18,
-                        borderRadius: 6,
-                        display: "grid",
-                        placeItems: "center",
-                        flex: "none",
-                        background: picked ? "var(--cal-on-brand-soft)" : `var(--cal-${tone}-bg)`,
-                        color: picked ? "inherit" : `var(--cal-${tone}-fg)`
-                      },
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3 w-3", strokeWidth: 2.4 })
-                    }
-                  ),
-                  chipDay(s.date, now)
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 5, minWidth: 0 }, children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, fontWeight: own || picked ? 700 : 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: s.watch ?? "—" }),
-                  isNow && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "span",
-                    {
-                      className: "cal-mono",
-                      style: {
-                        flex: "none",
-                        fontSize: 9,
-                        fontWeight: 700,
-                        letterSpacing: ".06em",
-                        textTransform: "uppercase",
-                        padding: "1px 5px",
-                        borderRadius: 6,
-                        background: picked ? "var(--cal-on-brand)" : "var(--cal-brand)",
-                        color: picked ? "var(--cal-brand)" : "var(--cal-on-brand)"
-                      },
-                      children: "Now"
-                    }
-                  )
-                ] })
-              ]
-            },
-            s.key
-          );
-        })
-      }
-    ),
-    !compact && arrow2(1)
-  ] });
-}
-const KIND$1 = { check: "Station check", routine: "Weekly routine", reference: "Reference card" };
-const ukTime = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-const ukDay = (d) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
-function At({ d, strong }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontWeight: strong ? 600 : void 0 }, children: ukTime(d) }),
-    " on ",
-    ukDay(d)
-  ] });
-}
-const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-function ComingCardSheet({ item, shiftLabel: shiftLabel2, kindLabel, onClose }) {
-  const isPhone = useIsPhone();
-  const titleId = reactExports.useId();
-  const dialogRef = reactExports.useRef(null);
-  const onCloseRef = reactExports.useRef(onClose);
-  onCloseRef.current = onClose;
-  const open = !!(item == null ? void 0 : item.preview);
-  reactExports.useEffect(() => {
-    var _a3;
-    if (!open) return;
-    const opener = document.activeElement;
-    (_a3 = dialogRef.current) == null ? void 0 : _a3.focus({ preventScroll: true });
-    const onKey = (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented) {
-        e.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (e.key !== "Tab" || !dialogRef.current) return;
-      const els = [...dialogRef.current.querySelectorAll(FOCUSABLE)];
-      if (!els.length) return;
-      const first = els[0], last = els[els.length - 1];
-      const at = document.activeElement;
-      if (e.shiftKey && (at === first || at === dialogRef.current)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && at === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      var _a4;
-      document.removeEventListener("keydown", onKey);
-      (_a4 = opener == null ? void 0 : opener.focus) == null ? void 0 : _a4.call(opener, { preventScroll: true });
-    };
-  }, [open]);
-  if (!(item == null ? void 0 : item.preview)) return null;
-  const p = item.preview;
-  const links = taskLinks(p.links);
-  const upAlready = new Date(p.comes_up_at).getTime() <= Date.now();
-  return reactDomExports.createPortal(
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-ui", style: { position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: isPhone ? "end stretch" : "center", padding: isPhone ? 0 : 20 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { onClick: onClose, "aria-hidden": "true", style: { position: "absolute", inset: 0, background: "var(--cal-scrim)" } }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("nav", { "aria-label": "Shifts", style: { display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }, children: [
+    myWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+      myNext && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
         {
-          ref: dialogRef,
-          tabIndex: -1,
-          role: "dialog",
-          "aria-modal": "true",
-          "aria-labelledby": titleId,
-          style: {
-            position: "relative",
-            width: isPhone ? "100%" : "min(560px, 100%)",
-            maxHeight: isPhone ? "88dvh" : "calc(100dvh - 40px)",
-            display: "flex",
-            flexDirection: "column",
-            background: "var(--cal-surface)",
-            color: "var(--cal-ink)",
-            outline: "none",
-            borderRadius: isPhone ? "28px 28px 0 0" : 26,
-            boxShadow: "var(--cal-pop)",
-            overflow: "hidden"
-          },
+          type: "button",
+          onClick: () => onSelect(myNext),
+          className: "cal-btn h-9 px-3 pointer-coarse:min-h-11",
+          style: { fontSize: 14, ...myNext.key === selectedKey ? { borderColor: "var(--cal-brand)", color: "var(--cal-brand-text)" } : {} },
           children: [
-            isPhone && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": "true", style: { display: "flex", justifyContent: "center", paddingTop: 8 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 40, height: 5, borderRadius: 3, background: "var(--cal-line-2)" } }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { style: { display: "flex", alignItems: "flex-start", gap: 12, padding: isPhone ? "10px 18px 12px" : "22px 24px 14px" }, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: [
-                  "Coming up · ",
-                  KIND$1[item.kind] ?? "Card"
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: titleId, style: { margin: 0, fontSize: isPhone ? 21 : 24, fontWeight: 600, letterSpacing: "-.01em", lineHeight: 1.2, overflowWrap: "anywhere" }, children: item.title }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: 13, color: "var(--cal-ink-2)" }, children: [
-                  shiftLabel2,
-                  kindLabel ? ` · ${kindLabel}` : ""
-                ] })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Close", onClick: onClose, className: "cal-btn", style: { width: 40, height: 40, padding: 0, flex: "none" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" }) })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: isPhone ? "0 18px max(20px, env(safe-area-inset-bottom))" : "0 24px 24px", display: "flex", flexDirection: "column", gap: 16 }, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "12px 14px", borderRadius: 14, background: "var(--cal-surface-2)" }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { "aria-hidden": "true", className: "h-[18px] w-[18px]", style: { flex: "none", marginTop: 1, color: "var(--cal-muted)" } }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.45 }, children: [
-                  upAlready ? /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: "It's due on the board now. Go back to the board to tick it off." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                    "Comes up on the board at ",
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(At, { d: p.comes_up_at, strong: true }),
-                    ", ready to tick off from then."
-                  ] }),
-                  item.due_at && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "block", color: "var(--cal-ink-2)", marginTop: 2 }, children: [
-                    "To be done by ",
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(At, { d: item.due_at }),
-                    "."
-                  ] })
-                ] })
-              ] }),
-              p.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }, children: p.description }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": `${titleId}-list`, style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { id: `${titleId}-list`, style: { margin: 0, fontSize: 14, fontWeight: 700, display: "flex", justifyContent: "space-between" }, children: [
-                  "Checklist",
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)" }, children: p.checklist.length })
-                ] }),
-                p.checklist.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, color: "var(--cal-muted)" }, children: "Nothing listed on this card." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }, children: p.checklist.map((line, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 2px", borderTop: i ? "1px solid var(--cal-line)" : void 0, fontSize: 14 }, children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Circle, { "aria-hidden": "true", className: "h-[18px] w-[18px]", style: { flex: "none", marginTop: 1, color: "var(--cal-line-2)" } }),
-                  line.url ? /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: line.label, url: line.url }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, lineHeight: 1.35, overflowWrap: "anywhere" }, children: line.label })
-                ] }, i)) })
-              ] }),
-              links.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": `${titleId}-links`, style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { id: `${titleId}-links`, style: { margin: 0, fontSize: 14, fontWeight: 700, display: "flex", justifyContent: "space-between" }, children: [
-                  "Links",
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)" }, children: links.length })
-                ] }),
-                links.map((l) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "a",
-                  {
-                    href: l.url,
-                    target: "_blank",
-                    rel: "noopener noreferrer",
-                    className: "cal-focus",
-                    style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", borderRadius: 12, border: "1px solid var(--cal-line)", color: "var(--cal-ink)", textDecoration: "none" },
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { "aria-hidden": "true", className: "h-4 w-4", style: { flex: "none", color: "var(--cal-muted)" } }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }, children: l.label }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { "aria-hidden": "true", className: "h-3.5 w-3.5", style: { flex: "none", color: "var(--cal-muted)" } }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: " (opens in a new tab)" })
-                    ]
-                  },
-                  l.index
-                ))
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 12, color: "var(--cal-muted)" }, children: "View only. The lines can be ticked once the card is on the board." })
+            !compact && /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarClock, { "aria-hidden": "true", className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontWeight: 600 }, children: "My next shift" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { color: "var(--cal-ink-2)" }, children: [
+              chipDay(myNext.date, now),
+              ", ",
+              myNext.type
             ] })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": onlyMine,
+          onClick: () => onOnlyMine(!onlyMine),
+          title: onlyMine ? "Show every watch's shifts" : `Show only ${myWatch} Watch's shifts, six weeks ahead`,
+          className: "cal-btn h-9 px-3 pointer-coarse:min-h-11",
+          style: { fontSize: 14, fontWeight: 600, ...onlyMine ? { background: "var(--cal-brand-soft)", borderColor: "var(--cal-brand)", color: "var(--cal-brand-text)" } : {} },
+          children: [
+            onlyMine && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { "aria-hidden": "true", className: "h-4 w-4", strokeWidth: 2.6 }),
+            myWatch,
+            " only"
           ]
         }
       )
     ] }),
-    document.body
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, minWidth: 0 }, children: [
+      !compact && arrow2(-1),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "div",
+        {
+          ref: rowRef,
+          role: "group",
+          "aria-label": "Pick a shift",
+          style: {
+            position: "relative",
+            display: "flex",
+            gap: 6,
+            overflowX: "auto",
+            scrollSnapType: "x proximity",
+            flex: 1,
+            minWidth: 0,
+            padding: "2px 2px 6px",
+            scrollbarWidth: "thin",
+            WebkitOverflowScrolling: "touch"
+          },
+          children: shifts.map((s) => {
+            const picked = s.key === (selectedKey ?? nowKey);
+            const isNow = s.key === nowKey;
+            const own = sameWatch(s.watch, myWatch);
+            const past = now >= s.end;
+            const Icon2 = s.type === "night" ? Moon : Sun;
+            const tone = s.type === "night" ? "night" : "day";
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                "data-key": s.key,
+                type: "button",
+                "aria-pressed": picked,
+                "aria-label": `${chipDay(s.date, now)} ${s.type === "night" ? "night" : "day"} shift, ${s.watch ?? "no"} Watch${isNow ? ", on now" : ""}`,
+                onClick: () => onSelect(s),
+                className: "cal-focus",
+                style: {
+                  flex: "none",
+                  scrollSnapAlign: "center",
+                  minWidth: compact ? 84 : 92,
+                  minHeight: 58,
+                  padding: "7px 8px",
+                  borderRadius: 14,
+                  font: "inherit",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 3,
+                  opacity: past && !picked ? 0.62 : 1,
+                  ...picked ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)", border: "1px solid var(--cal-brand)", boxShadow: "0 6px 16px rgba(67,56,202,.28)" } : own ? { background: "var(--cal-brand-soft)", color: "var(--cal-ink)", border: "1px solid var(--cal-brand)" } : { background: "var(--cal-surface)", color: "var(--cal-ink)", border: "1px solid var(--cal-line-2)" }
+                },
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }, children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "span",
+                      {
+                        "aria-hidden": true,
+                        style: {
+                          width: 18,
+                          height: 18,
+                          borderRadius: 6,
+                          display: "grid",
+                          placeItems: "center",
+                          flex: "none",
+                          background: picked ? "var(--cal-on-brand-soft)" : `var(--cal-${tone}-bg)`,
+                          color: picked ? "inherit" : `var(--cal-${tone}-fg)`
+                        },
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3 w-3", strokeWidth: 2.4 })
+                      }
+                    ),
+                    chipDay(s.date, now)
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 5, minWidth: 0 }, children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, fontWeight: own || picked ? 700 : 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: s.watch ?? "—" }),
+                    isNow && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "span",
+                      {
+                        className: "cal-mono",
+                        style: {
+                          flex: "none",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          lineHeight: 1.35,
+                          textTransform: "uppercase",
+                          padding: "0 5px",
+                          borderRadius: 6,
+                          background: picked ? "var(--cal-on-brand)" : "var(--cal-brand)",
+                          color: picked ? "var(--cal-brand)" : "var(--cal-on-brand)"
+                        },
+                        children: "Now"
+                      }
+                    )
+                  ] })
+                ]
+              },
+              s.key
+            );
+          })
+        }
+      ),
+      !compact && arrow2(1)
+    ] })
+  ] });
+}
+function SectionJumps({ label: label2, sections, className }) {
+  const [active, setActive] = reactExports.useState(null);
+  const ids2 = sections.map((s) => s.id).join(" ");
+  reactExports.useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (hit) setActive(hit.target.id);
+      },
+      { rootMargin: "-140px 0px -55% 0px" }
+    );
+    for (const id of ids2.split(" ")) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, [ids2]);
+  const jump = (id) => {
+    var _a3, _b3;
+    const reduce = (_a3 = window.matchMedia) == null ? void 0 : _a3.call(window, "(prefers-reduced-motion: reduce)").matches;
+    (_b3 = document.getElementById(id)) == null ? void 0 : _b3.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    setActive(id);
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "nav",
+    {
+      "aria-label": label2,
+      className: cn("sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 border-b border-border/60 bg-background/95 py-1 backdrop-blur-md print:hidden", className),
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", children: sections.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "a",
+        {
+          href: `#${s.id}`,
+          "aria-current": active === s.id ? "location" : void 0,
+          onClick: (e) => {
+            e.preventDefault();
+            jump(s.id);
+          },
+          className: "group flex h-11 items-center rounded-full",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "span",
+            {
+              className: cn(
+                "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors",
+                active === s.id ? "border-brand bg-brand text-brand-foreground" : "border-border bg-card text-foreground group-hover:bg-muted"
+              ),
+              children: [
+                s.label,
+                s.count !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tabular-nums", children: s.count })
+              ]
+            }
+          )
+        }
+      ) }, s.id)) })
+    }
   );
+}
+const fullCard = {
+  background: "var(--cal-surface)",
+  borderRadius: 16,
+  boxShadow: "var(--cal-card-shadow)",
+  padding: "12px 14px 14px",
+  display: "flex",
+  flexDirection: "column",
+  gap: 9,
+  color: "var(--cal-ink)",
+  minWidth: 0
+};
+function CardTick({ title, done, does }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "button",
+    {
+      type: "button",
+      role: "checkbox",
+      "aria-checked": done,
+      "aria-disabled": !does.mayTick || void 0,
+      "aria-label": `${title}: done`,
+      onClick: () => does.mayTick ? does.onTickCard(!done) : does.onShut(),
+      className: "cal-focus tc-check relative z-10 -my-1.5 -ml-1.5 -mr-1 grid size-8 flex-none cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 pointer-coarse:-my-3 pointer-coarse:-ml-3 pointer-coarse:-mr-2.5 pointer-coarse:size-11",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done, shut: !does.mayTick, size: 20 })
+    }
+  );
+}
+function CardTitle({ title, done, onOpen }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "h4",
+    {
+      style: {
+        margin: 0,
+        flex: 1,
+        minWidth: 0,
+        fontSize: 15,
+        fontWeight: 600,
+        lineHeight: 1.35,
+        overflowWrap: "anywhere",
+        ...done ? { textDecoration: "line-through", color: "var(--cal-ink-2)" } : {}
+      },
+      children: onOpen ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: onOpen,
+          "aria-haspopup": "dialog",
+          className: "cal-focus cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:rounded-2xl after:content-['']",
+          style: { font: "inherit", color: "inherit", textDecoration: "inherit" },
+          children: title
+        }
+      ) : title
+    }
+  );
+}
+function Notes({ text: text2 }) {
+  const [open, setOpen] = reactExports.useState(false);
+  const long = text2.length > 700 || text2.split("\n").length > 14;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "p",
+      {
+        style: {
+          margin: 0,
+          fontSize: 14,
+          lineHeight: 1.5,
+          color: "var(--cal-ink-2)",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          ...long && !open ? { display: "-webkit-box", WebkitLineClamp: 10, WebkitBoxOrient: "vertical", overflow: "hidden" } : {}
+        },
+        children: text2
+      }
+    ),
+    long && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        type: "button",
+        "aria-expanded": open,
+        onClick: () => setOpen(!open),
+        className: "cal-focus relative z-10 -ml-1.5 h-8 cursor-pointer self-start rounded-lg border-0 bg-transparent px-1.5 pointer-coarse:min-h-11",
+        style: { font: "inherit", fontSize: 13, fontWeight: 600, color: "var(--cal-brand-text)" },
+        children: open ? "Show less" : "Show all of it"
+      }
+    )
+  ] });
+}
+function GivenTo({ card, me }) {
+  if (!card.assigned_to_user_id) return null;
+  const name = card.assigned_to_name ?? "";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 13, color: "var(--cal-ink-2)" }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Initials, { userId: card.assigned_to_user_id, initials: initialsOf(name), size: 24 }),
+    card.assigned_to_user_id === me ? "You" : name
+  ] });
+}
+function DoneBy({ card }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: "var(--cal-leave-fg)" }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { "aria-hidden": "true", className: "h-3.5 w-3.5", strokeWidth: 3 }),
+    " Done",
+    card.completed_by_name ? ` by ${card.completed_by_name}` : ""
+  ] });
+}
+function CardLines({ card, does }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "relative z-10", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardChecklist, { task: card, full: true, shut: !does.mayTick, onToggle: does.mayTick ? does.onTickLine : does.onShut }) });
+}
+function ShiftCard({ card, shiftStart: shiftStart2, does, me, tag }) {
+  var _a3;
+  const t = card;
+  const done = card.status === "Done";
+  const { header, picture, band } = cardTop(t);
+  const page = cardPage(t);
+  const links = taskLinks(card.attachments);
+  const lines = ((_a3 = card.checklist) == null ? void 0 : _a3.length) ?? 0;
+  const isCheck = card.kind === "check";
+  const labels = (card.tags ?? []).filter((id) => getLabelById(id) && !(isCheck && id === "routine"));
+  const kind = card.routine_slot ? routineCarriedTag(t, shiftStart2) : card.kind === "watch" && !carriedOver(card.due_at, shiftStart2) ? null : /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTag, { task: t, shiftStart: shiftStart2 });
+  const showDue = !done && !!card.due_at && card.kind === "watch" && !carriedOver(card.due_at, shiftStart2);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "article",
+    {
+      "aria-label": card.title,
+      className: "relative",
+      style: {
+        ...fullCard,
+        ...band ? { background: `${band} top / 100% 6px no-repeat, var(--cal-surface)`, paddingTop: 16 } : {},
+        ...header || picture ? { paddingTop: 8 } : {},
+        ...done ? { opacity: 0.85 } : {}
+      },
+      children: [
+        picture && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { ...picture, height: 110, borderRadius: 11, margin: "0 -6px" } }),
+        header && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { margin: "0 -6px" }, children: header }),
+        (tag || kind || card.only_me || labels.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, children: [
+          tag,
+          kind,
+          card.only_me && /* @__PURE__ */ jsxRuntimeExports.jsx(OnlyYouTag, {}),
+          labels.map((id) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelTag, { id }, id))
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 8 }, children: [
+          lines === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardTick, { title: card.title, done, does }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: card.title, done, onOpen: does.onOpen })
+        ] }),
+        card.description && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes, { text: card.description }),
+        lines > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(ChecklistBar, { task: t }),
+        lines > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardLines, { card, does }),
+        (page || links.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative z-10", style: { display: "flex", flexWrap: "wrap", gap: 6, minWidth: 0 }, children: [
+          page && /* @__PURE__ */ jsxRuntimeExports.jsx(CardLink, { full: true, href: page.href, icon: ExternalLink, children: page.label }),
+          links.map((l) => /* @__PURE__ */ jsxRuntimeExports.jsx(CardLink, { full: true, href: l.url, icon: Link2, children: l.label }, l.index))
+        ] }),
+        (done || showDue || card.priority !== "Med" || card.assigned_to_user_id) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
+          done ? /* @__PURE__ */ jsxRuntimeExports.jsx(DoneBy, { card }) : showDue ? /* @__PURE__ */ jsxRuntimeExports.jsx(DueChip, { task: t }) : null,
+          card.priority !== "Med" && /* @__PURE__ */ jsxRuntimeExports.jsx(PriorityChip, { priority: card.priority }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(GivenTo, { card, me })
+        ] })
+      ]
+    }
+  );
+}
+const line = { margin: 0, display: "flex", alignItems: "flex-start", gap: 7, fontSize: 14, lineHeight: 1.45, color: "var(--cal-ink-2)", overflowWrap: "anywhere" };
+function Top({ k, when: when2, whose, icon }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono tabular-nums", style: { ...tagStyle(`var(--cal-${k}-bg)`, `var(--cal-${k}-fg)`), fontSize: 13, height: 26, padding: "0 9px" }, children: [
+      icon,
+      when2
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, color: "var(--cal-muted)" }, children: whose })
+  ] });
+}
+const shortDay$1 = (iso2) => new Date(iso2).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+function EventCard({ event, shift: shift2, job, does, me }) {
+  var _a3;
+  const k = event.event_type === "training" ? "training" : event.calendar_visibility === "station" || event.calendar_visibility === "watch" ? event.calendar_visibility : "personal";
+  const done = (job == null ? void 0 : job.status) === "Done";
+  const lines = ((_a3 = job == null ? void 0 : job.checklist) == null ? void 0 : _a3.length) ?? 0;
+  const notes = event.description || (job == null ? void 0 : job.description);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { "aria-label": event.title, className: "relative", style: { ...fullCard, ...done ? { opacity: 0.85 } : {} }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top, { k, when: entryWhen(event, shift2), whose: calendarName(event, shift2.watch) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 8 }, children: [
+      job && does && lines === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardTick, { title: event.title, done, does }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: event.title, done, onOpen: job && (does == null ? void 0 : does.onOpen) })
+    ] }),
+    event.rescheduled_from && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: line, children: [
+      "Moved from ",
+      shortDay$1(event.rescheduled_from),
+      event.changed_by_name ? ` by ${event.changed_by_name}` : "",
+      event.change_note ? `: ${event.change_note}` : ""
+    ] }),
+    event.location && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: line, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { "aria-label": "Where", className: "h-4 w-4 flex-none", style: { marginTop: 2 } }),
+      event.location
+    ] }),
+    notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes, { text: notes }),
+    job && does && lines > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardLines, { card: job, does }),
+    job && (done || job.assigned_to_user_id) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
+      done && /* @__PURE__ */ jsxRuntimeExports.jsx(DoneBy, { card: job }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(GivenTo, { card: job, me })
+    ] })
+  ] });
+}
+function TrainingCard({ record }) {
+  const hours = Number(record.duration_hours) || 0;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { "aria-label": record.topic, style: fullCard, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      Top,
+      {
+        k: "training",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { "aria-hidden": "true", className: "h-4 w-4" }),
+        when: TRAINING_TYPE_LABELS[record.training_type] ?? "Training",
+        whose: `${record.watch} Watch${hours ? `, ${hours} hour${hours === 1 ? "" : "s"}` : ""}`
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: record.topic, done: record.status === "completed" }),
+    record.notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes, { text: record.notes })
+  ] });
+}
+const INSPECTION_TYPE = { HighRise: "High rise", LocalProperty: "Local property", Hydrant: "Hydrant" };
+const INSPECTION_STATUS = { Planned: "Planned", InProgress: "In progress", Complete: "Done" };
+function InspectionCard({ record }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { "aria-label": record.address, style: fullCard, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      Top,
+      {
+        k: "insp",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { "aria-hidden": "true", className: "h-3.5 w-3.5" }),
+        when: "Inspection",
+        whose: [INSPECTION_TYPE[record.type], INSPECTION_STATUS[record.status]].filter(Boolean).join(", ")
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: record.address, done: record.status === "Complete" }),
+    record.notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes, { text: record.notes })
+  ] });
+}
+const DAY = 864e5;
+const UK = "Europe/London";
+const hhmm = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: UK });
+const shortDay = (d) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: UK });
+const longDay = (date2, short2) => {
+  const [y, m, d] = date2.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", { weekday: short2 ? "short" : "long", day: "numeric", month: "long", timeZone: "UTC" });
+};
+const nameOf = (s) => [chipDay(s.date, /* @__PURE__ */ new Date()), s.type, s.watch && `${s.watch} Watch`].filter(Boolean).join(", ");
+function ShiftPlanView({ shift: shift2, plan, me, myWatch, isManager, cardDoes, prev, next, onGo, onBack }) {
+  var _a3, _b3, _c2;
+  const { toast: toast2 } = useToast();
+  const isPhone = useIsPhone();
+  const past = (((_a3 = plan.data) == null ? void 0 : _a3.when) ?? shiftWhen(shift2, /* @__PURE__ */ new Date())) === "past";
+  const own = sameWatch(shift2.watch, myWatch);
+  const watchCalendar = !!shift2.watch && (own || isManager);
+  const canOpenCalendar = useIsFeatureEnabled("calendar");
+  const hasTraining = useIsFeatureEnabled("training") && !!shift2.watch;
+  const heading = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    var _a4;
+    if (document.activeElement === document.body) (_a4 = heading.current) == null ? void 0 : _a4.focus({ preventScroll: true });
+  }, []);
+  const calendar2 = useQuery({
+    queryKey: [CALENDAR_EVENTS_KEY, "shift", shift2.key, isManager ? shift2.watch : null],
+    queryFn: async () => (await backendClient.calendar.list({
+      ...isManager && shift2.watch ? { watch: shift2.watch } : {},
+      // A day either side catches all-day entries; each is then checked against the shift.
+      start_date: new Date(shift2.start.getTime() - DAY).toISOString(),
+      end_date: new Date(shift2.end.getTime() + DAY).toISOString(),
+      limit: 300
+    })).events,
+    staleTime: 6e4
+  });
+  const inspections = useQuery({
+    queryKey: ["cal-inspections", "shift", shift2.key],
+    queryFn: async () => (await backendClient.inspection.list({ limit: 500 })).inspections.filter((i) => dateOnShift(i.scheduled_for, shift2)),
+    staleTime: 6e4
+  });
+  const training2 = useQuery({
+    queryKey: ["training", "shift", shift2.key],
+    queryFn: async () => (await backendClient.training.list({ watch: shift2.watch, start_date: shift2.date, end_date: shift2.date, limit: 50 })).records.filter((r2) => r2.status !== "cancelled"),
+    enabled: hasTraining,
+    staleTime: 6e4
+  });
+  const items = (_b3 = plan.data) == null ? void 0 : _b3.items;
+  const { entries, drills, jobFor, due, checks, before } = reactExports.useMemo(() => {
+    const events2 = shiftEvents(calendar2.data ?? [], shift2, { me, ownWatch: own, watchCalendar }).filter((e) => !(hasTraining && e.source_type === "training"));
+    const shown = new Set(events2.map((e) => Number(e.id)));
+    const jobFor2 = /* @__PURE__ */ new Map();
+    for (const { task: t } of items ?? []) {
+      const event = Number(t == null ? void 0 : t.calendar_event_id);
+      if (t && shown.has(event) && !jobFor2.has(event)) jobFor2.set(event, t);
+    }
+    const parts = planParts(items ?? [], shift2, new Set([...jobFor2.values()].map((t) => Number(t.id))));
+    const late = past ? parts.before.filter((i) => i.kind === "watch") : [];
+    return {
+      entries: events2.filter((e) => !(hasTraining && e.event_type === "training")),
+      drills: events2.filter((e) => hasTraining && e.event_type === "training"),
+      jobFor: jobFor2,
+      due: { dated: [...late, ...parts.jobs], undated: parts.undated },
+      checks: parts.checks,
+      before: parts.before.filter((i) => !late.includes(i))
+    };
+  }, [calendar2.data, items, shift2, me, own, watchCalendar, hasTraining, past]);
+  const waiting = plan.isPending || calendar2.isPending;
+  const failed = plan.isError && !plan.data;
+  const visits = inspections.data ?? [];
+  const shiftStart2 = shift2.start.toISOString();
+  const notYet = (opens2) => ({
+    mayTick: false,
+    onTickLine: () => {
+    },
+    onTickCard: () => {
+    },
+    onShut: () => toast2({
+      title: `This opens at ${hhmm(opens2)} on ${shortDay(opens2)}`,
+      description: "Checks can be ticked from 2 hours before the shift, so they're done on the day."
+    })
+  });
+  const card = (i, n) => {
+    const key2 = i.task ? `t${i.task.id}` : `${n}-${i.title}`;
+    if (past || !i.task && !i.preview) return /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, onOpen: i.task ? cardDoes(i.task).onOpen : void 0 }, key2);
+    if (i.task) return /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftCard, { card: i.task, shiftStart: shiftStart2, does: cardDoes(i.task), me }, key2);
+    const opens2 = i.preview.comes_up_at;
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ShiftCard,
+      {
+        card: comingCard(i),
+        shiftStart: shiftStart2,
+        does: notYet(opens2),
+        me,
+        tag: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-surface-3)", "var(--cal-ink-2)"), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { "aria-hidden": "true", className: "h-3 w-3" }),
+          " Tick from ",
+          hhmm(opens2)
+        ] })
+      },
+      key2
+    );
+  };
+  const entry = (e) => {
+    const job = jobFor.get(Number(e.id));
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(EventCard, { event: e, shift: shift2, job, does: job && cardDoes(job), me }, `e${e.id}`);
+  };
+  const opens = checks.flatMap((i) => i.status === "Coming" && i.preview ? [i.preview.comes_up_at] : []).sort().at(-1);
+  const lane = !isPhone;
+  const watchName = shift2.watch ? `${shift2.watch} Watch` : "the watch";
+  const reading = waiting || inspections.isPending;
+  const noEntries = calendar2.isError && !calendar2.data;
+  const noVisits = inspections.isError && !inspections.data;
+  const onCalendar = entries.length + visits.length;
+  const calendarCount = reading || noEntries || noVisits ? void 0 : onCalendar;
+  const calendarPart = /* @__PURE__ */ jsxRuntimeExports.jsx(
+    Part,
+    {
+      id: "shift-calendar",
+      title: "Calendar",
+      lane,
+      busy: reading,
+      count: calendarCount,
+      link: canOpenCalendar ? { to: `/calendar?date=${shift2.date}`, text: "Open calendar" } : void 0,
+      children: reading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Waiting, { heights: [118, 118] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        entries.map(entry),
+        visits.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx(InspectionCard, { record: i }, `i${i.id}`)),
+        noEntries || noVisits ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Failed,
+          {
+            what: noEntries ? "the calendar" : "the inspections",
+            onRetry: () => {
+              if (noEntries) void calendar2.refetch();
+              if (noVisits) void inspections.refetch();
+            }
+          }
+        ) : onCalendar === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Nothing, { children: watchCalendar ? "Nothing on the calendar for this shift." : "Nothing on the station's calendar for this shift." })
+      ] })
+    }
+  );
+  const planning = waiting || training2.isPending;
+  const noTraining = training2.isError && !training2.data;
+  const inTraining = (((_c2 = training2.data) == null ? void 0 : _c2.length) ?? 0) + drills.length;
+  const trainingCount = planning || noTraining ? void 0 : inTraining;
+  const trainingPart = hasTraining && /* @__PURE__ */ jsxRuntimeExports.jsx(
+    Part,
+    {
+      id: "shift-training",
+      title: "Training",
+      lane,
+      busy: planning,
+      count: trainingCount,
+      link: { to: "/training", text: isManager ? "Plan training" : "Open training" },
+      children: planning ? /* @__PURE__ */ jsxRuntimeExports.jsx(Waiting, { heights: [92] }) : noTraining ? /* @__PURE__ */ jsxRuntimeExports.jsx(Failed, { what: "the training", onRetry: training2.refetch }) : inTraining === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Nothing, { children: past ? "No training was logged for this shift." : "No training planned for this shift yet." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        (training2.data ?? []).map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx(TrainingCard, { record: r2 }, `r${r2.id}`)),
+        drills.map(entry)
+      ] })
+    }
+  );
+  const inTasks = due.dated.length + due.undated.length;
+  const tasksPart = /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { id: "shift-tasks", title: past ? "Tasks finished" : "Tasks", lane, busy: waiting, count: waiting || failed ? void 0 : inTasks, children: waiting ? /* @__PURE__ */ jsxRuntimeExports.jsx(Waiting, { heights: [104, 104, 104] }) : failed ? /* @__PURE__ */ jsxRuntimeExports.jsx(Failed, { what: "this shift's tasks and checks", onRetry: plan.refetch }) : inTasks === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Nothing, { children: past ? "No tasks were finished on this shift." : `Nothing due for ${watchName} on this shift.${watchCalendar ? " Create Task adds one." : ""}` }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    due.dated.map(card),
+    due.dated.length > 0 && due.undated.length > 0 && !past && /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { style: { margin: "6px 4px 0", fontSize: 14, fontWeight: 600, color: "var(--cal-ink-2)" }, children: "No date set" }),
+    due.undated.map(card)
+  ] }) });
+  const checksPart = !failed && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { id: "shift-checks", title: "Checks and routine", lane, busy: plan.isPending, count: plan.isPending ? void 0 : checks.length, children: plan.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(Waiting, { heights: [260, 320] }) : checks.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Nothing, { children: past ? "No checks were on this shift." : "No station checks on this shift." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    opens && !past && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { margin: "0 4px 2px", fontSize: 14, lineHeight: 1.45, color: "var(--cal-ink-2)" }, children: [
+      "Checks open for ticking at ",
+      hhmm(opens),
+      " on the day, 2 hours before the shift starts."
+    ] }),
+    checks.map(card)
+  ] }) });
+  const beforePart = before.length > 0 && !waiting && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { id: "shift-before", title: past ? "Carried on from before" : "Still to do from before", lane, count: before.length, children: before.map(card) });
+  const jumps = [
+    { id: "shift-calendar", label: "Calendar", count: calendarCount },
+    ...hasTraining ? [{ id: "shift-training", label: "Training", count: trainingCount }] : [],
+    { id: "shift-tasks", label: "Tasks", count: waiting || failed ? void 0 : inTasks },
+    ...failed ? [] : [{ id: "shift-checks", label: "Checks", count: plan.isPending ? void 0 : checks.length }],
+    ...beforePart ? [{ id: "shift-before", label: "From before", count: before.length }] : []
+  ];
+  const column = "flex min-w-0 flex-col gap-4";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": "shift-name", className: "flex min-w-0 flex-col gap-4", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Head, { shift: shift2, items: past ? items : void 0, heading, isPhone, prev, next, onGo, onBack }),
+    isPhone ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(SectionJumps, { label: "Jump to a part of this shift", sections: jumps, className: "-mx-4 -my-2 px-4" }),
+      calendarPart,
+      trainingPart,
+      tasksPart,
+      checksPart,
+      beforePart,
+      next && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => onGo(next),
+          className: "cal-btn min-h-14 w-full",
+          style: { justifyContent: "space-between", padding: "8px 16px", textAlign: "left" },
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-col", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 15, fontWeight: 600 }, children: "Next shift" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, color: "var(--cal-ink-2)" }, children: nameOf(next) })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": "true", className: "h-5 w-5" })
+          ]
+        }
+      )
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "@container", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid items-start gap-4 @3xl:grid-cols-2 @3xl:grid-rows-[auto_1fr] @5xl:grid-cols-3 @5xl:grid-rows-none", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: column, children: [
+        calendarPart,
+        trainingPart
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: column, children: [
+        tasksPart,
+        beforePart
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: cn(column, "@3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @5xl:col-start-3 @5xl:row-span-1"), children: checksPart })
+    ] }) })
+  ] });
+}
+function Head({ shift: shift2, items, heading, isPhone, prev, next, onGo, onBack }) {
+  const when2 = shiftWhen(shift2, /* @__PURE__ */ new Date());
+  const Icon2 = shift2.type === "night" ? Moon : Sun;
+  const tone = shift2.type === "night" ? "night" : "day";
+  const pill2 = when2 === "now" ? { text: "On now", bg: "var(--cal-brand)", fg: "var(--cal-on-brand)" } : when2 === "past" ? { text: "Finished", bg: "var(--cal-surface-3)", fg: "var(--cal-ink-2)" } : { text: "Coming up", bg: `var(--cal-${tone}-bg)`, fg: `var(--cal-${tone}-fg)` };
+  const checks = (items ?? []).filter((i) => i.kind !== "watch");
+  const done = checks.filter((i) => i.status === "Done").length;
+  const missed = checks.filter((i) => i.status === "Missed").length;
+  const btn = "cal-btn h-10 flex-none px-3 text-sm pointer-coarse:min-h-11 disabled:opacity-50";
+  const small = { margin: 0, fontSize: 14, color: "var(--cal-ink-2)" };
+  const name = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-[1_1_180px] flex-col gap-0.5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "shift-name", ref: heading, tabIndex: -1, style: { margin: 0, outline: "none", fontSize: 21, fontWeight: 600, lineHeight: 1.25 }, children: longDay(shift2.date, isPhone) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: small, children: [
+      [shift2.watch && `${shift2.watch} Watch`, shift2.label ?? (shift2.type === "night" ? "Night" : "Day")].filter(Boolean).join(", "),
+      !isPhone && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        " ",
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono ml-1", style: { fontSize: 13 }, children: [
+          hhmm(shift2.start),
+          "–",
+          hhmm(shift2.end)
+        ] })
+      ] })
+    ] }),
+    checks.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: small, children: [
+      done,
+      " of ",
+      checks.length,
+      " ",
+      checks.length === 1 ? "check" : "checks",
+      " done",
+      missed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { color: "var(--cal-danger-fg)", fontWeight: 600 }, children: [
+        ", ",
+        missed,
+        " missed"
+      ] })
+    ] })
+  ] });
+  const back = /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onBack, "aria-label": "Back to the board", className: btn, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { "aria-hidden": "true", className: "h-4 w-4" }),
+    isPhone ? "Board" : "Back to the board"
+  ] });
+  if (isPhone) return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 px-1", children: [
+    name,
+    back
+  ] });
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-card flex flex-wrap items-center gap-3", style: { padding: "14px 18px", borderRadius: 18 }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", className: "grid size-10 flex-none place-items-center rounded-xl", style: { background: `var(--cal-${tone}-bg)`, color: `var(--cal-${tone}-fg)` }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-5 w-5", strokeWidth: 2.2 }) }),
+    name,
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex h-[26px] flex-none items-center rounded-full px-2.5 text-xs font-bold", style: { background: pill2.bg, color: pill2.fg }, children: pill2.text }),
+    back,
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", disabled: !prev, onClick: () => prev && onGo(prev), "aria-label": prev ? `Previous shift: ${nameOf(prev)}` : "Previous shift", className: btn, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { "aria-hidden": "true", className: "h-4 w-4" }),
+      "Previous"
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", disabled: !next, onClick: () => next && onGo(next), "aria-label": next ? `Next shift: ${nameOf(next)}` : "Next shift", className: btn, children: [
+      "Next shift",
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": "true", className: "h-4 w-4" })
+    ] })
+  ] });
+}
+function Part({ id, title, count: count2, link, lane, busy, children }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "section",
+    {
+      id,
+      "aria-labelledby": `${id}-name`,
+      "aria-busy": busy || void 0,
+      className: "flex min-w-0 scroll-mt-32 flex-col gap-2.5",
+      style: lane ? { background: "var(--cal-board)", borderRadius: 20, padding: 12 } : void 0,
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-8 items-center gap-2 px-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { id: `${id}-name`, style: { margin: 0, fontSize: 16, fontWeight: 600 }, children: title }),
+          count2 !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono tabular-nums", style: { fontSize: 13, color: "var(--cal-muted)" }, children: count2 }),
+          link && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Link,
+            {
+              to: link.to,
+              className: "cal-focus -mr-1 ml-auto inline-flex h-8 items-center rounded-lg px-1.5 text-sm font-semibold no-underline pointer-coarse:min-h-11",
+              style: { color: "var(--cal-brand-text)" },
+              children: link.text
+            }
+          )
+        ] }),
+        children
+      ]
+    }
+  );
+}
+const Nothing = ({ children }) => /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, padding: "0 4px 6px", fontSize: 14, lineHeight: 1.45, color: "var(--cal-ink-2)" }, children });
+const Waiting = ({ heights }) => /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: heights.map((height, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { style: { height, borderRadius: 16 } }, i)) });
+function Failed({ what, onRetry }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "alert", className: "flex flex-col items-start gap-2.5 px-1 pb-1.5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.45 }, children: [
+      "Couldn't load ",
+      what,
+      ". Check your connection and try again."
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => onRetry(), className: "cal-btn h-9 px-3 text-sm pointer-coarse:min-h-11", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { "aria-hidden": "true", className: "h-4 w-4" }),
+      "Try again"
+    ] })
+  ] });
 }
 const FREQ = {
   shift: "Every shift",
@@ -65132,182 +65806,59 @@ const FREQ = {
   repeat: "Repeats",
   routine: "Weekly routine"
 };
-const hhmm = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-const longDay = (date2) => {
-  const [y, m, d] = date2.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-};
-function ShiftPlanView({ shift: shift2, myWatch, isManager, onOpenTask, onBack, compact }) {
-  const now = /* @__PURE__ */ new Date();
-  const when2 = shiftWhen(shift2, now);
-  const [peek, setPeek] = reactExports.useState(null);
-  const ownWatch = !!myWatch && (shift2.watch ?? "").toLowerCase() === myWatch.toLowerCase();
-  const showWatchCal = !!shift2.watch && (ownWatch || isManager);
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["tasks", "shift-plan", shift2.key],
-    queryFn: () => backendClient.task.shiftPlan({ date: shift2.date, type: shift2.type }),
-    staleTime: 3e4
-  });
-  const { data: events2 = [] } = useQuery({
-    queryKey: [CALENDAR_EVENTS_KEY, "shift-plan", shift2.key, showWatchCal ? shift2.watch : null],
-    queryFn: async () => {
-      const load = (calendar_visibility) => backendClient.calendar.list({
-        calendar_visibility,
-        ...calendar_visibility === "watch" && isManager && shift2.watch ? { watch: shift2.watch } : {},
-        start_date: new Date(shift2.start.getTime() - 864e5).toISOString(),
-        end_date: new Date(shift2.end.getTime() + 864e5).toISOString(),
-        limit: 200
-      });
-      const [watch, station] = await Promise.all([
-        showWatchCal ? load("watch") : Promise.resolve({ events: [] }),
-        load("station")
-      ]);
-      const pick = (list2, isStation) => list2.filter((e) => !e.cancelled_at && eventOnShift(e, shift2)).map((e) => ({ id: e.id, title: e.title, start_time: e.start_time, end_time: e.end_time, all_day: !!e.all_day, station: isStation, location: e.location }));
-      const seen = /* @__PURE__ */ new Set();
-      return [...pick(watch.events, false), ...pick(station.events, true)].filter((e) => seen.has(e.id) ? false : (seen.add(e.id), true)).sort((a, b) => Number(!a.all_day) - Number(!b.all_day) || a.start_time.localeCompare(b.start_time));
-    },
-    staleTime: 6e4
-  });
-  const items = (data == null ? void 0 : data.items) ?? [];
-  const checks = items.filter((i) => i.kind === "check" || i.kind === "reference");
-  const routine = items.filter((i) => i.kind === "routine");
-  const watchTasks = items.filter((i) => i.kind === "watch");
-  const cards = items.filter((i) => i.kind !== "watch");
-  const done = cards.filter((i) => i.status === "Done").length;
-  const missed = cards.filter((i) => i.status === "Missed").length;
-  const Icon2 = shift2.type === "night" ? Moon : Sun;
-  const tone = shift2.type === "night" ? "night" : "day";
-  const pill2 = when2 === "now" ? { text: "On now", bg: "var(--cal-brand)", fg: "var(--cal-on-brand)" } : when2 === "past" ? { text: "Finished", bg: "var(--cal-surface-3)", fg: "var(--cal-ink-2)" } : { text: "Coming up", bg: `var(--cal-${tone}-bg)`, fg: `var(--cal-${tone}-fg)` };
-  const summary2 = when2 === "past" ? `${done} of ${cards.length} checks done${missed ? ` · ${missed} missed` : ""}` : `${cards.length} check${cards.length === 1 ? "" : "s"} · ${watchTasks.length} watch task${watchTasks.length === 1 ? "" : "s"} · ${events2.length} event${events2.length === 1 ? "" : "s"}`;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Shift plan", style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cal-card", style: { padding: compact ? "14px 14px" : "16px 18px", borderRadius: 18, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, style: { width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", background: `var(--cal-${tone}-bg)`, color: `var(--cal-${tone}-fg)`, flex: "none" }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-5 w-5", strokeWidth: 2.2 }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: "1 1 200px" }, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: [
-          shift2.watch ? `${shift2.watch} Watch` : "Station",
-          shift2.label ? ` · ${shift2.label}` : ""
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: compact ? 17 : 19, fontWeight: 600, lineHeight: 1.25 }, children: [
-          longDay(shift2.date),
-          " · ",
-          shift2.type === "night" ? "Night" : "Day"
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: 13, color: "var(--cal-ink-2)" }, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", children: [
-            hhmm(shift2.start),
-            "–",
-            hhmm(shift2.end)
-          ] }),
-          data && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-            " · ",
-            summary2
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { height: 26, padding: "0 10px", borderRadius: 999, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", background: pill2.bg, color: pill2.fg }, children: pill2.text }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onBack, className: "cal-btn", style: { height: 40, padding: "0 14px", fontSize: 14 }, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { className: "h-4 w-4" }),
-        "Back to the board"
-      ] })
-    ] }),
-    when2 === "ahead" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { margin: 0, fontSize: 13, color: "var(--cal-ink-2)", padding: "0 4px" }, children: [
-      "The checks come up on ",
-      shift2.watch ? `${shift2.watch} Watch's` : "the",
-      " board 2 hours before the shift starts, ready to tick off from then. Tap one to see what's on it."
-    ] }),
-    isLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 14, color: "var(--cal-muted)", padding: "0 4px" }, children: "Loading the shift…" }),
-    isError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { margin: 0, fontSize: 14, color: "var(--cal-danger-fg)", padding: "0 4px" }, children: "Couldn't load this shift. Try again in a moment." }),
-    data && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "grid", gridTemplateColumns: compact ? "1fr" : "repeat(auto-fit, minmax(300px, 1fr))", gap: 14, alignItems: "start" }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Station checks", empty: when2 === "past" ? "No checks were on this shift." : "No station checks on this shift.", children: checks.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask, onPeek: setPeek }, `c${n}`)) }),
-      routine.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Weekly routine", children: routine.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask, onPeek: setPeek }, `r${n}`)) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: shift2.watch ? `${shift2.watch} Watch tasks` : "Watch tasks", empty: when2 === "past" ? "No watch tasks were finished on this shift." : "Nothing due for the watch by the end of this shift.", children: watchTasks.map((i, n) => /* @__PURE__ */ jsxRuntimeExports.jsx(Row, { item: i, when: when2, onOpenTask, onPeek: setPeek }, `w${n}`)) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Group$1, { title: "Calendar", empty: showWatchCal ? "Nothing in the watch or station calendar." : "Nothing in the station calendar.", children: events2.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: rowStyle$1, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, style: { color: e.station ? "var(--cal-station-dot)" : "var(--cal-watch-dot)", display: "grid", paddingTop: 1 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-[18px] w-[18px]" }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, fontWeight: 600 }, children: e.title }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: 12, color: "var(--cal-ink-2)" }, children: [
-            e.all_day ? "All day" : /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", children: [
-              hhmm(e.start_time),
-              "–",
-              hhmm(e.end_time)
-            ] }),
-            " · ",
-            e.station ? "Station" : `${shift2.watch} Watch`,
-            e.location ? ` · ${e.location}` : ""
-          ] })
-        ] })
-      ] }, e.id)) })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(
-      ComingCardSheet,
-      {
-        item: peek,
-        shiftLabel: `${shift2.watch ? `${shift2.watch} Watch · ` : ""}${longDay(shift2.date)} · ${shift2.type === "night" ? "Night" : "Day"}`,
-        kindLabel: peek ? [kindOf(peek), peek.watch && peek.watch !== shift2.watch ? `${peek.watch} Watch` : null].filter(Boolean).join(" · ") : "",
-        onClose: () => setPeek(null)
-      }
-    )
-  ] });
-}
-const kindOf = (item) => item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? item.check_freq : null;
-const rowStyle$1 = {
-  display: "flex",
-  alignItems: "flex-start",
-  gap: 10,
-  padding: "10px 12px",
-  borderRadius: 12,
-  background: "var(--cal-surface)",
-  border: "1px solid var(--cal-line)",
-  textAlign: "left",
-  width: "100%",
-  font: "inherit",
-  color: "var(--cal-ink)"
-};
-function Group$1({ title, empty, children }) {
-  const list2 = Array.isArray(children) ? children : [children];
-  const count2 = list2.filter(Boolean).length;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": title, style: { display: "flex", flexDirection: "column", gap: 6, background: "var(--cal-board)", borderRadius: 18, padding: 12 }, children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { style: { margin: "0 4px 2px", fontSize: 14, fontWeight: 700, display: "flex", justifyContent: "space-between" }, children: [
-      title,
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)" }, children: count2 })
-    ] }),
-    count2 === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 13, color: "var(--cal-muted)", padding: "2px 4px 4px" }, children: empty }) : list2
-  ] });
-}
-function Row({ item, when: when2, onOpenTask, onPeek }) {
-  var _a3;
-  const s = item.status;
-  const lines = ((_a3 = item.preview) == null ? void 0 : _a3.checklist.length) ?? 0;
-  const look = s === "Done" ? { Icon: CircleCheck, colour: "var(--cal-leave-dot)", text: item.completed_by_name ? `Done · ${item.completed_by_name}` : "Done" } : s === "Missed" ? { Icon: CircleX, colour: "var(--cal-danger-dot)", text: "Missed" } : s === "Coming" ? { Icon: Clock, colour: "var(--cal-muted)", text: item.preview ? `Comes up ${hhmm(item.preview.comes_up_at)}` : "Comes up 2h before" } : { Icon: Circle, colour: "var(--cal-todo-dot)", text: when2 === "past" ? "Not done" : s === "InProgress" ? "In progress" : "To do" };
-  const bits2 = [
-    kindOf(item),
-    lines ? `${lines} item${lines === 1 ? "" : "s"}` : null,
-    item.watch && item.kind !== "watch" ? `${item.watch} Watch` : null,
-    item.carried ? "Carried over" : null,
-    item.kind === "watch" && item.due_at ? `Due ${new Date(item.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}` : null,
-    item.assigned_to_name ?? null
-  ].filter(Boolean);
+function Row({ item, onOpen }) {
+  const look = item.status === "Done" ? { Icon: CircleCheck, colour: "var(--cal-leave-dot)", text: item.completed_by_name ? `Done by ${item.completed_by_name}` : "Done" } : item.status === "Missed" ? { Icon: CircleX, colour: "var(--cal-danger-dot)", text: "Missed" } : { Icon: Circle, colour: "var(--cal-todo-dot)", text: "Not done" };
+  const about = [
+    item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? null : null,
+    item.kind !== "watch" && item.watch ? `${item.watch} Watch` : null
+  ].filter(Boolean).join(", ");
+  const style = {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: "10px 12px",
+    borderRadius: 14,
+    width: "100%",
+    font: "inherit",
+    textAlign: "left",
+    background: "var(--cal-surface)",
+    border: "none",
+    boxShadow: "var(--cal-card-shadow)",
+    color: "var(--cal-ink)"
+  };
   const body = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, style: { color: look.colour, display: "grid", paddingTop: 1 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(look.Icon, { className: "h-[18px] w-[18px]" }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(look.Icon, { "aria-hidden": "true", className: "mt-px h-[18px] w-[18px] flex-none", style: { color: look.colour } }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex min-w-0 flex-1 flex-col gap-0.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }, children: item.title }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: 12, color: "var(--cal-ink-2)" }, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { color: s === "Missed" ? "var(--cal-danger-fg)" : void 0, fontWeight: s === "Missed" ? 600 : void 0 }, children: look.text }),
-        bits2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          " · ",
-          bits2.join(" · ")
-        ] })
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { fontSize: 13, color: "var(--cal-ink-2)" }, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: item.status === "Missed" ? { color: "var(--cal-danger-fg)", fontWeight: 600 } : void 0, children: look.text }),
+        about && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2", children: about })
       ] })
     ] })
   ] });
-  const open = item.task ? () => onOpenTask(item.task) : item.preview ? () => onPeek(item) : null;
-  return open ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: open, "aria-haspopup": "dialog", className: "cal-focus", style: { ...rowStyle$1, cursor: "pointer" }, children: [
+  return onOpen ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOpen, "aria-haspopup": "dialog", className: "cal-focus cursor-pointer pointer-coarse:min-h-11", style, children: [
     body,
-    /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": "true", className: "h-4 w-4", style: { flex: "none", alignSelf: "center", color: "var(--cal-muted)" } })
-  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: rowStyle$1, children: body });
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": "true", className: "h-4 w-4 flex-none self-center", style: { color: "var(--cal-muted)" } })
+  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style, children: body });
+}
+const SHIFT_PLAN_KEY = ["tasks", "shift-plan"];
+function useShiftPlan(shift2) {
+  const queryClient2 = useQueryClient();
+  const queryKey = [...SHIFT_PLAN_KEY, (shift2 == null ? void 0 : shift2.key) ?? null];
+  return useQuery({
+    queryKey,
+    queryFn: async () => {
+      const fresh = await backendClient.task.shiftPlan({ date: shift2.date, type: shift2.type });
+      const before = queryClient2.getQueryData(queryKey);
+      return { ...fresh, items: keepFinished(before == null ? void 0 : before.items, fresh.items) };
+    },
+    enabled: !!shift2,
+    staleTime: 3e4,
+    refetchInterval: 6e4
+  });
 }
 function Tasks() {
-  var _a3;
+  var _a3, _b3;
   const { user: user2 } = useAuth();
   const userRole = useUserRole();
   const { toast: toast2 } = useToast();
@@ -65366,27 +65917,59 @@ function Tasks() {
   const shiftTasks = reactExports.useMemo(() => (shiftData == null ? void 0 : shiftData.tasks) ?? [], [shiftData]);
   const boardWatch = (shift2 == null ? void 0 : shift2.watch) ?? (user2 == null ? void 0 : user2.watch_unit);
   const myWatchOnDuty = !shiftData || (shiftData.on_duty_watch ?? "").toLowerCase() === ((user2 == null ? void 0 : user2.watch_unit) ?? "").toLowerCase();
-  const [planShift, setPlanShift] = reactExports.useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigateTo = useNavigate();
+  const shiftKey = searchParams.get("shift");
+  const planShift = reactExports.useMemo(() => shiftFromKey(shiftKey, /* @__PURE__ */ new Date()), [shiftKey]);
+  const planWhen = planShift && shiftWhen(planShift, /* @__PURE__ */ new Date());
+  const plan = useShiftPlan(planShift);
+  const planTasks = reactExports.useMemo(() => {
+    var _a4;
+    return (((_a4 = plan.data) == null ? void 0 : _a4.items) ?? []).flatMap((i) => i.task ? [i.task] : []);
+  }, [plan.data]);
+  const [onlyMine, setOnlyMine] = reactExports.useState(() => {
+    try {
+      return localStorage.getItem("tasks-strip-mine") === "yes";
+    } catch {
+      return false;
+    }
+  });
+  const keepToMine = (on) => {
+    try {
+      localStorage.setItem("tasks-strip-mine", on ? "yes" : "no");
+    } catch {
+    }
+    setOnlyMine(on);
+  };
   const nowShift = shiftAt(/* @__PURE__ */ new Date());
-  const strip = reactExports.useMemo(() => stripShifts(/* @__PURE__ */ new Date()), [nowShift.key]);
+  const strip = reactExports.useMemo(() => shiftsToShow(/* @__PURE__ */ new Date(), user2 == null ? void 0 : user2.watch_unit, onlyMine), [nowShift.key, user2 == null ? void 0 : user2.watch_unit, onlyMine]);
+  const myNext = reactExports.useMemo(() => nextShiftOf(user2 == null ? void 0 : user2.watch_unit, /* @__PURE__ */ new Date()), [nowShift.key, user2 == null ? void 0 : user2.watch_unit]);
   const liveKey = shift2 ? `${shift2.date}-${shift2.type}` : nowShift.key;
+  const cameFromBoard = !!((_a3 = location.state) == null ? void 0 : _a3.fromBoard);
+  const backToBoard = () => {
+    if (!searchParams.get("shift")) return;
+    if (cameFromBoard) navigateTo(-1);
+    else setSearchParams((p) => {
+      p.delete("shift");
+      return p;
+    }, { replace: true });
+  };
+  const openShift = (s) => {
+    if (s.key === (planShift == null ? void 0 : planShift.key)) return;
+    window.scrollTo({ top: 0 });
+    setSearchParams((p) => {
+      p.set("shift", s.key);
+      return p;
+    }, { replace: !!planShift, state: { fromBoard: planShift ? cameFromBoard : true } });
+  };
   const pickShift = (s) => {
-    if (s.key === liveKey) {
-      setPlanShift(null);
+    if (s.key !== nowShift.key) {
+      openShift(s);
       return;
     }
-    const mineNext = strip.find((x) => x.end > /* @__PURE__ */ new Date() && !!(user2 == null ? void 0 : user2.watch_unit) && (x.watch ?? "").toLowerCase() === user2.watch_unit.toLowerCase());
-    if (s.key === nowShift.key) {
-      setBoardView("duty");
-      setPlanShift(null);
-      return;
-    }
-    if (mineNext && s.key === mineNext.key) {
-      setBoardView("mine");
-      setPlanShift(null);
-      return;
-    }
-    setPlanShift(s);
+    setBoardView(sameWatch(s.watch, user2 == null ? void 0 : user2.watch_unit) ? "mine" : "duty");
+    backToBoard();
   };
   const { data: notesData } = useQuery({
     queryKey: ["handover-notes", boardWatch],
@@ -65430,13 +66013,13 @@ function Tasks() {
       return { id: p.user.id, name, initials: initialsOf2(name) };
     }).sort((a, b) => a.id === (user2 == null ? void 0 : user2.id) ? -1 : b.id === (user2 == null ? void 0 : user2.id) ? 1 : a.name.localeCompare(b.name));
   }, [peopleData, user2 == null ? void 0 : user2.id, user2 == null ? void 0 : user2.watch_unit]);
+  const watchOf = reactExports.useMemo(() => new Map((peopleData ?? []).map((p) => [p.user.id, p.user.watch_unit])), [peopleData]);
   const filteredTasks = reactExports.useMemo(() => {
     const byId = /* @__PURE__ */ new Map();
-    for (const t of [...tasks, ...shiftTasks]) byId.set(t.id, t);
+    for (const t of [...planTasks, ...tasks, ...shiftTasks]) byId.set(t.id, t);
     return [...byId.values()];
-  }, [tasks, shiftTasks]);
+  }, [planTasks, tasks, shiftTasks]);
   const shiftStats = reactExports.useMemo(() => {
-    const start = shift2 ? new Date(shift2.start) : null;
     let todo = 0, checks = 0, carried = 0, done = 0;
     for (const t of shiftTasks) {
       if (t.status === "Done") {
@@ -65445,7 +66028,7 @@ function Tasks() {
       }
       todo++;
       if (t.kind === "check") checks++;
-      else if (start && t.due_at && new Date(t.due_at) < start) carried++;
+      else if (carriedOver(t.due_at, shift2 == null ? void 0 : shift2.start)) carried++;
     }
     return { todo, checks, carried, done };
   }, [shiftTasks, shift2]);
@@ -65460,12 +66043,17 @@ function Tasks() {
       return backendClient.task.update(id, rest);
     },
     onSuccess: () => queryClient2.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: () => toast2({ title: "Error", description: "Failed to update task", variant: "destructive" })
+    onError: (err2) => {
+      queryClient2.invalidateQueries({ queryKey: ["tasks"] });
+      toast2({ title: "That change wasn't saved", description: err2.message || "Check your connection and try again.", variant: "destructive" });
+    }
   });
+  const onOpenShift = viewMode === "board" && (planShift == null ? void 0 : planShift.watch) && planWhen !== "past" && (canAssignTasks || sameWatch(planShift.watch, user2 == null ? void 0 : user2.watch_unit));
+  const goesOn = onOpenShift ? { watch_unit: planShift.watch ?? void 0, due_date: planShift.start } : { watch_unit: boardWatch, due_date: shift2 ? new Date(shift2.start) : void 0 };
   const handleTaskCreate = (title, statusKey) => {
     const colTasks = filteredTasks.filter((t) => t.status === statusKey);
     const maxPos = colTasks.reduce((max2, t) => Math.max(max2, t.position ?? 0), 0);
-    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, watch_unit: boardWatch, due_date: shift2 ? new Date(shift2.start) : void 0 });
+    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, ...goesOn });
   };
   const handleNewTask = () => {
     const firstCol = columns[0];
@@ -65475,8 +66063,7 @@ function Tasks() {
       priority: "Med",
       status: (firstCol == null ? void 0 : firstCol.status_key) ?? "NotStarted",
       position: 0,
-      watch_unit: boardWatch,
-      due_date: shift2 ? new Date(shift2.start) : void 0
+      ...goesOn
     }).then((newTask) => {
       queryClient2.invalidateQueries({ queryKey: ["tasks"] });
       setIsNewTask(true);
@@ -65484,8 +66071,6 @@ function Tasks() {
     }).catch(() => {
     });
   };
-  const location = useLocation();
-  const navigateTo = useNavigate();
   reactExports.useEffect(() => {
     var _a4;
     const handed = (_a4 = location.state) == null ? void 0 : _a4.openTask;
@@ -65493,7 +66078,6 @@ function Tasks() {
     setSelectedTask(handed);
     navigateTo(location.pathname + location.search, { replace: true, state: null });
   }, [location.state]);
-  const [searchParams, setSearchParams] = useSearchParams();
   reactExports.useEffect(() => {
     if (searchParams.get("new") !== "1" || columns.length === 0 || !shift2) return;
     setSearchParams((p) => {
@@ -65527,6 +66111,10 @@ function Tasks() {
       if (old && typeof old === "object" && Array.isArray(old.tasks)) {
         return { ...old, tasks: old.tasks.map(apply) };
       }
+      if (old && typeof old === "object" && Array.isArray(old.items)) {
+        const open = old;
+        return { ...open, items: patchPlanItems(open.items, id, patch) };
+      }
       return old;
     });
   };
@@ -65536,8 +66124,14 @@ function Tasks() {
     const updatedChecklist = task2.checklist.map((item) => item.label === itemLabel ? { ...item, done } : item);
     const next = autoStatusFor(task2.status, updatedChecklist, columns.map((c) => c.status_key));
     const patch = { checklist: updatedChecklist, ...next ? { status: next } : {} };
+    const ticked = done ? { done_at: (/* @__PURE__ */ new Date()).toISOString(), done_by: user2 == null ? void 0 : user2.id, done_by_name: user2 == null ? void 0 : user2.name } : { done_at: void 0, done_by: void 0, done_by_name: void 0 };
+    const shown = {
+      ...patch,
+      checklist: updatedChecklist.map((item) => item.label === itemLabel ? { ...item, ...ticked } : item),
+      ...next ? { completed_by_name: next === "Done" ? user2 == null ? void 0 : user2.name : void 0 } : {}
+    };
     queryClient2.cancelQueries({ queryKey: ["tasks"] });
-    patchCachedTask(taskId, patch);
+    patchCachedTask(taskId, shown);
     updateTaskMutation.mutate({ id: taskId, ...patch });
     if (next === "Done") {
       const back = { checklist: task2.checklist, status: task2.status };
@@ -65547,7 +66141,7 @@ function Tasks() {
         title: "All ticked — moved to Done",
         description: task2.title,
         action: /* @__PURE__ */ jsxRuntimeExports.jsx(ToastAction, { altText: "Undo", onClick: () => {
-          patchCachedTask(taskId, back);
+          patchCachedTask(taskId, { ...back, completed_by_name: void 0 });
           updateTaskMutation.mutate({ id: taskId, ...back });
         }, children: "Undo" })
       });
@@ -65558,6 +66152,30 @@ function Tasks() {
     if (!task2) return;
     updateTaskMutation.mutate({ id: taskId, status: newStatus });
   };
+  const mayTick = (t) => canTickTask(t, user2, userRole, { dutyWatch: nowShift.watch, assigneeWatch: watchOf.get(t.assigned_to_user_id ?? "") });
+  const handleCardTick = (taskId, done) => {
+    const patch = { status: done ? "Done" : "NotStarted" };
+    queryClient2.cancelQueries({ queryKey: ["tasks"] });
+    patchCachedTask(taskId, { ...patch, completed_by_name: done ? user2 == null ? void 0 : user2.name : void 0 });
+    updateTaskMutation.mutate({ id: taskId, ...patch });
+  };
+  const cardDoes = (card) => {
+    const t = card;
+    return {
+      mayTick: mayTick(t),
+      onTickLine: (label2, done) => handleChecklistToggle(t.id, label2, done),
+      onTickCard: (done) => handleCardTick(t.id, done),
+      onShut: () => toast2(userRole === "RO" ? { title: "You can look at this but not tick it", description: "Someone on the watch can tick it off." } : { title: `This is ${card.watch_unit} Watch's to tick`, description: `They can tick it any time. You can too while ${card.watch_unit} Watch is on duty.` }),
+      onOpen: () => {
+        setIsNewTask(false);
+        setSelectedTask(t);
+      }
+    };
+  };
+  const dropFromShifts = (taskId) => queryClient2.setQueriesData({ queryKey: SHIFT_PLAN_KEY }, (old) => old && { ...old, items: old.items.filter((i) => {
+    var _a4;
+    return Number((_a4 = i.task) == null ? void 0 : _a4.id) !== Number(taskId);
+  }) });
   const handleUseTemplate = (template) => {
     const firstCol = columns[0];
     const checklist = (template.checklist ?? []).map((item) => ({ ...item, done: false }));
@@ -65568,15 +66186,14 @@ function Tasks() {
       priority: template.priority,
       checklist,
       status: (firstCol == null ? void 0 : firstCol.status_key) ?? "NotStarted",
-      watch_unit: boardWatch,
-      due_date: shift2 ? new Date(shift2.start) : void 0
+      ...goesOn
     });
-    toast2({ title: "Task created", description: `"${template.title_template}" added to board` });
+    toast2({ title: "Task created", description: `"${template.title_template}" added to ${onOpenShift ? "this shift" : "board"}` });
   };
   const syncedSelectedTask = selectedTask ? filteredTasks.find((t) => t.id === selectedTask.id) ?? selectedTask : null;
   const boardFilters = { search: filterSearch, labels: filterLabels, overdueOnly: filterOverdue, assignee: filterAssignee };
   const activeFilterCount = [filterSearch, filterLabels.length, filterOverdue, filterAssignee].filter(Boolean).length;
-  const shiftWhen2 = shift2 ? shift2.on_duty ? `${shift2.label} · on duty` : `next shift ${new Date(shift2.start).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : "";
+  const shiftWhen$1 = shift2 ? shift2.on_duty ? `${shift2.label} · on duty` : `next shift ${new Date(shift2.start).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : "";
   const toggleLabel = (id) => setFilterLabels(filterLabels.includes(id) ? filterLabels.filter((l) => l !== id) : [...filterLabels, id]);
   const iconBtn2 = { width: 44, height: 44, padding: 0, position: "relative" };
   const personButton = (p, size2) => {
@@ -65684,14 +66301,15 @@ function Tasks() {
     ] })
   ] });
   const activeChips = [
-    ...filterAssignee ? [{ key: "p", label: ((_a3 = people.find((p) => p.id === filterAssignee)) == null ? void 0 : _a3.name) ?? "Person", clear: () => setFilterAssignee("") }] : [],
+    ...filterAssignee ? [{ key: "p", label: ((_b3 = people.find((p) => p.id === filterAssignee)) == null ? void 0 : _b3.name) ?? "Person", clear: () => setFilterAssignee("") }] : [],
     ...filterLabels.map((id) => {
       var _a4;
       return { key: `l-${id}`, label: ((_a4 = TASK_LABELS.find((l) => l.id === id)) == null ? void 0 : _a4.name) ?? id, clear: () => toggleLabel(id) };
     }),
     ...filterOverdue ? [{ key: "o", label: "Overdue / carried over", clear: () => setFilterOverdue(false) }] : []
   ];
-  const showCalPanel = !isPhone && watchName !== "Watch" && calOpen;
+  const inShift = viewMode === "board" && !!planShift;
+  const showCalPanel = !isPhone && watchName !== "Watch" && calOpen && !inShift;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "div",
     {
@@ -65701,10 +66319,10 @@ function Tasks() {
           /* @__PURE__ */ jsxRuntimeExports.jsxs("main", { style: { flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: isPhone ? 72 : 0 }, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: isPhone ? 11 : 12, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: viewMode === "board" && shift2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: isPhone ? 11 : 12, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }, children: inShift ? { past: "Looking back", now: "On now", ahead: "Looking ahead" }[planWhen ?? "ahead"] : viewMode === "board" && shift2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                   boardWatch,
                   " Watch · ",
-                  shiftWhen2
+                  shiftWhen$1
                 ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                   watchName,
                   " Watch · ",
@@ -65714,7 +66332,7 @@ function Tasks() {
                 /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { style: { margin: 0, fontSize: isPhone ? 28 : 36, lineHeight: 1.05, fontWeight: 600, letterSpacing: "-.02em", color: "var(--cal-ink)" }, children: viewMode === "board" ? "Shift board" : "All tasks" })
               ] }),
               isPhone ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", gap: 6, position: "relative" }, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setShowFilterSheet(true), "aria-label": `Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`, className: "cal-btn", style: iconBtn2, children: [
+                !inShift && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => setShowFilterSheet(true), "aria-label": `Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`, className: "cal-btn", style: iconBtn2, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Funnel, { className: "h-[18px] w-[18px]" }),
                   activeFilterCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }, children: activeFilterCount })
                 ] }),
@@ -65752,7 +66370,7 @@ function Tasks() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarRange, { className: "h-[17px] w-[17px]" }),
                   "Weekly routine"
                 ] }),
-                watchName !== "Watch" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                watchName !== "Watch" && !inShift && /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
                   {
                     type: "button",
@@ -65795,17 +66413,35 @@ function Tasks() {
                 )
               ] })
             ] }),
-            viewMode === "board" && /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftStrip, { shifts: strip, selectedKey: (planShift == null ? void 0 : planShift.key) ?? liveKey, nowKey: nowShift.key, myWatch: user2 == null ? void 0 : user2.watch_unit, onSelect: pickShift, compact: isPhone }),
+            viewMode === "board" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ShiftStrip,
+              {
+                shifts: strip,
+                selectedKey: (planShift == null ? void 0 : planShift.key) ?? liveKey,
+                nowKey: nowShift.key,
+                myWatch: user2 == null ? void 0 : user2.watch_unit,
+                myNext,
+                onlyMine,
+                onOnlyMine: keepToMine,
+                onSelect: pickShift,
+                compact: isPhone
+              }
+            ),
             viewMode === "board" && planShift && /* @__PURE__ */ jsxRuntimeExports.jsx(
               ShiftPlanView,
               {
                 shift: planShift,
+                plan,
+                me: user2 == null ? void 0 : user2.id,
                 myWatch: user2 == null ? void 0 : user2.watch_unit,
                 isManager: canAssignTasks,
-                onOpenTask: (t) => setSelectedTask(t),
-                onBack: () => setPlanShift(null),
-                compact: isPhone
-              }
+                cardDoes,
+                prev: neighbourShift(strip, planShift, -1),
+                next: neighbourShift(strip, planShift, 1),
+                onGo: pickShift,
+                onBack: backToBoard
+              },
+              planShift.key
             ),
             viewMode === "board" && !planShift && handoverNotes.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("section", { "aria-label": "Handover notes", style: { display: "flex", flexDirection: "column", gap: 8 }, children: handoverNotes.map((n) => {
               const when2 = (/* @__PURE__ */ new Date(`${n.shift_date}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -65990,11 +66626,12 @@ function Tasks() {
               setSelectedTask(null);
               setIsNewTask(false);
             },
-            onDelete: () => {
+            onDelete: (id) => {
+              dropFromShifts(id);
               setSelectedTask(null);
               setIsNewTask(false);
             },
-            canEdit: canEditStatus,
+            canEdit: canEditStatus && (isNewTask || !syncedSelectedTask || mayTick(syncedSelectedTask)),
             isNewTask,
             onOpenRoutine: () => {
               setSelectedTask(null);
@@ -66157,7 +66794,7 @@ function SectionCard$1({
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-2 rounded-lg bg-red-500/10", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4 text-red-600" }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-base", children: config.label }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-base", children: config.label }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { className: "text-xs mt-0.5", children: config.description }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(ReferenceHolder, { refNo: config.reference, className: "mt-1.5" })
               ] })
@@ -67376,51 +68013,7 @@ const TARGET_SECTIONS = [
   { id: "t-annual", label: "Inspections" }
 ];
 function TargetJumps() {
-  const [active, setActive] = reactExports.useState(null);
-  reactExports.useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (hit) setActive(hit.target.id);
-      },
-      { rootMargin: "-140px 0px -55% 0px" }
-    );
-    for (const s of TARGET_SECTIONS) {
-      const el = document.getElementById(s.id);
-      if (el) io.observe(el);
-    }
-    return () => io.disconnect();
-  }, []);
-  const jump = (id) => {
-    var _a3, _b3;
-    const reduce = (_a3 = window.matchMedia) == null ? void 0 : _a3.call(window, "(prefers-reduced-motion: reduce)").matches;
-    (_b3 = document.getElementById(id)) == null ? void 0 : _b3.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    setActive(id);
-  };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    "nav",
-    {
-      "aria-label": "Jump to a target",
-      className: "sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 -mx-4 -my-2 border-b border-border/60 bg-background/95 px-4 py-2 backdrop-blur-md md:-mx-8 md:px-8 lg:hidden print:hidden",
-      children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", children: TARGET_SECTIONS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "a",
-        {
-          href: `#${s.id}`,
-          "aria-current": active === s.id ? "location" : void 0,
-          onClick: (e) => {
-            e.preventDefault();
-            jump(s.id);
-          },
-          className: cn(
-            "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors",
-            active === s.id ? "border-brand bg-brand text-brand-foreground" : "border-border bg-card text-foreground hover:bg-muted"
-          ),
-          children: s.label
-        }
-      ) }, s.id)) })
-    }
-  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(SectionJumps, { label: "Jump to a target", sections: TARGET_SECTIONS, className: "-mx-4 -my-2 px-4 md:-mx-8 md:px-8 lg:hidden" });
 }
 function Targets() {
   const { user: user2 } = useAuth();
@@ -68980,19 +69573,19 @@ function Contacts() {
           )
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y", children: s.lines.map((line) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-3 px-4 py-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y", children: s.lines.map((line2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-3 px-4 py-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words text-sm font-semibold", children: line.name }),
-            line.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words text-sm text-muted-foreground", children: line.detail }),
-            line.note && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 break-words text-xs text-muted-foreground", children: line.note })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words text-sm font-semibold", children: line2.name }),
+            line2.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words text-sm text-muted-foreground", children: line2.detail }),
+            line2.note && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 break-words text-xs text-muted-foreground", children: line2.note })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 flex flex-wrap gap-1.5 sm:mt-0 sm:max-w-[60%] sm:justify-end", children: splitNumbers(line.numbers).map(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 flex flex-wrap gap-1.5 sm:mt-0 sm:max-w-[60%] sm:justify-end", children: splitNumbers(line2.numbers).map(
             (n, i) => n.tel ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "a",
               {
                 href: `tel:${n.tel}`,
-                "aria-label": `Call ${line.name} on ${n.text}`,
+                "aria-label": `Call ${line2.name} on ${n.text}`,
                 className: "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/5 px-3 text-sm font-semibold tabular-nums text-brand hover:bg-brand/10 sm:min-h-9",
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Phone, { className: "h-3.5 w-3.5 shrink-0" }),
@@ -69015,13 +69608,13 @@ function Contacts() {
           "button",
           {
             type: "button",
-            "aria-label": `Change ${line.name}`,
-            onClick: () => setDraft({ id: line.id, section: line.section, name: line.name, detail: line.detail ?? "", numbers: line.numbers, note: line.note ?? "" }),
+            "aria-label": `Change ${line2.name}`,
+            onClick: () => setDraft({ id: line2.id, section: line2.section, name: line2.name, detail: line2.detail ?? "", numbers: line2.numbers, note: line2.note ?? "" }),
             className: "grid h-11 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-4 w-4" })
           }
         )
-      ] }, line.id)) })
+      ] }, line2.id)) })
     ] }, s.section.toLowerCase())),
     lines.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
       "Short numbers are desk extensions, for a station phone. ",
@@ -69224,26 +69817,26 @@ function parseGuide(body) {
   const blocks = [];
   const push = (b) => blocks.push(b);
   for (const raw of body.replace(/\r\n?/g, "\n").split("\n")) {
-    const line = raw.trimEnd();
+    const line2 = raw.trimEnd();
     const prev = blocks[blocks.length - 1];
-    if (!line.trim()) {
+    if (!line2.trim()) {
       if (prev && (prev.kind === "para" || prev.kind === "note")) push({ kind: "para", lines: [] });
       continue;
     }
     let m;
-    if (m = line.match(HEADING)) push({ kind: "heading", text: parseInline(m[1]) });
-    else if (m = line.match(STEP)) {
+    if (m = line2.match(HEADING)) push({ kind: "heading", text: parseInline(m[1]) });
+    else if (m = line2.match(STEP)) {
       if (!m[1].trim()) continue;
       if ((prev == null ? void 0 : prev.kind) === "steps") prev.items.push(parseInline(m[1]));
       else push({ kind: "steps", items: [parseInline(m[1])] });
-    } else if (m = line.match(BULLET)) {
+    } else if (m = line2.match(BULLET)) {
       if ((prev == null ? void 0 : prev.kind) === "bullets") prev.items.push(parseInline(m[1]));
       else push({ kind: "bullets", items: [parseInline(m[1])] });
-    } else if (m = line.match(NOTE)) {
+    } else if (m = line2.match(NOTE)) {
       if ((prev == null ? void 0 : prev.kind) === "note") prev.lines.push(parseInline(m[1]));
       else push({ kind: "note", lines: [parseInline(m[1])] });
-    } else if ((prev == null ? void 0 : prev.kind) === "para") prev.lines.push(parseInline(line.trim()));
-    else push({ kind: "para", lines: [parseInline(line.trim())] });
+    } else if ((prev == null ? void 0 : prev.kind) === "para") prev.lines.push(parseInline(line2.trim()));
+    else push({ kind: "para", lines: [parseInline(line2.trim())] });
   }
   return blocks.filter((b) => !(b.kind === "para" && b.lines.length === 0));
 }
@@ -69253,15 +69846,15 @@ function stepCount(body) {
 function bySection(lines) {
   const out = [];
   const seen = /* @__PURE__ */ new Map();
-  for (const line of lines.slice().sort((a, b) => a.position - b.position || a.id - b.id)) {
-    const key2 = line.section.trim().toLowerCase();
+  for (const line2 of lines.slice().sort((a, b) => a.position - b.position || a.id - b.id)) {
+    const key2 = line2.section.trim().toLowerCase();
     let s = seen.get(key2);
     if (!s) {
-      s = { section: line.section, lines: [] };
+      s = { section: line2.section, lines: [] };
       seen.set(key2, s);
       out.push(s);
     }
-    s.lines.push(line);
+    s.lines.push(line2);
   }
   return out;
 }
@@ -69828,12 +70421,12 @@ const toText = (sections) => sections.map((s) => [`## ${s.heading}`, ...s.items.
 function fromText(text2) {
   const out = [];
   for (const raw of text2.split("\n")) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (line.startsWith("#")) out.push({ heading: line.replace(/^#+\s*/, ""), items: [] });
+    const line2 = raw.trim();
+    if (!line2) continue;
+    if (line2.startsWith("#")) out.push({ heading: line2.replace(/^#+\s*/, ""), items: [] });
     else {
       if (!out.length) out.push({ heading: "", items: [] });
-      out[out.length - 1].items.push(line.replace(/^[-•*]\s*/, ""));
+      out[out.length - 1].items.push(line2.replace(/^[-•*]\s*/, ""));
     }
   }
   return out;
@@ -70757,7 +71350,7 @@ function Policies() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(DocIcon, { fileName: policy2.file_name, className: "h-5 w-5 mt-1 flex-shrink-0" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-lg", children: policy2.title }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-lg", children: policy2.title }),
               getStatusBadge(policy2)
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(CardDescription, { className: "mt-1", children: [
@@ -71834,7 +72427,7 @@ function Reports() {
     activeTab === "data" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-6 md:grid-cols-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-5 w-5 text-destructive" }),
             "Export Data"
           ] }),
@@ -71864,7 +72457,7 @@ function Reports() {
       ] }),
       isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "h-5 w-5 text-destructive" }),
             "Import Staff"
           ] }),
@@ -72219,7 +72812,7 @@ function QuarterlyReportPage() {
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "CITY OF GLASGOW LSO AREA PERFORMANCE — Watch Based Quarterly Checklist" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "CITY OF GLASGOW LSO AREA PERFORMANCE — Watch Based Quarterly Checklist" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "p-0", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
@@ -72249,7 +72842,7 @@ function QuarterlyReportPage() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Other Actions as Designated by Station Commander" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Other Actions as Designated by Station Commander" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Button,
           {
@@ -72277,7 +72870,7 @@ function QuarterlyReportPage() {
       )) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Notes" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Notes" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           Textarea,
@@ -73375,7 +73968,7 @@ function DictionaryManager({ type, title, description, icon, isOpen, onClose }) 
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
         icon || defaultIcon,
         title || defaultTitle
       ] }),
@@ -73448,13 +74041,13 @@ function AbsenceThresholds() {
   const isHandbook = same(values, HANDBOOK_TRIGGERS);
   if (isLoading) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Absence triggers" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Absence triggers" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center py-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-8 w-8 animate-spin text-muted-foreground" }) }) })
     ] });
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5" }),
         "Absence triggers"
       ] }),
@@ -73600,7 +74193,7 @@ function SectionCard({
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-2 rounded-lg bg-red-500/10", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-5 w-5 text-red-600" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-base", children: title }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-base", children: title }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { className: "text-sm mt-0.5", children: description })
             ] })
           ] }),
@@ -74146,7 +74739,7 @@ function ScheduleImport() {
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Yearly schedule" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Yearly schedule" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Puts each person's orange days and purple shifts for the year on their own calendar. Orange days show faint until the person or their WC/CC confirms them. Loading a year again replaces what was loaded before, but never a day someone has already confirmed or changed." })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
@@ -74304,7 +74897,7 @@ function FeatureManagementTab() {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-6", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "What firefighters see" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "What firefighters see" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { className: "mt-1", children: "Which pages firefighters (FF and RO) can open. A page that's off is gone from their menu, their Home shortcuts and search, and won't open from a link. Home, My profile and Settings are always on. WC and CC always see everything." })
       ] }),
       hasChanges && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: handleSave, disabled: !isLoaded, className: "bg-brand text-brand-foreground hover:bg-brand/90", children: [
@@ -74409,7 +75002,7 @@ function ActivityLogTab() {
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Activity Log" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Activity Log" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: total === 0 && !hasFilters ? "Recent system activity and audit trail" : `${total.toLocaleString("en-GB")} ${total === 1 ? "event" : "events"}${hasFilters ? total === 1 ? " matches your filters" : " match your filters" : ""}` })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -74634,7 +75227,7 @@ function AlertSettings() {
   const extras = EXTRAS.filter((e) => !e.managers || isManager);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(BellRing, { className: "h-5 w-5 text-brand", "aria-hidden": "true" }),
         "Alerts"
       ] }),
@@ -74730,7 +75323,7 @@ function CalendarKeySettings() {
   const toggle = (s) => setScopes((cur) => cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "h-4 w-4 text-brand" }),
         " Helper key"
       ] }),
@@ -74908,7 +75501,7 @@ function Settings() {
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Theme" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Theme" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Dark mode is easier on the eyes on nights. Saved on this device." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-3", children: [
@@ -74959,7 +75552,7 @@ function ApplianceCard({
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `p-2 rounded-lg ${typeColor}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(TypeIcon, { className: "h-6 w-6" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-xl", children: appliance2.call_sign }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-xl", children: appliance2.call_sign }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: appliance2.name })
         ] })
       ] }),
@@ -75023,24 +75616,24 @@ function boardEntries(defects, applianceId, kitOrder) {
   const byKit = /* @__PURE__ */ new Map();
   const loose = [];
   for (const d of lines) {
-    const line = boardLine(d);
+    const line2 = boardLine(d);
     const kitId = d.equipment_item_id != null && position.has(d.equipment_item_id) ? d.equipment_item_id : null;
     const had = kitId != null ? byKit.get(kitId) : void 0;
     if (had) {
       had.lineIds.push(d.id);
-      if (line.remarks && !had.remarks.includes(line.remarks)) {
-        had.remarks = had.remarks ? `${had.remarks} · ${line.remarks}` : line.remarks;
+      if (line2.remarks && !had.remarks.includes(line2.remarks)) {
+        had.remarks = had.remarks ? `${had.remarks} · ${line2.remarks}` : line2.remarks;
       }
-      if (line.problem === "Missing") had.problem = "Missing";
+      if (line2.problem === "Missing") had.problem = "Missing";
       continue;
     }
     const entry = {
       key: kitId != null ? `kit:${kitId}` : `line:${d.id}`,
       lineIds: [d.id],
-      item: line.item,
-      remarks: line.remarks,
-      problem: line.problem,
-      where: line.where,
+      item: line2.item,
+      remarks: line2.remarks,
+      problem: line2.problem,
+      where: line2.where,
       since: d.reported_at,
       kitId
     };
@@ -76923,7 +77516,7 @@ function FFSickLineUpload() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-t-2 border-t-brand", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Thermometer, { className: "h-4 w-4 text-brand" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Sick Line Uploads" })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Sick Line Uploads" })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground", children: [
@@ -77124,14 +77717,14 @@ function CrewKPIs() {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2 lg:grid-cols-3", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Crew Members" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Crew Members" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-muted-foreground" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold", children: stats.total_firefighters }) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Total Tasks" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Total Tasks" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(ListTodo, { className: "h-4 w-4 text-muted-foreground" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -77144,7 +77737,7 @@ function CrewKPIs() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Completion Rate" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Completion Rate" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4 text-muted-foreground" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -77157,14 +77750,14 @@ function CrewKPIs() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Overdue Tasks" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Overdue Tasks" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-4 w-4 text-destructive" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold text-destructive", children: stats.overdue_tasks }) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Upcoming Inspections" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Upcoming Inspections" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCheck, { className: "h-4 w-4 text-muted-foreground" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [
@@ -77174,7 +77767,7 @@ function CrewKPIs() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-medium", children: "Overdue 1:1s" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-medium", children: "Overdue 1:1s" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-warning" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-2xl font-bold text-warning", children: stats.overdue_one_to_ones }) })
@@ -77284,7 +77877,7 @@ function QuickAssignTasks() {
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Quick Assign Tasks" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Quick Assign Tasks" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Assign tasks to multiple firefighters with staggered due dates" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSubmit, className: "space-y-4", children: [
@@ -77490,7 +78083,7 @@ function CrewUpcomingInspections() {
   if (isLoading) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "Upcoming Inspections" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "Upcoming Inspections" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Inspections assigned to your crew" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: [...Array(3)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border rounded-lg p-3", children: [
@@ -77501,7 +78094,7 @@ function CrewUpcomingInspections() {
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCheck, { className: "h-5 w-5" }),
         "Upcoming Inspections"
       ] }),
@@ -77628,7 +78221,7 @@ function CrewOneToOnes() {
   if (isLoading) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "1:1 Schedule" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "1:1 Schedule" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Upcoming one-to-ones with your crew" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: [...Array(3)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border rounded-lg p-3", children: [
@@ -77643,7 +78236,7 @@ function CrewOneToOnes() {
   })) || [];
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-5 w-5" }),
         "1:1 Schedule",
         overdueProfiles.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { variant: "destructive", className: "ml-2", children: [
@@ -78434,13 +79027,13 @@ const TONE = {
   not: { box: "border-border bg-card", icon: "bg-muted text-muted-foreground", Icon: Truck },
   unset: { box: "border-dashed border-border bg-card", icon: "bg-muted text-muted-foreground", Icon: Clock3 }
 };
-function MySeatStrip({ line }) {
-  const t = TONE[line.tone];
+function MySeatStrip({ line: line2 }) {
+  const t = TONE[line2.tone];
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: cn("flex items-center gap-3 rounded-xl border px-3.5 py-3", t.box), children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg", t.icon), children: /* @__PURE__ */ jsxRuntimeExports.jsx(t.Icon, { className: "h-[18px] w-[18px]" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold leading-snug", children: line.title }),
-      line.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-snug text-muted-foreground", children: line.detail })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold leading-snug", children: line2.title }),
+      line2.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-snug text-muted-foreground", children: line2.detail })
     ] })
   ] });
 }
@@ -79196,7 +79789,7 @@ function ApplianceSlotsCard({
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Truck, { className: "h-4 w-4 text-brand shrink-0" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-sm font-semibold", children: APPLIANCE_LABELS[appliance2] })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-sm font-semibold", children: APPLIANCE_LABELS[appliance2] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Badge,
@@ -79279,7 +79872,7 @@ function DetachedCard({
   const isDropTarget = isDragActive && !isOver;
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: setNodeRef, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: `gap-0 py-0 hover:translate-y-0 border-dashed transition-all duration-150 ${isHighlighted ? "border-amber-400 bg-amber-50/50 dark:bg-amber-900/10 shadow-md" : isDropTarget ? "border-muted-foreground/50 bg-muted/20" : "border-muted-foreground/30"}`, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { className: "pt-4 pb-2 px-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "text-sm font-medium text-muted-foreground flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "text-sm font-medium text-muted-foreground flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: `h-4 w-4 ${isHighlighted ? "text-amber-500" : ""}` }),
         "Detached / Other",
         isDragActive && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[10px] font-normal ${isHighlighted ? "text-amber-600" : "text-muted-foreground/60"}`, children: isHighlighted ? "↓ Drop to record detachment" : "drag here to detach" })
@@ -79392,7 +79985,7 @@ function RosterPanel({
   const adjusted = roster.filter((m) => adjustmentByUserId.has(m.id));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "gap-0 py-0 hover:translate-y-0 md:sticky md:top-[4.5rem] md:flex md:max-h-[calc(100dvh-5.5rem)] md:flex-col", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "pt-4 pb-3 px-4 shrink-0", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle, { className: "text-sm font-semibold flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "text-sm font-semibold flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-brand" }),
         watch,
         " Watch Roster",
@@ -81429,7 +82022,7 @@ function Handover() {
       ] }),
       showForm && canWrite && /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "border-brand/25 dark:border-brand/30 handover-create-form", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { children: "New Handover Note" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: "New Handover Note" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: "Record the end-of-watch handover for the incoming crew" })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-5", children: [
@@ -81786,21 +82379,6 @@ function Section({ label: label2, value, colour }) {
   ] });
 }
 const WATCHES$3 = ["Red", "White", "Green", "Blue", "Amber"];
-const TRAINING_TYPE_LABELS = {
-  ba_drill: "BA Drill",
-  rtc: "RTC / Extrication",
-  ladder: "Ladder Drill",
-  water: "Water / Rescue",
-  hazmat: "HAZMAT",
-  first_aid: "First Aid",
-  driver: "Driver Training",
-  debrief: "Debrief",
-  physical: "Physical Training",
-  station_drill: "Station Drill",
-  lecture: "Lecture / Theory",
-  assessment: "Assessment",
-  other: "Other"
-};
 const COMPETENCIES = [
   "BA",
   "PRPS",
@@ -82680,8 +83258,8 @@ function replyInline(text2) {
   if (last < clean2.length) out.push(...parseInline(clean2.slice(last)));
   return out.map((x) => x.kind === "text" ? { ...x, text: x.text.replace(/\*\*/g, "") } : x).filter((x) => x.kind !== "text" || x.text !== "");
 }
-const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
-const isRule = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
+const cells = (line2) => line2.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+const isRule = (line2) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line2);
 function parseReply(body) {
   const lines = (body ?? "").replace(/\r\n?/g, "\n").split("\n");
   const blocks = [];
@@ -82691,8 +83269,8 @@ function parseReply(body) {
     para = [];
   };
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const t = line.trim();
+    const line2 = lines[i];
+    const t = line2.trim();
     if (!t) {
       flush();
       continue;
@@ -82745,7 +83323,7 @@ function parseReply(body) {
       continue;
     }
     const prev = blocks[blocks.length - 1];
-    if (!para.length && /^\s{2,}/.test(line) && ((prev == null ? void 0 : prev.kind) === "steps" || (prev == null ? void 0 : prev.kind) === "bullets")) {
+    if (!para.length && /^\s{2,}/.test(line2) && ((prev == null ? void 0 : prev.kind) === "steps" || (prev == null ? void 0 : prev.kind) === "bullets")) {
       prev.items[prev.items.length - 1].push({ kind: "text", text: " " }, ...replyInline(t));
       continue;
     }
@@ -84240,7 +84818,7 @@ function NewBulletinForm({ onPosted }) {
   });
   const valid2 = title.trim().length > 0 && body.trim().length > 0 && (scope === "station" || !!watchUnit);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-base", children: "New bulletin" }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-base", children: "New bulletin" }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
@@ -84705,7 +85283,7 @@ function SignUp() {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "w-full max-w-md shadow-xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "space-y-1 text-center pb-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-16 w-16 rounded-2xl bg-brand flex items-center justify-center shadow-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-9 w-9 text-brand-foreground" }) }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-2xl font-bold", children: isInviteFlow ? "Set up your account" : "Create Account" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-2xl font-bold", children: isInviteFlow ? "Set up your account" : "Create Account" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: isInviteFlow ? "You've been invited to The Station Hub. Set a password to get started." : "Sign up to access the Operations Hub" })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSignUp, className: "space-y-4", children: [
@@ -84857,7 +85435,7 @@ function ResetPassword() {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-dvh flex items-center justify-center bg-muted/50 dark:bg-background p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "w-full max-w-md shadow-xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "space-y-1 text-center pb-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-16 w-16 rounded-2xl bg-brand flex items-center justify-center shadow-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-9 w-9 text-brand-foreground" }) }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { className: "text-2xl font-bold", children: done ? isInvite ? "You're all set" : "Password updated" : error ? "Link problem" : isInvite ? "Set up your account" : "Set new password" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { className: "text-2xl font-bold", children: done ? isInvite ? "You're all set" : "Password updated" : error ? "Link problem" : isInvite ? "Set up your account" : "Set new password" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CardDescription, { children: done ? "You can now sign in with your new password." : error ? "There was a problem with your link." : isInvite ? "Your Watch Commander has added you. Choose a password to sign in." : "Choose a strong password for your account." })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { children: [

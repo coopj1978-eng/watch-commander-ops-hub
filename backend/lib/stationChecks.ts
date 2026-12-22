@@ -2,7 +2,7 @@ import db from "../db";
 import log from "encore.dev/log";
 import { rruleFiresOn } from "./rrule";
 import { routineRuleFires } from "./routine";
-import { referenceCardPeriod, referenceCardPlans, type ReferenceCardPlan } from "./referenceRota";
+import { nextReferenceCardUp, referenceCardPeriod, referenceCardPlans, type ReferenceCardPlan } from "./referenceRota";
 import { addDaysIso, shiftSlot, slotAfter, slotAt, tourEnd, ukInstant, watchForSlot, type ShiftSlot, type SlotType } from "./shiftRota";
 
 /**
@@ -59,6 +59,8 @@ export interface CheckTemplate {
   routine_rule: string | null;
   cover: string | null;
   card_links: string[] | null;
+  /** One link for the whole card, e.g. the shared targets spreadsheet. */
+  link_url: string | null;
   reference_no: number | null;
   reference_cadence: string | null;
   created_by: string;
@@ -131,7 +133,7 @@ export function planStationChecks(templates: CheckTemplate[], slot: ShiftSlot): 
 
 /**
  * What a card still to come will hold, read from its template, so a shift can
- * be looked at ahead and its checks opened before they come up (John, Dec
+ * be looked at ahead with its checks laid out before they come up (John, Dec
  * 2026: "we should be able to view all the upcoming tasks we require").
  */
 export interface CardPreview {
@@ -141,6 +143,13 @@ export interface CardPreview {
   checklist: { label: string; url?: string }[];
   /** The card's links as it will carry them: the address, or a name and the address on two lines. */
   links: string[];
+  priority: string;
+  /** For its header, drawn as it will be on the board: the planner slot and rule, or the card's own colour or picture. */
+  routine_slot: string | null;
+  routine_rule: string | null;
+  cover: string | null;
+  /** One link for the whole card, e.g. the shared targets spreadsheet. */
+  link_url: string | null;
 }
 
 /**
@@ -153,9 +162,10 @@ export function comesUpAt(date: string, shiftKey: "" | SlotType): Date {
 
 const WEB_LINK = /^https?:\/\/\S+$/i;
 
-/** A template's description, checklist and links, as its card will have them (nobody's ticks). */
+/** A template's description, checklist, links and header, as its card will have them (nobody's ticks). */
 export function cardPreview(
-  t: Pick<CheckTemplate, "task_description" | "checklist" | "card_links">,
+  t: Pick<CheckTemplate, "task_description" | "checklist" | "card_links">
+    & Partial<Pick<CheckTemplate, "priority" | "routine_slot" | "routine_rule" | "cover" | "link_url">>,
   comes_up_at: Date,
 ): CardPreview {
   let lines: unknown = t.checklist;
@@ -172,7 +182,44 @@ export function cardPreview(
     (l): l is string => typeof l === "string" && l.trim() !== "",
   );
   const description = t.task_description?.trim() || null;
-  return { comes_up_at, description, checklist, links };
+  return {
+    comes_up_at, description, checklist, links,
+    priority: t.priority ?? "Med",
+    routine_slot: t.routine_slot ?? null,
+    routine_rule: t.routine_slot ? t.routine_rule ?? "weekly" : null,
+    cover: t.cover ?? null,
+    link_url: t.link_url ?? null,
+  };
+}
+
+/** A check on the board, as far as when it goes is concerned. */
+export interface CheckOnBoard {
+  source_type: string | null;
+  status: string;
+  due_at: Date | string | null;
+  watch_unit: string | null;
+  /** From its instance row: the shift it was made for ("ref" or "ref-blue" on a reference card)… */
+  shift_key: string | null;
+  /** …and the date, which for a reference card is the start of its period. */
+  for_date: Date | string | null;
+  reference_no: number | null;
+  reference_cadence: string | null;
+}
+
+/**
+ * Whether an unfinished check will be off the board by the time a shift still
+ * to come starts, for looking at that shift ahead. The rules are the ones the
+ * cards are retired by below: its time is up by then, or, for a reference
+ * card (which otherwise stays until it's done), its next one has come up.
+ */
+export function retiredBy(c: CheckOnBoard, slot: Pick<ShiftSlot, "date" | "start">): boolean {
+  if (c.source_type !== "template" || c.status === "Done") return false;
+  if (c.shift_key?.startsWith("ref")) {
+    if (c.reference_no == null || !c.reference_cadence || !c.for_date) return false;
+    const period = (c.for_date instanceof Date ? c.for_date.toISOString() : c.for_date).slice(0, 10);
+    return nextReferenceCardUp(c.reference_no, c.reference_cadence, period, c.watch_unit, slot.date);
+  }
+  return !!c.due_at && new Date(c.due_at).getTime() <= slot.start.getTime();
 }
 
 export async function loadCheckTemplates(): Promise<CheckTemplate[]> {

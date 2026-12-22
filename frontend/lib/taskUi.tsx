@@ -1,6 +1,6 @@
 import { dueDayDiff } from "@/lib/taskDue";
 import { useEffect, useState } from "react";
-import { AlertCircle, Calendar, CheckCircle2, Clock, Repeat } from "lucide-react";
+import { AlertCircle, Calendar, CheckCircle2, Clock, Lock, Repeat } from "lucide-react";
 import type { Task } from "~backend/task/types";
 import { getLabelById } from "@/lib/taskLabels";
 
@@ -121,6 +121,15 @@ export function LabelTag({ id }: { id: string }) {
   );
 }
 
+/** On a task you gave yourself: nobody else sees it (John, Dec 2026). */
+export function OnlyYouTag() {
+  return (
+    <span title="Nobody else can see this task">
+      <Chip k="muted" icon={<Lock className="h-3 w-3" aria-hidden="true" />}>Only you</Chip>
+    </span>
+  );
+}
+
 const PEOPLE = ["indigo", "teal", "rose", "amber", "slate"];
 
 /** A person's fixed tint family (--pp-<key>-bg / -fg). */
@@ -178,6 +187,27 @@ export function canEditTaskDetails(
   if (user.is_admin) return true;
   const sameWatch = !task.watch_unit || task.watch_unit.toLowerCase() === (user.watch_unit ?? "").toLowerCase();
   return (role === "WC" || role === "CC") && sameWatch;
+}
+
+/**
+ * Whether someone may tick a card — the server's rule for working the board
+ * (task/permissions.ts): anyone who may change it, the members of its watch
+ * (or of the watch of whoever has it), and anybody at all while that watch is
+ * on duty, since everyone working a shift shares its board. So another
+ * watch's cards on a shift still to come are only there to read.
+ */
+export function canTickTask(
+  task: { assigned_by?: string; assigned_to_user_id?: string; watch_unit?: string } | null | undefined,
+  user: { id?: string; watch_unit?: string; is_admin?: boolean } | null | undefined,
+  role: string,
+  on: { dutyWatch?: string | null; assigneeWatch?: string | null } = {},
+): boolean {
+  if (!task || !user?.id) return false;
+  if (canEditTaskDetails(task, user, role)) return true;
+  if (role === "RO") return false;
+  if (!task.watch_unit) return true;
+  const watches = [task.watch_unit, on.assigneeWatch].map((w) => (w ?? "").toLowerCase()).filter(Boolean);
+  return [user.watch_unit, on.dutyWatch].some((w) => !!w && watches.includes(w.toLowerCase()));
 }
 
 /**

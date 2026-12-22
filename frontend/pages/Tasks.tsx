@@ -17,10 +17,14 @@ import RoutinePlanner from "@/components/tasks/RoutinePlanner";
 import ShiftProgress from "@/components/tasks/ShiftProgress";
 import ShiftStrip from "@/components/tasks/ShiftStrip";
 import ShiftPlanView from "@/components/tasks/ShiftPlanView";
-import { shiftAt, stripShifts, type StripShift } from "@/lib/shiftStrip";
-import { autoStatusFor, personTint, useIsPhone } from "@/lib/taskUi";
+import type { CardDoes } from "@/components/tasks/ShiftCard";
+import { carriedOver, patchPlanItems } from "@/lib/shiftPlan";
+import { neighbourShift, nextShiftOf, sameWatch, shiftAt, shiftFromKey, shiftWhen as shiftTime, shiftsToShow, type StripShift } from "@/lib/shiftStrip";
+import { autoStatusFor, canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
+import { SHIFT_PLAN_KEY, useShiftPlan } from "@/lib/useShiftPlan";
 import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
+import type { task } from "~backend/client";
 import type { Task, ChecklistItem, TaskTemplate, TaskColumn } from "~backend/task/types";
 
 export default function Tasks() {
@@ -87,19 +91,47 @@ export default function Tasks() {
   const myWatchOnDuty = !shiftData || (shiftData.on_duty_watch ?? "").toLowerCase() === (user?.watch_unit ?? "").toLowerCase();
 
   // ── Every shift to scroll through (John, Dec 2026) ─────────────────────
-  // The board's own shift opens the live board; any other shift shows its
-  // plan — what was done, what's on, or what's coming up.
-  const [planShift, setPlanShift] = useState<StripShift | null>(null);
+  // The shift that's on now is the live board. Any other opens in full, with
+  // everything it has on the one page: "click on the tomorrow button or next
+  // shift and it should bring everything up in full". It's in the page's
+  // address (?shift=2026-12-23-day), so the phone's Back goes to the board.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigateTo = useNavigate();
+  const shiftKey = searchParams.get("shift");
+  const planShift = useMemo(() => shiftFromKey(shiftKey, new Date()), [shiftKey]);
+  const planWhen = planShift && shiftTime(planShift, new Date());
+  const plan = useShiftPlan(planShift);
+  const planTasks = useMemo(() => (plan.data?.items ?? []).flatMap((i) => (i.task ? [i.task as unknown as Task] : [])), [plan.data]);
+
+  // The row can be kept to your own watch's shifts (remembered per device).
+  const [onlyMine, setOnlyMine] = useState(() => { try { return localStorage.getItem("tasks-strip-mine") === "yes"; } catch { return false; } });
+  const keepToMine = (on: boolean) => {
+    try { localStorage.setItem("tasks-strip-mine", on ? "yes" : "no"); } catch { /* private mode */ }
+    setOnlyMine(on);
+  };
   const nowShift = shiftAt(new Date());
-  const strip = useMemo(() => stripShifts(new Date()), [nowShift.key]);
+  const strip = useMemo(() => shiftsToShow(new Date(), user?.watch_unit, onlyMine), [nowShift.key, user?.watch_unit, onlyMine]);
+  const myNext = useMemo(() => nextShiftOf(user?.watch_unit, new Date()), [nowShift.key, user?.watch_unit]);
   const liveKey = shift ? `${shift.date}-${shift.type}` : nowShift.key;
+
+  const cameFromBoard = !!(location.state as { fromBoard?: boolean } | null)?.fromBoard;
+  const backToBoard = () => {
+    if (!searchParams.get("shift")) return;
+    // Back out of it when it was opened from here, so Back doesn't open it again.
+    if (cameFromBoard) navigateTo(-1);
+    else setSearchParams((p) => { p.delete("shift"); return p; }, { replace: true });
+  };
+  const openShift = (s: StripShift) => {
+    if (s.key === planShift?.key) return;
+    window.scrollTo({ top: 0 });
+    // From one shift to the next takes its place, so Back is always the board.
+    setSearchParams((p) => { p.set("shift", s.key); return p; }, { replace: !!planShift, state: { fromBoard: planShift ? cameFromBoard : true } });
+  };
   const pickShift = (s: StripShift) => {
-    if (s.key === liveKey) { setPlanShift(null); return; }
-    // The shift on now, or your watch's next one, is a live board of its own.
-    const mineNext = strip.find((x) => x.end > new Date() && !!user?.watch_unit && (x.watch ?? "").toLowerCase() === user.watch_unit.toLowerCase());
-    if (s.key === nowShift.key) { setBoardView("duty"); setPlanShift(null); return; }
-    if (mineNext && s.key === mineNext.key) { setBoardView("mine"); setPlanShift(null); return; }
-    setPlanShift(s);
+    if (s.key !== nowShift.key) { openShift(s); return; }
+    setBoardView(sameWatch(s.watch, user?.watch_unit) ? "mine" : "duty");
+    backToBoard();
   };
 
   // "For info" handover lines for the watch on this board: from the last
@@ -154,21 +186,24 @@ export default function Tasks() {
       .sort((a, b) => (a.id === user?.id ? -1 : b.id === user?.id ? 1 : a.name.localeCompare(b.name)));
   }, [peopleData, user?.id, user?.watch_unit]);
 
-  // Board actions look tasks up here: the shift board's cards plus the watch's list.
+  // Which watch each person is on: a task given to someone is their watch's to tick as well.
+  const watchOf = useMemo(() => new Map((peopleData ?? []).map((p) => [p.user.id, p.user.watch_unit])), [peopleData]);
+
+  // Board actions look tasks up here: the shift board's cards, the open
+  // shift's, and the watch's list.
   const filteredTasks = useMemo(() => {
     const byId = new Map<number, Task>();
-    for (const t of [...tasks, ...shiftTasks]) byId.set(t.id, t);
+    for (const t of [...planTasks, ...tasks, ...shiftTasks]) byId.set(t.id, t);
     return [...byId.values()];
-  }, [tasks, shiftTasks]);
+  }, [planTasks, tasks, shiftTasks]);
 
   const shiftStats = useMemo(() => {
-    const start = shift ? new Date(shift.start) : null;
     let todo = 0, checks = 0, carried = 0, done = 0;
     for (const t of shiftTasks as (Task & { kind?: string })[]) {
       if (t.status === "Done") { done++; continue; }
       todo++;
       if (t.kind === "check") checks++;
-      else if (start && t.due_at && new Date(t.due_at) < start) carried++;
+      else if (carriedOver(t.due_at, shift?.start)) carried++;
     }
     return { todo, checks, carried, done };
   }, [shiftTasks, shift]);
@@ -183,14 +218,25 @@ export default function Tasks() {
   const updateTaskMutation = useMutation({
     mutationFn: async (params: { id: number } & any) => { const { id, ...rest } = params; return backend.task.update(id, rest); },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: () => toast({ title: "Error", description: "Failed to update task", variant: "destructive" }),
+    onError: (err: Error) => {
+      // A tick shows before it's saved, so one that's refused is put back.
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      toast({ title: "That change wasn't saved", description: err.message || "Check your connection and try again.", variant: "destructive" });
+    },
   });
 
   // ── Handlers ─────────────────────────────────────────────────────────────
+  // A new task goes on the shift that's open, if it's one of your watch's (any
+  // watch's for a WC/CC) and isn't over; otherwise on the board's shift.
+  const onOpenShift = viewMode === "board" && planShift?.watch && planWhen !== "past" && (canAssignTasks || sameWatch(planShift.watch, user?.watch_unit));
+  const goesOn = onOpenShift
+    ? { watch_unit: planShift.watch ?? undefined, due_date: planShift.start }
+    : { watch_unit: boardWatch, due_date: shift ? new Date(shift.start) : undefined };
+
   const handleTaskCreate = (title: string, statusKey: string) => {
     const colTasks = filteredTasks.filter((t) => t.status === statusKey);
     const maxPos = colTasks.reduce((max, t) => Math.max(max, t.position ?? 0), 0);
-    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, watch_unit: boardWatch, due_date: shift ? new Date(shift.start) : undefined });
+    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, ...goesOn });
   };
 
   const handleNewTask = () => {
@@ -201,8 +247,7 @@ export default function Tasks() {
       priority: "Med",
       status: firstCol?.status_key ?? "NotStarted",
       position: 0,
-      watch_unit: boardWatch,
-      due_date: shift ? new Date(shift.start) : undefined,
+      ...goesOn,
     }).then((newTask) => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       setIsNewTask(true);
@@ -211,8 +256,6 @@ export default function Tasks() {
   };
 
   // A task opened from the calendar's event card arrives in router state.
-  const location = useLocation();
-  const navigateTo = useNavigate();
   useEffect(() => {
     const handed = (location.state as { openTask?: Task } | null)?.openTask;
     if (!handed) return;
@@ -221,7 +264,6 @@ export default function Tasks() {
   }, [location.state]);
 
   // "?new=1" (the quick-add button) opens a new card once the board has loaded.
-  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     if (searchParams.get("new") !== "1" || columns.length === 0 || !shift) return;
     setSearchParams((p) => { p.delete("new"); return p; }, { replace: true });
@@ -252,6 +294,10 @@ export default function Tasks() {
       if (old && typeof old === "object" && Array.isArray((old as { tasks?: unknown }).tasks)) {
         return { ...(old as object), tasks: (old as { tasks: Task[] }).tasks.map(apply) };
       }
+      if (old && typeof old === "object" && Array.isArray((old as { items?: unknown }).items)) {
+        const open = old as unknown as task.ShiftPlanResponse;
+        return { ...open, items: patchPlanItems(open.items, id, patch as unknown as Partial<task.ShiftTask>) };
+      }
       return old;
     });
   };
@@ -263,8 +309,15 @@ export default function Tasks() {
     const updatedChecklist = task.checklist.map((item) => item.label === itemLabel ? { ...item, done } : item);
     const next = autoStatusFor(task.status, updatedChecklist, columns.map((c) => c.status_key));
     const patch = { checklist: updatedChecklist, ...(next ? { status: next } : {}) };
+    // Shown at once with who ticked it; the server puts its own name and time on what it keeps.
+    const ticked = done ? { done_at: new Date().toISOString(), done_by: user?.id, done_by_name: user?.name } : { done_at: undefined, done_by: undefined, done_by_name: undefined };
+    const shown = {
+      ...patch,
+      checklist: updatedChecklist.map((item) => (item.label === itemLabel ? { ...item, ...ticked } : item)),
+      ...(next ? { completed_by_name: next === "Done" ? user?.name : undefined } : {}),
+    };
     queryClient.cancelQueries({ queryKey: ["tasks"] });
-    patchCachedTask(taskId, patch as Partial<Task>);
+    patchCachedTask(taskId, shown as Partial<Task>);
     updateTaskMutation.mutate({ id: taskId, ...patch });
     if (next === "Done") {
       const back = { checklist: task.checklist, status: task.status };
@@ -273,7 +326,7 @@ export default function Tasks() {
         title: "All ticked — moved to Done",
         description: task.title,
         action: (
-          <ToastAction altText="Undo" onClick={() => { patchCachedTask(taskId, back as Partial<Task>); updateTaskMutation.mutate({ id: taskId, ...back }); }}>
+          <ToastAction altText="Undo" onClick={() => { patchCachedTask(taskId, { ...back, completed_by_name: undefined } as Partial<Task>); updateTaskMutation.mutate({ id: taskId, ...back }); }}>
             Undo
           </ToastAction>
         ),
@@ -287,6 +340,36 @@ export default function Tasks() {
     updateTaskMutation.mutate({ id: taskId, status: newStatus });
   };
 
+  // ── Cards on a shift opened in full ──────────────────────────────────────
+  const mayTick = (t: Task) =>
+    canTickTask(t, user, userRole, { dutyWatch: nowShift.watch, assigneeWatch: watchOf.get(t.assigned_to_user_id ?? "") });
+
+  /** The one box on a card with no lines. The card stays there, done, so it can be unticked. */
+  const handleCardTick = (taskId: number, done: boolean) => {
+    const patch = { status: done ? "Done" : "NotStarted" };
+    queryClient.cancelQueries({ queryKey: ["tasks"] });
+    patchCachedTask(taskId, { ...patch, completed_by_name: done ? user?.name : undefined } as Partial<Task>);
+    updateTaskMutation.mutate({ id: taskId, ...patch });
+  };
+
+  const cardDoes = (card: task.ShiftTask): CardDoes => {
+    const t = card as unknown as Task;
+    return {
+      mayTick: mayTick(t),
+      onTickLine: (label, done) => handleChecklistToggle(t.id, label, done),
+      onTickCard: (done) => handleCardTick(t.id, done),
+      onShut: () => toast(userRole === "RO"
+        ? { title: "You can look at this but not tick it", description: "Someone on the watch can tick it off." }
+        : { title: `This is ${card.watch_unit} Watch's to tick`, description: `They can tick it any time. You can too while ${card.watch_unit} Watch is on duty.` }),
+      onOpen: () => { setIsNewTask(false); setSelectedTask(t); },
+    };
+  };
+
+  /** A card that's been deleted goes from any shift that's kept it as done. */
+  const dropFromShifts = (taskId: number) =>
+    queryClient.setQueriesData<task.ShiftPlanResponse>({ queryKey: SHIFT_PLAN_KEY }, (old) =>
+      old && { ...old, items: old.items.filter((i) => Number(i.task?.id) !== Number(taskId)) });
+
   const handleUseTemplate = (template: TaskTemplate) => {
     const firstCol = columns[0];
     const checklist: ChecklistItem[] = (template.checklist ?? []).map((item) => ({ ...item, done: false }));
@@ -297,10 +380,9 @@ export default function Tasks() {
       priority: template.priority,
       checklist,
       status: firstCol?.status_key ?? "NotStarted",
-      watch_unit: boardWatch,
-      due_date: shift ? new Date(shift.start) : undefined,
+      ...goesOn,
     });
-    toast({ title: "Task created", description: `"${template.title_template}" added to board` });
+    toast({ title: "Task created", description: `"${template.title_template}" added to ${onOpenShift ? "this shift" : "board"}` });
   };
 
   const syncedSelectedTask = selectedTask ? (filteredTasks.find((t) => t.id === selectedTask.id) ?? selectedTask) : null;
@@ -415,7 +497,9 @@ export default function Tasks() {
     ...(filterOverdue ? [{ key: "o", label: "Overdue / carried over", clear: () => setFilterOverdue(false) }] : []),
   ];
 
-  const showCalPanel = !isPhone && watchName !== "Watch" && calOpen;
+  /** A shift is open in full, in the board's place. */
+  const inShift = viewMode === "board" && !!planShift;
+  const showCalPanel = !isPhone && watchName !== "Watch" && calOpen && !inShift;
 
   return (
     <div
@@ -428,7 +512,9 @@ export default function Tasks() {
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="cal-mono" style={{ fontSize: isPhone ? 11 : 12, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
-                {viewMode === "board" && shift
+                {inShift
+                  ? { past: "Looking back", now: "On now", ahead: "Looking ahead" }[planWhen ?? "ahead"]
+                  : viewMode === "board" && shift
                   ? <>{boardWatch} Watch · {shiftWhen}</>
                   : <>{watchName} Watch · {tasks.length}{isPhone ? "" : " total"}</>}
               </span>
@@ -439,14 +525,16 @@ export default function Tasks() {
 
             {isPhone ? (
               <div style={{ display: "flex", gap: 6, position: "relative" }}>
-                <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`} className="cal-btn" style={iconBtn}>
-                  <Filter className="h-[18px] w-[18px]" />
-                  {activeFilterCount > 0 && (
-                    <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
+                {!inShift && (
+                  <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`} className="cal-btn" style={iconBtn}>
+                    <Filter className="h-[18px] w-[18px]" />
+                    {activeFilterCount > 0 && (
+                      <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
+                )}
                 <button type="button" onClick={() => setViewMode(viewMode === "board" ? "list" : "board")} aria-label={viewMode === "board" ? "Switch to list" : "Switch to board"} className="cal-btn" style={iconBtn}>
                   {viewMode === "board" ? <List className="h-[18px] w-[18px]" /> : <LayoutGrid className="h-[18px] w-[18px]" />}
                 </button>
@@ -484,7 +572,7 @@ export default function Tasks() {
                   Weekly routine
                 </button>
 
-                {watchName !== "Watch" && (
+                {watchName !== "Watch" && !inShift && (
                   <button
                     type="button"
                     onClick={toggleCal}
@@ -520,17 +608,32 @@ export default function Tasks() {
 
           {/* ── Every shift: scroll back and ahead ──────────────────────────── */}
           {viewMode === "board" && (
-            <ShiftStrip shifts={strip} selectedKey={planShift?.key ?? liveKey} nowKey={nowShift.key} myWatch={user?.watch_unit} onSelect={pickShift} compact={isPhone} />
+            <ShiftStrip
+              shifts={strip}
+              selectedKey={planShift?.key ?? liveKey}
+              nowKey={nowShift.key}
+              myWatch={user?.watch_unit}
+              myNext={myNext}
+              onlyMine={onlyMine}
+              onOnlyMine={keepToMine}
+              onSelect={pickShift}
+              compact={isPhone}
+            />
           )}
 
           {viewMode === "board" && planShift && (
             <ShiftPlanView
+              key={planShift.key}
               shift={planShift}
+              plan={plan}
+              me={user?.id}
               myWatch={user?.watch_unit}
               isManager={canAssignTasks}
-              onOpenTask={(t) => setSelectedTask(t as unknown as Task)}
-              onBack={() => setPlanShift(null)}
-              compact={isPhone}
+              cardDoes={cardDoes}
+              prev={neighbourShift(strip, planShift, -1)}
+              next={neighbourShift(strip, planShift, 1)}
+              onGo={pickShift}
+              onBack={backToBoard}
             />
           )}
 
@@ -725,8 +828,8 @@ export default function Tasks() {
         task={syncedSelectedTask}
         columns={columns}
         onClose={() => { setSelectedTask(null); setIsNewTask(false); }}
-        onDelete={() => { setSelectedTask(null); setIsNewTask(false); }}
-        canEdit={canEditStatus}
+        onDelete={(id) => { dropFromShifts(id); setSelectedTask(null); setIsNewTask(false); }}
+        canEdit={canEditStatus && (isNewTask || !syncedSelectedTask || mayTick(syncedSelectedTask))}
         isNewTask={isNewTask}
         onOpenRoutine={() => { setSelectedTask(null); setIsNewTask(false); setShowRoutines(true); }}
       />

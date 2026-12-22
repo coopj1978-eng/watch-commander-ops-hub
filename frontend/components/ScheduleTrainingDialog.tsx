@@ -20,23 +20,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { refreshCalendar } from "@/lib/calendarQueries";
-
-// Shared lookup tables — kept in sync with Training page.
-export const TRAINING_TYPE_LABELS: Record<string, string> = {
-  ba_drill: "BA Drill",
-  rtc: "RTC / Extrication",
-  ladder: "Ladder Drill",
-  water: "Water / Rescue",
-  hazmat: "HAZMAT",
-  first_aid: "First Aid",
-  driver: "Driver Training",
-  debrief: "Debrief",
-  physical: "Physical Training",
-  station_drill: "Station Drill",
-  lecture: "Lecture / Theory",
-  assessment: "Assessment",
-  other: "Other",
-};
+import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
 
 const SHIFT_TYPES = [
   { value: "1st Day", label: "1st Day" },

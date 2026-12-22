@@ -84,3 +84,21 @@ export function referenceCardPlans(ref: number, cadence: string, dateIso: string
   const p = plan(main) ?? plan(secondary);
   return p ? [p] : [];
 }
+
+/**
+ * Whether the card after this one has come up by a date. A new period's card
+ * marks an unfinished one before it Missed (lib/stationChecks), so a shift
+ * looked at ahead leaves the old one out from then on. The report to the SC
+ * (reference_no 0) has a card for each watch, so only that watch's counts.
+ */
+export function nextReferenceCardUp(ref: number, cadence: string, periodStart: string, watch: string | null, dateIso: string): boolean {
+  let period = referenceCardPeriod(cadence, periodStart);
+  while (period && period.endDate <= dateIso) {
+    period = referenceCardPeriod(cadence, period.endDate)!;
+    const up = referenceCardPlans(ref, cadence, period.start).some(
+      (p) => p.tourStart <= dateIso && (ref !== 0 || p.watch.toLowerCase() === (watch ?? "").toLowerCase()),
+    );
+    if (up) return true;
+  }
+  return false;
+}

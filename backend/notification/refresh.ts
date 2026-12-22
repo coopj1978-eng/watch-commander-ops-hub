@@ -6,6 +6,7 @@ import { slotForWatch } from "../lib/shiftRota";
 import { certRings, overdueTaskRings } from "../lib/bellRules";
 import { alertPrefsOf } from "./prefs";
 import { sendDueReminders } from "../lib/sendReminders";
+import { taskVisibleSql } from "../lib/taskPrivacy";
 
 interface RefreshResponse {
   generated: number;
@@ -138,6 +139,7 @@ export const refresh = api<void, RefreshResponse>(
            LOWER(t.watch_unit) = LOWER($1)
            OR t.assigned_to_user_id = $2
          )
+         AND ${taskVisibleSql("$2")}
        ORDER BY (t.assigned_to_user_id = $2) DESC NULLS LAST, t.due_at ASC
        LIMIT 20`,
       userRow?.watch_unit ?? "", userId

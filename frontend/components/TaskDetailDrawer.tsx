@@ -2,7 +2,7 @@ import { dueDayDiff } from "@/lib/taskDue";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { assigneeList } from "@/lib/taskAssign";
+import { assigneeList, mineAlone } from "@/lib/taskAssign";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import { getNextShiftDate, getShiftForDate } from "@/lib/shiftRota";
@@ -11,7 +11,7 @@ import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import { loadImageFile } from "@/lib/loadImage";
 import {
-  X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink,
+  X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink, Eye, Lock,
 } from "lucide-react";
 import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
 import { autoStatusFor, canEditTaskDetails, priorityKey, rewordLine, tickTime } from "@/lib/taskUi";
@@ -158,6 +158,8 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   // Who the task is for ("" = nobody in particular). The same people list
   // the Tasks page already loads for the initials on each card.
   const [assignedTo, setAssignedTo] = useState("");
+  // A task you gave yourself: nobody else sees it. The server says which.
+  const [onlyMe, setOnlyMe] = useState(false);
   const { data: people } = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backend.profile.listWithUsers({ limit: 500 })).people ?? [],
@@ -203,12 +205,14 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     setTags(task.tags ?? []);
     setWatchUnit((task as any).watch_unit ?? "");
     setAssignedTo(task.assigned_to_user_id ?? "");
+    setOnlyMe(!!task.only_me);
     setCoverColour((task as any).cover_colour ?? "");
     setAddingItem(false);
     setNewChecklistItem("");
     setShowCoverPicker(false);
   };
   useEffect(resetFields, [task?.id]);
+  useEffect(() => setOnlyMe(!!task?.only_me), [task?.only_me]);
   // Who ticked what arrives from the server after a save; take it without
   // touching anything still being edited here.
   useEffect(() => {
@@ -268,9 +272,14 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
 
   if (!task) return null;
 
-  const save = async (updates: any) => {
+  /** Saves, and gives back the task as it now is (null if it wasn't saved: that's been said, and the fields put back). */
+  const save = async (updates: any): Promise<Task | null> => {
     setSaving(true);
-    try { await updateMutation.mutateAsync(updates); }
+    try {
+      const saved = (await updateMutation.mutateAsync(updates)) as unknown as Task;
+      setOnlyMe(!!saved.only_me);
+      return saved;
+    } catch { return null; }
     finally { setSaving(false); }
   };
 
@@ -321,11 +330,16 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     save({ due_date: e.target.value ? new Date(e.target.value) : undefined });
   };
 
-  const handleWatchChange = (v: string) => {
+  const handleWatchChange = async (v: string) => {
     const val = v === "__none__" ? "" : v;
+    const wasOnlyMe = onlyMe;
     setWatchUnit(val);
-    save({ watch_unit: val || null });
-    toast({ title: "Task moved", description: val ? `Moved to ${val} Watch` : "Watch cleared" });
+    const saved = await save({ watch_unit: val || null });
+    if (!saved) return;
+    toast({
+      title: "Task moved",
+      description: `${val ? `Moved to ${val} Watch.` : "Watch cleared."}${wasOnlyMe && !saved.only_me ? " Everyone can see it now." : ""}`,
+    });
   };
 
   const handleTagToggle = (id: string) => {
@@ -522,30 +536,56 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
 
   // Give the task to a person (John, 25 Nov 2026). The task's own watch comes
   // first, then everyone else at the station; they get a notification.
-  const handleAssignChange = (v: string) => {
+  // Your own task given to yourself is only for you; with nobody's name on it,
+  // everyone sees it (John, Dec 2026). What's said follows what was saved.
+  const handleAssignChange = async (v: string) => {
     const id = v === "__none__" ? "" : v;
+    const wasOnlyMe = onlyMe;
     setAssignedTo(id);
-    save({ assigned_to: id });
-    const who = assignees.find((p) => p.id === id);
-    toast({ title: id ? `Given to ${who?.name ?? "them"}` : "No longer given to anyone", description: id && id !== user?.id ? "They've been sent a notification." : undefined });
+    const saved = await save({ assigned_to: id });
+    if (!saved) return;
+    if (id && id === user?.id) {
+      toast(saved.only_me
+        ? { title: "Only you can see this now", description: "Take your name off to put it back for everyone." }
+        : { title: "Given to you", description: task.assigned_by !== user.id && !task.source_type ? "Everyone can still see it, as somebody else put it up." : "Everyone can still see it, as it's the watch's job." });
+    } else if (id) {
+      const who = assignees.find((p) => p.id === id);
+      toast({ title: `Given to ${who?.name ?? "them"}`, description: `They've been sent a notification.${wasOnlyMe ? " Everyone can see it now." : ""}` });
+    } else {
+      toast(wasOnlyMe ? { title: "Everyone can see this now", description: "It's back on the board." } : { title: "No longer given to anyone" });
+    }
   };
   // A WC/CC (or the admin) can give it to anyone; anyone else can take it
   // themselves or hand it back — the same rule as the server.
   const canAssignOthers = userRole === "WC" || userRole === "CC" || !!user?.is_admin;
   const assignees = assigneeList(people ?? [], watchUnit || user?.watch_unit || "")
     .filter((p) => canAssignOthers || p.id === user?.id || p.id === assignedTo);
+  const assignedName = assignedTo === user?.id ? "Me" : people?.find((p) => p.user.id === assignedTo)?.user.name ?? "…";
+  const note = (text: string) => <span style={{ color: "var(--cal-muted)" }}> · {text}</span>;
   const assigneeSelect = (id: string) => (
     <Select value={assignedTo || "__none__"} onValueChange={handleAssignChange} disabled={!canEdit}>
-      <SelectTrigger id={id} className="tdd-field cal-focus"><SelectValue placeholder="Nobody in particular" /></SelectTrigger>
+      <SelectTrigger id={id} aria-describedby={`${id}-seen`} className="tdd-field cal-focus">
+        <SelectValue>{assignedTo ? assignedName : "Nobody in particular"}</SelectValue>
+      </SelectTrigger>
       <SelectContent className="cal-menu">
-        <SelectItem value="__none__" className={ITEM_CLS}>Nobody in particular</SelectItem>
-        {assignees.map((p) => (
+        <SelectItem value="__none__" className={ITEM_CLS}>Nobody in particular{note("everyone sees it")}</SelectItem>
+        {/* You first: what giving it to yourself does is worth reading. */}
+        {assignees.some((p) => p.id === user?.id) && (
+          <SelectItem value={user!.id} className={ITEM_CLS}>Me{mineAlone(task, user?.id) && note("only I see it")}</SelectItem>
+        )}
+        {assignees.filter((p) => p.id !== user?.id).map((p) => (
           <SelectItem key={p.id} value={p.id} className={ITEM_CLS}>
-            {p.name}{p.note && <span style={{ color: "var(--cal-muted)" }}> · {p.note}</span>}
+            {p.name}{p.note && note(p.note)}
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
+  );
+  const seenBy = (id: string) => (
+    <span id={`${id}-seen`} className="flex items-center gap-1.5" style={{ fontSize: 12.5, color: onlyMe ? "var(--cal-ink)" : "var(--cal-muted)" }}>
+      {onlyMe ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+      {onlyMe ? "Only you can see this task" : "Everyone can see this task"}
+    </span>
   );
 
   const closeButtonCls = `tdd-soft cal-focus grid place-items-center flex-none ml-auto sm:ml-0 h-10 w-10 rounded-[12px] sm:h-9 sm:w-9 sm:rounded-[10px]${coverStyle ? " sm:hidden" : ""}`;
@@ -1002,7 +1042,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
 
                 {/* Phones: the rest of the fields, further down the sheet */}
                 <div className="order-6 sm:hidden flex flex-col gap-3.5">
-                  {!isCheck && <Field label="Assigned to" htmlFor={`${uid}-who-m`}>{assigneeSelect(`${uid}-who-m`)}</Field>}
+                  {!isCheck && <Field label="Assigned to" htmlFor={`${uid}-who-m`} hint={seenBy(`${uid}-who-m`)}>{assigneeSelect(`${uid}-who-m`)}</Field>}
                   {userRole === "WC" && !isCheck && <Field label="Move to watch" htmlFor={`${uid}-watch-m`}>{watchSelect(`${uid}-watch-m`)}</Field>}
                   {canEdit && (
                     <Field label="Cover" htmlFor={`${uid}-cover-m`}>
@@ -1186,8 +1226,8 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                   />
                 </Field>
 
+                <Field label="Assigned to" htmlFor={`${uid}-who`} hint={seenBy(`${uid}-who`)}>{assigneeSelect(`${uid}-who`)}</Field>
                 {/* Move to Watch (WC only) */}
-                <Field label="Assigned to" htmlFor={`${uid}-who`}>{assigneeSelect(`${uid}-who`)}</Field>
                 {userRole === "WC" && <Field label="Move to watch" htmlFor={`${uid}-watch`}>{watchSelect(`${uid}-watch`)}</Field>}
                 </>}
 

@@ -42,6 +42,8 @@ export const deleteUser = api<DeleteUserRequest, void>(
     await db.exec`DELETE FROM shift_adjustments WHERE user_id = ${id}`;
     await db.exec`UPDATE shift_adjustments SET covering_user_id = NULL WHERE covering_user_id = ${id}`;
     await db.exec`UPDATE shift_adjustments SET created_by_user_id = ${auth.userID} WHERE created_by_user_id = ${id}`;
+    // The tasks they kept for themselves go with them, as their notes do.
+    await db.exec`DELETE FROM tasks WHERE only_me AND assigned_to_user_id = ${id}`;
     await db.exec`UPDATE tasks SET assigned_to_user_id = NULL WHERE assigned_to_user_id = ${id}`;
     await db.exec`UPDATE tasks SET assigned_by = ${auth.userID} WHERE assigned_by = ${id}`;
     await db.exec`UPDATE equipment_checks SET checked_by = ${auth.userID} WHERE checked_by = ${id}`;

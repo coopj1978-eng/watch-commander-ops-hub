@@ -195,6 +195,20 @@ text floor) and which CSS it ignored because nothing loads it.
   (W-16 and the desk-only decision), eyebrow-label (W-17).
 
 ## Decision log (newest first)
+- 22 Dec 2026 — A shift picked on the Tasks page opens in full, and a task you give yourself is
+  yours alone (John: "click on the tomorrow button or next shift and it should bring everything
+  up in full, tick box, calendar entries, training etc."; "when a user I assign a task to myself I
+  would like it only to appear to me"). Decisions: every line and link of a card is on the page
+  (`components/tasks/ShiftCard`), so nothing has to be opened to be read or ticked; a box that
+  can't be ticked yet is grey, says when it opens on the card and again when it's pressed, and is
+  `aria-disabled`, never missing; a part that didn't load says so with "Try again" and shows no
+  count, so it never reads as 0; `Only you` (a padlock tag) marks a private task everywhere it's
+  listed; long phone pages share one jump bar (`components/SectionJumps`: looks 36 px, takes a
+  44 px tap); a board card's "…" stays beside its first row of tags and more tags wrap under it;
+  the "Now" tag on the row of shifts went from 9 to 11 px. Audit 0 to fix, all colour
+  pairs pass. Known, not changed: error messages (`variant: "destructive"`, 181 places) have no
+  `--destructive-foreground`, so they're dark on red: 4.15 : 1 in light, 2.77 : 1 in dark, and
+  4.5 is the least they should be.
 - 5 Dec 2026 (afternoon) — "Do the rest". Merged main first (31 commits). Found the Nov 2026
   phone pass and withdrew W-01 / 05 / 07. Decisions: status colours are theme roles; the
   Calendar / Tasks look keeps its own variables but no raw white or backdrop colours; small

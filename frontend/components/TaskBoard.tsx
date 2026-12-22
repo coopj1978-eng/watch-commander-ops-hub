@@ -1,5 +1,6 @@
 // web-design-drag-alternative: each card's menu moves it to another column (onMove)
 import { isTaskOverdue } from "@/lib/taskDue";
+import { carriedOver } from "@/lib/shiftPlan";
 import { useEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent, type Modifier } from "@dnd-kit/core";
 import { getEventCoordinates } from "@dnd-kit/utilities";
@@ -382,7 +383,7 @@ export default function TaskBoard({
     if (filters.search && !t.title.toLowerCase().includes(filters.search.toLowerCase())) return false;
     if (filters.labels.length > 0 && !filters.labels.some((l) => (t.tags ?? []).includes(l))) return false;
     if (filters.overdueOnly) {
-      if (t.status === "Done" || !isTaskOverdue(t.due_at)) return false;
+      if (t.status === "Done" || !(isTaskOverdue(t.due_at) || carriedOver(t.due_at, shiftStart))) return false;
     }
     if (filters.assignee && t.assigned_to_user_id !== filters.assignee) return false;
     if (filters.dueOn) {
