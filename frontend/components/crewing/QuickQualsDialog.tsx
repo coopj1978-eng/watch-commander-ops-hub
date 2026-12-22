@@ -138,10 +138,10 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
                     onClick={() => setDriving(o.value)}
                     className={cn(
                       "tap flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors",
-                      on ? "border-foreground/80 bg-foreground/[0.03]" : "border-border hover:border-foreground/40"
+                      on ? "border-brand/45 bg-brand-soft" : "border-border-strong hover:bg-muted"
                     )}
                   >
-                    <span className={cn("mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border", on ? "border-foreground bg-foreground text-background" : "border-muted-foreground/40")}>
+                    <span className={cn("mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border", on ? "border-brand bg-brand text-brand-foreground" : "border-input")}>
                       {on && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
                     </span>
                     <span className="min-w-0">
@@ -174,13 +174,13 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
                       onClick={() => setQuals((v) => ({ ...v, [q.key]: !v[q.key] }))}
                       className={cn(
                         "tap flex min-h-[52px] flex-col justify-between rounded-xl border p-2 text-left transition-colors",
-                        on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground hover:border-foreground/40"
+                        on ? "border-brand/45 bg-brand-soft" : "border-dashed border-border-strong text-muted-foreground hover:bg-muted"
                       )}
                     >
                       <span className="flex items-center justify-between gap-1">
                         <span className={cn("text-sm font-semibold", on && "text-foreground")}>{q.short}</span>
                         {on && (
-                          <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
+                          <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-brand text-brand-foreground">
                             <Check className="h-2.5 w-2.5" strokeWidth={3} />
                           </span>
                         )}

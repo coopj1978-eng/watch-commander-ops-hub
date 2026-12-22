@@ -44,6 +44,7 @@ import { useSickOn } from "@/lib/absences";
 import { getTodayShift, getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
 import { drivingShort, isDriver } from "@/lib/qualifications";
+import { PersonAvatar } from "@/components/PersonAvatar";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
 import { ShiftNavigator } from "@/components/crewing/ShiftNavigator";
 import { AutoCrewDialog } from "@/components/crewing/AutoCrewDialog";
@@ -147,14 +148,8 @@ const APPLIANCE_LABELS: Record<Appliance, string> = {
   detached: "Detached / Other",
 };
 
-const ROLE_BADGE: Record<CrewRole, string> = {
-  oic:      "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
-  driver:   "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-  ba:       "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
-  baeco:    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
-  ff:       "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-  detached: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-};
+/** A small quiet tag: which pump, which seat. */
+const PLACE_TAG = "shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -224,6 +219,13 @@ function getSmartDefaults(watchName: string): { shiftDate: string; shiftType: Sh
 function getNowShift(watchName: string): { shiftDate: string; shiftType: ShiftType } {
   const live = crewingShiftFor(watchName);
   return live && !live.upcoming ? { shiftDate: live.shiftDate, shiftType: live.shiftType } : getSmartDefaults(watchName);
+}
+
+/** "Crew Commander" → "CC": the tile is narrow, and every watch writes it that way. */
+function shortRank(m: { rank?: string | null; system_role?: string | null }): string {
+  const r = (m.rank || m.system_role || "").trim();
+  const known: Record<string, string> = { "watch commander": "WC", "crew commander": "CC", firefighter: "FF", "station commander": "SC" };
+  return known[r.toLowerCase()] ?? r;
 }
 
 function initials(name: string) {
@@ -297,21 +299,23 @@ function matchSlots(
 // ─────────────────────────────────────────────────────────────────────────────
 
 function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?: "normal" | "small" }) {
+  // Nearly everyone holds BA and PRPS, so those are plain. A Driver and a
+  // hooklift operator are what a WC scans the list for, so those have a tint.
   const skills = [
-    member.ba         && { label: "BA",   cls: "bg-orange-500" },
-    member.prps       && { label: "PRPS", cls: "bg-green-500"  },
-    isDriver(member) && { label: "Driver", cls: "bg-blue-500"  },
-    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" },
+    member.ba         && { label: "BA",   cls: "bg-muted text-muted-foreground" },
+    member.prps       && { label: "PRPS", cls: "bg-muted text-muted-foreground" },
+    isDriver(member) && { label: "Driver", cls: "bg-brand-soft text-brand-strong" },
+    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200" },
   ].filter(Boolean) as { label: string; cls: string }[];
 
   if (!skills.length) return null;
 
-  const textCls = size === "small" ? "text-[9px]" : "text-[10px]";
+  const textCls = size === "small" ? "text-[10px]" : "text-[11px]";
 
   return (
-    <div className="flex flex-wrap gap-0.5 min-w-0">
+    <div className="flex min-w-0 flex-wrap gap-1">
       {skills.map(s => (
-        <span key={s.label} className={`${textCls} font-bold px-1 py-px rounded text-white leading-tight ${s.cls}`}>
+        <span key={s.label} className={`${textCls} rounded-full px-1.5 py-px font-medium leading-tight ${s.cls}`}>
           {s.label}
         </span>
       ))}
@@ -360,55 +364,50 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
   return (
     <div
       className={`
-        flex items-center gap-2 rounded-lg border select-none transition-all px-2 py-1.5
-        ${isOverlay ? "w-[230px]" : "w-full"}
+        flex items-center gap-2.5 rounded-xl border select-none transition-colors px-2.5 py-2
+        ${isOverlay ? "w-[260px]" : "w-full"}
         ${isOverlay
-          ? "shadow-xl ring-2 ring-brand/70 bg-white dark:bg-gray-900 rotate-2"
+          ? "shadow-lg ring-2 ring-brand/70 bg-card rotate-2"
           : isAbsent || adjustment
-          ? "border-border bg-muted/40 opacity-60"
+          ? "border-border bg-muted/60"
           : isAssigned
-          ? "border-border bg-muted/50"
+          ? "border-transparent bg-muted/70"
           : isDragging
-          ? "border-brand/40 bg-brand/5 dark:bg-brand/10 opacity-50"
-          : "border-border bg-card hover:border-brand/60 hover:shadow-sm"
+          ? "border-brand/40 bg-brand-soft opacity-50"
+          : "border-border-strong bg-card hover:border-brand/60"
         }
       `}
     >
-      <div className={`
-        h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0
-        ${isAbsent || adjustment ? "bg-muted-foreground/40 text-white" : isAssigned ? "bg-teal-700 text-white" : "bg-brand text-brand-foreground"}
-      `}>
-        {initials(member.name)}
-      </div>
+      <PersonAvatar name={member.name} tone={isAbsent || adjustment ? "away" : "person"} />
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-tight truncate">{member.name}</p>
-        <div className="mt-0.5 flex items-center gap-1 min-w-0">
-          <span className="text-[10px] text-muted-foreground leading-tight shrink-0">{member.rank || member.system_role}</span>
-          <SkillBadges member={member} size="small" />
-        </div>
+        <p className="flex items-baseline gap-1.5 leading-tight">
+          <span className={`truncate text-[13px] font-semibold ${isAbsent || adjustment ? "text-muted-foreground" : ""}`}>{member.name}</span>
+          <span className="shrink-0 text-[11px] text-muted-foreground" title={member.rank || undefined}>{shortRank(member)}</span>
+        </p>
+        <div className="mt-1 empty:hidden"><SkillBadges member={member} size="small" /></div>
         {tag && (
-          <span className={`block text-[9px] font-bold uppercase tracking-wide leading-tight mt-0.5 truncate ${tag.cls}`}>{tag.label}</span>
+          <span className={`mt-1 block truncate text-[11px] font-medium leading-tight ${tag.cls}`}>{tag.label}</span>
         )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
         {onCanteen && (
-          <span className="grid h-5 w-5 place-items-center rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="On canteen">
+          <span className="grid h-5 w-5 place-items-center rounded-sm bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="On canteen">
             <ChefHat className="h-3 w-3" />
           </span>
         )}
         {adjustment ? (
-          <span className={`text-[9px] font-bold uppercase tracking-wide ${ADJ_BADGE[adjustment].cls}`}>
+          <span className={`text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`}>
             {ADJ_BADGE[adjustment].label}
           </span>
         ) : isAbsent ? (
-          <span className="text-[9px] font-bold text-destructive uppercase tracking-wide">
+          <span className="text-[11px] font-medium text-destructive">
             {sickIds.has(member.id) ? "Off sick" : "Absent"}
           </span>
         ) : isAssigned ? (
-          <span className={`text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[assignedEntry!.crew_role]}`}>
-            {assignedEntry!.appliance.toUpperCase()}
+          <span className={PLACE_TAG}>
+            {assignedEntry!.appliance === "detached" ? "Detached" : assignedEntry!.appliance.toUpperCase()}
           </span>
         ) : free && !isOverlay ? (
           <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" aria-hidden />
@@ -582,7 +581,7 @@ function ExternalRosterTile({
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
       aria-label={placedOn ? `${pending.name}, ${kind}, on ${placedOn}` : `${pending.name}, ${kind}. Tap, then tap a seat`}
-      className={`relative w-full flex items-center gap-2 rounded-lg border-2 border-dashed px-2 py-1.5 pr-8 select-none ${
+      className={`relative w-full flex items-center gap-2.5 rounded-xl border border-dashed px-2.5 py-2 pr-9 select-none ${
         placedOn
           ? "border-border bg-muted/40 opacity-70"
           : `border-amber-400 bg-amber-50 dark:bg-amber-950/30 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
@@ -599,17 +598,15 @@ function ExternalRosterTile({
           <X className="h-3 w-3 text-muted-foreground" />
         </button>
       )}
-      <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-        {initials(pending.name)}
-      </div>
+      <PersonAvatar name={pending.name} tone="visitor" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-tight truncate">{pending.name}</p>
-        <div className="mt-0.5 flex items-center gap-1 min-w-0">
-          <span className="text-[9px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400 shrink-0">{kind}</span>
+        <p className="truncate text-[13px] font-semibold leading-tight">{pending.name}</p>
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+          <span className="shrink-0 text-[11px] font-medium text-amber-800 dark:text-amber-300">{kind}</span>
           {member && <SkillBadges member={member} size="small" />}
         </div>
       </div>
-      {placedOn && <span className="shrink-0 text-[9px] font-bold text-muted-foreground">On {placedOn}</span>}
+      {placedOn && <span className={PLACE_TAG}>{placedOn}</span>}
     </div>
   );
 }
@@ -617,11 +614,9 @@ function ExternalRosterTile({
 /** The ghost that follows the finger while an External / CoS tile is dragged. */
 function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
   return (
-    <div className="w-[230px] flex items-center gap-2 rounded-lg border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-2 py-1.5 shadow-xl ring-2 ring-brand/70 rotate-2">
-      <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-        {initials(ext.name)}
-      </div>
-      <p className="text-xs font-semibold leading-tight truncate">{ext.name}</p>
+    <div className="flex w-[260px] rotate-2 items-center gap-2.5 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-2.5 py-2 shadow-lg ring-2 ring-brand/70 dark:bg-amber-950">
+      <PersonAvatar name={ext.name} tone="visitor" />
+      <p className="truncate text-[13px] font-semibold leading-tight">{ext.name}</p>
     </div>
   );
 }
@@ -660,20 +655,18 @@ function CoverNameTile({
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
       aria-label={placed ? `${name}, H4H cover, on the board` : `${name}, H4H cover. Tap, then tap a seat`}
-      className={`w-full flex items-center gap-2 rounded-lg border px-2 py-1.5 select-none ${
+      className={`w-full flex items-center gap-2.5 rounded-xl border px-2.5 py-2 select-none ${
         placed
           ? "border-border bg-muted/40 opacity-60"
           : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-brand" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
-      <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
-        {initials(name)}
-      </div>
+      <PersonAvatar name={name} tone="visitor" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-tight truncate">{name}</p>
-        <span className="block text-[9px] font-bold text-purple-600 uppercase tracking-wide leading-tight mt-0.5">H4H Cover</span>
+        <p className="truncate text-[13px] font-semibold leading-tight">{name}</p>
+        <span className="mt-1 block text-[11px] font-medium leading-tight text-purple-700 dark:text-purple-300">H4H cover</span>
       </div>
-      <span className="shrink-0 text-[9px] text-muted-foreground">
+      <span className="shrink-0 text-[11px] text-muted-foreground">
         {placed ? "On the board" : usable ? null : "Not in the app"}
       </span>
     </div>
@@ -792,18 +785,9 @@ function SlotDropZone({
 function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
   const name = entry.user_name ?? entry.external_name ?? "Unknown";
   return (
-    <div className="rounded-xl border border-brand/70 ring-2 ring-brand/70 shadow-xl bg-white dark:bg-gray-900 rotate-1 scale-105 px-3 py-2 min-w-[160px] select-none">
-      <div className="flex items-center gap-2">
-        <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
-          {initials(name)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate leading-tight">{name}</p>
-          <span className={`text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[entry.crew_role]}`}>
-            {entry.crew_role.toUpperCase()}
-          </span>
-        </div>
-      </div>
+    <div className="flex min-w-[180px] rotate-1 select-none items-center gap-2.5 rounded-xl border border-brand/70 bg-card px-3 py-2 shadow-lg ring-2 ring-brand/70">
+      <PersonAvatar name={name} size="sm" />
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">{name}</p>
     </div>
   );
 }
@@ -859,15 +843,14 @@ function DraggableFilledSlot({
       {...(canEdit ? listeners : {})}
       {...(canEdit ? attributes : {})}
       className={`
-        flex-1 flex items-center gap-2 min-w-0 rounded-lg px-2 py-1.5
-        ${mine ? "bg-brand/10 ring-1 ring-inset ring-brand/40" : "bg-muted/40"}
+        flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1
+        ${mine ? "bg-brand-soft" : "bg-muted/70"}
         ${canEdit ? "cursor-grab active:cursor-grabbing touch-none" : ""}
         ${isDragging ? "opacity-40 ring-2 ring-brand/50" : ""}
       `}
     >
-      <div className="h-6 w-6 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
-        {initials(name)}
-      </div>
+      {/* A phone hasn't the width for both, and the name matters more. */}
+      <PersonAvatar name={name} size="xs" tone={mine ? "you" : "person"} className="max-sm:hidden" />
       <div className="flex-1 min-w-0">
         <p className="flex items-center gap-1.5 text-sm font-medium leading-tight">
           {openQuals ? (
@@ -885,10 +868,10 @@ function DraggableFilledSlot({
           {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
         </p>
         {entry.is_change_of_shift && (
-          <span className="text-[9px] font-semibold text-amber-600 dark:text-amber-400">External / CoS</span>
+          <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">External / CoS</span>
         )}
         {isSick && (
-          <p className="text-[10px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 leading-tight mt-0.5">
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-destructive">
             <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
             <span className="truncate">Off sick — needs replacing</span>
           </p>
@@ -898,7 +881,7 @@ function DraggableFilledSlot({
             Still just a warning (not a block) — acting-up assignments
             happen and the WC needs to retain override. */}
         {qualWarning && (
-          <p className="text-[10px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 leading-tight mt-0.5">
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-destructive">
             <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
             <span className="min-w-0 truncate">{qualWarning}</span>
             {openQuals && (
@@ -915,11 +898,6 @@ function DraggableFilledSlot({
         )}
       </div>
       <CanteenToggle userId={entry.user_id} role={entry.user_system_role} />
-      {/* The row already names the seat in full; the chip stays short so it
-          never squeezes the person's name off a phone. */}
-      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap ${ROLE_BADGE[entry.crew_role]}`}>
-        {entry.crew_role === "baeco" ? "BA ECO" : slot.label}
-      </span>
       {canEdit && (
         <button
           onPointerDown={e => e.stopPropagation()} // prevent drag starting on remove button
@@ -1104,18 +1082,14 @@ function SlotRow({
   qualWarning?: string | null;
   dragQualifies?: boolean | null;
 }) {
-  const borderB = !isLast ? "border-b border-border/40" : "";
+  const borderB = !isLast ? "border-b border-border/60" : "";
 
-  const labelCls = `
-    text-xs font-semibold shrink-0 pt-2
-    ${slot.required ? "text-foreground/70" : "text-muted-foreground/50"}
-    w-[80px] sm:w-[108px]
-  `;
+  const labelCls = "w-[74px] shrink-0 self-center text-xs font-medium leading-tight text-muted-foreground sm:w-[92px]";
 
   // ── Filled slot ──────────────────────────────────────────────────────────
   if (entry) {
     return (
-      <div className={`flex items-start gap-2 px-3 py-2 ${borderB} group`}>
+      <div className={`group mx-4 flex items-center gap-2 py-1.5 ${borderB}`}>
         <span className={labelCls}>{slot.label}</span>
         <DraggableFilledSlot
           entry={entry}
@@ -1132,7 +1106,7 @@ function SlotRow({
   // ── Empty slot ────────────────────────────────────────────────────────────
   // (Choosing someone opens the PersonPicker dialog — see CrewingBoard.)
   return (
-    <div className={`flex items-start gap-2 px-3 py-2 ${borderB} ${isActive ? "bg-muted/40" : ""}`}>
+    <div className={`mx-4 flex items-center gap-2 py-1.5 ${borderB} ${isActive ? "bg-muted/40" : ""}`}>
       <span className={labelCls}>{slot.label}</span>
       <SlotDropZone
         id={slotId}
@@ -1226,25 +1200,21 @@ function ApplianceSlotsCard({
 
   // Amber "part crewed" is a cue for whoever crews it; read-only stays neutral.
   const part = canEdit && reqFilled > 0;
-  const borderCls = full
-    ? "border-green-400 dark:border-green-700"
-    : part
-    ? "border-amber-400 dark:border-amber-700"
-    : "border-border";
+  const [pump, pumpName] = APPLIANCE_LABELS[appliance].split(" — ");
 
   return (
-    <Card className={`gap-0 py-0 hover:translate-y-0 transition-colors ${borderCls}`}>
+    <Card className={`h-full gap-0 py-0 transition-colors ${part && !full ? "border-amber-400 dark:border-amber-700" : ""}`}>
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-brand shrink-0" />
-            <CardTitle className="text-sm font-semibold">{APPLIANCE_LABELS[appliance]}</CardTitle>
+            <Truck className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <CardTitle className="text-[15px]">{pump}<span className="ml-2 text-sm font-normal text-muted-foreground">{pumpName}</span></CardTitle>
           </div>
           <Badge
             variant="secondary"
             className={`text-xs tabular-nums shrink-0 ${
-              full ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400"
-                   : part ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400" : ""
+              full ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+                   : part ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" : ""
             }`}
           >
             {slotEntries.filter(Boolean).length} / {reqCount}
@@ -1252,15 +1222,15 @@ function ApplianceSlotsCard({
           </Badge>
         </div>
         {missingLabels.length > 0 && (
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1">
+          <p className="mt-1 flex items-center gap-1 text-[11px] text-warning">
             <AlertTriangle className="h-3 w-3 shrink-0" />
             Missing: {missingLabels.join(", ")}
           </p>
         )}
         {specialismWarnings.length > 0 && (
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1">
+          <p className="mt-1 flex items-center gap-1 text-[11px] text-warning">
             <AlertTriangle className="h-3 w-3 shrink-0" />
-            {specialismWarnings.join(" · ")}
+            {specialismWarnings.join(", ")}
           </p>
         )}
       </CardHeader>
@@ -1350,10 +1320,10 @@ function DetachedCard({
 
   return (
     <div ref={setNodeRef}>
-    <Card className={`gap-0 py-0 hover:translate-y-0 border-dashed transition-all duration-150 ${
+    <Card className={`h-full gap-0 border-dashed py-0 transition-colors duration-150 ${
       isHighlighted ? "border-amber-400 bg-amber-50/50 dark:bg-amber-900/10 shadow-md"
-      : isDropTarget ? "border-muted-foreground/50 bg-muted/20"
-      : "border-muted-foreground/30"
+      : isDropTarget ? "border-input bg-muted/40"
+      : "border-border-strong bg-transparent shadow-none"
     }`}>
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
@@ -1371,16 +1341,14 @@ function DetachedCard({
       </CardHeader>
       <CardContent className="px-4 pb-4 space-y-1">
         {entries.length === 0 && !showPicker && (
-          <p className="text-xs text-muted-foreground/50 italic py-1">No detached crew</p>
+          <p className="py-1 text-xs text-muted-foreground">Nobody is detached.</p>
         )}
         {entries.map(e => {
           const name = e.user_name ?? e.external_name ?? "Unknown";
           const mine = !!me && e.user_id === me;
           return (
-            <div key={e.id} className={`flex items-center gap-2 py-1 px-2 rounded-lg group ${mine ? "bg-brand/10 ring-1 ring-inset ring-brand/40" : "bg-muted/30"}`}>
-              <div className="h-6 w-6 rounded-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
-                {initials(name)}
-              </div>
+            <div key={e.id} className={`flex items-center gap-2 py-1 px-2 rounded-lg group ${mine ? "bg-brand-soft" : "bg-muted/70"}`}>
+              <PersonAvatar name={name} size="xs" />
               <span className="text-sm flex-1 min-w-0 flex items-center gap-1.5">
                 <span className="truncate">{name}</span>
                 {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
@@ -1532,15 +1500,15 @@ function RosterPanel({
   const adjusted   = roster.filter(m => adjustmentByUserId.has(m.id));
 
   return (
-    <Card className="gap-0 py-0 hover:translate-y-0 md:sticky md:top-[4.5rem] md:flex md:max-h-[calc(100dvh-5.5rem)] md:flex-col">
+    <Card className="gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col">
       <CardHeader className="pt-4 pb-3 px-4 shrink-0">
-        <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <Users className="h-4 w-4 text-brand" />
-          {watch} Watch Roster
+        <CardTitle className="flex items-center gap-2 text-[15px]">
+          <Users className="h-4 w-4 text-muted-foreground" />
+          {watch} Watch roster
           {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
         </CardTitle>
         {canEdit && (
-          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+          <p className="mt-1 text-xs text-muted-foreground">
             Drag onto a seat, or tap then tap a seat
           </p>
         )}
@@ -1562,7 +1530,7 @@ function RosterPanel({
             {/* Unassigned tiles */}
             {unassigned.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Available ({unassigned.length})
                 </p>
                 <div className={ROSTER_LIST}>
@@ -1582,7 +1550,7 @@ function RosterPanel({
             {/* Assigned tiles */}
             {assigned.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Assigned ({assigned.length})
                 </p>
                 <div className={ROSTER_LIST}>
@@ -1596,7 +1564,7 @@ function RosterPanel({
             {/* Absent tiles */}
             {absent.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Absent ({absent.length})
                 </p>
                 <div className={ROSTER_LIST}>
@@ -1610,8 +1578,8 @@ function RosterPanel({
             {/* Shift adjustment tiles (Flexi / Training / H4H Away) */}
             {adjusted.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  Shift Adjusted ({adjusted.length})
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  On another shift ({adjusted.length})
                 </p>
                 <div className={ROSTER_LIST}>
                   {adjusted.map(m => (
@@ -1630,8 +1598,8 @@ function RosterPanel({
                 watch, covering a member of THIS watch who is off). */}
             {h4hCovers.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  H4H / TOIL Cover ({h4hCovers.length})
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  H4H / TOIL cover ({h4hCovers.length})
                 </p>
                 <div className={ROSTER_LIST}>
                   {h4hCovers.map((cover, i) => {
@@ -1668,8 +1636,8 @@ function RosterPanel({
             {/* Inbound cover (Flexi Payback / Orange Day — person from another watch covering this watch) */}
             {inboundCovers.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  Extra Cover ({inboundCovers.length})
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  Extra cover ({inboundCovers.length})
                 </p>
                 <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
                 <div className={ROSTER_LIST}>
@@ -1699,19 +1667,14 @@ function RosterPanel({
         {/* Skill legend */}
         {roster.length > 0 && (
           <div className="pt-2 border-t border-border/40">
-            <p className="text-[10px] text-muted-foreground flex flex-wrap gap-2">
-              <span className="font-semibold text-warning">BA</span>
-              <span className="font-semibold text-success">PRPS</span>
-              <span className="font-semibold text-blue-500">Driver = passed ERD</span>
-              <span className="font-semibold text-amber-600">Hooklift</span>
-            </p>
+            <p className="text-[11px] text-muted-foreground">A Driver has passed ERD.</p>
           </div>
         )}
 
         {/* Pending external tiles */}
         {pendingExternal.length > 0 && (
           <div>
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
               External / CoS ({pendingExternal.length})
             </p>
             {canEdit && pendingExternal.some(p => !extPlacedOn.has(p.tempId)) && (
@@ -1741,7 +1704,7 @@ function RosterPanel({
           <Button
             variant="outline"
             size="sm"
-            className="w-full gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-700 dark:hover:bg-amber-950/30"
+            className="w-full"
             onClick={onExternalClick}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -1818,22 +1781,12 @@ function ExternalDialog({
         <div className="space-y-4 pt-1">
 
           {/* Mode toggle */}
-          <div className="flex rounded-md border overflow-hidden text-xs bg-border gap-px">
-            <button
-              onClick={() => { setMode("roster"); setName(""); }}
-              className={`flex-1 py-2 font-medium transition-colors ${
-                mode === "roster" ? "bg-brand text-brand-foreground" : "bg-background text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              From Another Watch
+          <div role="radiogroup" aria-label="Who are you adding?" className="seg h-10">
+            <button type="button" role="radio" aria-checked={mode === "roster"} onClick={() => { setMode("roster"); setName(""); }}>
+              From another watch
             </button>
-            <button
-              onClick={() => { setMode("freetext"); setSelectedWatch(""); setUserId(""); }}
-              className={`flex-1 py-2 font-medium transition-colors ${
-                mode === "freetext" ? "bg-amber-600 text-white" : "bg-background text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              Free-text / External
+            <button type="button" role="radio" aria-checked={mode === "freetext"} onClick={() => { setMode("freetext"); setSelectedWatch(""); setUserId(""); }}>
+              Type a name
             </button>
           </div>
 
@@ -1999,7 +1952,7 @@ function DetachmentModal({
           <div className="flex gap-2 pt-1">
             <Button variant="outline" className="flex-1" onClick={onCancel} disabled={isPending}>Cancel</Button>
             <Button
-              className="flex-1 gap-1.5 bg-amber-600 hover:bg-amber-700"
+              className="flex-1"
               onClick={() => onConfirm(toStation, reason, notes)}
               disabled={!valid || isPending}
             >
@@ -2775,7 +2728,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           to the appliance card and tap a slot to drop them in.  Tapping
           Cancel clears the selection. */}
       {canEdit && tapSelectedMember && (
-        <div className="sticky top-16 z-20 md:top-20 mx-auto max-w-sm mb-3">
+        <div className="sticky top-[calc(var(--topbar)+0.5rem)] z-20 mx-auto mb-3 max-w-sm">
           <div className="flex items-center gap-3 rounded-full bg-brand text-brand-foreground shadow-lg px-4 py-2.5">
             <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0">
               {initials(tapSelectedMember.name)}
@@ -2920,10 +2873,12 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           /* ── Main grid: Appliances | Roster (the roster is for crewing —
                 managers only; a firefighter's "Available" would be wrong, as
                 they can't see who else is off) ──────────────────────────── */
-          <div className={canEdit ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_230px] lg:grid-cols-[minmax(0,1fr)_260px] gap-4 lg:gap-5 [&>*]:min-w-0" : ""}>
+          <div className={canEdit ? "grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_250px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 [&>*]:min-w-0" : ""}>
 
-            {/* Left column: appliance cards */}
-            <div className="space-y-4">
+            {/* The pumps, side by side once this column is wide enough (it depends on the
+                roster and the side menu, so it asks the column, not the screen) */}
+            <div className="@container">
+            <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5 [&>*]:min-w-0">
               <ApplianceSlotsCard
                 appliance="b10p1"
                 entries={b10p1}
@@ -2977,6 +2932,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 onRemove={id => removeMut.mutate(id)}
                 me={me}
               />
+            </div>
             </div>
 
             {/* Right column: the roster, beside the pumps from tablet width up (stays in view) */}

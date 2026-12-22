@@ -3,6 +3,7 @@ import type { crewing } from "@/client";
 import { cn } from "@/lib/utils";
 import { qualifiesFor, type SeatRole } from "@/lib/autoCrew";
 import { drivingShort } from "@/lib/qualifications";
+import { PersonAvatar } from "@/components/PersonAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -75,12 +76,7 @@ export function PersonPicker({
           reason ? "cursor-not-allowed opacity-50" : "hover:bg-muted active:bg-muted",
         )}
       >
-        <span className={cn(
-          "grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold",
-          m.id === suggestedId ? "bg-foreground text-background" : "bg-muted text-foreground",
-        )}>
-          {initials(m.name)}
-        </span>
+        <PersonAvatar name={m.name} size="lg" tone={m.id === suggestedId ? "you" : "person"} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-medium">{m.name}</span>
