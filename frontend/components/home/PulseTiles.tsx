@@ -271,7 +271,7 @@ function J4Tile({ index }: { index: number }) {
   return (
     <Tile
       index={index}
-      to="/equipment"
+      to="/equipment?tab=board"
       label="J4 board"
       value={loading ? null : onBoard.length}
       unit="missing or defective"

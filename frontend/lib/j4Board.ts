@@ -220,11 +220,11 @@ export function boardGroups(
   return groups;
 }
 
-/** "3 missing · 2 defective" — a block's header. */
+/** "3 missing, 2 defective": a block's header. */
 export function problemSummary(lines: { problem: Problem }[]): string {
   const missing = lines.filter((l) => l.problem === "Missing").length;
   const defective = lines.length - missing;
-  return [missing ? `${missing} missing` : "", defective ? `${defective} defective` : ""].filter(Boolean).join(" · ");
+  return [missing ? `${missing} missing` : "", defective ? `${defective} defective` : ""].filter(Boolean).join(", ");
 }
 
 /**
@@ -241,7 +241,7 @@ export function boardAge(date: string | Date, now: Date = new Date()): string {
   return `${differenceInMonths(now, from)} months`;
 }
 
-/** "3 on B10P1 · 2 on B10P2" — the one-line summary above the tabs. */
+/** "3 on B10P1, 2 on B10P2": the one-line summary above the tabs. */
 export function boardSummary(groups: BoardGroup[]): string {
   return groups
     .filter((g) => g.lines.length > 0)

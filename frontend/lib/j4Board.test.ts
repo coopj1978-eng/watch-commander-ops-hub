@@ -171,7 +171,7 @@ describe("problemOf", () => {
 describe("problemSummary", () => {
   it("counts each, leaving out a nought", () => {
     const l = (problem: "Missing" | "Defective") => ({ problem });
-    expect(problemSummary([l("Missing"), l("Defective"), l("Missing")])).toBe("2 missing · 1 defective");
+    expect(problemSummary([l("Missing"), l("Defective"), l("Missing")])).toBe("2 missing, 1 defective");
     expect(problemSummary([l("Defective")])).toBe("1 defective");
     expect(problemSummary([])).toBe("");
   });

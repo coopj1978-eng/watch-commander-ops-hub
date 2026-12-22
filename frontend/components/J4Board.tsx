@@ -1,25 +1,23 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Check, CheckCircle2, ChevronDown, Clock, Link2, MapPin, MoreHorizontal, Package, RotateCcw, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Check, CheckCircle2, ChevronDown, Clock, Link2, MapPin, MoreHorizontal, Package, RotateCcw } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
+import { EmptyState } from "@/components/EmptyState";
+import { KitItemDialog } from "@/components/KitItemDialog";
 import { WatchDot } from "@/components/WatchBadge";
 import { useIsCrewCommander } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import {
-  boardAge, boardGroups, kitMatches, outstanding, problemSummary, type BoardDefect, type BoardLine, type Problem,
+  boardAge, boardGroups, outstanding, problemSummary, type BoardDefect, type BoardLine, type Problem,
 } from "@/lib/j4Board";
-import { kitSections, whereKept } from "@/lib/kitList";
-import type { appliance } from "@/client";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // J4Board — the whiteboard in the office, in the app (John, Nov 2026).
@@ -103,47 +101,33 @@ export default function J4Board() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Which lines" className="inline-flex gap-0.5 rounded-xl bg-track p-[3px]">
-          {([["board", onBoard.length ? `On the board (${onBoard.length})` : "On the board"], ["cleared", "Cleared"]] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={view === key}
-              onClick={() => setView(key)}
-              className={cn(
-                "min-h-9 rounded-[9px] px-3 text-sm font-medium transition-colors",
-                view === key ? "bg-raised font-semibold text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Segmented
+        label="Which lines"
+        value={view}
+        onChange={setView}
+        options={[{ value: "board", label: "On the board" }, { value: "cleared", label: "Cleared" }]}
+        className="sm:w-64"
+      />
 
       {view === "cleared" && shown.length === 0 && (
-        <div className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-          Nothing has been cleared off the board yet.
-        </div>
+        <EmptyState icon={CheckCircle2} title="Nothing has been cleared off the board yet" />
       )}
 
       {shown.map((g) => (
-        <section key={g.key} aria-label={`${g.heading} board`} className="overflow-hidden rounded-xl border bg-card">
-          <header className="flex items-baseline justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
-            <h3 className="min-w-0 truncate text-sm font-semibold">
+        <section key={g.key} aria-label={`${g.heading} board`} className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+          <header className="flex items-baseline justify-between gap-3 border-b border-border/60 px-4 py-3.5 sm:px-5">
+            <h2 className="min-w-0 truncate text-sm font-semibold">
               {g.heading}
               <span className="ml-2 font-normal text-muted-foreground">{g.sub}</span>
-            </h3>
+            </h2>
             <span className="shrink-0 text-xs text-muted-foreground">
               {g.lines.length === 0 ? "Nothing outstanding" : view === "board" ? problemSummary(g.lines) : `${g.lines.length} cleared`}
             </span>
           </header>
 
           {g.lines.length === 0 ? (
-            <p className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground">
-              <CheckCircle2 className="h-4 w-4 text-success" />
+            <p className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-5">
+              <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
               All kit accounted for.
             </p>
           ) : (
@@ -151,7 +135,7 @@ export default function J4Board() {
               {/* Column heads, as on the wall (wide screens only). */}
               <div
                 aria-hidden="true"
-                className={cn("hidden gap-x-4 border-b px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground xl:grid", cols)}
+                className={cn("hidden gap-x-4 border-b border-border/60 px-5 py-2 text-xs font-medium text-muted-foreground xl:grid", cols)}
               >
                 <span />
                 <span>Item and remarks</span>
@@ -161,7 +145,7 @@ export default function J4Board() {
                 <span>J7</span>
                 {canManage && <span />}
               </div>
-              <ul className="divide-y">
+              <ul className="divide-y divide-border/60">
                 {g.lines.map((line) => (
                   <Line
                     key={line.id}
@@ -203,123 +187,30 @@ export default function J4Board() {
 function LinkKitDialog({ line, taken, onClose }: { line: BoardLine | null; taken: Set<number>; onClose: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<number | null>(null);
-  const applianceId = line?.applianceId ?? null;
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["equipment", applianceId],
-    queryFn: () => backend.appliance.listEquipment({ appliance_id: applianceId! }),
-    enabled: applianceId !== null,
-  });
-  const kit = data?.items ?? [];
-
-  const close = () => { setSearch(""); setPicked(null); onClose(); };
-
   const link = useMutation({
-    mutationFn: (itemId: number) => backend.appliance.updateDefect(line!.id, { equipment_item_id: itemId }),
-    onSuccess: (_d, itemId) => {
+    mutationFn: ({ id }: { id: number; name: string }) => backend.appliance.updateDefect(line!.id, { equipment_item_id: id }),
+    onSuccess: (_d, { name }) => {
       queryClient.invalidateQueries({ queryKey: ["defects"] });
-      toast({ title: `Linked to ${kit.find((i) => i.id === itemId)?.name ?? "the kit item"}`, description: "The J4 check will start it as on the board." });
-      close();
+      toast({ title: `Linked to ${name}`, description: "The next J4 check will start with it on the board." });
+      onClose();
     },
     onError: (e: any) => toast({ title: "Couldn't link it", description: e?.message, variant: "destructive" }),
   });
-
-  const q = search.trim().toLowerCase();
-  const found = q ? kit.filter((i) => `${i.name} ${i.locker ?? ""} ${i.shelf ?? ""}`.toLowerCase().includes(q)) : kit;
-  const likely = q || !line ? [] : kitMatches(line.typed || line.item, kit).slice(0, 4);
-  const sections = kitSections(found);
-
-  const row = (item: appliance.EquipmentItem, showWhere: boolean) => {
-    const onBoard = taken.has(item.id);
-    return (
-      <li key={item.id}>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={picked === item.id}
-          disabled={onBoard}
-          onClick={() => setPicked(item.id)}
-          className={cn(
-            "flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left text-sm transition-colors",
-            picked === item.id ? "bg-brand-soft text-brand-strong" : "hover:bg-muted",
-            onBoard && "cursor-not-allowed opacity-50 hover:bg-transparent",
-          )}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ""}</span>
-            {(showWhere || onBoard) && (
-              <span className={cn("block text-xs", picked === item.id ? "text-brand-strong/85" : "text-muted-foreground")}>
-                {[showWhere ? whereKept(item) : "", onBoard ? "already has a line on the board" : ""].filter(Boolean).join(" · ")}
-              </span>
-            )}
-          </span>
-          {picked === item.id && <Check className="h-4 w-4 shrink-0" />}
-        </button>
-      </li>
-    );
-  };
-
+  const typed = line?.typed || line?.item;
   return (
-    <Dialog open={!!line} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto pb-0">
-        <DialogHeader className="pr-8 text-left">
-          <DialogTitle>{line?.kit === "linked" ? "Change the kit item" : "Link to a kit item"}</DialogTitle>
-          <DialogDescription>
-            Pick the item on the kit list that "{line?.typed || line?.item}" is about. The J4 check will then start that item as on the board.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="min-w-0 space-y-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Find a kit item"
-              placeholder="Find a kit item…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-11 pl-9"
-            />
-          </div>
-
-          {isLoading ? (
-            <Skeleton className="h-40 w-full rounded-xl" />
-          ) : kit.length === 0 ? (
-            <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-              This appliance has no kit list yet. Add its kit from the Appliances tab first.
-            </p>
-          ) : (
-            <div role="radiogroup" aria-label="Kit items" className="space-y-3">
-              {likely.length > 0 && (
-                <div>
-                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Likely</h4>
-                  <ul className="divide-y overflow-hidden rounded-lg border">{likely.map((i) => row(i, true))}</ul>
-                </div>
-              )}
-              {sections.length === 0 && (
-                <p className="px-1 py-4 text-sm text-muted-foreground">Nothing on the kit list matches "{search.trim()}".</p>
-              )}
-              {sections.map((section) => (
-                <div key={section.key}>
-                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{section.name}</h4>
-                  <ul className="divide-y overflow-hidden rounded-lg border">
-                    {section.shelves.flatMap((shelf) => shelf.items.map((i) => row(i, false)))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <DialogFooter className="sticky bottom-0 -mx-6 flex-row justify-end gap-2 border-t bg-background px-6 py-3">
-          <Button type="button" variant="outline" onClick={close}>Cancel</Button>
-          <Button type="button" disabled={picked === null || link.isPending} onClick={() => picked !== null && link.mutate(picked)}>
-            {link.isPending ? "Linking…" : "Link"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <KitItemDialog
+      open={!!line}
+      onClose={onClose}
+      applianceId={line?.applianceId ?? null}
+      title={line?.kit === "linked" ? "Change the kit item" : "Link to a kit item"}
+      about={`Which item on the kit list is “${typed}”? The next J4 check will start with it on the board.`}
+      like={typed}
+      onBoard={taken}
+      blockOnBoard
+      action="Link"
+      busy={link.isPending}
+      onPick={(item) => link.mutate(item)}
+    />
   );
 }
 
@@ -431,17 +322,17 @@ function Line({
         {ordered}
       </span>
 
-      <span className="hidden min-w-0 text-xs text-muted-foreground xl:block">{where ?? "—"}</span>
-      <span className="hidden text-xs text-muted-foreground xl:block">{watch ?? "—"}</span>
+      <span className="hidden min-w-0 text-xs text-muted-foreground xl:block">{where}</span>
+      <span className="hidden text-xs text-muted-foreground xl:block">{watch}</span>
       <span className="hidden text-xs text-muted-foreground xl:block">{age}</span>
-      <span className="hidden text-xs text-muted-foreground xl:block">{isCleared ? "" : line.j7 ? j7 : "—"}</span>
+      <span className="hidden text-xs text-muted-foreground xl:block">{j7}</span>
     </>
   );
 
   // The Update button has a fixed place (top right on a phone, last column on
   // a wide screen), so the other cells flow around it.
   const row = cn(
-    "grid w-full items-start gap-x-3 gap-y-1.5 px-4 py-3 text-left xl:items-center xl:gap-x-4",
+    "grid w-full items-start gap-x-3 gap-y-1.5 px-4 py-3 text-left sm:px-5 xl:items-center xl:gap-x-4",
     canManage ? "grid-cols-[4.5rem_minmax(0,1fr)_auto]" : "grid-cols-[4.5rem_minmax(0,1fr)]",
     cols,
   );
@@ -483,11 +374,11 @@ function Line({
           <DropdownMenuLabel className="font-normal">
             <span className="block truncate font-semibold">{line.item}</span>
             <span className="block text-xs text-muted-foreground">
-              Up since {since}{line.reportedBy ? ` · ${line.reportedBy}` : ""}
+              Up since {since}{line.reportedBy ? `, ${line.reportedBy}` : ""}
             </span>
             {isCleared && line.cleared && (
               <span className="block text-xs text-muted-foreground">
-                Cleared {format(new Date(line.cleared), "d MMM yyyy")}{line.clearedBy ? ` · ${line.clearedBy}` : ""}
+                Cleared {format(new Date(line.cleared), "d MMM yyyy")}{line.clearedBy ? `, ${line.clearedBy}` : ""}
               </span>
             )}
           </DropdownMenuLabel>
