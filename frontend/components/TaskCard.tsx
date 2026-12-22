@@ -7,6 +7,7 @@ import { LineLinkText } from "@/components/tasks/LineEditInput";
 import { carriedOver } from "@/lib/shiftPlan";
 import { ukParts } from "@/lib/shiftStrip";
 import { taskLinks } from "@/lib/taskLinks";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 import { getCoverStyle, getLabelById, isPictureCover } from "@/lib/taskLabels";
 import { ChecklistBar, DueChip, Initials, LabelTag, OnlyYouTag, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
@@ -54,11 +55,8 @@ type MenuProps = {
 /** Phone: the ⋯ actions as a bottom sheet (Open, Move to…, Set priority, Delete, Cancel). */
 function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPriority, onDelete, onClose }: MenuProps & { onClose: () => void }) {
   const [priorityOpen, setPriorityOpen] = useState(false);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const panel = useRef<HTMLElement>(null);
+  usePanelKeys(panel, true, onClose);
   const item: React.CSSProperties = {
     height: 52, border: "none", background: "transparent", borderRadius: 12, textAlign: "left", padding: "0 12px",
     font: "inherit", fontSize: 16, color: "var(--cal-ink)", display: "flex", alignItems: "center", gap: 10, cursor: "pointer", width: "100%",
@@ -70,11 +68,15 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
     <div className="cal-ui" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ position: "fixed", inset: 0, zIndex: 50 }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
       <section
+        ref={panel}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Actions for ${task.title}`}
+        // web-design-ok: the sheet itself takes the keyboard as it opens; a ring round all of it says nothing
+        className="outline-none [&>*]:shrink-0"
         style={{
-          position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "88vh", overflowY: "auto", background: "var(--cal-surface)",
+          position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "88dvh", overflowY: "auto", background: "var(--cal-surface)",
           borderRadius: "28px 28px 0 0", padding: "10px 16px calc(20px + env(safe-area-inset-bottom))",
           display: "flex", flexDirection: "column", gap: 4, boxShadow: "var(--cal-pop)",
         }}
@@ -532,9 +534,23 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(task.title);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const isPhone = useIsPhone();
+  const opening = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(opening.current), []);
+
+  /** A tap on the title opens the card, like the rest of it. With a mouse a
+      double-click still rewords it in place, so a single one waits a moment to
+      see which it is. */
+  const handleTitleClick = (e: React.MouseEvent) => {
+    if (editingTitle) { e.stopPropagation(); return; }
+    if (!onTitleEdit || isPhone) return;
+    e.stopPropagation();
+    window.clearTimeout(opening.current);
+    if (e.detail <= 1) opening.current = window.setTimeout(() => onClick?.(), 220);
+  };
 
   const handleTitleDoubleClick = (e: React.MouseEvent) => {
-    if (!onTitleEdit) return;
+    if (!onTitleEdit || isPhone) return;
     e.stopPropagation();
     setTitleValue(task.title);
     setEditingTitle(true);
@@ -548,7 +564,7 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
     setEditingTitle(false);
   };
 
-  const menuSize = menuSizeFor(useIsPhone());
+  const menuSize = menuSizeFor(isPhone);
   const isCheck = (task as Task & { kind?: string }).kind === "check";
   // A station check's tag already says it's routine work.
   const labelIds = (task.tags ?? []).filter((id) => getLabelById(id) && !(isCheck && id === "routine"));
@@ -604,9 +620,8 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
         </div>
       )}
 
-      {/* As before: clicks on the title don't open the task, so a
-          double-click can edit the title in place. */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }} onClick={(e) => (onTitleEdit || editingTitle) && e.stopPropagation()}>
+      {/* web-design-ok: the card round it is the button, and answers the keyboard */}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }} onClick={handleTitleClick}>
         <span
           aria-hidden
           title={`${task.priority === "Med" ? "Medium" : task.priority} priority`}
@@ -631,7 +646,7 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
         ) : (
           <h4
             onDoubleClick={handleTitleDoubleClick}
-            title={onTitleEdit ? "Double-click to edit" : task.title}
+            title={onTitleEdit && !isPhone ? "Double-click to reword" : task.title}
             style={{
               margin: 0, flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.35,
               display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",

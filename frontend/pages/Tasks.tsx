@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { ArrowRightLeft, CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelRightOpen, Plus, Search, X as XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { SearchField } from "@/components/SearchField";
 import { useUserRole } from "@/lib/rbac";
 import TaskBoard from "@/components/TaskBoard";
 import TaskList from "@/components/TaskList";
@@ -212,7 +214,7 @@ export default function Tasks() {
   const createTaskMutation = useMutation({
     mutationFn: async (data: any) => backend.task.create({ ...data, assigned_by: user?.id || "" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: () => toast({ title: "Error", description: "Failed to create task", variant: "destructive" }),
+    onError: (err: Error) => toast({ title: "The task wasn't added", description: err.message || "Check your connection and try again.", variant: "destructive" }),
   });
 
   const updateTaskMutation = useMutation({
@@ -373,7 +375,7 @@ export default function Tasks() {
   const handleUseTemplate = (template: TaskTemplate) => {
     const firstCol = columns[0];
     const checklist: ChecklistItem[] = (template.checklist ?? []).map((item) => ({ ...item, done: false }));
-    createTaskMutation.mutate({
+    createTaskMutation.mutateAsync({
       title: template.title_template,
       description: template.task_description ?? undefined,
       category: template.category,
@@ -381,8 +383,7 @@ export default function Tasks() {
       checklist,
       status: firstCol?.status_key ?? "NotStarted",
       ...goesOn,
-    });
-    toast({ title: "Task created", description: `"${template.title_template}" added to ${onOpenShift ? "this shift" : "board"}` });
+    }).then(() => toast({ title: `“${template.title_template}” is on ${onOpenShift ? "this shift" : "the board"}` })).catch(() => {});
   };
 
   const syncedSelectedTask = selectedTask ? (filteredTasks.find((t) => t.id === selectedTask.id) ?? selectedTask) : null;
@@ -807,21 +808,19 @@ export default function Tasks() {
       )}
 
       {/* ── Phone: filter sheet ────────────────────────────────────────────── */}
-      {isPhone && showFilterSheet && (
-        <FilterSheet onClose={() => setShowFilterSheet(false)} onClear={clearFilters}>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, height: 48, padding: "0 14px", borderRadius: 14, background: "var(--cal-surface-2)", color: "var(--cal-muted)" }}>
-            <Search className="h-[18px] w-[18px]" />
-            <input
-              aria-label="Search tasks"
-              placeholder="Search tasks…"
-              value={filterSearch}
-              onChange={(e) => setFilterSearch(e.target.value)}
-              style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", font: "inherit", fontSize: 16, color: "var(--cal-ink)", outline: "none" }}
-            />
-          </label>
-          {filterBody(true)}
-        </FilterSheet>
-      )}
+      <Dialog open={isPhone && showFilterSheet} onOpenChange={setShowFilterSheet}>
+        <DialogContent pinned aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Filters</DialogTitle></DialogHeader>
+          <DialogBody className="cal-ui flex flex-col gap-3.5 space-y-0">
+            <SearchField aria-label="Search tasks" placeholder="Search tasks…" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} />
+            {filterBody(true)}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={clearFilters}>Clear</Button>
+            <Button type="button" onClick={() => setShowFilterSheet(false)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Task Detail Drawer ──────────────────────────────────────────────── */}
       <TaskDetailDrawer
@@ -852,48 +851,6 @@ export default function Tasks() {
 }
 
 const sheetCaption: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)", letterSpacing: ".06em", textTransform: "uppercase" };
-
-/** Phone bottom sheet holding the board filters. */
-function FilterSheet({ onClose, onClear, children }: { onClose: () => void; onClear: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return createPortal(
-    <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 50 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label="Filters"
-        style={{
-          position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90vh", overflowY: "auto", background: "var(--cal-surface)",
-          borderRadius: "28px 28px 0 0", padding: "10px 18px calc(20px + env(safe-area-inset-bottom))",
-          display: "flex", flexDirection: "column", gap: 14, boxShadow: "var(--cal-pop)",
-        }}
-      >
-        <span aria-hidden style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, background: "var(--cal-line-2)" }} />
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Filters</h2>
-          <button type="button" onClick={onClear} className="cal-focus" style={{ height: 40, padding: "0 10px", border: "none", background: "transparent", color: "var(--cal-brand-text)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
-            Clear
-          </button>
-        </div>
-        {children}
-        <button
-          type="button"
-          onClick={onClose}
-          className="cal-focus"
-          style={{ height: 52, borderRadius: 14, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 16, fontWeight: 600, marginTop: 4, cursor: "pointer" }}
-        >
-          Done
-        </button>
-      </section>
-    </div>,
-    document.body
-  );
-}
 
 /** A small panel under its button; closes on Escape or a click elsewhere. */
 function Popover({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {

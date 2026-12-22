@@ -1,3 +1,6 @@
+/** Fingers, not a mouse. */
+export const onTouchScreen = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
+
 /**
  * For a pop-up or bottom sheet's `onOpenAutoFocus`.
  *
@@ -10,8 +13,7 @@
  * unchanged: the first control is focused, ready to use.
  */
 export function focusPopupItselfOnTouch(e: Event): void {
-  if (e.defaultPrevented) return;
-  if (typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches) return;
+  if (e.defaultPrevented || !onTouchScreen()) return;
   e.preventDefault();
   (e.currentTarget as HTMLElement | null)?.focus?.({ preventScroll: true });
 }
@@ -42,7 +44,6 @@ export function focusBoxOrPopupItself(e: Event): void {
  * round the "+" after its sheet closes.
  */
 export function leaveOpenerAloneOnTouch(e: Event): void {
-  if (e.defaultPrevented) return;
-  if (typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches) return;
+  if (e.defaultPrevented || !onTouchScreen()) return;
   e.preventDefault();
 }

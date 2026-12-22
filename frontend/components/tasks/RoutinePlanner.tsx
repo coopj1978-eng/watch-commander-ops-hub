@@ -10,6 +10,7 @@ import { ToastAction } from "@/components/ui/toast";
 import { rewordLine, useIsNarrowForWeek, useIsPhone } from "@/lib/taskUi";
 import { CARD_COVERS } from "@/lib/taskLabels";
 import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { DAY_NAMES, RULE_OPTIONS, ruleLabel } from "@/lib/routineRules";
 import { RoutineHeader } from "@/components/tasks/RoutineHeader";
 import type { TaskTemplate } from "~backend/task/types";
@@ -107,8 +108,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   // Too narrow for seven readable day columns: a day at a time, with tabs.
   const oneDay = useIsNarrowForWeek();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; });
+  usePanelKeys(dialogRef, open, onClose);
 
   const { data, isLoading } = useQuery({
     queryKey: ["task-templates"],
@@ -270,15 +270,6 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   const now = currentSlot();
   const [phoneDay, setPhoneDay] = useState<string>(now.slice(0, 2));
 
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onCloseRef.current(); };
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); opener?.focus?.({ preventScroll: true }); };
-  }, [open]);
-
   if (!open) return null;
 
   const cell = (slot: string, opts: { title?: React.ReactNode; row?: boolean; minHeight?: number; compact?: boolean }) => (
@@ -320,7 +311,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
         aria-modal="true"
         aria-labelledby="rp-title"
         style={{
-          position: "relative", width: isPhone ? "100%" : "min(1440px, 100%)", maxHeight: isPhone ? "94vh" : "calc(100vh - 40px)",
+          position: "relative", width: isPhone ? "100%" : "min(1440px, 100%)", maxHeight: isPhone ? "94dvh" : "calc(100dvh - 40px)",
           display: "flex", flexDirection: "column", background: "var(--cal-bg)", outline: "none",
           borderRadius: isPhone ? "28px 28px 0 0" : 28, boxShadow: "var(--cal-pop)", overflow: "hidden",
         }}
@@ -588,7 +579,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={commitName}
-            onKeyDown={(e) => { if (e.key === "Enter") commitName(); if (e.key === "Escape") { setName(card.name); setRenaming(false); } }}
+            onKeyDown={(e) => { if (e.key === "Enter") commitName(); if (e.key === "Escape") { e.preventDefault(); setName(card.name); setRenaming(false); } }}
             className="cal-field"
             style={{ flex: 1, height: 30, fontSize: 13, fontWeight: 600 }}
           />

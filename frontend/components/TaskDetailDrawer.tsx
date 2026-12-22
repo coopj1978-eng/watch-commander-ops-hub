@@ -18,6 +18,7 @@ import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
 import { autoStatusFor, canEditTaskDetails, priorityKey, rewordLine, tickTime } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton, LineLinkText } from "@/components/tasks/LineEditInput";
 import { readTypedLink } from "@/lib/lineLinks";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import type { Task, TaskColumn, ChecklistItem, TaskPriority } from "~backend/task/types";
 
@@ -53,7 +54,7 @@ const ITEM_CLS = "rounded-[10px] py-2 pl-3 text-sm focus:bg-[var(--cal-surface-2
    Plain CSS so hover / pressed / disabled states sit next to the base look.
    None of these set `display` on anything that uses a Tailwind show/hide class. */
 const CSS = `
-.tdd-lbl{font-size:12px;font-weight:600;color:var(--cal-muted);letter-spacing:.06em;text-transform:uppercase}
+.tdd-lbl{font-size:14px;font-weight:500;color:var(--cal-ink)}
 .tdd-k{font-size:11px;font-weight:600;color:var(--cal-muted);letter-spacing:.04em;text-transform:uppercase;line-height:1.2}
 .tdd-v{font-size:14px;font-weight:600;line-height:1.3}
 .tdd-title{flex:none;width:100%;background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0;padding:0 0 4px;outline:none;resize:none;overflow:hidden;font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--cal-ink);transition:border-color .15s}
@@ -120,7 +121,7 @@ function Dot({ color, size = 8 }: { color: string; size?: number }) {
   return <span aria-hidden="true" style={{ display: "inline-block", width: size, height: size, borderRadius: "50%", flex: "none", background: color }} />;
 }
 
-/** Uppercase label above a control, as in the design's right rail. */
+/** A label above a control, in the same words and size as every other form's. */
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -247,7 +248,8 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   }, [showCoverPicker]);
 
   const updateMutation = useMutation({
-    mutationFn: async (updates: any) => backend.task.update(task!.id, updates),
+    // Which task goes with the change: what's typed is still being saved as the pop-up closes.
+    mutationFn: async ({ id, updates }: { id: number; updates: any }) => backend.task.update(id, updates),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
     onError: (err: Error) => {
       toast({
@@ -272,13 +274,31 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     onError: (err: Error) => toast({ title: "Couldn't delete the task", description: err.message, variant: "destructive" }),
   });
 
+  // Once anything on a new card has been sent, it's kept.
+  const sentFor = useRef<number | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  /** Closes it, saving what's being typed. A new card nobody put anything on
+      isn't kept: it would sit on everyone's board as "New Task". */
+  const close = () => {
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && panel.current?.contains(at)) at.blur();
+    const typed = [title === task?.title ? "" : title, description, newChecklistItem, linkUrl].some((words) => words.trim());
+    if (task && isNewTask && sentFor.current !== task.id && !typed) {
+      onDelete?.(task.id);
+      backend.task.deleteTask(task.id).catch(() => {}).finally(() => queryClient.invalidateQueries({ queryKey: ["tasks"] }));
+    }
+    onClose();
+  };
+  usePanelKeys(panel, !!task, close);
+
   if (!task) return null;
 
   /** Saves, and gives back the task as it now is (null if it wasn't saved: that's been said, and the fields put back). */
   const save = async (updates: any): Promise<Task | null> => {
     setSaving(true);
+    sentFor.current = task.id;
     try {
-      const saved = (await updateMutation.mutateAsync(updates)) as unknown as Task;
+      const saved = (await updateMutation.mutateAsync({ id: task.id, updates })) as unknown as Task;
       setOnlyMe(!!saved.only_me);
       return saved;
     } catch { return null; }
@@ -598,15 +618,18 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
       <style>{CSS}</style>
 
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40" style={{ background: "var(--cal-scrim)" }} onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 z-40" style={{ background: "var(--cal-scrim)" }} onClick={close} aria-hidden="true" />
 
       {/* Panel — centred on desktop, a bottom sheet on phones (v2 design). */}
-      <div className="cal-ui vv-fit fixed inset-0 z-50 flex items-end sm:items-start justify-center overflow-y-auto sm:py-10 sm:px-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="cal-ui vv-fit fixed inset-0 z-50 flex items-end sm:items-start justify-center overflow-y-auto sm:py-10 sm:px-4" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
         <div
+          ref={panel}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={title || "Task"}
-          className="cal-panel relative w-full sm:max-w-[860px] flex flex-col overflow-hidden sm:overflow-visible rounded-t-[28px] sm:rounded-[26px] max-h-[calc(100dvh_-_52px)] sm:max-h-none sm:border"
+          // web-design-ok: the panel itself takes the keyboard as it opens; a ring round all of it says nothing
+          className="cal-panel outline-none relative w-full sm:max-w-[860px] flex flex-col overflow-hidden sm:overflow-visible rounded-t-[28px] sm:rounded-[26px] max-h-[calc(100dvh_-_52px)] sm:max-h-none sm:border"
           style={{ background: "var(--cal-surface)", borderColor: "var(--cal-line)", boxShadow: "var(--cal-pop)", color: "var(--cal-ink)" }}
         >
           {canEdit && <input ref={fileInputRef} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={handleFileUpload} />}
@@ -635,7 +658,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                 aria-label="Close"
                 className="tdd-onimg cal-focus hidden sm:grid place-items-center"
                 style={{ position: "absolute", right: 14, top: 14, width: 36, height: 36, borderRadius: 10 }}
-                onClick={onClose}
+                onClick={close}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -681,7 +704,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                   <ImageIcon className="h-4 w-4" />
                 </button>
               )}
-              <button type="button" aria-label="Close" className={closeButtonCls} onClick={onClose}>
+              <button type="button" aria-label="Close" className={closeButtonCls} onClick={close}>
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -917,7 +940,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                               placeholder="Add an item…"
                               value={newChecklistItem}
                               onChange={(e) => setNewChecklistItem(e.target.value)}
-                              onKeyDown={(e) => { if (e.key === "Enter") handleAddChecklistItem(); if (e.key === "Escape") cancelAddItem(); }}
+                              onKeyDown={(e) => { if (e.key === "Enter") handleAddChecklistItem(); if (e.key === "Escape") { e.preventDefault(); cancelAddItem(); } }}
                               autoFocus
                             />
                             <button type="button" className="tdd-primary cal-focus" style={{ height: 40, padding: "0 14px", borderRadius: 12, fontSize: 13 }} onClick={handleAddChecklistItem}>Add</button>
