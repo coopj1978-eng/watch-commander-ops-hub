@@ -1,3 +1,4 @@
+import { onTouchScreen } from "@/lib/touchPopupFocus";
 import { useState, useEffect, useRef } from "react";
 import { X, MapPin, AlignLeft, Ban, CalendarClock, BellRing } from "lucide-react";
 import type { CalendarEvent, CalendarVisibility } from "~backend/calendar/types";
@@ -109,9 +110,10 @@ export default function EventForm({
   const canStrike =
     isEditing && !!onStrike && !(initialData as { shift_adjustment_id?: number | null } | undefined)?.shift_adjustment_id;
 
+  // A new event is ready to type in. Not on a phone, where the keyboard would come up over the form.
   useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
+    if (!isEditing && !onTouchScreen()) titleRef.current?.focus();
+  }, [isEditing]);
 
   // Keep the end at least an hour after the start when the start moves past it.
   const keepEndAfter = (newStart: Date) => {
@@ -368,12 +370,12 @@ export default function EventForm({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {canStrike && !cancelled && !striking && (
-            <button type="button" onClick={() => setStriking(true)} className="cal-focus" style={{ border: "none", background: "transparent", color: "var(--cal-day-dot)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
+            <button type="button" onClick={() => setStriking(true)} className="cal-focus" style={{ border: "none", background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
               Cancel event…
             </button>
           )}
           {isEditing && onDelete && (
-            <button type="button" onClick={onDelete} className="cal-focus" style={{ border: "none", background: "transparent", color: "var(--cal-danger-dot)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
+            <button type="button" onClick={onDelete} className="cal-focus" style={{ border: "none", background: "transparent", color: "var(--destructive)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
               Delete
             </button>
           )}

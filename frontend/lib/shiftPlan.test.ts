@@ -174,7 +174,7 @@ describe("the calendar on a shift", () => {
 describe("when an entry is", () => {
   it("gives its times, with the day only when it isn't the shift's", () => {
     expect(entryWhen(event({}), wednesdayDay)).toBe("10:30–12:00");
-    expect(entryWhen(event({ start_time: "2026-12-25T07:30:00Z", end_time: "2026-12-25T08:00:00Z" }), christmasEve)).toBe("Fri 25 Dec · 07:30–08:00");
+    expect(entryWhen(event({ start_time: "2026-12-25T07:30:00Z", end_time: "2026-12-25T08:00:00Z" }), christmasEve)).toBe("Fri 25 Dec, 07:30–08:00");
     expect(entryWhen(event({ start_time: "2026-12-24T18:00:00Z", end_time: "2026-12-25T08:00:00Z" }), christmasEve)).toBe("18:00–08:00");
     expect(entryWhen(event({ start_time: "2026-12-23T10:30:00Z", end_time: "2026-12-23T10:30:00Z" }), wednesdayDay)).toBe("10:30");
   });
@@ -189,8 +189,8 @@ describe("when an entry is", () => {
 describe("whose calendar", () => {
   it("is named as on the calendar page", () => {
     expect(calendarName({ calendar_visibility: "watch", event_type: "watch" }, "Blue")).toBe("Blue Watch");
-    expect(calendarName({ calendar_visibility: "station", event_type: "meeting" }, "Blue")).toBe("Springburn Station · everyone");
-    expect(calendarName({ calendar_visibility: "personal", event_type: "personal" }, "Blue")).toBe("Personal · only you");
-    expect(calendarName({ calendar_visibility: "personal", event_type: "reminder" }, "Blue")).toBe("Private reminder · only you");
+    expect(calendarName({ calendar_visibility: "station", event_type: "meeting" }, "Blue")).toBe("Springburn Station, everyone");
+    expect(calendarName({ calendar_visibility: "personal", event_type: "personal" }, "Blue")).toBe("Personal, only you see it");
+    expect(calendarName({ calendar_visibility: "personal", event_type: "reminder" }, "Blue")).toBe("Private reminder, only you see it");
   });
 });

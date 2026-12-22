@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CalendarDays, CalendarPlus, ClipboardPlus, GraduationCap, Plus, X, type LucideIcon } from "lucide-react";
 import { focusPopupItselfOnTouch, leaveOpenerAloneOnTouch } from "@/lib/touchPopupFocus";
@@ -33,6 +33,7 @@ export const newItemsFor = (isManager: boolean) =>
   isManager ? ITEMS : ITEMS.filter((i) => CREW_HINTS[i.kind]).map((i) => ({ ...i, hint: CREW_HINTS[i.kind]! }));
 
 export function CalendarNewButton({ onPick, isManager = true }: { onPick: (kind: NewKind) => void; isManager?: boolean }) {
+  const picked = useRef<NewKind | null>(null);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -48,9 +49,18 @@ export function CalendarNewButton({ onPick, isManager = true }: { onPick: (kind:
           <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} /> New
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="w-64 p-1.5">
+      <DropdownMenuContent
+        align="end" sideOffset={6} className="w-64 p-1.5"
+        // The form opens once the menu has gone and "New" has the keyboard back: a menu
+        // still on its way out would take it from the form's first box.
+        onCloseAutoFocus={() => {
+          const kind = picked.current;
+          picked.current = null;
+          if (kind) setTimeout(() => onPick(kind));
+        }}
+      >
         {newItemsFor(isManager).map(({ kind, label, hint, Icon, tint }) => (
-          <DropdownMenuItem key={kind} onSelect={() => onPick(kind)} className="gap-3 py-2">
+          <DropdownMenuItem key={kind} onSelect={() => { picked.current = kind; }} className="gap-3 py-2">
             <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", tint)}>
               <Icon className="h-4 w-4" />
             </span>

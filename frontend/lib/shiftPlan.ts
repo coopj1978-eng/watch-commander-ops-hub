@@ -161,7 +161,7 @@ export function entryWhen(e: { start_time: string; end_time: string; all_day?: b
   const from = ukParts(s).date;
   const to = ukParts(end).date;
   const times = end > s ? `${hhmm(s)}–${hhmm(end)}` : hhmm(s);
-  if (from === to) return from === shift.date ? times : `${day(s)} · ${times}`;
+  if (from === to) return from === shift.date ? times : `${day(s)}, ${times}`;
   // Runs past midnight: a night shift's own hours need no dates.
   if (from === shift.date && to === addDaysIso(from, 1)) return times;
   return `${day(s)} ${hhmm(s)} – ${day(end)} ${hhmm(end)}`;
@@ -169,8 +169,8 @@ export function entryWhen(e: { start_time: string; end_time: string; all_day?: b
 
 /** Whose calendar an entry is on, worded as the calendar page does. */
 export function calendarName(e: Pick<CalendarEvent, "calendar_visibility" | "event_type" | "watch">, watch?: string | null): string {
-  if (e.event_type === "reminder") return "Private reminder · only you";
-  if (e.calendar_visibility === "station") return "Springburn Station · everyone";
+  if (e.event_type === "reminder") return "Private reminder, only you see it";
+  if (e.calendar_visibility === "station") return "Springburn Station, everyone";
   if (e.calendar_visibility === "watch") return `${e.watch || watch || "Your"} Watch`;
-  return "Personal · only you";
+  return "Personal, only you see it";
 }

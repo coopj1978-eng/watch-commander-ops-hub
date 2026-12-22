@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { ArrowRight, Users, X } from "lucide-react";
 import type { crewing } from "@/client";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { ridingLevel, ridingShortText, skillsUnknownText } from "./CalendarWidget";
 
 // Tap a shift's riding count on the calendar (Nov 2026): who's away and why,
@@ -35,6 +37,8 @@ export default function CalendarRidingPeek({
   onClose: () => void;
   onOpenBoard: () => void;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelKeys(panel, true, onClose);
   const level = ridingLevel(shift);
   const night = shift.shift_type.includes("Night");
   const text = ridingShortText(shift);
@@ -47,18 +51,18 @@ export default function CalendarRidingPeek({
   const unknown = skillsUnknownText(shift);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${watch} Watch ${shift.shift_type} riding`} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`${watch} Watch ${shift.shift_type} riding`} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <span style={{ width: 12, height: 12, borderRadius: 4, marginTop: 6, flex: "none", background: `var(--cal-${night ? "night" : "day"}-dot)` }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ margin: 0, fontSize: 11.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
-            {watch} Watch · {shift.shift_type}
+            {watch} Watch, {shift.shift_type}
           </p>
           <h2 style={{ margin: "4px 0 0", fontSize: 19, lineHeight: 1.25, fontWeight: 650, letterSpacing: "-.01em", display: "flex", alignItems: "center", gap: 8 }}>
             <Users className="h-5 w-5" aria-hidden /> {shift.available} of {shift.total} available
           </h2>
           <p className="cal-mono" style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--cal-ink-2)" }}>
-            {dayLabel(shift.date)} · {night ? "18:00–08:00" : "08:00–18:00"}
+            {dayLabel(shift.date)}, {night ? "18:00–08:00" : "08:00–18:00"}
           </p>
         </div>
         <button
@@ -77,7 +81,7 @@ export default function CalendarRidingPeek({
       </div>
 
       <div>
-        <p style={section}>Away · {shift.away.length}</p>
+        <p style={section}>Away ({shift.away.length})</p>
         {shift.away.length === 0 ? (
           <p style={{ margin: 0, fontSize: 13, color: "var(--cal-muted)" }}>Nobody booked off.</p>
         ) : (
@@ -89,7 +93,7 @@ export default function CalendarRidingPeek({
 
       {shift.covers.length > 0 && (
         <div>
-          <p style={section}>Coming in · {shift.covers.length}</p>
+          <p style={section}>Coming in ({shift.covers.length})</p>
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {shift.covers.map((c, i) => <Row key={i} name={c.name} why={c.why} />)}
           </ul>

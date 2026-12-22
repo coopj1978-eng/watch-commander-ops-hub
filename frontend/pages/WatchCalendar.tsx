@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -19,12 +19,12 @@ import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import RosterDayDialog, { ROSTER_DAYS_KEY } from "@/components/RosterDayDialog";
 import WatchRosterDays from "@/components/WatchRosterDays";
 import { withRosterDays } from "@/lib/rosterDays";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import type { CalendarVisibility } from "~backend/calendar/types";
-import type { Task } from "~backend/task/types";
-import type { Inspection } from "~backend/inspection/types";
 import { getShiftForDate, getShiftsForDateRange, hasRotaConfig } from "@/lib/shiftRota";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { myDays as buildMyDays } from "@/lib/myShifts";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 
@@ -129,7 +129,7 @@ export default function UnifiedCalendar() {
   // Everything you may see in the range, in one go — the server applies the
   // calendar's rules (no one else's personal entries or reminders; watch
   // events for the watch shown). The calendars menu then filters on screen.
-  const { data: rangeEvents = [] } = useQuery({
+  const { data: rangeEvents = [], isPending: eventsPending, isError: eventsFailed, refetch: loadEvents } = useQuery({
     queryKey: [CALENDAR_EVENTS_KEY, watchShown, startISO, endISO],
     queryFn: async () => {
       const r = await backend.calendar.list({
@@ -315,13 +315,9 @@ export default function UnifiedCalendar() {
     refreshCalendar(queryClient);
   }
 
-  // Escape closes the add/edit panel or the event card.
-  useEffect(() => {
-    if (!formOpen && !peek && !ridingPeek && !dayPeek) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { closeForm(); setPeek(null); setRidingPeek(null); setDayPeek(null); } };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [formOpen, peek, ridingPeek, dayPeek]);
+  // The add/edit panel keeps the keyboard while it's open, and Escape closes it (the cards do the same themselves).
+  const formPanel = useRef<HTMLDivElement>(null);
+  usePanelKeys(formPanel, formOpen, () => closeForm());
 
   // ─── Handlers ────────────────────────────────────────────────────────────────
   const handleSlotClick = (date: Date, anchor?: CalendarAnchor) => {
@@ -537,7 +533,14 @@ export default function UnifiedCalendar() {
 
   return (
     <div className="cal-ui">
+      {eventsFailed && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm">
+          <span>The calendar didn't load, so a day may look empty when it isn't.</span>
+          <Button size="sm" variant="outline" onClick={() => loadEvents()}>Try again</Button>
+        </div>
+      )}
       <CalendarWidget
+        loading={eventsPending}
         events={allEvents as any}
         tasks={(visibleCalendars.has("tasks") ? tasks : []) as any}
         inspections={(visibleCalendars.has("inspections") ? inspections : []) as any}
@@ -585,7 +588,7 @@ export default function UnifiedCalendar() {
             onClick={closeForm}
             style={{ position: "absolute", inset: 0, background: isPhone || !formAnchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
           />
-          <div role="dialog" aria-modal="true" aria-label={editingEvent ? "Edit event" : "New event"} style={panelStyle}>
+          <div ref={formPanel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={editingEvent ? "Edit event" : "New event"} style={panelStyle}>
             <EventForm
               key={editingEvent ? `edit-${editingEvent.id}` : `new-${formDate.getTime()}`}
               date={formDate}

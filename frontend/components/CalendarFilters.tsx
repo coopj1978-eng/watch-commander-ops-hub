@@ -129,7 +129,7 @@ export default function CalendarFilters({
 
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Overlays · read-only
+          Shown for reference
         </DropdownMenuLabel>
         {OVERLAYS.map((l) => (
           <DropdownMenuCheckboxItem
@@ -150,7 +150,7 @@ export default function CalendarFilters({
             onSelect={keepOpen}
           >
             <Swatch colour="var(--cal-ink-2)" on={visible.has("shifts")} />
-            <span className="flex-1 text-sm">Shift rota · {watchShown}</span>
+            <span className="flex-1 text-sm">{watchShown} Watch shift rota</span>
           </DropdownMenuCheckboxItem>
         )}
         {watchShown && visible.has("shifts") && (

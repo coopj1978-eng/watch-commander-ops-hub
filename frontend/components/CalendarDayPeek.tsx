@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { ChevronRight, X } from "lucide-react";
 import type { CalendarEvent } from "~backend/calendar/types";
 import { cn } from "@/lib/utils";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { calKey, myDayText, type CalendarDayOpen, type CalendarItem } from "./CalendarWidget";
 import { newItemsFor, type NewKind } from "./CalendarNewMenu";
 
@@ -39,6 +41,8 @@ export default function CalendarDayPeek({
   onOpenBooking?: () => void;
   onAdd: (kind: NewKind) => void;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelKeys(panel, true, onClose);
   const { date, shift, note } = day;
   const items = [...day.items].sort(dayOrder);
   const title = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -46,7 +50,7 @@ export default function CalendarDayPeek({
     ? null
     : shift.isLeave
     ? "Leave"
-    : `${shift.shiftType}${shift.startTime ? ` · ${shift.startTime}–${shift.endTime}` : ""}`;
+    : `${shift.shiftType}${shift.startTime ? `, ${shift.startTime}–${shift.endTime}` : ""}`;
   const label: React.CSSProperties = {
     margin: 0, fontSize: 11.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: "var(--cal-muted)",
   };
@@ -59,7 +63,7 @@ export default function CalendarDayPeek({
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={label}>{date.toLocaleDateString("en-GB", { weekday: "long" })}</p>
@@ -127,7 +131,7 @@ export default function CalendarDayPeek({
                       {it.type === "task" ? it.title.replace(/^Task: /, "") : it.title}
                     </span>
                     <span className="cal-mono" style={{ display: "block", marginTop: 2, fontSize: 11.5, color: "var(--cal-muted)" }}>
-                      {whenOn(it, date)}{cancelled ? " · cancelled" : ""}
+                      {whenOn(it, date)}{cancelled ? ", cancelled" : ""}
                     </span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0" style={{ alignSelf: "center", color: "var(--cal-muted)" }} />

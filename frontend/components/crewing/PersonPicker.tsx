@@ -37,6 +37,7 @@ function Group({ title, warn, children }: { title: string; warn?: boolean; child
   return (
     <section>
       <h3 className={cn(
+        // web-design-ok: sticks to the top of the pop-up's own list, not the screen
         "sticky top-0 z-10 flex items-center gap-1.5 border-b border-border/60 bg-muted px-5 py-1.5 text-xs font-medium",
         warn ? "text-warning" : "text-muted-foreground",
       )}>

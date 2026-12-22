@@ -1,8 +1,11 @@
+import { useRef } from "react";
 import { ArrowRight, Ban, BellRing, FileText, Lock, MapPin, Pencil, X } from "lucide-react";
 import { REMINDER_OPTIONS } from "@/components/EventForm";
 import type { CalendarEvent } from "~backend/calendar/types";
 import type { Task } from "~backend/task/types";
 import type { Inspection } from "~backend/inspection/types";
+import { priorityLabel } from "@/lib/taskUi";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { calKey, type CalendarItem } from "./CalendarWidget";
 
 // Click something on the calendar and this card says what it is first
@@ -20,9 +23,9 @@ function whenText(item: CalendarItem): string {
   const s = item.startTime, e = item.endTime;
   if (item.allDay) {
     const lastDay = new Date(e.getTime() - 1);
-    return sameDay(s, lastDay) || e <= s ? `${dayLabel(s)} · All day` : `${dayLabel(s)} – ${dayLabel(lastDay)} · All day`;
+    return sameDay(s, lastDay) || e <= s ? `${dayLabel(s)}, all day` : `${dayLabel(s)} – ${dayLabel(lastDay)}, all day`;
   }
-  return sameDay(s, e) ? `${dayLabel(s)} · ${hhmm(s)}–${hhmm(e)}` : `${dayLabel(s)} ${hhmm(s)} – ${dayLabel(e)} ${hhmm(e)}`;
+  return sameDay(s, e) ? `${dayLabel(s)}, ${hhmm(s)}–${hhmm(e)}` : `${dayLabel(s)} ${hhmm(s)} – ${dayLabel(e)} ${hhmm(e)}`;
 }
 
 const STATUS: Record<string, string> = { NotStarted: "To do", InProgress: "In progress", Blocked: "Blocked", Done: "Done", Missed: "Missed" };
@@ -43,26 +46,28 @@ export default function CalendarEventPeek({
   onClose: () => void;
   primary?: PeekAction;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelKeys(panel, true, onClose);
   const k = calKey(item);
   const ev = item.type === "event" || item.type === "training" ? (item.data as CalendarEvent) : null;
   const task = item.type === "task" ? (item.data as Task) : null;
   const insp = item.type === "inspection" ? (item.data as Inspection) : null;
 
   const calendarName =
-    task ? "Task · on the shift board" :
+    task ? "Task on the shift board" :
     insp ? "Inspection" :
-    ev?.event_type === "reminder" ? "Private reminder · only you" :
-    k === "station" ? "Springburn Station · everyone" :
+    ev?.event_type === "reminder" ? "Private reminder, only you see it" :
+    k === "station" ? "Springburn Station, everyone" :
     k === "watch" ? `${ev?.watch || watchName} Watch` :
-    k === "training" ? `Training · ${ev?.calendar_visibility === "station" ? "station" : `${ev?.watch || watchName} Watch`}` :
-    "Personal · only you";
+    k === "training" ? `Training, ${ev?.calendar_visibility === "station" ? "station" : `${ev?.watch || watchName} Watch`}` :
+    "Personal, only you see it";
 
   const title = task ? item.title.replace(/^Task: /, "") : item.title;
   const notes = ev?.description || task?.description || insp?.notes;
   const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13.5, color: "var(--cal-ink-2)" };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <span style={{ width: 12, height: 12, borderRadius: 4, marginTop: 6, flex: "none", background: `var(--cal-${k}-dot)` }} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -125,8 +130,8 @@ export default function CalendarEventPeek({
         <p style={{ ...row, margin: 0 }}>
           <Lock className="h-4 w-4 shrink-0" style={{ marginTop: 2 }} />
           <span>
-            {task && <>{STATUS[task.status] ?? task.status} · {task.priority} priority{task.watch_unit ? ` · ${task.watch_unit} Watch` : ""}</>}
-            {insp && <>{insp.type} · {insp.status}</>}
+            {task && [STATUS[task.status] ?? task.status, `${priorityLabel(task.priority).toLowerCase()} priority`, task.watch_unit && `${task.watch_unit} Watch`].filter(Boolean).join(", ")}
+            {insp && `${insp.type}, ${insp.status}`}
             <br />
             <span style={{ color: "var(--cal-muted)", fontSize: 12 }}>
               {task ? "Changed on the task board, not here." : "Shown here for planning; read-only."}

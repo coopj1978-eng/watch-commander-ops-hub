@@ -5,6 +5,7 @@ import type { Task } from "~backend/task/types";
 import type { Inspection } from "~backend/inspection/types";
 import type { ShiftDay } from "@/lib/shiftRota";
 import { getShiftForDate } from "@/lib/shiftRota";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { crewing } from "@/client";
 import type { MyDay } from "@/lib/myShifts";
 
@@ -43,6 +44,8 @@ export interface CalendarDayOpen {
 }
 
 interface CalendarWidgetProps {
+  /** The events are still on their way: an empty day isn't "nothing planned" yet. */
+  loading?: boolean;
   events?: CalendarEvent[];
   tasks?: Task[];
   inspections?: Inspection[];
@@ -284,14 +287,14 @@ const MyDayOpenContext = createContext<((note: MyDay) => void) | null>(null);
 const myKind = (m?: MyDay): ShiftKind | null => (m?.state !== "in" ? null : m.shift === "Night" ? "night" : m.shift === "Day" ? "day" : null);
 
 export function myDayText(m: MyDay): string {
-  if (m.state === "off") return `You're off · ${m.label}`;
-  if (m.state === "asked") return `${m.label} asked for · waiting`;
-  const when = m.shift === "Day" ? " · Day 08–18" : m.shift === "Night" ? " · Night 18–08" : "";
+  if (m.state === "off") return `You're off: ${m.label}`;
+  if (m.state === "asked") return `${m.label} asked for, waiting`;
+  const when = m.shift === "Day" ? ", Day 08–18" : m.shift === "Night" ? ", Night 18–08" : "";
   // An orange day nobody has confirmed yet, and things to know about a shift
   // you're on anyway (a purple shift, a course).
-  if (m.state === "maybe") return `${m.label} · might be called in${when}`;
-  if (m.state === "note") return m.tone === "purple" ? `${m.label} · may be sent elsewhere` : m.label;
-  return `You're in · ${m.label}${when}`;
+  if (m.state === "maybe") return `${m.label}, might be called in${when}`;
+  if (m.state === "note") return m.tone === "purple" ? `${m.label}, may be sent elsewhere` : m.label;
+  return `You're in: ${m.label}${when}`;
 }
 
 /** A day of yours that takes its own colour over the whole box: an orange day, confirmed or not. */
@@ -463,7 +466,7 @@ function buildItems(events: CalendarEvent[], tasks: Task[], inspections: Inspect
   inspections.forEach((ins) => {
     const start = new Date(ins.scheduled_for);
     items.push({
-      id: ins.id, title: `${ins.type} · ${ins.address}`, startTime: start, endTime: new Date(start.getTime() + 7200000),
+      id: ins.id, title: `${ins.type}: ${ins.address}`, startTime: start, endTime: new Date(start.getTime() + 7200000),
       allDay: false, type: "inspection", calendarType: "other", data: ins,
     });
   });
@@ -750,7 +753,7 @@ function DayTile({ day, shift, showShift, onClick }: { day: Date; shift?: ShiftD
         display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "12px 6px 10px",
         borderRadius: 16, border: "none", font: "inherit", cursor: "pointer", minWidth: 0,
         ...(today
-          ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)", boxShadow: "var(--cal-pop)" }
+          ? { background: "var(--cal-brand)", color: "var(--cal-on-brand)" }
           : { background: "var(--cal-surface-2)", color: "var(--cal-ink)" }),
       }}
     >
@@ -758,6 +761,58 @@ function DayTile({ day, shift, showShift, onClick }: { day: Date; shift?: ShiftD
       <span className="cal-mono" style={{ fontSize: 26, fontWeight: 600, lineHeight: 1 }}>{day.getDate()}</span>
       {showShift ? <ShiftChip shift={shift} onBrand={today} /> : <span style={{ height: 20 }} />}
       <RidingCount day={day} onBrand={today} label />
+    </button>
+  );
+}
+
+/** Under a day's date: the shift, its times, a booking of your own, and how many can ride. */
+function ShiftLine({ day, shift, note, sayRest }: { day: Date; shift?: ShiftDay; note?: MyDay; sayRest?: boolean }) {
+  const offShift: React.CSSProperties | undefined = note?.state === "off" ? { textDecoration: "line-through", opacity: 0.6 } : undefined;
+  // "Rest" says nothing when you're in on an extra shift.
+  const chip = !!shift || (!!sayRest && note?.state !== "in");
+  if (!chip && !note) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+      {chip && <span style={offShift}><ShiftChip shift={shift} /></span>}
+      {shift?.startTime && !shift.isLeave && (
+        <span className="cal-mono" style={{ color: "var(--cal-muted)", ...offShift }}>{shift.startTime}–{shift.endTime}</span>
+      )}
+      <MyDayPill note={note} />
+      <RidingCount day={day} />
+      <RidingNote day={day} />
+    </span>
+  );
+}
+
+/** An event in a phone's list. There's room there: a long title ("… – H4H · Day
+    Shift (covering …)") runs to a second line rather than being cut. */
+function PhoneEvent({ item, onClick }: { item: CalendarItem; onClick: (e: React.MouseEvent) => void }) {
+  const k = calKey(item);
+  return (
+    <button
+      type="button"
+      title={itemTooltip(item)}
+      onClick={onClick}
+      className="cal-focus"
+      style={{
+        display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left", font: "inherit", border: "none",
+        borderRadius: 12, padding: "10px 12px", background: blockBg(item), color: tok(k, "fg"), cursor: isReadOnly(item) ? "default" : "pointer",
+      }}
+    >
+      <span className="cal-mono" style={{ fontSize: 12, minWidth: 44, flex: "none", paddingTop: 1, whiteSpace: "nowrap" }}>
+        {item.allDay ? "All day" : hhmm(item.startTime)}
+      </span>
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
+        <span style={{ display: "flex", alignItems: "flex-start", gap: 6, minWidth: 0 }}>
+          <span style={{ display: "flex", flex: "none", paddingTop: 5 }}><Dot k={k} /></span>
+          <span style={{ ...titleStyle(item), fontSize: 14, whiteSpace: "normal", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{item.title}</span>
+          <ItemIcons item={item} />
+        </span>
+        {!item.allDay && (
+          <span className="cal-mono" style={{ fontSize: 11.5, opacity: 0.85 }}>{hhmm(item.startTime)} – {hhmm(item.endTime)}</span>
+        )}
+        <StateBadges item={item} />
+      </span>
     </button>
   );
 }
@@ -795,7 +850,7 @@ function AllDayLane({
     <div
       style={{
         display: "grid", gridTemplateColumns: `${TIME_COL}px repeat(${days.length}, minmax(0, 1fr))`,
-        columnGap: 8, rowGap: 4, marginTop: 12, padding: "8px 0", borderTop: "1px solid var(--cal-line)",
+        columnGap: 8, rowGap: 4, marginTop: days.length > 1 ? 12 : 0, padding: "8px 0", borderTop: days.length > 1 ? "1px solid var(--cal-line)" : undefined,
         borderBottom: "1px solid var(--cal-line)", alignItems: "center",
       }}
     >
@@ -829,26 +884,34 @@ function TimeGridCard({
   onDayClick?: (date: Date) => void;
 }) {
   const showShift = !!userWatch || shiftSchedule.length > 0;
+  const mine = useMyDays();
   const cols = `${TIME_COL}px repeat(${days.length}, minmax(0, 1fr))`;
   return (
     <section className="cal-card" style={{ borderRadius: 24, overflowX: "auto" }}>
       <div style={{ minWidth: days.length > 1 ? 820 : 0, padding: "12px 12px 16px 0" }}>
-        <div style={{ display: "grid", gridTemplateColumns: cols, gap: "0 8px" }}>
-          <span />
-          {days.map((d) => (
-            <DayTile
-              key={d.toISOString()}
-              day={d}
-              shift={getShiftsForDay(shiftSchedule, d, userWatch)[0]}
-              showShift={showShift}
-              onClick={days.length > 1 ? () => onDayClick?.(d) : undefined}
-            />
-          ))}
-        </div>
+        {days.length === 1 ? showShift && (
+          // One day: the heading above says which, so this is only the shift.
+          <div style={{ padding: "4px 8px 12px 20px", borderBottom: "1px solid var(--cal-line)" }}>
+            <ShiftLine day={days[0]} shift={getShiftsForDay(shiftSchedule, days[0], userWatch)[0]} note={mine?.get(isoDate(days[0]))} sayRest />
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: cols, gap: "0 8px" }}>
+            <span />
+            {days.map((d) => (
+              <DayTile
+                key={d.toISOString()}
+                day={d}
+                shift={getShiftsForDay(shiftSchedule, d, userWatch)[0]}
+                showShift={showShift}
+                onClick={() => onDayClick?.(d)}
+              />
+            ))}
+          </div>
+        )}
         <AllDayLane days={days} items={items} onEventClick={onEventClick} />
         <div
           ref={scrollRef}
-          style={{ marginTop: 4, overflowY: "auto", height: "clamp(440px, calc(100vh - 360px), 900px)" }}
+          style={{ marginTop: 4, overflowY: "auto", height: `clamp(440px, calc(100dvh - ${days.length > 1 ? 360 : 270}px), 900px)` }}
         >
           <div style={{ display: "grid", gridTemplateColumns: cols, columnGap: 8 }}>
             <HourLabels />
@@ -1044,8 +1107,8 @@ function YearView({
           {chip("night", "Night")}
           {chip("leave", "Leave")}
           {chip("rest", "Rest")}
-          {tones.has("maybe") && toneKey("maybe", "Orange · might be called in")}
-          {tones.has("orange") && toneKey("orange", "Orange · confirmed")}
+          {tones.has("maybe") && toneKey("maybe", "Orange, might be called in")}
+          {tones.has("orange") && toneKey("orange", "Orange, confirmed")}
           {tones.has("purple") && toneKey("purple", "Purple shift")}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--cal-ink-2)" }}>
             <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--cal-ink)" }} /> Something on
@@ -1091,7 +1154,7 @@ function YearView({
                   )}
                   {leaveDays > 0 && (
                     <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 999, background: tok("leave", "bg"), color: tok("leave", "fg") }}>
-                      Leave · {leaveDays}d
+                      Leave, {leaveDays}d
                     </span>
                   )}
                 </span>
@@ -1159,8 +1222,10 @@ const CAL_LABEL: Record<CalKey, string> = {
 };
 
 function AgendaView({
-  start, items, shiftSchedule, userWatch, onEventClick, onDayClick, onDayOpen,
+  start, items, shiftSchedule, userWatch, onEventClick, onDayClick, onDayOpen, phone, loading,
 }: {
+  phone?: boolean;
+  loading?: boolean;
   start: Date;
   items: CalendarItem[];
   shiftSchedule: ShiftDay[];
@@ -1201,6 +1266,19 @@ function AgendaView({
 
   const short = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 
+  if (loading) {
+    return (
+      <section className="cal-card flex flex-col gap-4 p-5" aria-label="Loading the calendar" aria-busy="true">
+        {[...Array(6)].map((_, i) => (
+          <div key={i} className="flex gap-4">
+            <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+            <Skeleton className="h-10 flex-1 rounded-lg" />
+          </div>
+        ))}
+      </section>
+    );
+  }
+
   return (
     <section className="cal-card" style={{ padding: "6px 0", overflow: "hidden" }}>
       {rows.map((r, i) => {
@@ -1222,20 +1300,18 @@ function AgendaView({
             <div key={`q${i}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 20px", color: "var(--cal-muted)", fontSize: 12 }}>
               <span style={{ flex: 1, height: 1, background: "var(--cal-line)" }} />
               <span>
-                {r.count === 1 ? short(r.from) : `${short(r.from)} – ${short(r.to)}`} · rest{r.count > 1 ? ` (${r.count} days)` : ""}
+                {r.count === 1 ? short(r.from) : `${short(r.from)} – ${short(r.to)}`}, rest{r.count > 1 ? ` (${r.count} days)` : ""}
               </span>
               <span style={{ flex: 1, height: 1, background: "var(--cal-line)" }} />
             </div>
           );
         }
         const isToday = sameDay(r.date, today);
-        const k = shiftKind(r.shift);
-        const offShift: React.CSSProperties | undefined = r.note?.state === "off" ? { textDecoration: "line-through", opacity: 0.6 } : undefined;
         return (
           <div
             key={`d${i}`}
             style={{
-              display: "grid", gridTemplateColumns: "64px minmax(0, 1fr)", gap: 14, padding: "10px 20px",
+              display: "grid", gridTemplateColumns: `${phone ? 46 : 64}px minmax(0, 1fr)`, gap: phone ? 10 : 14, padding: phone ? "12px 14px" : "10px 20px",
               borderTop: "1px solid var(--cal-line)",
               background: isToday ? "var(--cal-brand-soft)" : undefined,
             }}
@@ -1260,22 +1336,13 @@ function AgendaView({
               <span className="cal-mono" style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.15 }}>{r.date.getDate()}</span>
             </button>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, paddingTop: 2 }}>
-              {(k || r.note) && (
-                <span style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12 }}>
-                  {k && <span style={offShift}><ShiftChip shift={r.shift} /></span>}
-                  {r.shift?.startTime && !r.shift.isLeave && (
-                    <span className="cal-mono" style={{ color: "var(--cal-muted)", ...offShift }}>{r.shift.startTime}–{r.shift.endTime}</span>
-                  )}
-                  <MyDayPill note={r.note} />
-                  <RidingCount day={r.date} />
-                  <RidingNote day={r.date} />
-                </span>
-              )}
+              <ShiftLine day={r.date} shift={r.shift} note={r.note} />
               {r.items.length === 0 ? (
-                <span style={{ fontSize: 13, color: "var(--cal-muted)" }}>{k || r.note ? "Nothing planned" : "Rest · nothing on"}</span>
+                <span style={{ fontSize: 13, color: "var(--cal-muted)" }}>{r.shift || r.note ? "Nothing planned" : "Rest day, nothing on"}</span>
               ) : (
                 r.items.map((it) => {
                   const ck = calKey(it);
+                  if (phone) return <PhoneEvent key={`${it.type}-${it.id}`} item={it} onClick={(e) => onEventClick?.(it, anchorOf(e))} />;
                   return (
                     <button
                       key={`${it.type}-${it.id}`}
@@ -1387,8 +1454,9 @@ function MobileMonth({
 }
 
 function MobileAgenda({
-  date, items, shiftSchedule, userWatch, onEventClick,
+  date, items, shiftSchedule, userWatch, onEventClick, loading,
 }: {
+  loading?: boolean;
   date: Date;
   items: CalendarItem[];
   shiftSchedule: ShiftDay[];
@@ -1397,7 +1465,6 @@ function MobileAgenda({
 }) {
   const shift = getShiftsForDay(shiftSchedule, date, userWatch)[0];
   const note = useMyDays()?.get(isoDate(date));
-  const offShift: React.CSSProperties | undefined = note?.state === "off" ? { textDecoration: "line-through", opacity: 0.6 } : undefined;
   const dayItems = items.filter((it) => spansDay(it, date)).sort(listOrder);
   return (
     <section className="cal-card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
@@ -1406,53 +1473,13 @@ function MobileAgenda({
           <span style={{ fontSize: 15, fontWeight: 600 }}>
             {date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
           </span>
-          {(!!userWatch || shiftSchedule.length > 0 || !!note) && (
-            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-              {/* "Rest" says nothing when you're in on an extra shift. */}
-              {!(note?.state === "in" && !shift) && <span style={offShift}><ShiftChip shift={shift} /></span>}
-              {shift?.startTime && <span className="cal-mono" style={{ fontSize: 11, color: "var(--cal-muted)", ...offShift }}>{shift.startTime}–{shift.endTime}</span>}
-              <MyDayPill note={note} />
-              <RidingCount day={date} />
-              <RidingNote day={date} />
-            </span>
-          )}
+          <ShiftLine day={date} shift={shift} note={note} sayRest={!!userWatch || shiftSchedule.length > 0} />
         </div>
       </div>
-      {dayItems.length === 0 ? (
-        <p style={{ margin: 0, padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--cal-muted)" }}>Nothing on — tap + to add</p>
+      {loading ? <Skeleton className="h-12 w-full rounded-xl" /> : dayItems.length === 0 ? (
+        <p style={{ margin: 0, padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--cal-muted)" }}>Nothing on. Tap + to add something.</p>
       ) : (
-        dayItems.map((it) => {
-          const k = calKey(it);
-          return (
-            <button
-              key={`${it.type}-${it.id}`}
-              type="button"
-              title={itemTooltip(it)}
-              onClick={(e) => onEventClick?.(it, anchorOf(e))}
-              className="cal-focus"
-              style={{
-                display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left", font: "inherit", border: "none",
-                borderRadius: 12, padding: "10px 12px", background: blockBg(it), color: tok(k, "fg"), cursor: isReadOnly(it) ? "default" : "pointer",
-              }}
-            >
-              <span className="cal-mono" style={{ fontSize: 12, minWidth: 44, flex: "none", paddingTop: 1, whiteSpace: "nowrap" }}>
-                {it.allDay ? "All day" : hhmm(it.startTime)}
-              </span>
-              <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
-                <span style={{ display: "flex", alignItems: "flex-start", gap: 6, minWidth: 0 }}>
-                  <span style={{ display: "flex", flex: "none", paddingTop: 5 }}><Dot k={k} /></span>
-                  {/* The day's list has the room: a long title ("… – H4H · Day Shift (covering …)") runs to a second line rather than being cut. */}
-                  <span style={{ ...titleStyle(it), fontSize: 14, whiteSpace: "normal", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{it.title}</span>
-                  <ItemIcons item={it} />
-                </span>
-                {!it.allDay && (
-                  <span className="cal-mono" style={{ fontSize: 11.5, opacity: 0.85 }}>{hhmm(it.startTime)} – {hhmm(it.endTime)}</span>
-                )}
-                <StateBadges item={it} />
-              </span>
-            </button>
-          );
-        })
+        dayItems.map((it) => <PhoneEvent key={`${it.type}-${it.id}`} item={it} onClick={(e) => onEventClick?.(it, anchorOf(e))} />)
       )}
     </section>
   );
@@ -1595,6 +1622,7 @@ function PhoneHeader({ date, onPrev, onNext, onToday, filters, list, onListChang
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function CalendarWidget({
+  loading,
   events = [],
   tasks = [],
   inspections = [],
@@ -1678,6 +1706,8 @@ export default function CalendarWidget({
         />
         {phoneList ? (
           <AgendaView
+            phone
+            loading={loading}
             start={currentDate}
             items={items}
             shiftSchedule={shiftSchedule}
@@ -1696,6 +1726,7 @@ export default function CalendarWidget({
               onDaySelect={onDateChange}
             />
             <MobileAgenda
+              loading={loading}
               date={currentDate}
               items={items}
               shiftSchedule={shiftSchedule}
@@ -1754,6 +1785,7 @@ export default function CalendarWidget({
         )}
         {view === "agenda" && (
           <AgendaView
+            loading={loading}
             start={currentDate}
             items={items}
             shiftSchedule={shiftSchedule}
