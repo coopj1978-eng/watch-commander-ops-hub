@@ -302,7 +302,7 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
     member.ba         && { label: "BA",   cls: "bg-muted text-muted-foreground" },
     member.prps       && { label: "PRPS", cls: "bg-muted text-muted-foreground" },
     isDriver(member) && { label: "Driver", cls: "bg-brand-soft text-brand-strong" },
-    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200" },
+    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-500/10 text-foreground" },
   ].filter(Boolean) as { label: string; cls: string }[];
 
   if (!skills.length) return null;
@@ -330,10 +330,10 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
 type ShiftAdjType = "flexi" | "training" | "h4h" | "toil";
 const OUTBOUND_ADJ_TYPES: ShiftAdjType[] = ["flexi", "training", "h4h", "toil"];
 const ADJ_BADGE: Record<ShiftAdjType, { label: string; cls: string }> = {
-  flexi:    { label: "Flexi",    cls: "text-amber-600"   },
-  training: { label: "Training", cls: "text-blue-600"    },
-  h4h:      { label: "H4H Away", cls: "text-purple-600"  },
-  toil:     { label: "TOIL",     cls: "text-emerald-600" },
+  flexi:    { label: "Flexi",    cls: "text-warning"   },
+  training: { label: "Training", cls: "text-info"    },
+  h4h:      { label: "H4H Away", cls: "text-purple-700 dark:text-purple-300" },
+  toil:     { label: "TOIL",     cls: "text-success" },
 };
 
 interface TileCardProps {
@@ -390,7 +390,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
 
       <div className="flex shrink-0 items-center gap-1">
         {onCanteen && (
-          <span className="grid h-5 w-5 place-items-center rounded-sm bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="On canteen">
+          <span className="grid h-5 w-5 place-items-center rounded-sm bg-amber-500/10 text-warning" title="On canteen">
             <ChefHat className="h-3 w-3" />
           </span>
         )}
@@ -581,7 +581,7 @@ function ExternalRosterTile({
       className={`relative w-full flex items-center gap-2.5 rounded-xl border border-dashed px-2.5 py-2 pr-9 select-none ${
         placedOn
           ? "border-border bg-muted/40 opacity-70"
-          : `border-amber-400 bg-amber-50 dark:bg-amber-950/30 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
+          : `border-amber-500/50 bg-amber-500/10 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
       {canEdit && (
@@ -590,7 +590,7 @@ function ExternalRosterTile({
           onPointerDown={e => e.stopPropagation()}
           onClick={e => { e.stopPropagation(); onDismiss(pending.tempId); }}
           aria-label={`Take ${pending.name} off the list`}
-          className="absolute top-1/2 right-1 -translate-y-1/2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
+          className="absolute top-1/2 right-1 -translate-y-1/2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-500/10 before:absolute before:-inset-2.5 before:content-['']"
         >
           <X className="h-3 w-3 text-muted-foreground" />
         </button>
@@ -599,7 +599,7 @@ function ExternalRosterTile({
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold leading-tight">{pending.name}</p>
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
-          <span className="shrink-0 text-[11px] font-medium text-amber-800 dark:text-amber-300">{kind}</span>
+          <span className="shrink-0 text-[11px] font-medium text-warning">{kind}</span>
           {member && <SkillBadges member={member} size="small" />}
         </div>
       </div>
@@ -655,7 +655,7 @@ function CoverNameTile({
       className={`w-full flex items-center gap-2.5 rounded-xl border px-2.5 py-2 select-none ${
         placed
           ? "border-border bg-muted/40 opacity-60"
-          : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
+          : `border-purple-500/30 bg-purple-500/10 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-brand" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
       <PersonAvatar name={name} tone="visitor" />
@@ -718,7 +718,7 @@ function SlotDropZone({
           type="button"
           onClick={onQuickAssign}
           title={`Put ${suggestion.name} in ${slot.label}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-300/80 bg-emerald-50/70 px-2.5 py-1.5 text-left text-xs text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20"
         >
           <Plus className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate font-semibold">{suggestion.name}</span>
@@ -733,17 +733,17 @@ function SlotDropZone({
             ${suggestion && !isDragActive ? "shrink-0 w-auto" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
             py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10
             ${highlight && dragQualifies === false
-              ? "border-red-500 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 scale-[1.02] shadow-sm"
+              ? "border-red-500 bg-red-500/15 text-destructive scale-[1.02] shadow-sm"
               : highlight
-              ? "border-green-500 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 scale-[1.02] shadow-sm"
+              ? "border-emerald-500 bg-emerald-500/15 text-success scale-[1.02] shadow-sm"
               : unqualForDrag
-              ? "border-red-300/70 bg-red-50/40 dark:bg-red-950/20 text-red-500/80"
+              ? "border-red-500/30 bg-red-500/10 text-destructive"
               : isDragActive
               // web-design-ok: seats pulse only while someone is being dragged: it answers the drag
               ? "border-brand/40 bg-brand/10 text-brand animate-pulse"
               : slot.required
-              ? "border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/10 text-amber-600/70 dark:text-amber-400/60 hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/20 hover:text-amber-700 dark:hover:text-amber-400"
-              : "border-muted-foreground/20 text-muted-foreground/40 hover:border-brand/50 hover:text-brand hover:bg-brand/5"
+              ? "border-amber-500/50 bg-amber-500/[0.07] text-warning hover:border-amber-500 hover:bg-amber-500/15"
+              : "border-border-strong text-muted-foreground hover:border-brand/50 hover:bg-brand/5 hover:text-brand"
             }
           `}
         >
@@ -755,19 +755,19 @@ function SlotDropZone({
           }
           <span className="font-medium">
             {highlight && dragQualifies === false && qualLabel
-              ? `Not ${qualLabel} qualified — drop to assign anyway`
+              ? `Not ${qualLabel} qualified. Drop to assign anyway`
               : highlight
               ? "Drop here"
               : suggestion
               ? "Other…"
               : slot.required
               ? "Assign (required)"
-              : "Optional — assign"}
+              : "Assign (optional)"}
           </span>
         </button>
       ) : (
         // Read-only (firefighters): no warning colour — filling it isn't theirs to do.
-        <div className="flex items-center py-2 px-3 text-xs text-muted-foreground/60">
+        <div className="flex items-center py-2 px-3 text-xs text-muted-foreground">
           <span>{slot.required ? "Not set" : "Not set (optional)"}</span>
         </div>
       )}
@@ -793,7 +793,7 @@ function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
 // and a full finger-sized target on touch screens.
 const REMOVE_BTN =
   "h-7 w-7 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 rounded-md flex items-center justify-center shrink-0 " +
-  "text-muted-foreground/70 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors";
+  "text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DraggableFilledSlot — a placed crew member that can be re-dragged to a new slot
@@ -865,7 +865,7 @@ function DraggableFilledSlot({
           {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
         </p>
         {entry.is_change_of_shift && (
-          <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">External / CoS</span>
+          <span className="text-[11px] font-medium text-warning">External / CoS</span>
         )}
         {isSick && (
           <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-destructive">
@@ -975,7 +975,7 @@ function InlinePicker({
                     </span>
                     {unqual && qualLabel && (
                       <span
-                        className="text-[9px] font-semibold px-1 py-px rounded bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                        className="text-[9px] font-semibold px-1 py-px rounded bg-red-500/10 text-destructive"
                         title={`Not ${qualLabel} qualified`}
                       >
                         ⚠ No {qualLabel}
@@ -1011,7 +1011,7 @@ function InlinePicker({
 
       <button
         onClick={() => { setMode(m => m === "roster" ? "external" : "roster"); setUserId(""); setExtName(""); }}
-        className="tap text-[11px] text-amber-600 hover:underline dark:text-amber-400 whitespace-nowrap"
+        className="tap text-[11px] text-warning hover:underline whitespace-nowrap"
       >
         {mode === "roster" ? "+ External / CoS" : "← Roster"}
       </button>
@@ -1200,7 +1200,7 @@ function ApplianceSlotsCard({
   const [pump, pumpName] = APPLIANCE_LABELS[appliance].split(" — ");
 
   return (
-    <Card className={`h-full gap-0 py-0 transition-colors ${part && !full ? "border-amber-400 dark:border-amber-700" : ""}`}>
+    <Card className={`h-full gap-0 py-0 transition-colors ${part && !full ? "border-amber-500/50" : ""}`}>
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -1210,8 +1210,8 @@ function ApplianceSlotsCard({
           <Badge
             variant="secondary"
             className={`text-xs tabular-nums shrink-0 ${
-              full ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                   : part ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" : ""
+              full ? "bg-emerald-500/10 text-success"
+                   : part ? "bg-amber-500/10 text-warning" : ""
             }`}
           >
             {slotEntries.filter(Boolean).length} / {reqCount}
@@ -1318,17 +1318,17 @@ function DetachedCard({
   return (
     <div ref={setNodeRef}>
     <Card className={`h-full gap-0 border-dashed py-0 transition-colors duration-150 ${
-      isHighlighted ? "border-amber-400 bg-amber-50/50 dark:bg-amber-900/10 shadow-md"
+      isHighlighted ? "border-amber-500 bg-amber-500/10 shadow-md"
       : isDropTarget ? "border-input bg-muted/40"
       : "border-border-strong bg-transparent shadow-none"
     }`}>
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-            <MapPin className={`h-4 w-4 ${isHighlighted ? "text-amber-500" : ""}`} />
+            <MapPin className={`h-4 w-4 ${isHighlighted ? "text-warning" : ""}`} />
             Detached / Other
             {isDragActive && (
-              <span className={`text-[10px] font-normal ${isHighlighted ? "text-amber-600" : "text-muted-foreground/60"}`}>
+              <span className={`text-[10px] font-normal ${isHighlighted ? "text-warning" : "text-muted-foreground"}`}>
                 {isHighlighted ? "↓ Drop to record detachment" : "drag here to detach"}
               </span>
             )}
@@ -1351,7 +1351,7 @@ function DetachedCard({
                 {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
               </span>
               {e.is_change_of_shift && (
-                <Badge variant="outline" className="text-[9px] py-0 px-1 border-amber-400 text-amber-600 shrink-0">CoS</Badge>
+                <Badge variant="outline" className="text-[9px] py-0 px-1 border-amber-500/30 text-warning shrink-0">CoS</Badge>
               )}
               {canEdit && (
                 <button
@@ -1609,7 +1609,7 @@ function RosterPanel({
                           assignedEntry={assignedByUserId.get(cover.userId)}
                           isAbsent={absentIds.has(cover.userId)}
                           isPending={pendingAssignIds.has(cover.userId)}
-                          tag={{ label: "H4H Cover", cls: "text-purple-600" }}
+                          tag={{ label: "H4H cover", cls: "text-purple-700 dark:text-purple-300" }}
                           {...tapProps(cover.userId)}
                         />
                       );
@@ -1642,7 +1642,7 @@ function RosterPanel({
                     const isOrange = cover.type === "orange_day";
                     const isOvertime = cover.type === "overtime";
                     const label    = INBOUND_LABEL[cover.type];
-                    const textCls  = isOvertime ? "text-sky-600" : isOrange ? "text-orange-600" : "text-teal-600";
+                    const textCls  = isOvertime ? "text-sky-700 dark:text-sky-300" : isOrange ? "text-orange-700 dark:text-orange-300" : "text-teal-700 dark:text-teal-300";
                     return (
                       <DraggableTile
                         key={cover.userId}
@@ -1650,7 +1650,7 @@ function RosterPanel({
                         assignedEntry={assignedByUserId.get(cover.userId)}
                         isAbsent={absentIds.has(cover.userId)}
                         isPending={pendingAssignIds.has(cover.userId)}
-                        tag={{ label: `${label} · ${cover.watchUnit}`, cls: textCls }}
+                        tag={{ label: `${label}, ${cover.watchUnit}`, cls: textCls }}
                         {...tapProps(cover.userId)}
                       />
                     );
@@ -2836,7 +2836,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 </span>
               )}
               {canEdit && sickOnBoard > 0 && (
-                <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
+                <span className="inline-flex items-center gap-1 font-medium text-destructive">
                   <AlertTriangle className="h-3.5 w-3.5" /> {sickOnBoard} on the board off sick
                 </span>
               )}

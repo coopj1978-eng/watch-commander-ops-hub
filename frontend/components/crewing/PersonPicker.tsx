@@ -77,12 +77,12 @@ export function PersonPicker({
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-medium">{m.name}</span>
             {notes?.get(m.id) && (
-              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+              <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-warning">
                 {notes.get(m.id)}
               </span>
             )}
             {m.id === suggestedId && (
-              <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-success">
                 Suggested
               </span>
             )}
@@ -93,7 +93,7 @@ export function PersonPicker({
           </span>
         </span>
         {warn && (
-          <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+          <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-warning">
             <AlertTriangle className="h-3.5 w-3.5" /> No {QUAL[role]}
           </span>
         )}

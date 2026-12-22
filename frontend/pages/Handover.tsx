@@ -3,10 +3,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
-import { WatchDot } from "@/components/WatchBadge";
+import { cn } from "@/lib/utils";
+import { WatchBadge, WatchDot } from "@/components/WatchBadge";
 import { Chip } from "@/components/ui/chip";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,12 +18,11 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { ChefHat, ClipboardList, Users, Plus, ChevronDown, ChevronUp, Trash2, Pencil, Shield, Clock, Calendar, Printer, Wand2, MapPin, Trophy, History, AlertCircle } from "lucide-react";
-import { formatDistanceToNow, parseISO, format, differenceInDays } from "date-fns";
+import { ChefHat, ClipboardList, Users, Plus, ChevronDown, ChevronUp, Trash2, Pencil, Printer, Wand2, MapPin } from "lucide-react";
+import { formatDistanceToNow, parseISO, format, differenceInCalendarDays } from "date-fns";
 import { useUserRole } from "@/lib/rbac";
 import CrewingBoard from "@/components/CrewingBoard";
 import { handoverShiftFor, shiftDisplay } from "@/lib/shiftRota";
-import { useActiveTabInView } from "@/lib/useActiveTabInView";
 import HandoverItemsEditor, { KindBadge, tagLabel } from "@/components/HandoverItemsEditor";
 import type { handover as handoverApi } from "@/client";
 import {
@@ -68,13 +69,50 @@ const DET_PAGE_SIZE = 30;
 
 function daysAgoLabel(dateStr: string | null): string {
   if (!dateStr) return "Never";
-  const days = differenceInDays(new Date(), parseISO(dateStr));
+  // Calendar days: a detachment tomorrow is "Tomorrow", however few hours off it is.
+  const days = differenceInCalendarDays(new Date(), parseISO(dateStr));
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days === -1) return "Tomorrow";
   if (days < 0) return `In ${Math.abs(days)} days`; // planned ahead
   return `${days} days ago`;
 }
+
+/** One person on a fairness rota: whose turn it is, and when they last had one. */
+function RotaRow({ place, name, next, detail, when, ago }: {
+  place: number; name: string;
+  /** Said beside the first name on the list, e.g. "Next in line". */
+  next: string;
+  detail?: string | null;
+  when?: string;
+  ago: string;
+}) {
+  const isNext = place === 1;
+  return (
+    <li className={cn("flex items-center gap-3 px-4 py-3", isNext && "bg-amber-500/[0.06]")}>
+      <span className={cn(
+        "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
+        isNext ? "bg-amber-500/15 text-warning" : "bg-muted text-muted-foreground",
+      )}>
+        {place}
+      </span>
+      <PersonAvatar name={name} className="max-sm:hidden" />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="truncate text-sm font-medium">{name}</span>
+          {isNext && <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-warning">{next}</span>}
+        </div>
+        {detail && <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>}
+      </div>
+      <div className="shrink-0 text-right">
+        {when && <p className="text-sm font-medium tabular-nums">{when}</p>}
+        <p className="text-xs text-muted-foreground">{ago}</p>
+      </div>
+    </li>
+  );
+}
+
+const ROTA_LIST = "divide-y overflow-hidden rounded-2xl border bg-card shadow-card";
 
 function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; initialSub?: "rota" | "canteen" | "history" }) {
   const [subTab, setSubTab] = useState<"rota" | "canteen" | "history">(initialSub);
@@ -143,11 +181,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
   const hasMore = (historyPage + 1) * DET_PAGE_SIZE < total;
 
   if (!watch) {
-    return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Pick a watch to see its rotas.
-      </div>
-    );
+    return <EmptyState icon={Users} title="Pick a watch to see its rotas" />;
   }
 
   return (
@@ -171,107 +205,48 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {/* Sub-tab pills */}
-      <div className="flex gap-1 p-1 bg-muted rounded-lg w-full sm:w-fit">
-        <button
-          onClick={() => setSubTab("rota")}
-          className={`flex items-center justify-center gap-1.5 px-2 sm:px-4 py-1.5 rounded-md text-sm font-medium transition-colors max-sm:flex-1 pointer-coarse:min-h-10 ${
-            subTab === "rota"
-              ? "bg-background shadow-sm text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Trophy className="h-3.5 w-3.5" />
-          <span className="sm:hidden">Detached</span>
-          <span className="max-sm:hidden">Detachment rota</span>
-        </button>
-        <button
-          onClick={() => setSubTab("canteen")}
-          className={`flex items-center justify-center gap-1.5 px-2 sm:px-4 py-1.5 rounded-md text-sm font-medium transition-colors max-sm:flex-1 pointer-coarse:min-h-10 ${
-            subTab === "canteen"
-              ? "bg-background shadow-sm text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <ChefHat className="h-3.5 w-3.5" />
-          <span className="sm:hidden">Canteen</span>
-          <span className="max-sm:hidden">Canteen rota</span>
-        </button>
-        <button
-          onClick={() => setSubTab("history")}
-          className={`flex items-center justify-center gap-1.5 px-2 sm:px-4 py-1.5 rounded-md text-sm font-medium transition-colors max-sm:flex-1 pointer-coarse:min-h-10 ${
-            subTab === "history"
-              ? "bg-background shadow-sm text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <History className="h-3.5 w-3.5" />
-          <span className="sm:hidden">History</span>
-          <span className="max-sm:hidden">Detachment history</span>
-        </button>
+      <div className="seg w-full pointer-coarse:h-11 sm:w-[30rem]" role="group" aria-label="Which rota">
+        {([
+          ["rota", "Detachments", "Detachment rota"],
+          ["canteen", "Canteen", "Canteen rota"],
+          ["history", "History", "Detachment history"],
+        ] as const).map(([key, short, full]) => (
+          <button key={key} type="button" aria-pressed={subTab === key} data-on={subTab === key} onClick={() => setSubTab(key)}>
+            <span className="sm:hidden">{short}</span>
+            <span className="max-sm:hidden">{full}</span>
+          </button>
+        ))}
       </div>
 
       {/* ── Fairness Rota ── */}
       {subTab === "rota" && (
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>Sorted by last detachment — <strong>top of the list = most overdue to go out next</strong>. Firefighters only: Watch and Crew Commanders arrange their own.</span>
+          <p className="text-sm text-muted-foreground">
+            Whoever has waited longest is at the top. Firefighters only: Watch and Crew Commanders arrange their own.
           </p>
 
           {rotaQuery.isLoading ? (
-            <div className="space-y-2">
-              {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
-            </div>
+            <Skeleton className="h-96 w-full rounded-2xl" />
           ) : members.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">No members found for {watch} Watch</div>
+            <EmptyState icon={Users} title={`Nobody on ${watch} Watch yet`} />
           ) : (
-            <div className="space-y-1.5">
+            <ol className={ROTA_LIST}>
               {members.map((m, idx) => {
-                const isNext   = idx === 0;
-                const neverOut = !m.last_detachment_date;
-                const days     = m.last_detachment_date
-                  ? differenceInDays(new Date(), parseISO(m.last_detachment_date))
-                  : null;
+                const last = m.last_detachment_date;
+                const booked = !!last && differenceInCalendarDays(parseISO(last), new Date()) > 0;
                 return (
-                  <div
+                  <RotaRow
                     key={m.firefighter_id}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors ${
-                      isNext
-                        ? "bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-700"
-                        : "bg-background border-border/50 hover:bg-muted/30"
-                    }`}
-                  >
-                    <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                      isNext ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"
-                    }`}>{idx + 1}</span>
-                    <PersonAvatar name={m.firefighter_name} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium truncate">{m.firefighter_name}</span>
-                        {isNext && <Badge className="text-[10px] py-0 px-1.5 bg-amber-500 text-white border-0 shrink-0">Next in line</Badge>}
-                        {neverOut && <Badge variant="outline" className="text-[10px] py-0 px-1.5 text-muted-foreground shrink-0">Never detached</Badge>}
-                      </div>
-                      {m.last_to_station && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          Last: {m.last_to_station}{m.last_reason && ` · ${m.last_reason}`}
-                        </p>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-medium text-foreground">
-                        {m.last_detachment_date ? format(parseISO(m.last_detachment_date), "dd MMM yyyy") : "—"}
-                      </p>
-                      <p className={`text-[11px] ${days !== null && days < 30 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}>
-                        {daysAgoLabel(m.last_detachment_date)}
-                        {m.total_detachments > 0 && ` · ${m.total_detachments}× total`}
-                      </p>
-                    </div>
-                  </div>
+                    place={idx + 1}
+                    name={m.firefighter_name}
+                    next="Next in line"
+                    detail={m.last_to_station && `${booked ? "Booked" : "Last"}: ${[m.last_to_station, m.last_reason].filter(Boolean).join(", ")}`}
+                    when={last ? format(parseISO(last), "d MMM yyyy") : undefined}
+                    ago={last ? `${daysAgoLabel(last)}${m.total_detachments > 1 ? `, ${m.total_detachments} in all` : ""}` : "Never detached"}
+                  />
                 );
               })}
-            </div>
+            </ol>
           )}
         </div>
       )}
@@ -279,79 +254,49 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
       {/* ── Canteen rota ── */}
       {subTab === "canteen" && (
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>Sorted by last canteen — <strong>top of the list = longest since (or never), next up</strong>. Pick on the crewing board. Firefighters only: Watch and Crew Commanders don't do canteen.</span>
+          <p className="text-sm text-muted-foreground">
+            Whoever has waited longest is at the top. Pick them on the crewing board. Firefighters only: Watch and Crew Commanders don't do canteen.
           </p>
           {canteenQuery.isLoading ? (
-            <div className="space-y-2">
-              {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
-            </div>
+            <Skeleton className="h-96 w-full rounded-2xl" />
           ) : canteenMembers.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">No members found for {watch} Watch</div>
+            <EmptyState icon={Users} title={`Nobody on ${watch} Watch yet`} />
           ) : (
-            <div className="space-y-1.5">
-              {canteenMembers.map((m, idx) => {
-                const isNext = idx === 0;
-                return (
-                  <div
-                    key={m.user_id}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors ${
-                      isNext
-                        ? "bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-700"
-                        : "bg-background border-border/50 hover:bg-muted/30"
-                    }`}
-                  >
-                    <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                      isNext ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"
-                    }`}>{idx + 1}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium truncate">{m.name}</span>
-                        {isNext && <Badge className="text-[10px] py-0 px-1.5 bg-amber-500 text-white border-0 shrink-0">Next up</Badge>}
-                        {!m.last_date && <Badge variant="outline" className="text-[10px] py-0 px-1.5 text-muted-foreground shrink-0">Never</Badge>}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">{m.rank || m.system_role}</p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-medium text-foreground">
-                        {m.last_date ? `${format(parseISO(m.last_date), "dd MMM yyyy")} · ${m.last_shift_type}` : "—"}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {daysAgoLabel(m.last_date)}
-                        {m.recent_count > 0 && ` · ${m.recent_count}× in 90 days`}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ol className={ROTA_LIST}>
+              {canteenMembers.map((m, idx) => (
+                <RotaRow
+                  key={m.user_id}
+                  place={idx + 1}
+                  name={m.name ?? "Unknown"}
+                  next="Next up"
+                  detail={m.last_date && [m.last_shift_type, m.recent_count > 1 && `${m.recent_count} in the last 90 days`].filter(Boolean).join(", ")}
+                  when={m.last_date ? format(parseISO(m.last_date), "d MMM yyyy") : undefined}
+                  ago={m.last_date ? daysAgoLabel(m.last_date) : "Never on canteen"}
+                />
+              ))}
+            </ol>
           )}
 
           {/* Canteen history — who did it, shift by shift */}
-          <div className="pt-4">
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-              <History className="h-4 w-4 text-muted-foreground" /> Canteen history
-            </h3>
+          <section className="pt-3">
+            <h2 className="mb-2 text-base font-semibold">Canteen history</h2>
             {canteenHistQuery.isLoading ? (
-              <Skeleton className="h-24 w-full rounded-lg" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
             ) : canteenShifts.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                Nobody has been put on canteen yet — pick them on the crewing board and they'll show here.
-              </p>
+              <EmptyState icon={ChefHat} title="Nobody has been put on canteen yet" description="Pick them on the crewing board and they'll show here." />
             ) : (
-              <ul className="divide-y divide-border/60 rounded-xl border border-border/60">
+              <ul className={ROTA_LIST}>
                 {canteenShifts.map((sh) => (
-                  <li key={sh.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+                  <li key={sh.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm">
                     <span className="font-medium">
-                      {format(parseISO(sh.date), "EEE d MMM yyyy")} · <span className="text-muted-foreground">{sh.type}</span>
+                      {format(parseISO(sh.date), "EEE d MMM yyyy")} <span className="ml-1 font-normal text-muted-foreground">{sh.type}</span>
                     </span>
                     <span className="text-muted-foreground">{sh.names.join(", ")}</span>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </section>
         </div>
       )}
 
@@ -359,41 +304,31 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
       {subTab === "history" && (
         <div className="space-y-3">
           {historyQuery.isLoading && historyPage === 0 ? (
-            <div className="space-y-2">
-              {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
-            </div>
+            <Skeleton className="h-96 w-full rounded-2xl" />
           ) : records.length === 0 && !historyQuery.isLoading ? (
-            <div className="flex flex-col items-center gap-3 py-12 text-center">
-              <History className="h-10 w-10 text-muted-foreground/30" />
-              <p className="text-sm text-muted-foreground">No detachment records for {watch} Watch yet</p>
-              <p className="text-xs text-muted-foreground/60">Records are created when you drag a tile to the Detached zone on the crewing board</p>
-            </div>
+            <EmptyState
+              icon={MapPin}
+              title={`No detachments on ${watch} Watch yet`}
+              description="Put someone on Detached on the crewing board and it's kept here."
+            />
           ) : (
             <>
-              <p className="text-xs text-muted-foreground">{total} record{total !== 1 ? "s" : ""} total</p>
-              <div className="space-y-1.5">
+              <p className="text-sm text-muted-foreground">{total} detachment{total !== 1 ? "s" : ""}, newest first</p>
+              <ul className={ROTA_LIST}>
                 {records.map(det => (
-                  <div key={det.id} className="flex items-start gap-3 px-4 py-3 rounded-xl border border-border/50 bg-background hover:bg-muted/30 transition-colors">
-                    <PersonAvatar name={det.firefighter_name} className="mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium">{det.firefighter_name}</span>
-                        {det.reason && <span className="text-xs text-muted-foreground">{det.reason}</span>}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground">
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span>{det.to_station}</span>
-                        <span className="text-muted-foreground/40">·</span>
-                        <Clock className="h-3 w-3 shrink-0" />
-                        <span>{format(parseISO(det.detachment_date), "dd MMM yyyy")}</span>
-                      </div>
-                      {det.notes && <p className="text-xs text-muted-foreground/70 mt-0.5 italic">{det.notes}</p>}
+                  <li key={det.id} className="flex items-center gap-3 px-4 py-3">
+                    <PersonAvatar name={det.firefighter_name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{det.firefighter_name}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{[det.to_station, det.reason].filter(Boolean).join(", ")}</p>
+                      {det.notes && <p className="mt-0.5 text-xs text-muted-foreground">{det.notes}</p>}
                     </div>
+                    <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{format(parseISO(det.detachment_date), "d MMM yyyy")}</span>
                     {canRemove && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9 shrink-0 text-muted-foreground hover:text-red-600"
+                        className="-mr-2 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
                         aria-label={`Remove ${det.firefighter_name}'s detachment on ${format(parseISO(det.detachment_date), "d MMM yyyy")}`}
                         title="Remove"
                         onClick={() => setRemoving({ id: det.id, label: `${det.firefighter_name}, ${det.to_station}, ${format(parseISO(det.detachment_date), "d MMM yyyy")}` })}
@@ -401,9 +336,9 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
               {hasMore && (
                 <Button variant="outline" size="sm" className="w-full gap-1.5"
                   onClick={() => setHistoryPage(p => p + 1)} disabled={historyQuery.isLoading}>
@@ -433,7 +368,6 @@ export default function Handover() {
   const [rotaSub, setRotaSub] = useState<"rota" | "canteen" | "history">(
     searchParams.get("rota") === "canteen" ? "canteen" : searchParams.get("rota") === "history" ? "history" : "rota",
   );
-  const tabRow = useActiveTabInView(activeTab);
   // Whose rotas an account with no watch of its own is looking at.
   const [rotaWatch, setRotaWatch]     = useState<string>("");
   const [showForm, setShowForm]       = useState(false);
@@ -575,18 +509,19 @@ export default function Handover() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {/* The tabs under it say what's here, so there's no line of text; on a phone,
-          with no button to show either, the header takes no room at all. */}
+      {/* The tabs under it say what's here, so there's no line of text. On a phone
+          the header takes no room at all: its button is under the tabs, so the
+          tabs stay put when you go from one to the next. */}
       <PageHeader
         title="Shift"
-        className={activeTab === "handover" && canWrite && !showForm ? undefined : "max-md:contents"}
+        className="max-md:contents"
         actions={
           <div className="flex items-center gap-2 print:hidden">
             {canWrite && (
               <Button variant="outline" className="hidden md:inline-flex" onClick={() => window.print()} title="Print handover"><Printer />Print</Button>
             )}
             {activeTab === "handover" && canWrite && !showForm && (
-              <Button onClick={handleNewHandover}><Plus />New handover</Button>
+              <Button className="hidden md:inline-flex" onClick={handleNewHandover}><Plus />New handover</Button>
             )}
           </div>
         }
@@ -597,26 +532,16 @@ export default function Handover() {
           night's shift. Each tab now says which shift it's on.) */}
 
       {/* ── Tab bar ─────────────────────────────────────────────────────── */}
-      <div ref={tabRow} className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 pb-0 print:hidden sm:mx-0 sm:px-0 [scrollbar-width:none]">
-        <TabButton
-          active={activeTab === "crewing"}
-          onClick={() => setActiveTab("crewing")}
-          icon={<Users className="h-4 w-4" />}
-          label="Crewing Board"
-        />
-        <TabButton
-          active={activeTab === "handover"}
-          onClick={() => setActiveTab("handover")}
-          icon={<ClipboardList className="h-4 w-4" />}
-          label="Handover Notes"
-        />
-        <TabButton
-          active={activeTab === "detachments"}
-          onClick={() => setActiveTab("detachments")}
-          icon={<MapPin className="h-4 w-4" />}
-          label="Rotas"
-        />
-      </div>
+      <PageTabs
+        label="Shift"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { key: "crewing", label: "Crewing board", icon: <Users /> },
+          { key: "handover", label: "Handover notes", icon: <ClipboardList /> },
+          { key: "detachments", label: "Rotas", icon: <MapPin /> },
+        ]}
+      />
 
       {/* ── Tab content ─────────────────────────────────────────────────── */}
       {activeTab === "crewing" && (
@@ -649,6 +574,10 @@ export default function Handover() {
       {activeTab === "handover" && (
         <div className="space-y-6">
 
+          {canWrite && !showForm && (
+            <Button className="w-full md:hidden print:hidden" onClick={handleNewHandover}><Plus />New handover</Button>
+          )}
+
           {/* ── Watch filter strip ──────────────────────────────────────── */}
           {!showForm && (
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
@@ -658,9 +587,9 @@ export default function Handover() {
                   {w || "All watches"}
                 </Chip>
               ))}
-              {!isLoading && (
-                <span className="text-xs text-muted-foreground ml-2">
-                  {total} record{total !== 1 ? "s" : ""}
+              {!isLoading && total > 0 && (
+                <span className="ml-1 text-sm text-muted-foreground">
+                  {total} note{total !== 1 ? "s" : ""}
                 </span>
               )}
             </div>
@@ -670,8 +599,8 @@ export default function Handover() {
           {showForm && canWrite && (
             <Card className="border-brand/25 dark:border-brand/30 handover-create-form">
               <CardHeader>
-                <CardTitle>New Handover Note</CardTitle>
-                <CardDescription>Record the end-of-watch handover for the incoming crew</CardDescription>
+                <CardTitle>New handover note</CardTitle>
+                <CardDescription>What the next watch needs to know</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
                 {/* Watch / Shift / Date row */}
@@ -724,10 +653,7 @@ export default function Handover() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-2">
-                    Anything else
-                    <Badge variant="outline" className="text-xs">optional</Badge>
-                  </Label>
+                  <Label>Anything else <span className="font-normal text-muted-foreground">(optional)</span></Label>
                   <Textarea
                     placeholder="A longer note, if one is needed…"
                     rows={2}
@@ -755,13 +681,7 @@ export default function Handover() {
           {isLoading ? (
             <div className="space-y-3">
               {[...Array(3)].map((_, i) => (
-                <Card key={i}>
-                  <CardHeader className="pb-2">
-                    <Skeleton className="h-5 w-48" />
-                    <Skeleton className="h-4 w-32" />
-                  </CardHeader>
-                  <CardContent><Skeleton className="h-12 w-full" /></CardContent>
-                </Card>
+                <Skeleton key={i} className="h-20 w-full rounded-2xl" />
               ))}
             </div>
           ) : handovers.length === 0 ? (
@@ -769,8 +689,8 @@ export default function Handover() {
               icon={ClipboardList}
               title="No handover notes yet"
               description={canWrite
-                ? "Write the first handover note using the button above."
-                : "No handovers have been recorded."}
+                ? "Write the first one with the button above."
+                : "They show here once a watch writes one."}
             />
           ) : (
             <div className="space-y-3">
@@ -787,19 +707,19 @@ export default function Handover() {
                   : null;
 
                 return (
-                  <Card key={h.id} className="transition">
+                  <Card key={h.id}>
                     <CardHeader
-                      className="pb-3 cursor-pointer select-none"
+                      className="cursor-pointer select-none"
                       onClick={() => setExpandedId(isExpanded ? null : h.id)}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-foreground">
-                              {format(parseISO(h.shift_date), "dd MMM yyyy")}
+                              {format(parseISO(h.shift_date), "EEE d MMM yyyy")}
                             </span>
-                            <Badge variant="outline" className="text-xs">{h.watch} Watch</Badge>
-                            <Badge variant="secondary" className="text-xs">{h.shift_type}</Badge>
+                            <span className="text-sm text-muted-foreground">{h.shift_type}</span>
+                            <WatchBadge watch={h.watch} />
                             {(() => {
                               const actions = (h.items ?? []).filter((i) => i.kind === "action");
                               const open = actions.filter((i) => i.task_status !== "Done").length;
@@ -807,29 +727,24 @@ export default function Handover() {
                               return (
                                 <>
                                   {actions.length > 0 && (
-                                    <Badge className={`text-xs hover:bg-inherit ${open ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-green-100 text-green-800 border-green-300"}`}>
+                                    <Badge variant={open ? "warning" : "success"}>
                                       {open ? `${open} of ${actions.length} still to do` : `${actions.length} done`}
                                     </Badge>
                                   )}
-                                  {infos > 0 && <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">{infos} for info</Badge>}
+                                  {infos > 0 && <Badge variant="secondary">{infos} for info</Badge>}
                                 </>
                               );
                             })()}
-                            {h.incidents && <Badge className="text-xs bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-100">Incidents</Badge>}
-                            {h.outstanding_tasks && <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">Outstanding Tasks</Badge>}
-                            {h.equipment_notes && <Badge className="text-xs bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-100">Equipment</Badge>}
+                            {h.incidents && <Badge variant="secondary">Incidents</Badge>}
+                            {h.outstanding_tasks && <Badge variant="secondary">Outstanding tasks</Badge>}
+                            {h.equipment_notes && <Badge variant="secondary">Equipment</Badge>}
                           </div>
-                          <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
-                            By {h.written_by_name ?? "Unknown"} · {timeAgo}
+                          <p className="text-xs text-muted-foreground">
+                            By {h.written_by_name ?? "someone who has left"}, {timeAgo}{editedAt && `, edited ${editedAt}`}.
                             {h.next_watch && (
-                              <span className={h.read_at ? "text-green-700 dark:text-green-400" : ""}>
-                                · For {h.next_watch} Watch{h.read_at ? ` — read${h.read_by_name ? ` by ${h.read_by_name}` : ""}` : (h.items ?? []).some((i) => i.kind === "info") ? " — not read yet" : ""}
-                              </span>
-                            )}
-                            {editedAt && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/60">
-                                edited <span className="font-mono">{editedAt}</span>
-                              </span>
+                              <> For {h.next_watch} Watch{h.read_at
+                                ? <span className="font-medium text-success">, read{h.read_by_name ? ` by ${h.read_by_name}` : ""}</span>
+                                : (h.items ?? []).some((i) => i.kind === "info") ? ", not read yet" : ""}</>
                             )}
                           </p>
                         </div>
@@ -838,8 +753,8 @@ export default function Handover() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-7 w-7 text-muted-foreground hover:text-brand"
-                              title="Edit handover"
+                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                              aria-label="Edit this handover"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setEditForm({
@@ -861,7 +776,7 @@ export default function Handover() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-7 w-7 text-muted-foreground hover:text-red-500"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
                               aria-label="Delete this handover"
                               onClick={(e) => { e.stopPropagation(); setDeletingId(h.id); }}
                             >
@@ -876,7 +791,7 @@ export default function Handover() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className={`pt-0 border-t handover-card-body ${isExpanded ? "" : "hidden"}`}>
+                    <CardContent className={`border-t handover-card-body ${isExpanded ? "" : "hidden"}`}>
                       {editingId === h.id ? (
                         <div className="space-y-4 pt-4">
                           <div className="space-y-1.5">
@@ -890,25 +805,21 @@ export default function Handover() {
                           />
                           {h.incidents && <EditField
                             label="Incidents"
-                            colour="orange"
                             value={editForm.incidents}
                             onChange={(v) => setEditForm((f) => ({ ...f, incidents: v }))}
                           />}
                           {h.outstanding_tasks && <EditField
-                            label="Outstanding Tasks"
-                            colour="blue"
+                            label="Outstanding tasks"
                             value={editForm.outstanding_tasks}
                             onChange={(v) => setEditForm((f) => ({ ...f, outstanding_tasks: v }))}
                           />}
                           {h.equipment_notes && <EditField
-                            label="Equipment / Defects"
-                            colour="yellow"
+                            label="Equipment and defects"
                             value={editForm.equipment_notes}
                             onChange={(v) => setEditForm((f) => ({ ...f, equipment_notes: v }))}
                           />}
                           {h.staff_notes && <EditField
-                            label="Staff Notes"
-                            colour="purple"
+                            label="Staff notes"
                             value={editForm.staff_notes}
                             onChange={(v) => setEditForm((f) => ({ ...f, staff_notes: v }))}
                           />}
@@ -925,7 +836,7 @@ export default function Handover() {
                               disabled={updateMutation.isPending}
                               onClick={(e) => { e.stopPropagation(); updateMutation.mutate({ id: h.id, data: editForm }); }}
                             >
-                              {updateMutation.isPending ? "Saving…" : "Save Changes"}
+                              {updateMutation.isPending ? "Saving…" : "Save changes"}
                             </Button>
                           </div>
                         </div>
@@ -937,7 +848,7 @@ export default function Handover() {
                                 <li key={it.id} style={{ display: "flex", alignItems: "flex-start", gap: 8, flexWrap: "wrap", padding: "8px 10px", borderRadius: 10, background: "var(--cal-surface-2)" }}>
                                   <KindBadge kind={it.kind} />
                                   {it.tag && <span style={{ fontSize: 11, fontWeight: 600, color: "var(--cal-muted)", lineHeight: "22px" }}>{tagLabel(it.tag) ?? it.tag}</span>}
-                                  <span style={{ flex: "1 1 200px", fontSize: 14, lineHeight: "22px", ...(it.task_status === "Done" ? { textDecoration: "line-through", color: "var(--cal-muted)" } : {}) }}>{it.text}</span>
+                                  <span style={{ flex: "1 1 200px", fontSize: 14, lineHeight: "22px", ...(it.task_status === "Done" ? { color: "var(--cal-muted)" } : {}) }}>{it.text}</span>
                                   {it.kind === "action" && (
                                     <span style={{ fontSize: 12, fontWeight: 600, lineHeight: "22px", color: it.task_status === "Done" ? "var(--cal-leave-fg)" : "var(--cal-day-fg)" }}>
                                       {it.task_status === "Done" ? `Done${it.done_by_name ? ` by ${it.done_by_name}` : ""}` : it.task_id ? "On the board" : "Taken off the board"}
@@ -952,11 +863,11 @@ export default function Handover() {
                               ))}
                             </ul>
                           )}
-                          {h.general_notes    && <Section label="General Notes"      value={h.general_notes} />}
-                          {h.incidents        && <Section label="Incidents"           value={h.incidents} colour="orange" />}
-                          {h.outstanding_tasks && <Section label="Outstanding Tasks"  value={h.outstanding_tasks} colour="blue" />}
-                          {h.equipment_notes  && <Section label="Equipment / Defects" value={h.equipment_notes} colour="yellow" />}
-                          {h.staff_notes      && <Section label="Staff Notes"         value={h.staff_notes} colour="purple" />}
+                          {h.general_notes && <Section label="Anything else" value={h.general_notes} />}
+                          {h.incidents && <Section label="Incidents" value={h.incidents} />}
+                          {h.outstanding_tasks && <Section label="Outstanding tasks" value={h.outstanding_tasks} />}
+                          {h.equipment_notes && <Section label="Equipment and defects" value={h.equipment_notes} />}
+                          {h.staff_notes && <Section label="Staff notes" value={h.staff_notes} />}
                         </div>
                       )}
                     </CardContent>
@@ -985,51 +896,12 @@ export default function Handover() {
   );
 }
 
-// ── Tab button ───────────────────────────────────────────────────────────────
-
-function TabButton({
-  active, onClick, icon, label,
-}: {
-  active: boolean; onClick: () => void; icon: React.ReactNode; label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={`
-        flex shrink-0 items-center gap-2 whitespace-nowrap px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors
-        ${active
-          ? "border-brand text-brand"
-          : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
-        }
-      `}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
 // ── Edit field helper ─────────────────────────────────────────────────────────
 
-function EditField({ label, value, colour, onChange }: {
-  label: string; value: string; colour?: string; onChange: (v: string) => void;
-}) {
-  const borderClass = colour === "orange" ? "border-orange-300 dark:border-orange-800"
-    : colour === "blue"   ? "border-blue-300 dark:border-blue-800"
-    : colour === "yellow" ? "border-yellow-300 dark:border-yellow-800"
-    : colour === "purple" ? "border-purple-300 dark:border-purple-800"
-    : "border-border";
-
-  const labelClass = colour === "orange" ? "text-orange-600 dark:text-orange-400"
-    : colour === "blue"   ? "text-blue-600 dark:text-blue-400"
-    : colour === "yellow" ? "text-yellow-600 dark:text-yellow-400"
-    : colour === "purple" ? "text-purple-600 dark:text-purple-400"
-    : "text-muted-foreground";
-
+function EditField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
-    <div className={`pl-3 border-l-2 ${borderClass}`}>
-      <p className={`text-xs font-semibold uppercase tracking-wide mb-1.5 ${labelClass}`}>{label}</p>
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
       <Textarea aria-label={label}
         rows={3}
         value={value}
@@ -1043,23 +915,11 @@ function EditField({ label, value, colour, onChange }: {
 
 // ── Section helper ───────────────────────────────────────────────────────────
 
-function Section({ label, value, colour }: { label: string; value: string; colour?: string }) {
-  const borderClass = colour === "orange" ? "border-orange-300 dark:border-orange-800"
-    : colour === "blue"   ? "border-blue-300 dark:border-blue-800"
-    : colour === "yellow" ? "border-yellow-300 dark:border-yellow-800"
-    : colour === "purple" ? "border-purple-300 dark:border-purple-800"
-    : "border-border";
-
-  const labelClass = colour === "orange" ? "text-orange-600 dark:text-orange-400"
-    : colour === "blue"   ? "text-blue-600 dark:text-blue-400"
-    : colour === "yellow" ? "text-yellow-600 dark:text-yellow-400"
-    : colour === "purple" ? "text-purple-600 dark:text-purple-400"
-    : "text-muted-foreground";
-
+function Section({ label, value }: { label: string; value: string }) {
   return (
-    <div className={`pl-3 border-l-2 ${borderClass} mt-3`}>
-      <p className={`text-xs font-semibold uppercase tracking-wide mb-1 ${labelClass}`}>{label}</p>
-      <p className="text-sm text-foreground whitespace-pre-wrap">{value}</p>
+    <div className="mt-4">
+      <h3 className="mb-1 text-sm font-semibold">{label}</h3>
+      <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
     </div>
   );
 }

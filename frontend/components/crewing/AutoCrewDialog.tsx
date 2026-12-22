@@ -45,7 +45,7 @@ export function AutoCrewDialog({
                   {gaps.map((seat) => (
                     <li key={seat.key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                       <span className="w-28 shrink-0 text-muted-foreground">{seat.label}</span>
-                      <span className="flex items-center gap-1.5 text-right text-xs font-medium text-amber-700 dark:text-amber-400">
+                      <span className="flex items-center gap-1.5 text-right text-xs font-medium text-warning">
                         <AlertTriangle className="h-3.5 w-3.5" /> Nobody qualified free
                       </span>
                     </li>

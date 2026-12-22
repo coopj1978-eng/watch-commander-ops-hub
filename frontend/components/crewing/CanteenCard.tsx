@@ -90,8 +90,8 @@ export function CanteenToggle({ userId, role }: { userId?: string | null; role?:
       className={cn(
         "tap grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors",
         on
-          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-          : "text-muted-foreground/40 hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100",
+          ? "bg-amber-500/10 text-warning"
+          : "text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100",
       )}
     >
       <ChefHat className="h-3.5 w-3.5" />
@@ -119,9 +119,9 @@ export function CanteenCard({
     <section className="rounded-xl border border-border/70 bg-card">
       <header className="flex items-center justify-between gap-3 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <ChefHat className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          <ChefHat className="h-4 w-4 text-muted-foreground" />
           <h3 className="text-sm font-semibold">Canteen</h3>
-          <span className="text-xs text-muted-foreground max-sm:hidden">· 1–2 per shift, still riding</span>
+          <span className="text-xs text-muted-foreground max-sm:hidden">1–2 per shift, still riding</span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {onOpenRota && (
@@ -137,14 +137,14 @@ export function CanteenCard({
 
       <div className="flex flex-wrap items-center gap-2 p-4">
         {duties.map((d) => (
-          <span key={d.id} className="inline-flex items-center gap-2 rounded-full bg-amber-100 py-1 pl-3 pr-1 text-sm font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+          <span key={d.id} className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 py-1 pl-3 pr-1 text-sm font-medium text-foreground">
             <ChefHat className="h-3.5 w-3.5" />
             {d.user_name ?? "Unknown"}
             {canEdit && (
               <button
                 onClick={() => remove.mutate(d.id)}
                 disabled={busy}
-                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-200/70 dark:hover:bg-amber-800/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 aria-label={`Take ${d.user_name ?? "them"} off canteen`}
               >
                 <X className="h-3.5 w-3.5" />
@@ -159,13 +159,13 @@ export function CanteenCard({
               <button
                 onClick={() => add.mutate(next.user_id)}
                 disabled={busy}
-                className="tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-300/80 bg-emerald-50/70 px-3 py-1 text-sm text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+                className="tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-foreground transition-colors hover:bg-emerald-500/20"
                 title="Longest since canteen"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="font-semibold">{next.name}</span>
-                <span className="text-xs opacity-75">
-                  · {next.last_date ? `last canteen ${sinceLabel(next.last_date)}` : "not done canteen yet"}
+                <span className="text-xs text-muted-foreground">
+                  {next.last_date ? `last canteen ${sinceLabel(next.last_date)}` : "not done canteen yet"}
                 </span>
               </button>
             )}
@@ -202,7 +202,7 @@ export function CanteenCard({
                   >
                     <span className={cn(
                       "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
-                      i === 0 && !reason && !already ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground",
+                      i === 0 && !reason && !already ? "bg-amber-400 text-neutral-950" : "bg-muted text-muted-foreground",
                     )}>
                       {i + 1}
                     </span>
@@ -210,7 +210,7 @@ export function CanteenCard({
                       <span className="block truncate text-sm font-medium">{m.name}</span>
                       <span className="block text-xs text-muted-foreground">
                         {lastOf.get(m.user_id) ? `Last canteen ${sinceLabel(lastOf.get(m.user_id) ?? null)}` : "Not done canteen yet"}
-                        {m.recent_count > 0 && ` · ${m.recent_count} in 90 days`}
+                        {m.recent_count > 0 && `, ${m.recent_count} in the last 90 days`}
                       </span>
                     </span>
                     <span className="shrink-0 text-[11px] text-muted-foreground">{already ? "On canteen" : reason ?? ""}</span>

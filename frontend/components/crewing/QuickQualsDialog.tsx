@@ -110,7 +110,7 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
         </DialogHeader>
 
         {target?.reason && (
-          <p className="flex items-start gap-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-400">
+          <p className="flex items-start gap-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs font-medium text-destructive">
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
             {target.reason}
           </p>
