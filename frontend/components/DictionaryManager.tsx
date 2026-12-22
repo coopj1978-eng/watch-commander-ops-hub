@@ -194,10 +194,10 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
     }
   };
 
-  const defaultTitle = type === "skill" ? "Skills Dictionary" : "Certifications Dictionary";
+  const defaultTitle = type === "skill" ? "Skills" : "Certifications";
   const defaultDescription = type === "skill" 
-    ? "Manage global skills that can be assigned to firefighters"
-    : "Manage certifications";
+    ? "The skills that can go on a firefighter's profile"
+    : "The certifications that can go on a firefighter's profile";
   const defaultIcon = type === "skill" ? <BookOpen className="h-5 w-5" /> : <Award className="h-5 w-5" />;
 
   const content = (
@@ -206,7 +206,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
         <div className="flex gap-2 mb-4">
           <div className="flex-1">
             <Input aria-label={type === "skill" ? "New skill" : "New certification"}
-              placeholder={`Add new ${type === "skill" ? "skill" : "certification"}...`}
+              placeholder={type === "skill" ? "A new skill" : "A new certification"}
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
               onKeyDown={(e) => {
@@ -220,9 +220,8 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
           <Button
             onClick={handleCreate}
             disabled={!newValue.trim() || createMutation.isPending}
-            className="bg-brand text-brand-foreground hover:bg-brand/90"
           >
-            {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {createMutation.isPending ? <Loader2 className="animate-spin" /> : <Plus />}Add
           </Button>
         </div>
       )}
@@ -240,16 +239,16 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
           <Skeleton className="h-20 w-full" />
         </div>
       ) : (
-        <div className="min-w-0 border rounded-lg">
+        <div className="min-w-0 overflow-hidden rounded-xl border">
           <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Value</TableHead>
+                <TableHead>{type === "skill" ? "Skill" : "Certification"}</TableHead>
                 <TableHead>Status</TableHead>
                 {/* A phone hasn't room for the date and the buttons; the buttons win. */}
-                <TableHead className="hidden sm:table-cell">Created</TableHead>
-                {isWC && <TableHead className="w-[100px]">Actions</TableHead>}
+                <TableHead className="hidden sm:table-cell">Added</TableHead>
+                {isWC && <TableHead className="w-[100px]"><span className="sr-only">Change or delete</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -283,9 +282,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={item.active ? "default" : "outline"}>
-                        {item.active ? "Active" : "Inactive"}
-                      </Badge>
+                      {item.active ? <span className="text-sm text-muted-foreground">Active</span> : <Badge variant="outline">Inactive</Badge>}
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground text-sm sm:table-cell">
                       {ukDate(item.created_at)}
@@ -293,7 +290,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                     {isWC && (
                       <TableCell>
                         {editingId === item.id ? (
-                          <div className="flex gap-1">
+                          <div className="flex justify-end gap-1">
                             <Button aria-label="Save changes"
                               size="sm"
                               variant="ghost"
@@ -311,7 +308,7 @@ export function DictionaryManager({ type, title, description, icon, isOpen, onCl
                             </Button>
                           </div>
                         ) : (
-                          <div className="flex gap-1">
+                          <div className="flex justify-end gap-1">
                             <Button aria-label="Edit"
                               size="sm"
                               variant="ghost"
@@ -382,14 +379,14 @@ export function DictionariesManager() {
     <div className="space-y-6">
       <DictionaryManager
         type="skill"
-        title="Skills Dictionary"
-        description="Manage available skills for firefighter profiles"
+        title="Skills"
+        description="The skills that can go on a firefighter's profile."
         icon={<BookOpen className="h-5 w-5" />}
       />
       <DictionaryManager
         type="cert"
-        title="Certifications Dictionary"
-        description="Manage available certifications for firefighter profiles"
+        title="Certifications"
+        description="The certifications that can go on a firefighter's profile."
         icon={<Award className="h-5 w-5" />}
       />
     </div>

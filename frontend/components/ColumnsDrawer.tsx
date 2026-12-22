@@ -47,12 +47,12 @@ export default function ColumnsDrawer({
     { key: "phone", label: "Phone", locked: false },
     { key: "email", label: "Email", locked: false },
     { key: "rank", label: "Rank", locked: false },
-    { key: "staffNumber", label: "Staff Number", locked: false },
-    { key: "niNumber", label: "NI Number", locked: false },
+    { key: "staffNumber", label: "Staff number", locked: false },
+    { key: "niNumber", label: "NI number", locked: false },
     { key: "skills", label: "Skills", locked: false },
-    { key: "driverPathway", label: "Driver Pathway", locked: false },
-    { key: "absence", label: "Absence (6m/1y)", locked: false },
-    { key: "lastConversation", label: "Last Conversation", locked: false },
+    { key: "driverPathway", label: "Driver pathway", locked: false },
+    { key: "absence", label: "Absence, last 6 months", locked: false },
+    { key: "lastConversation", label: "Last conversation", locked: false },
   ];
 
   const toggleColumn = (key: string) => {

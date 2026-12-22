@@ -10,17 +10,11 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, ShieldAlert, Search, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Truck, Users, X, XCircle, SearchX } from "lucide-react";
+import { AlertTriangle, ShieldAlert, UserPlus, Settings2, ChevronDown, ChevronRight, ChevronUp, HeartPulse, Stethoscope, Truck, Users, X, XCircle, SearchX } from "lucide-react";
 import AddPersonModal from "@/components/AddPersonModal";
 import ColumnsDrawer from "@/components/ColumnsDrawer";
 import { LogSickDialog } from "@/components/LogSickDialog";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { WatchBadge, WatchDot } from "@/components/WatchBadge";
@@ -45,7 +39,8 @@ import { invalidateAbsenceViews, localTodayIso, useSickOn } from "@/lib/absences
 import { useToast } from "@/components/ui/use-toast";
 import { ukDate } from "@/lib/ukDate";
 import { drivingSkill } from "@/lib/qualifications";
-import { PATHWAY_FILTERS, isDriverSearch, matchesPathwayFilter } from "@/lib/driverPathway";
+import { PATHWAY_FILTERS, isDriverSearch, matchesPathwayFilter, pathwayLabel } from "@/lib/driverPathway";
+import { useIsPhone } from "@/lib/taskUi";
 import { EmptyState } from "@/components/EmptyState";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
@@ -62,26 +57,6 @@ const RANK_ORDER: Record<string, number> = {
   "Firefighter": 4,
 };
 
-const DRIVER_PATHWAY_STATUS_LABELS: Record<string, string> = {
-  medical_due: "Medical Due",
-  application_sent: "App Sent",
-  awaiting_theory: "Awaiting Theory",
-  awaiting_course: "Awaiting Course",
-  passed_LGV: "Passed LGV",
-  awaiting_ERD: "Awaiting ERD",
-  passed: "Driver (passed ERD)",
-};
-
-const DRIVER_PATHWAY_COLORS: Record<string, string> = {
-  medical_due: "bg-yellow-500/10 text-warning",
-  application_sent: "bg-blue-500/10 text-blue-500",
-  awaiting_theory: "bg-purple-500/10 text-purple-500",
-  awaiting_course: "bg-orange-500/10 text-warning",
-  passed_LGV: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
-  awaiting_ERD: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
-  passed: "bg-emerald-500/10 text-success",
-};
-
 export default function People() {
   const backend = useBackend();
   const navigate = useNavigate();
@@ -89,6 +64,7 @@ export default function People() {
   const canCreate = useCanCreatePerson();
   const isWC = useIsWatchCommander();
   const canLogSick = useIsCrewCommander(); // WC or CC
+  const isPhone = useIsPhone();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -381,7 +357,7 @@ export default function People() {
     <button
       type="button"
       onClick={() => handleSort(field)}
-      className="inline-flex items-center gap-1 rounded-sm uppercase hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label} <SortIcon field={field} />
     </button>
@@ -390,6 +366,8 @@ export default function People() {
     fields.includes(sortField) ? (sortDirection === "asc" ? "ascending" : "descending") : undefined;
   // On a computer the rank sits under the name instead of in its own column.
   const rankInName = visibleColumns.name && visibleColumns.rank;
+  // And the email under the phone number, so every column fits on a laptop.
+  const emailWithPhone = visibleColumns.phone && visibleColumns.email;
 
   const toggleFilter = (value: string, filters: string[], setFilters: (f: string[]) => void) => {
     if (filters.includes(value)) {
@@ -419,86 +397,67 @@ export default function People() {
         }
       >
         {filteredAndSortedPeople.length} {filteredAndSortedPeople.length === 1 ? "person" : "people"}
-        {activeFiltersCount > 0 && `, ${activeFiltersCount} ${activeFiltersCount === 1 ? "filter" : "filters"} on`}
+        {activeFiltersCount > 0 && (
+          <>
+            , {activeFiltersCount} {activeFiltersCount === 1 ? "filter" : "filters"} on
+            <button type="button" onClick={clearFilters} className="tap ml-2 rounded-sm font-medium text-brand underline-offset-4 hover:underline">
+              Clear {activeFiltersCount === 1 ? "it" : "them"}
+            </button>
+          </>
+        )}
       </PageHeader>
 
       {/* ── Search ───────────────────────────────────────────────────────── */}
       <SearchField
         aria-label="Search people"
-        placeholder="Search by name, email, staff number or skill, or type “driver”"
+        placeholder={isPhone ? "Search a name, staff number or skill" : "Search by name, email, staff number or skill, or type “driver”"}
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
       />
 
-      <Card className="border-border/60 max-sm:gap-3 max-sm:py-3">
-        <CardHeader className="pb-3 max-sm:px-3 max-sm:pb-0">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap">
-              <CardTitle className="eyebrow !text-foreground mr-1 max-sm:hidden">Filters</CardTitle>
-              {/* One-tap watch chips — the filter people reach for most */}
-              {WATCH_OPTIONS.map((watch) => {
-                const on = watchFilters.includes(watch);
-                return (
-                  <Chip key={watch} on={on} onClick={() => toggleFilter(watch, watchFilters, setWatchFilters)}>
-                    <WatchDot watch={watch} size="sm" />
-                    {watch}
-                  </Chip>
-                );
-              })}
-              {activeFiltersCount > 0 && (
-                <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={clearFilters}>
-                  Clear all ({activeFiltersCount})
-                </Button>
-              )}
-            </div>
-            {/* Quick status switch — segmented control matches the design's
-                .seg primitive. Backed by the same statusFilter state as the
-                Select dropdown below — they're kept in sync. */}
-            <div className="flex items-center gap-2 max-sm:w-full sm:flex-wrap">
-            <div className="seg min-w-0 max-sm:flex-1 sm:w-[260px]">
-              <button
-                data-on={statusFilter === "active"}
-                onClick={() => setStatusFilter("active")}
+      {/* ── Filters: whose watch, and who's still here ────────────────────── */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-[repeat(auto-fit,minmax(3.6rem,1fr))] max-sm:gap-1.5">
+            {WATCH_OPTIONS.map((watch) => (
+              <Chip
+                key={watch}
+                on={watchFilters.includes(watch)}
+                onClick={() => toggleFilter(watch, watchFilters, setWatchFilters)}
+                className="max-sm:justify-center max-sm:gap-1 max-sm:px-1"
               >
-                Current
-              </button>
-              <button
-                data-on={statusFilter === "all"}
-                onClick={() => setStatusFilter("all")}
-              >
-                All
-              </button>
-              <button
-                data-on={statusFilter === "inactive"}
-                onClick={() => setStatusFilter("inactive")}
-              >
+                <WatchDot watch={watch} size="sm" />
+                {watch}
+              </Chip>
+            ))}
+          </div>
+          {/* The same statusFilter as before: who's here now, everyone, or who's left. */}
+          <div className="flex items-center gap-2 max-sm:w-full">
+            <div className="seg min-w-0 max-sm:flex-1 sm:w-[260px]" role="group" aria-label="Who to show">
+              <button type="button" aria-pressed={statusFilter === "active"} data-on={statusFilter === "active"} onClick={() => setStatusFilter("active")}>Current</button>
+              <button type="button" aria-pressed={statusFilter === "all"} data-on={statusFilter === "all"} onClick={() => setStatusFilter("all")}>All</button>
+              <button type="button" aria-pressed={statusFilter === "inactive"} data-on={statusFilter === "inactive"} onClick={() => setStatusFilter("inactive")}>
                 Left<span className="max-sm:hidden"> station</span>
               </button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-[30px] shrink-0 text-xs"
-              onClick={() => setShowFilterPanel((v) => !v)}
-              aria-expanded={showFilterPanel}
-            >
+            <Button variant="outline" onClick={() => setShowFilterPanel((v) => !v)} aria-expanded={showFilterPanel}>
               {showFilterPanel ? "Fewer filters" : "More filters"}
-              <ChevronDown className={`ml-1 h-3.5 w-3.5 transition-transform ${showFilterPanel ? "rotate-180" : ""}`} />
+              <ChevronDown className={`transition-transform ${showFilterPanel ? "rotate-180" : ""}`} />
             </Button>
-            </div>
           </div>
-        </CardHeader>
+        </div>
         {showFilterPanel && (
-        <CardContent className="animate-in fade-in-0 slide-in-from-top-1 duration-200">
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <Card className="animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="eyebrow mb-2 block">Station</label>
+              <p className="mb-1.5 text-sm font-medium">Station</p>
               <Select value={stationFilter} onValueChange={setStationFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Stations" />
+                <SelectTrigger aria-label="Station">
+                  <SelectValue placeholder="All stations" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value=" ">All Stations</SelectItem>
+                  <SelectItem value=" ">All stations</SelectItem>
                   {STATION_OPTIONS.map(s => (
                     <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                   ))}
@@ -506,25 +465,9 @@ export default function People() {
               </Select>
             </div>
 
-            <div>
-              <label className="eyebrow mb-2 block">Watch ({watchFilters.length})</label>
-              <div className="border border-border rounded-md p-2 space-y-1 max-h-40 overflow-y-auto bg-card">
-                {WATCH_OPTIONS.map(watch => (
-                  <label key={watch} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 rounded">
-                    <Checkbox
-                      checked={watchFilters.includes(watch)}
-                      onCheckedChange={() => toggleFilter(watch, watchFilters, setWatchFilters)}
-                    />
-                    <WatchDot watch={watch} size="sm" />
-                    <span className="text-sm">{watch}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="eyebrow mb-2 block">Rank ({rankFilters.length})</label>
-              <div className="border border-border rounded-md p-2 space-y-1 bg-card">
+            <div role="group" aria-label="Rank">
+              <p className="mb-1.5 text-sm font-medium">Rank{rankFilters.length > 0 && ` (${rankFilters.length} on)`}</p>
+              <div className="space-y-1 rounded-lg border border-input bg-card p-2">
                 {RANK_OPTIONS.map(rank => (
                   <label key={rank} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 rounded">
                     <Checkbox
@@ -537,9 +480,9 @@ export default function People() {
               </div>
             </div>
 
-            <div>
-              <label className="eyebrow mb-2 block">Skills ({skillFilters.length})</label>
-              <div className="border border-border rounded-md p-2 space-y-1 max-h-40 overflow-y-auto bg-card">
+            <div role="group" aria-label="Skills">
+              <p className="mb-1.5 text-sm font-medium">Skills{skillFilters.length > 0 && ` (${skillFilters.length} on)`}</p>
+              <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-input bg-card p-2">
                 {availableSkills.map(skill => (
                   <label key={skill} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 rounded">
                     <Checkbox
@@ -553,7 +496,7 @@ export default function People() {
             </div>
 
             <div>
-              <label className="eyebrow mb-2 block">Driver pathway</label>
+              <p className="mb-1.5 text-sm font-medium">Driver pathway</p>
               <Select value={driverPathwayFilter} onValueChange={(v) => setDriverPathwayFilter(v.trim())}>
                 <SelectTrigger aria-label="Driver pathway">
                   <SelectValue placeholder="All" />
@@ -571,8 +514,9 @@ export default function People() {
             </div>
           </div>
         </CardContent>
+        </Card>
         )}
-      </Card>
+      </div>
 
       {certFilter && (
         <div
@@ -611,17 +555,17 @@ export default function People() {
       ) : filteredAndSortedPeople.length === 0 ? null : (
         <>
           {/* ── MOBILE: card list (hidden on md+) ─────────────────────────── */}
-          <div className="md:hidden space-y-2">
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card md:hidden">
             {filteredAndSortedPeople.map((person) => {
               const { user, profile } = person;
               const watch = user.watch_unit || profile?.watch;
               const isSick = !!sickToday?.has(user.id);
               return (
-                <div key={user.id} className="flex items-stretch overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+                <li key={user.id} className="flex items-stretch">
                   <button
                     type="button"
                     onClick={() => navigate(profileHref(user.id))}
-                    className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 pr-2 text-left transition-colors hover:bg-muted/40 active:bg-muted/60"
                   >
                     <PersonAvatar name={user.name} size="lg" />
                     <div className="flex-1 min-w-0">
@@ -629,19 +573,18 @@ export default function People() {
                         <span className="font-semibold truncate">{user.name}</span>
                         <CertBadge certs={certsByUser.get(user.id)} compact />
                         {isSick && (
-                          <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-600 border-red-500/20 gap-1">
+                          <Badge variant="outline" className="gap-1 border-red-500/30 bg-red-500/10 text-[11px] text-destructive">
                             <Stethoscope className="h-2.5 w-2.5" /> Sick
                           </Badge>
                         )}
                         {!user.is_active && !user.left_at && (
-                          <Badge variant="outline" className="text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
+                          <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-[11px] text-warning">
                             Pending
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                      <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
                         {profile?.rank && <span className="truncate">{profile.rank}</span>}
-                        {profile?.rank && watch && <span className="text-muted-foreground/40">·</span>}
                         {watch && <WatchBadge watch={watch} />}
                       </div>
                     </div>
@@ -673,25 +616,23 @@ export default function People() {
                         }
                       }}
                       aria-label={`Mark ${user.name} fit`}
-                      className="flex w-[68px] shrink-0 flex-col items-center justify-center gap-1 border-l border-border/60 text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-50 active:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-950/20"
+                      className="flex w-[68px] shrink-0 flex-col items-center justify-center gap-1 border-l border-border/60 text-[11px] font-medium text-success transition-colors hover:bg-emerald-500/10 active:bg-emerald-500/10 disabled:opacity-50"
                     >
                       <HeartPulse className="h-4 w-4" aria-hidden="true" />
                       Mark fit
                     </button>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
           {/* ── DESKTOP: full table (hidden on mobile) ──────────────────────
-              Uses the visual-refresh `plain` table style: mono uppercase
-              headers, hairline borders, hover wash. The Table is wrapped
-              in a card-flush div so the rounded outer frame still reads
-              against the page background.
               Compact rows (Dec 2026): no cell runs past two short lines.
-              Rank sits under the name, skills keep to one line with
-              "+N more", so about twice as many people fit on a screen. */}
+              Rank sits under the name and the email under the phone number,
+              skills keep to one line with "+N more", so every column fits
+              and about twice as many people do too. On a narrower screen the
+              table scrolls sideways and the last column stays in reach. */}
           <div className="card-flush hidden md:block">
             <div className="overflow-x-auto">
             <Table className="plain">
@@ -712,25 +653,33 @@ export default function People() {
                   <TableHead aria-sort={ariaSort("watch")}>{sortButton("watch", "Watch")}</TableHead>
                 )}
                 {visibleColumns.phone && (
-                  <TableHead aria-sort={ariaSort("phone")}>{sortButton("phone", "Phone")}</TableHead>
+                  <TableHead aria-sort={emailWithPhone ? ariaSort("phone", "email") : ariaSort("phone")}>
+                    {sortButton("phone", "Phone")}
+                    {emailWithPhone && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-muted-foreground/50">/</span>
+                        {sortButton("email", "Email")}
+                      </>
+                    )}
+                  </TableHead>
                 )}
-                {visibleColumns.email && (
+                {visibleColumns.email && !emailWithPhone && (
                   <TableHead aria-sort={ariaSort("email")}>{sortButton("email", "Email")}</TableHead>
                 )}
                 {visibleColumns.rank && !rankInName && (
                   <TableHead aria-sort={ariaSort("rank")}>{sortButton("rank", "Rank")}</TableHead>
                 )}
                 {visibleColumns.staffNumber && (
-                  <TableHead aria-sort={ariaSort("staffNumber")}>{sortButton("staffNumber", "Staff #")}</TableHead>
+                  <TableHead aria-sort={ariaSort("staffNumber")}>{sortButton("staffNumber", "Staff no.")}</TableHead>
                 )}
-                {visibleColumns.niNumber && <TableHead>NI Number</TableHead>}
+                {visibleColumns.niNumber && <TableHead>NI number</TableHead>}
                 {visibleColumns.skills && <TableHead>Skills</TableHead>}
-                {visibleColumns.driverPathway && <TableHead>Driver Pathway</TableHead>}
-                {visibleColumns.absence && <TableHead>Absence (6m/1y)</TableHead>}
+                {visibleColumns.driverPathway && <TableHead>Driver pathway</TableHead>}
+                {visibleColumns.absence && <TableHead title="Sickness in the last six months">Absence, 6 months</TableHead>}
                 {visibleColumns.lastConversation && (
-                  <TableHead aria-sort={ariaSort("lastConversation")}>{sortButton("lastConversation", "Last Conv.")}</TableHead>
+                  <TableHead aria-sort={ariaSort("lastConversation")}>{sortButton("lastConversation", "Last conversation")}</TableHead>
                 )}
-                {canLogSick && <TableHead className="w-28">Actions</TableHead>}
+                {canLogSick && <TableHead className="sticky right-0 w-28 shadow-[-1px_0_0_var(--border)]"><span className="sr-only">Sickness</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -745,7 +694,7 @@ export default function People() {
                   ? [
                       pathway.lgvPassedDate && `LGV ${ukDate(pathway.lgvPassedDate)}`,
                       pathway.erdPassedDate && `ERD ${ukDate(pathway.erdPassedDate)}`,
-                    ].filter(Boolean).join(" · ")
+                    ].filter(Boolean).join(", ")
                   : "";
                 return (
                   <TableRow
@@ -769,13 +718,13 @@ export default function People() {
                               </Link>
                               <CertBadge certs={certsByUser.get(user.id)} compact />
                               {isSick && (
-                                <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-600 border-red-500/20 gap-1">
-                                  <Stethoscope className="h-2.5 w-2.5" /> Off Sick
+                                <Badge variant="outline" className="gap-1 border-red-500/30 bg-red-500/10 text-[11px] text-destructive">
+                                  <Stethoscope className="h-2.5 w-2.5" /> Off sick
                                 </Badge>
                               )}
                               {!user.is_active && !user.left_at && (
-                                <Badge variant="outline" className="text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
-                                  Pending Login
+                                <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-[11px] text-warning">
+                                  Pending login
                                 </Badge>
                               )}
                             </div>
@@ -796,9 +745,16 @@ export default function People() {
                       </TableCell>
                     )}
                     {visibleColumns.phone && (
-                      <TableCell className="tabular-nums">{profile?.phone || <NoValue />}</TableCell>
+                      <TableCell className="tabular-nums">
+                        {emailWithPhone ? (
+                          <div className="max-w-[14rem]">
+                            <div>{profile?.phone || <NoValue />}</div>
+                            <div className="truncate text-xs text-muted-foreground" title={user.email}>{user.email}</div>
+                          </div>
+                        ) : profile?.phone || <NoValue />}
+                      </TableCell>
                     )}
-                    {visibleColumns.email && (
+                    {visibleColumns.email && !emailWithPhone && (
                       <TableCell>
                         <span className="block max-w-[15rem] truncate" title={user.email}>{user.email}</span>
                       </TableCell>
@@ -839,8 +795,8 @@ export default function People() {
                       <TableCell>
                         {pathway ? (
                           <div>
-                            <Badge className={DRIVER_PATHWAY_COLORS[pathway.status] || ""}>
-                              {DRIVER_PATHWAY_STATUS_LABELS[pathway.status] || pathway.status}
+                            <Badge variant="secondary" className={pathway.status === "passed" ? "bg-emerald-500/10 text-success" : "bg-muted text-foreground"}>
+                              {pathway.status === "passed" ? "Driver" : pathwayLabel(pathway.status)}
                             </Badge>
                             {pathwayDates && (
                               <div className="mt-0.5 text-xs text-muted-foreground">{pathwayDates}</div>
@@ -853,10 +809,16 @@ export default function People() {
                     )}
                     {visibleColumns.absence && (
                       <TableCell className="tabular-nums">
-                        <div>{sickDays} duty {sickDays === 1 ? "day" : "days"}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {sickEpisodes} {sickEpisodes === 1 ? "episode" : "episodes"}
-                        </div>
+                        {sickDays === 0 && sickEpisodes === 0 ? (
+                          <span className="text-muted-foreground">None</span>
+                        ) : (
+                          <>
+                            <div>{sickDays} duty {sickDays === 1 ? "day" : "days"}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {sickEpisodes} {sickEpisodes === 1 ? "episode" : "episodes"}
+                            </div>
+                          </>
+                        )}
                       </TableCell>
                     )}
                     {visibleColumns.lastConversation && (
@@ -876,17 +838,17 @@ export default function People() {
                       </TableCell>
                     )}
                     {canLogSick && (
-                      <TableCell onClick={(e) => e.stopPropagation()}>
+                      <TableCell className="sticky right-0 bg-card shadow-[-1px_0_0_var(--border)]" onClick={(e) => e.stopPropagation()}>
                         {sickToday?.has(user.id) ? (
                           <div className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="text-xs text-red-600 border-red-500/30 gap-1">
-                              <Stethoscope className="h-3 w-3" /> Booked Off
+                            <Badge variant="outline" className="gap-1 border-red-500/30 bg-red-500/10 text-xs text-destructive">
+                              <Stethoscope className="h-3 w-3" /> Booked off
                             </Badge>
                             {sickOn?.openAbsence.has(user.id) && user.id !== authUser?.id && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-7 px-2 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/20"
+                                className="h-7 px-2 text-xs text-success hover:bg-emerald-500/10 hover:text-success"
                                 disabled={bookBackFit.isPending}
                                 onClick={() => {
                                   if (confirm(`Book ${user.name} back fit for duty from today?`)) {
@@ -902,14 +864,14 @@ export default function People() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                            className="h-7 px-2 text-xs text-muted-foreground hover:bg-red-500/10 hover:text-destructive"
                             onClick={() => {
                               setLogSickPerson({ id: user.id, name: user.name });
                               setLogSickOpen(true);
                             }}
                           >
-                            <Stethoscope className="h-3 w-3 mr-1" />
-                            Log Sick
+                            <Stethoscope />
+                            Log sick
                           </Button>
                         )}
                       </TableCell>
@@ -994,10 +956,8 @@ function CertBadge({ certs, compact }: { certs?: { expired: string[]; due: strin
     <Badge
       variant="outline"
       title={detail}
-      className={`${compact ? "text-[10px]" : "text-xs"} gap-1 shrink-0 ${
-        expired
-          ? "bg-red-500/10 text-red-600 border-red-500/30 dark:text-red-400"
-          : "bg-amber-500/10 text-amber-700 border-amber-500/30 dark:text-amber-400"
+      className={`${compact ? "text-[11px]" : "text-xs"} shrink-0 gap-1 ${
+        expired ? "border-red-500/30 bg-red-500/10 text-destructive" : "border-amber-500/30 bg-amber-500/10 text-warning"
       }`}
     >
       <Icon className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} aria-hidden="true" />
