@@ -1257,7 +1257,7 @@ export namespace assistant {
 
     export interface ProposalView {
         id: number
-        kind: "calendar" | "h4h" | "flexi" | "training" | "note" | "form" | string
+        kind: "calendar" | "h4h" | "flexi" | "toil" | "training" | "note" | "form" | string
         summary: string
         status: "pending" | "done" | "skipped" | "failed" | string
         result?: string | null

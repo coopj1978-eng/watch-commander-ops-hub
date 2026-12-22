@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   anyWordQuery, canUseAssistant, chatTitle, checkBookingProposal, checkCalendarProposal, checkNoteProposal,
-  checkTrainingProposal, cleanPageText, looksScanned, missingWindow, outcomeNote, pagesToChunks, splitForIndex, ukLocal, ukToday,
+  checkToilProposal, checkTrainingProposal, cleanPageText, looksScanned, missingWindow, outcomeNote, pagesToChunks, splitForIndex,
+  timeOffIn, ukLocal, ukToday,
 } from "./assistantRules";
 
 const NOW = new Date("2026-12-03T12:00:00Z");
@@ -114,6 +115,79 @@ describe("booking cards", () => {
   it("a flexi day", () => {
     const p = checkBookingProposal("flexi", { date: "2026-12-21", notes: "Kids' nativity" }, { userId: john.id, person: amy, now: NOW });
     expect(p.payload).toEqual({ type: "flexi", shift_date: "2026-12-21", for_user_id: "u-amy", notes: "Kids' nativity" });
+  });
+});
+
+describe("TOIL cards", () => {
+  const joe = { id: "u-joe", name: "Joe Barr" };
+  const evan = { id: "u-evan", name: "Evan Shaw" };
+  const day = { userId: "u-joe", person: evan, dayNight: "Day" as const, now: NOW };
+
+  it("the whole shift, with no cover", () => {
+    const c = checkToilProposal({ date: "2026-12-30" }, day);
+    expect(c.kind).toBe("toil");
+    expect(c.summary).toBe("TOIL for Evan Shaw: the whole day shift on Wed 30 Dec 2026, 10 hours, no cover");
+    expect(c.payload).toEqual({
+      type: "toil", start_date: "2026-12-30T00:00:00.000Z", end_date: "2026-12-30T00:00:00.000Z",
+      for_user_id: "u-evan", covering_user_id: undefined, covering_name: undefined, shift_day_night: "Day", toil_hours: 10, notes: undefined,
+    });
+  });
+  it("part of a night, covered by someone at the station or from another one", () => {
+    const night = { ...day, dayNight: "Night" as const };
+    const c = checkToilProposal({ date: "2026-12-30", hours: 4, notes: "From 1800" }, { ...night, cover: { id: "u-amy", name: "Amy Reid" }, coverName: "Amy" });
+    expect(c.summary).toBe("TOIL for Evan Shaw: part of the night shift on Wed 30 Dec 2026, 4 hours, covered by Amy Reid");
+    expect(c.payload).toMatchObject({ covering_user_id: "u-amy", covering_name: "Amy Reid", shift_day_night: "Night", toil_hours: 4, notes: "From 1800" });
+    expect(checkToilProposal({ date: "2026-12-30" }, night).payload.toil_hours).toBe(14);
+    const other = checkToilProposal({ date: "2026-12-30" }, { ...night, cover: null, coverName: "Jo Bell" });
+    expect(other.payload).toMatchObject({ covering_name: "Jo Bell" });
+    expect(other.payload.covering_user_id).toBeUndefined();
+  });
+  it("the person's own doesn't say who it's for", () => {
+    expect(checkToilProposal({ date: "2026-12-30" }, { ...day, person: joe }).payload.for_user_id).toBeUndefined();
+  });
+  it("refuses hours that can't be right, a bad date, and covering yourself", () => {
+    expect(() => checkToilProposal({ date: "2026-12-30", hours: 3 }, day)).toThrow(/4 hours or more/);
+    expect(() => checkToilProposal({ date: "2026-12-30", hours: "ten" }, day)).toThrow(/4 hours or more/);
+    expect(() => checkToilProposal({ date: "2026-12-30", hours: 14 }, day)).toThrow(/day shift, which is 10 hours/);
+    expect(() => checkToilProposal({ date: "30/12/2026" }, day)).toThrow();
+    expect(() => checkToilProposal({ date: "2029-12-30" }, day)).toThrow();
+    expect(() => checkToilProposal({ date: "2026-12-30" }, { ...day, cover: evan })).toThrow(/their own shift/);
+  });
+});
+
+describe("a calendar note that says someone is off", () => {
+  const NAMES = ["Amy Blue", "Evan Shaw", "Neil Lawson", "Neil Weir", "Joe Barr", "Pat O'Neil", "Sam Kerr-Smith", "Tom Weir"];
+  const who = (t: string) => timeOffIn(t, NAMES);
+
+  it("knows the ones the hub can book, and what books them", () => {
+    expect(who("FF Evan Shaw – TOIL (whole shift)")).toEqual({ who: "Evan Shaw", tool: "propose_toil" });
+    expect(who("Time off in lieu: Shaw")).toEqual({ who: "Evan Shaw", tool: "propose_toil" });
+    expect(who("H4H Lawson covered by Kerr-Smith")).toMatchObject({ who: "Neil Lawson", tool: "propose_head_for_head" });
+    expect(who("Head for head - Sam Kerr-Smith")).toMatchObject({ who: "Sam Kerr-Smith", tool: "propose_head_for_head" });
+    expect(who("Pat O'Neil's flexi day")).toEqual({ who: "Pat O'Neil", tool: "propose_flexi_day" });
+    expect(who("Pat O’Neil flexi day")?.who).toBe("Pat O'Neil");
+  });
+  it("and the ones it can't", () => {
+    expect(who("Evan Shaw annual leave")).toEqual({ who: "Evan Shaw", tool: null });
+    expect(who("Shaw off sick")).toEqual({ who: "Evan Shaw", tool: null });
+    expect(who("Joe Barr on leave")).toEqual({ who: "Joe Barr", tool: null });
+    expect(who("Lawson – night off")).toEqual({ who: "Neil Lawson", tool: null });
+  });
+  it("leaves everything else alone", () => {
+    expect(who("Evan Shaw BA course")).toBeNull();
+    expect(who("TOIL forms due in")).toBeNull();
+    expect(who("Blue Watch flexi list closes")).toBeNull(); // the watch, not Amy Blue
+    expect(who("Evan Shaw flexi payback")).toBeNull();
+    expect(who("Evan Shaw TOIL request declined")).toBeNull();
+    expect(who("Awaiting Evan Shaw TOIL")).toBeNull();
+    expect(who("Shawlands flexi demo")).toBeNull(); // a place, not Shaw
+  });
+  it("tells two people with the same surname apart, or gives only the surname", () => {
+    expect(who("Tom Weir TOIL")?.who).toBe("Tom Weir");
+    expect(who("Neil Weir TOIL")?.who).toBe("Neil Weir");
+    expect(who("Weir TOIL")?.who).toBe("Weir");
+    expect(who("Neil Lawson TOIL, Weir covering")?.who).toBe("Neil Lawson");
+    expect(who("Amy Blue TOIL")?.who).toBe("Amy Blue");
   });
 });
 

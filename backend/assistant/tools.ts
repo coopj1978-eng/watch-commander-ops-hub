@@ -3,10 +3,15 @@
 // card — nothing is added until the person presses Confirm (chat.ts).
 import db from "../db";
 import { eventVisibility, VISIBILITY_JOINS } from "../calendar/visibility";
+import { rotaFor } from "../lib/shiftRequests";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
+import { RIDE_BOTH, RIDE_ONE, shiftStrength } from "../lib/strength";
+import { loadStrengthData } from "../lib/strengthData";
+import { hoursLabel } from "../lib/toil";
+import { toilAvailable } from "../lib/toilData";
 import {
-  ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkTrainingProposal,
-  missingWindow, partName, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
+  ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkToilProposal, checkTrainingProposal,
+  missingWindow, partName, timeOffIn, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
 } from "../lib/assistantRules";
 import { absenceViewerFor, seesEveryWatch, visiblePersonIds } from "../lib/absenceAccess";
 import { monthsBefore, personAbsenceRecord, watchAbsenceLine, type AbsenceOptions, type AbsenceRecordRow } from "../lib/absenceSummary";
@@ -615,7 +620,8 @@ async function onePerson(name: string): Promise<PersonRef | null> {
   return null;
 }
 
-async function saveProposal(ctx: ToolContext, p: CheckedProposal): Promise<ToolOutcome> {
+/** Keeps the card, and tells the assistant it's showing (with anything more it should say about it). */
+async function saveProposal(ctx: ToolContext, p: CheckedProposal, ...more: string[]): Promise<ToolOutcome> {
   const { chatId, viewer, toolUseId } = ctx;
   const row = await db.rawQueryRow<{ id: number }>(
     `INSERT INTO assistant_proposals (chat_id, user_id, tool_use_id, kind, payload, summary)
@@ -628,29 +634,117 @@ async function saveProposal(ctx: ToolContext, p: CheckedProposal): Promise<ToolO
     };
   }
   return {
-    content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It has NOT been added — it's only added if they press Confirm on the card. Tell them it's ready to confirm.`,
+    content: [
+      `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It has NOT been added — it's only added if they press Confirm on the card. Tell them it's ready to confirm.`,
+      ...more,
+    ].join("\n"),
   };
+}
+
+/** A suggestion that doesn't add up goes back to the assistant to put right. */
+function check(fn: () => CheckedProposal): CheckedProposal {
+  try { return fn(); } catch (e) { throw new ToolInputError((e as Error).message); }
+}
+
+/** Who a booking is for: the named person, or whoever's asking. */
+async function whoFor(input: Record<string, unknown>, viewer: Viewer): Promise<PersonRef> {
+  const name = str(input.person);
+  const person = name ? await onePerson(name) : { id: viewer.id, name: viewer.name };
+  if (!person) throw new ToolInputError(`No one at the station is called "${name}". Check the name with find_people.`);
+  return person;
+}
+
+/**
+ * TOIL: the shift comes from the rota of the person's watch, and the answer
+ * says what it does to their hours and to the crew, so the person confirming
+ * hears both.
+ */
+async function proposeToil(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const person = await whoFor(input, ctx.viewer);
+  const date = str(input.date);
+  if (!ISO_DATE.test(date)) throw new ToolInputError("date must be a date like 2026-12-30.");
+  const day = ukDayLabel(ukLocal(date, "12:00"));
+  const watch = (await db.rawQueryRow<{ watch: string | null }>(`SELECT watch_unit AS watch FROM users WHERE id = $1`, person.id))?.watch;
+  if (!watch) throw new ToolInputError(`${person.name} isn't on a watch in the hub, so there's no shift to take off.`);
+  const rota = rotaFor(watch, date);
+  if (!rota.dayNight) {
+    throw new ToolInputError(`${watch} Watch have no shift on ${day} (${rota.leave ? "annual leave" : "a rest day"} on the rota), so there's no TOIL to book for ${person.name}. Check the date.`);
+  }
+  const dayNight = rota.dayNight;
+
+  // A night belongs to the day it starts, whatever an older booking's end date says.
+  const off = await db.rawQueryRow<{ type: string; cover: string | null }>(
+    `SELECT sa.type, COALESCE(cu.name, sa.covering_name) AS cover
+     FROM shift_adjustments sa LEFT JOIN users cu ON cu.id = sa.covering_user_id
+     WHERE sa.user_id = $1 AND sa.type IN ('flexi', 'h4h', 'toil')
+       AND (sa.shift_day_night IS NULL OR sa.shift_day_night = $3)
+       AND sa.start_date::date <= $2::date
+       AND (CASE WHEN sa.shift_day_night = 'Night' THEN sa.start_date ELSE sa.end_date END)::date >= $2::date
+     ORDER BY sa.id LIMIT 1`,
+    person.id, date, dayNight
+  );
+  if (off) {
+    throw new ToolInputError(`${person.name} is already booked off that shift: ${TYPE_LABEL[off.type] ?? off.type}${off.cover ? `, covered by ${off.cover}` : ""}. If TOIL should replace it, that booking has to be removed first: they can open it on the calendar and delete it.`);
+  }
+
+  const coverName = str(input.cover);
+  const cover = coverName ? await onePerson(coverName) : null;
+  const p = check(() => checkToilProposal(input, { userId: ctx.viewer.id, person, dayNight, cover, coverName }));
+  const hours = Number(p.payload.toil_hours);
+
+  const [available, data] = await Promise.all([toilAvailable(person.id), loadStrengthData(watch, date, date)]);
+  const crew = shiftStrength({
+    watch, date, dayNight, roster: data.roster, absences: data.absences,
+    adjustments: [...data.adjustments, {
+      user_id: person.id, user_name: person.name, type: "toil", start: date, end: date, day_night: dayNight, watch_unit: watch,
+      covering_watch: null, covering_user_id: cover?.id ?? null, covering_name: (p.payload.covering_name as string | undefined) ?? null,
+    }],
+    detachedIds: new Set(data.detached.filter((d) => d.date === date && d.shift_type === rota.label).map((d) => d.user_id)),
+  });
+  const left = Math.round((available - hours) * 100) / 100;
+  return saveProposal(ctx, p,
+    left < 0
+      ? `TOIL hours: the hub has ${hoursLabel(available)} for ${person.name}, so this leaves ${left}. It can still be confirmed, but tell them, and ask how many hours ${person.name} has earned that aren't on the hub (they're added with "Add hours" under Hours on the person's profile).`
+      : `TOIL hours: ${hoursLabel(available)} on the hub for ${person.name}, ${left} left after this.`,
+    `Crew: ${watch} Watch would have ${crew.available} available that shift. B10P1 rides with ${RIDE_ONE}, both pumps with ${RIDE_BOTH}.`,
+  );
+}
+
+/** A calendar entry. Time off the hub can book isn't put on a shared calendar as a note. */
+async function proposeCalendarEntry(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const { viewer } = ctx;
+  const p = check(() => checkCalendarProposal(input, { userId: viewer.id, watch: viewer.watch }));
+  const names = await db.rawQueryAll<{ name: string }>(`SELECT name FROM users WHERE left_at IS NULL ORDER BY name`);
+  const off = timeOffIn(String(p.payload.title), names.map((n) => n.name));
+  if (!off) return saveProposal(ctx, p);
+  const own = p.payload.calendar_visibility === "personal";
+  if (off.tool && !own) {
+    throw new ToolInputError(`That says ${off.who} is off. A calendar entry wouldn't take them off the crewing board, so book it with ${off.tool} instead; the booking puts itself on the calendar. If it isn't their time off (a reminder about a form, say), leave their name out of the title.`);
+  }
+  if (!own) p.summary += ` (a note only: ${off.who} stays on the crewing board)`;
+  return saveProposal(ctx, p,
+    off.tool
+      ? `If this is ${off.who}'s time off, it won't take them off the crewing board: book it with ${off.tool} instead.`
+      : `This is only a note: it doesn't take ${off.who} off the crewing board. Say so.`,
+  );
 }
 
 async function propose(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
   const { viewer } = ctx;
-  const check = (fn: () => CheckedProposal) => {
-    try { return fn(); } catch (e) { throw new ToolInputError((e as Error).message); }
-  };
   switch (name) {
     case "propose_filled_form":
       return proposeFilledForm(input, ctx);
     case "propose_calendar_entry":
-      return saveProposal(ctx, check(() => checkCalendarProposal(input, { userId: viewer.id, watch: viewer.watch })));
+      return proposeCalendarEntry(input, ctx);
+    case "propose_toil":
+      return proposeToil(input, ctx);
     case "propose_training_session":
       return saveProposal(ctx, check(() => checkTrainingProposal(input, { watch: viewer.watch })));
     case "save_to_knowledge_base":
       return saveProposal(ctx, check(() => checkNoteProposal(input)));
     case "propose_flexi_day":
     case "propose_head_for_head": {
-      const personName = str(input.person);
-      const person = personName ? await onePerson(personName) : { id: viewer.id, name: viewer.name };
-      if (!person) throw new ToolInputError(`No one at the station is called "${personName}". Check the name with find_people.`);
+      const person = await whoFor(input, viewer);
       if (name === "propose_flexi_day") {
         return saveProposal(ctx, check(() => checkBookingProposal("flexi", input, { userId: viewer.id, person })));
       }
