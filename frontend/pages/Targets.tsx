@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/App";
 import { PageHeader } from "@/components/PageHeader";
+import { Segmented } from "@/components/ui/segmented";
 import InspectionAssignments from "@/components/InspectionAssignments";
 import { QuarterStrip } from "@/components/targets/QuarterStrip";
 import { HfsvCard } from "@/components/targets/HfsvCard";
@@ -58,10 +59,13 @@ export default function Targets() {
       <PageHeader
         title="Targets"
         aside={isManager && (
-          <div className="seg w-[230px]" role="group" aria-label="Show">
-            <button type="button" aria-pressed={!station} data-on={!station} onClick={() => select({ view: null })}>{watch || "My"} Watch</button>
-            <button type="button" aria-pressed={station} data-on={station} onClick={() => select({ view: "station" })}>Station</button>
-          </div>
+          <Segmented
+            label="Whose targets"
+            className="w-[230px]"
+            value={station ? "station" : "watch"}
+            onChange={(v) => select({ view: v === "station" ? "station" : null })}
+            options={[{ value: "watch", label: `${watch || "My"} Watch` }, { value: "station", label: "Station" }]}
+          />
         )}
       >
         <span className="font-medium text-foreground">{fq.label}, {fq.months}</span> of {fyLabel(fy)}

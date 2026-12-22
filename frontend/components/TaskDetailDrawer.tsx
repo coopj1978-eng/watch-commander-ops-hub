@@ -6,6 +6,7 @@ import { assigneeList, mineAlone } from "@/lib/taskAssign";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import { getNextShiftDate, getShiftForDate } from "@/lib/shiftRota";
+import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
@@ -15,7 +16,7 @@ import {
   X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink, Eye, Lock,
 } from "lucide-react";
 import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
-import { autoStatusFor, canEditTaskDetails, priorityKey, rewordLine, tickTime } from "@/lib/taskUi";
+import { autoStatusFor, canEditTaskDetails, PRIORITIES, PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, tickTime } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton, LineLinkText } from "@/components/tasks/LineEditInput";
 import { readTypedLink } from "@/lib/lineLinks";
 import { useGrowing } from "@/lib/useGrowing";
@@ -35,15 +36,9 @@ interface TaskDetailDrawerProps {
   onOpenRoutine?: () => void;
 }
 
-const PRIORITY_OPTIONS: { value: TaskPriority; label: string }[] = [
-  { value: "High", label: "High" },
-  { value: "Med",  label: "Medium" },
-  { value: "Low",  label: "Low" },
-];
-
-const COVER_TABS = [
-  { id: "colours", label: "Colours" },
-  { id: "upload", label: "Upload" },
+const COVER_FROM = [
+  { value: "colours", label: "Colours" },
+  { value: "upload", label: "Upload" },
 ] as const;
 
 const WATCHES = ["Amber", "Green", "Blue", "Red", "White"];
@@ -79,11 +74,6 @@ const CSS = `
 .tdd-chip[aria-pressed="true"]{border:2px solid var(--cal-ink);background:var(--cal-surface-2);color:var(--cal-ink);font-weight:600;padding:0 11px}
 .tdd-chip:disabled{cursor:default}
 @media (min-width:640px){.tdd-chip{height:32px;padding:0 11px}.tdd-chip[aria-pressed="true"]{padding:0 10px}}
-.tdd-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--track)}
-.tdd-seg-btn{height:34px;border-radius:9px;border:none;background:transparent;color:var(--cal-ink-2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
-.tdd-seg-btn:hover:not(:disabled){color:var(--cal-ink)}
-.tdd-seg-btn:disabled{cursor:default}
-.tdd-seg-btn[aria-checked="true"],.tdd-seg-btn[aria-selected="true"]{background:var(--raised);color:var(--cal-ink);font-weight:600;box-shadow:var(--raised-shadow)}
 .tdd-soft{border:none;background:var(--cal-surface-2);color:var(--cal-ink-2);cursor:pointer;transition:background-color .15s}
 .tdd-soft:hover{background:var(--cal-surface-3);color:var(--cal-ink)}
 .tdd-soft[aria-expanded="true"]{background:var(--cal-brand-soft);color:var(--cal-brand-text)}
@@ -121,6 +111,13 @@ const CSS = `
 function Dot({ color, size = 8 }: { color: string; size?: number }) {
   return <span aria-hidden="true" style={{ display: "inline-block", width: size, height: size, borderRadius: "50%", flex: "none", background: color }} />;
 }
+
+/** Who ticked a line and when: under it on a phone, at its end on a computer. */
+const TickedBy = ({ item }: { item: ChecklistItem }) => item.done && item.done_by_name ? (
+  <span className="cal-mono mt-0.5 block text-[11px] sm:mt-0 sm:flex-none" style={{ color: "var(--cal-muted)" }}>
+    {item.done_by_name.split(" ")[0]}, {tickTime(item.done_at)}
+  </span>
+) : null;
 
 /** A label above a control, in the same words and size as every other form's. */
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: React.ReactNode; children: React.ReactNode }) {
@@ -456,15 +453,6 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     if (await confirm({ title: `Delete “${task.title}”?`, body: "It can't be brought back.", yes: "Delete" })) deleteMutation.mutate();
   };
 
-  const onPriorityKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!canEdit || !["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) return;
-    e.preventDefault();
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-    const i = (PRIORITY_OPTIONS.findIndex((p) => p.value === priority) + step + PRIORITY_OPTIONS.length) % PRIORITY_OPTIONS.length;
-    handlePriorityChange(PRIORITY_OPTIONS[i].value);
-    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[i]?.focus();
-  };
-
   // ── Derived display values ────────────────────────────────────────────────
   const uid = `tdd-${task.id}`;
   const completedCount = checklist.filter((i) => i.done).length;
@@ -480,7 +468,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const shiftOnDue = dueDateObj && hintWatch ? getShiftForDate(hintWatch, dueDateObj) : null;
   const isNextShift = !!shiftOnDue?.isWorking && (diffDays ?? 0) > 0 && dueDate === getNextShiftDate(hintWatch);
   const shiftHint = shiftOnDue?.isWorking ? `${isNextShift ? "Next " : ""}${hintWatch} Watch${isNextShift ? " shift" : ""} · ${shiftOnDue.shiftType}` : null;
-  const dueTone = isOverdue ? "station" : isDueToday ? "day" : isNextShift ? "night" : null;
+  const dueTone = isOverdue ? "danger" : isDueToday ? "day" : isNextShift ? "night" : null;
   const dueBorder = dueTone ? { border: `2px solid var(--cal-${dueTone}-dot)` } : undefined;
   const dueHintText = [isOverdue ? `Overdue ${Math.abs(diffDays!)}d` : isDueToday ? "Due today" : null, shiftHint].filter(Boolean).join(" · ");
   const dueHint = dueHintText ? (
@@ -526,7 +514,6 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     : status === "NotStarted" || status === firstColKey
       ? { bg: "var(--cal-surface-2)", fg: "var(--cal-ink-2)" }
       : { bg: "var(--cal-brand-soft)", fg: "var(--cal-brand-text)" };
-  const priorityText = PRIORITY_OPTIONS.find((p) => p.value === priority)?.label ?? "Medium";
 
   // ── Shared select pieces (desktop rail and phone sheet use different triggers) ──
   const columnItems = columns.map((col) => (
@@ -534,7 +521,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
       <span className="flex items-center gap-2"><Dot color={col.color} />{col.name}</span>
     </SelectItem>
   ));
-  const priorityItems = PRIORITY_OPTIONS.map((p) => (
+  const priorityItems = PRIORITIES.map((p) => (
     <SelectItem key={p.value} value={p.value} className={ITEM_CLS}>
       <span className="flex items-center gap-2"><Dot color={`var(--cal-${priorityKey(p.value)}-dot)`} />{p.label}</span>
     </SelectItem>
@@ -761,7 +748,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                     <Select value={priority} onValueChange={handlePriorityChange} disabled={!canEdit}>
                       <SelectTrigger className="tdd-tile cal-focus">
                         <span className="tdd-k">Priority</span>
-                        <SelectValue><span className="tdd-v" style={{ color: `var(--cal-${priorityKey(priority)}-fg)` }}>{priorityText}</span></SelectValue>
+                        <SelectValue><span className="tdd-v" style={{ color: `var(--cal-${priorityKey(priority)}-fg)` }}>{priorityLabel(priority)}</span></SelectValue>
                       </SelectTrigger>
                       <SelectContent className="cal-menu">{priorityItems}</SelectContent>
                     </Select>
@@ -864,12 +851,10 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                     {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                   </span>
                                 </button>
-                                <LineLinkText label={item.label} url={item.url} done={item.done} className="text-[15px] sm:text-sm py-2" />
-                                {item.done && item.done_by_name && (
-                                  <span className="cal-mono" style={{ flex: "none", fontSize: 11, color: "var(--cal-muted)", marginRight: 6 }}>
-                                    {item.done_by_name.split(" ")[0]} · {tickTime(item.done_at)}
-                                  </span>
-                                )}
+                                <span className="min-w-0 flex-1 py-2.5 sm:flex sm:items-center sm:gap-3 sm:py-2 sm:pr-1.5">
+                                  <LineLinkText label={item.label} url={item.url} done={item.done} className="text-[15px] sm:text-sm" />
+                                  <TickedBy item={item} />
+                                </span>
                                 {canEdit && !isCheck && (
                                   <>
                                     <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
@@ -889,24 +874,22 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   role="checkbox"
                                   aria-checked={item.done}
                                   disabled={!canWork}
-                                  className="cal-focus flex flex-1 min-w-0 items-center gap-3 text-left min-h-11 sm:min-h-10 px-1 sm:px-2"
+                                  className="cal-focus flex flex-1 min-w-0 items-start gap-3 text-left min-h-11 sm:min-h-10 px-1 sm:px-2 py-2.5 sm:py-[9px]"
                                   style={{ border: "none", background: "transparent", borderRadius: 10, color: "var(--cal-ink)", cursor: canWork ? "pointer" : "default" }}
                                   onClick={() => handleChecklistToggle(idx)}
                                 >
                                   <span className="tdd-box grid place-items-center h-6 w-6 sm:h-[22px] sm:w-[22px]" data-on={item.done ? "" : undefined}>
                                     {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                   </span>
-                                  <span
-                                    className="text-[15px] sm:text-sm"
-                                    style={{ flex: 1, minWidth: 0, lineHeight: 1.35, overflowWrap: "anywhere", color: item.done ? "var(--cal-muted)" : "var(--cal-ink)", textDecoration: item.done ? "line-through" : undefined }}
-                                  >
-                                    {item.label}
-                                  </span>
-                                  {item.done && item.done_by_name && (
-                                    <span className="cal-mono" style={{ flex: "none", fontSize: 11, color: "var(--cal-muted)" }}>
-                                      {item.done_by_name.split(" ")[0]} · {tickTime(item.done_at)}
+                                  <span className="min-w-0 flex-1 pt-0.5 sm:flex sm:items-center sm:gap-3 sm:pt-0">
+                                    <span
+                                      className="min-w-0 flex-1 text-[15px] sm:text-sm"
+                                      style={{ lineHeight: 1.35, overflowWrap: "anywhere", color: item.done ? "var(--cal-muted)" : "var(--cal-ink)", textDecoration: item.done ? "line-through" : undefined }}
+                                    >
+                                      {item.label}
                                     </span>
-                                  )}
+                                    <TickedBy item={item} />
+                                  </span>
                                 </button>
                                 {canEdit && !isCheck && <LineLinkButton label={item.label} onClick={() => setLinkIdx(idx)} size={28} />}
                                 {canEdit && (
@@ -1105,25 +1088,9 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                       )}
                     </div>
 
-                    <div role="tablist" aria-label="Cover source" className="tdd-seg" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-                      {COVER_TABS.map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          role="tab"
-                          id={`${uid}-tab-${tab.id}`}
-                          aria-selected={coverTab === tab.id}
-                          aria-controls={`${uid}-panel-${tab.id}`}
-                          className="tdd-seg-btn cal-focus"
-                          style={{ height: 32 }}
-                          onClick={() => setCoverTab(tab.id)}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented label="Where the cover comes from" value={coverTab} onChange={setCoverTab} options={COVER_FROM} />
 
-                    <div role="tabpanel" id={`${uid}-panel-${coverTab}`} aria-labelledby={`${uid}-tab-${coverTab}`} className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3">
                       {/* ── Colours ── */}
                       {coverTab === "colours" && (
                         <>
@@ -1250,29 +1217,9 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                 {userRole === "WC" && <Field label="Move to watch" htmlFor={`${uid}-watch`}>{watchSelect(`${uid}-watch`)}</Field>}
                 </>}
 
-                <div className="flex flex-col gap-1.5">
-                  <span id={`${uid}-pri`} className="tdd-lbl">Priority</span>
-                  <div role="radiogroup" aria-labelledby={`${uid}-pri`} className="tdd-seg" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }} onKeyDown={onPriorityKeyDown}>
-                    {PRIORITY_OPTIONS.map((p) => {
-                      const on = priority === p.value;
-                      return (
-                        <button
-                          key={p.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          tabIndex={on ? 0 : -1}
-                          disabled={!canEdit}
-                          className="tdd-seg-btn cal-focus"
-                          onClick={() => handlePriorityChange(p.value)}
-                        >
-                          <Dot color={`var(--cal-${priorityKey(p.value)}-dot)`} size={7} />
-                          {p.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <Field label="Priority">
+                  <Segmented label="Priority" value={priority} onChange={handlePriorityChange} options={PRIORITY_PICKS} disabled={!canEdit} />
+                </Field>
 
                 {/* Danger zone */}
                 {canEdit && (

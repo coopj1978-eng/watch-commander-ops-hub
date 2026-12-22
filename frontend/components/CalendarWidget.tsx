@@ -46,6 +46,8 @@ export interface CalendarDayOpen {
 interface CalendarWidgetProps {
   /** The events are still on their way: an empty day isn't "nothing planned" yet. */
   loading?: boolean;
+  /** They didn't come: an empty day says nothing about itself. */
+  failed?: boolean;
   events?: CalendarEvent[];
   tasks?: Task[];
   inspections?: Inspection[];
@@ -1222,10 +1224,11 @@ const CAL_LABEL: Record<CalKey, string> = {
 };
 
 function AgendaView({
-  start, items, shiftSchedule, userWatch, onEventClick, onDayClick, onDayOpen, phone, loading,
+  start, items, shiftSchedule, userWatch, onEventClick, onDayClick, onDayOpen, phone, loading, failed,
 }: {
   phone?: boolean;
   loading?: boolean;
+  failed?: boolean;
   start: Date;
   items: CalendarItem[];
   shiftSchedule: ShiftDay[];
@@ -1338,7 +1341,7 @@ function AgendaView({
             <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, paddingTop: 2 }}>
               <ShiftLine day={r.date} shift={r.shift} note={r.note} />
               {r.items.length === 0 ? (
-                <span style={{ fontSize: 13, color: "var(--cal-muted)" }}>{r.shift || r.note ? "Nothing planned" : "Rest day, nothing on"}</span>
+                <span style={{ fontSize: 13, color: "var(--cal-muted)" }}>{failed ? "Didn't load" : r.shift || r.note ? "Nothing planned" : "Rest day, nothing on"}</span>
               ) : (
                 r.items.map((it) => {
                   const ck = calKey(it);
@@ -1454,9 +1457,10 @@ function MobileMonth({
 }
 
 function MobileAgenda({
-  date, items, shiftSchedule, userWatch, onEventClick, loading,
+  date, items, shiftSchedule, userWatch, onEventClick, loading, failed,
 }: {
   loading?: boolean;
+  failed?: boolean;
   date: Date;
   items: CalendarItem[];
   shiftSchedule: ShiftDay[];
@@ -1477,7 +1481,7 @@ function MobileAgenda({
         </div>
       </div>
       {loading ? <Skeleton className="h-12 w-full rounded-xl" /> : dayItems.length === 0 ? (
-        <p style={{ margin: 0, padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--cal-muted)" }}>Nothing on. Tap + to add something.</p>
+        <p style={{ margin: 0, padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--cal-muted)" }}>{failed ? "What's on didn't load." : "Nothing on. Tap + to add something."}</p>
       ) : (
         dayItems.map((it) => <PhoneEvent key={`${it.type}-${it.id}`} item={it} onClick={(e) => onEventClick?.(it, anchorOf(e))} />)
       )}
@@ -1623,6 +1627,7 @@ function PhoneHeader({ date, onPrev, onNext, onToday, filters, list, onListChang
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function CalendarWidget({
   loading,
+  failed,
   events = [],
   tasks = [],
   inspections = [],
@@ -1708,6 +1713,7 @@ export default function CalendarWidget({
           <AgendaView
             phone
             loading={loading}
+            failed={failed}
             start={currentDate}
             items={items}
             shiftSchedule={shiftSchedule}
@@ -1727,6 +1733,7 @@ export default function CalendarWidget({
             />
             <MobileAgenda
               loading={loading}
+              failed={failed}
               date={currentDate}
               items={items}
               shiftSchedule={shiftSchedule}
@@ -1786,6 +1793,7 @@ export default function CalendarWidget({
         {view === "agenda" && (
           <AgendaView
             loading={loading}
+            failed={failed}
             start={currentDate}
             items={items}
             shiftSchedule={shiftSchedule}

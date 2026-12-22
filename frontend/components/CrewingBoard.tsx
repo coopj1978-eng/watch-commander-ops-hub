@@ -68,10 +68,7 @@ import {
   MapPin, Plus, Truck, Users, X,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useConfirm } from "@/components/ConfirmBox";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -1580,7 +1577,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // Detachment modal — opened when a tile is dropped onto the detached zone
   const [pendingDetach,  setPendingDetach]  = useState<{ member?: RosterMember; entry?: CrewingEntry } | null>(null);
   // "Copy last" replaces the whole board, so it asks first when there's anyone on it.
-  const [copyAsk,        setCopyAsk]        = useState(false);
+  const confirm = useConfirm();
 
   // Pending external tiles waiting to be dragged onto a slot
   // Crew added with "External / CoS", per board, kept on this device.
@@ -2338,7 +2335,10 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           isNow={(() => { const d = getNowShift(watch); return d.shiftDate === shiftDate && d.shiftType === shiftType; })()}
           onNow={() => { const d = getNowShift(watch); setShiftDate(d.shiftDate); setShiftType(d.shiftType); setTapSelectedId(null); }}
           canEdit={canEdit}
-          onCopy={() => (entries.length > 0 ? setCopyAsk(true) : copyMut.mutate())}
+          onCopy={async () => {
+            const n = entries.length;
+            if (n === 0 || (await confirm({ title: "Replace this board?", body: `This takes off the ${n === 1 ? "1 person" : `${n} people`} on it and puts in the crew from the last ${shiftType} shift.`, yes: "Replace it" }))) copyMut.mutate();
+          }}
           copyPending={copyMut.isPending}
           onAutoCrew={() => setAutoOpen(true)}
           openSeats={plan.picks.length}
@@ -2556,23 +2556,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         onAdd={handleExternalAdd}
         currentWatch={watch}
       />
-
-      {/* ── Copy last: confirm before replacing a board with people on it ── */}
-      <AlertDialog open={copyAsk} onOpenChange={setCopyAsk}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Replace this board?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This takes off the {entries.length === 1 ? "1 person" : `${entries.length} people`} on
-              this board and puts in the crew from the last {shiftType} shift.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep this board</AlertDialogCancel>
-            <AlertDialogAction onClick={() => copyMut.mutate()}>Replace it</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* ── Detachment modal — a tile dropped on the detached zone, or a name picked from "Add" ── */}
       <DetachDialog

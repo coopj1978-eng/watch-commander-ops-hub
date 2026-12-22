@@ -8,9 +8,10 @@ import { carriedOver } from "@/lib/shiftPlan";
 import { ukParts } from "@/lib/shiftStrip";
 import { taskLinks } from "@/lib/taskLinks";
 import { usePanelKeys } from "@/lib/usePanelKeys";
+import { Segmented } from "@/components/ui/segmented";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 import { getCoverStyle, getLabelById, isPictureCover } from "@/lib/taskLabels";
-import { ChecklistBar, DueChip, Initials, LabelTag, OnlyYouTag, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
+import { ChecklistBar, DueChip, Initials, LabelTag, OnlyYouTag, PRIORITIES, PRIORITY_PICKS, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
 
 // Board card in the Claude Design Tasks layout: label tags + ⋯ menu on top,
 // priority dot and title, checklist bar, then due / priority / initials.
@@ -35,12 +36,6 @@ interface TaskCardProps {
   /** Start of the shift being shown — earlier unfinished tasks show "Carried from …". */
   shiftStart?: string;
 }
-
-const PRIORITIES: { value: TaskPriority; label: string }[] = [
-  { value: "High", label: "High" },
-  { value: "Med", label: "Medium" },
-  { value: "Low", label: "Low" },
-];
 
 type MenuProps = {
   task: Task;
@@ -122,29 +117,7 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
               Set priority<span style={{ marginLeft: "auto", fontSize: 13, color: "var(--cal-muted)" }}>{priorityLabel(task.priority)}</span>
             </button>
             {priorityOpen && (
-              <div role="radiogroup" aria-label="Priority" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: "0 6px 6px" }}>
-                {PRIORITIES.map((p) => {
-                  const on = p.value === task.priority;
-                  return (
-                    <button
-                      key={p.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className="cal-focus"
-                      onClick={act(on ? undefined : () => onSetPriority(p.value))}
-                      style={{
-                        height: 44, borderRadius: 12, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer",
-                        display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                        border: on ? "2px solid var(--cal-ink)" : "1px solid var(--cal-line-2)",
-                        background: `var(--cal-${priorityKey(p.value)}-bg)`, color: `var(--cal-${priorityKey(p.value)}-fg)`,
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <Segmented label="Priority" className="mx-1.5 mb-1.5" value={task.priority} onChange={(p) => act(p === task.priority ? undefined : () => onSetPriority(p))()} options={PRIORITY_PICKS} />
             )}
           </>
         )}

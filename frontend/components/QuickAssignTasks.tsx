@@ -13,9 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Chip } from "@/components/ui/chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { PRIORITIES } from "@/lib/taskUi";
 import { Loader2 } from "lucide-react";
-
-const PRIORITIES = [["Low", "Low"], ["Med", "Medium"], ["High", "High"]];
 
 export function QuickAssignTasks() {
   const { user: currentUser } = useAuth();
@@ -144,7 +143,7 @@ export function QuickAssignTasks() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PRIORITIES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                  {PRIORITIES.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

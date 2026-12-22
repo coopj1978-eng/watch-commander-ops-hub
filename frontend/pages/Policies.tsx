@@ -7,6 +7,7 @@ import { DOC_KIND_LABEL, docKind, docTitle, type DocKind } from "@/lib/docTitle"
 import { ukDate } from "@/lib/ukDate";
 import { cn } from "@/lib/utils";
 import type { policy } from "@/client";
+import { useConfirm } from "@/components/ConfirmBox";
 import LibraryTabs from "@/components/library/LibraryTabs";
 import PolicyUpload, { DOC_CATEGORIES } from "@/components/PolicyUpload";
 import { PolicyAckReceipts, PolicyReadStatus, usePolicyAck } from "@/components/PolicyAckControls";
@@ -17,10 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/use-toast";
 
 // Documents (Dec 2026): one list, a line per document. It says what each one is
@@ -47,7 +44,7 @@ export default function Policies() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [uploading, setUploading] = useState(false);
-  const [deleting, setDeleting] = useState<policy.PolicyDoc | null>(null);
+  const confirm = useConfirm();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["policies"],
@@ -144,33 +141,15 @@ export default function Policies() {
               isManager={isManager}
               opening={download.isPending && download.variables === d.id}
               onDownload={() => download.mutate(d.id)}
-              onDelete={() => setDeleting(d)}
+              onDelete={async () => {
+                if (await confirm({ title: "Delete this document?", body: `"${docTitle(d.title)}" is removed for everyone, along with the record of who has read it. It can't be brought back.`, yes: "Delete" })) remove.mutate(d.id);
+              }}
             />
           ))}
         </ul>
       )}
 
       <PolicyUpload open={uploading} onOpenChange={setUploading} />
-
-      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this document?</AlertDialogTitle>
-            <AlertDialogDescription>
-              "{deleting && docTitle(deleting.title)}" is removed for everyone, along with the record of who has read it. This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => { if (deleting) remove.mutate(deleting.id); setDeleting(null); }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

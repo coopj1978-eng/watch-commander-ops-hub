@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -13,7 +13,7 @@ import CalendarEventPeek, { type PeekAction } from "../components/CalendarEventP
 import CalendarRidingPeek from "../components/CalendarRidingPeek";
 import CalendarDayPeek from "../components/CalendarDayPeek";
 import { CALENDAR_EVENTS_KEY, CALENDAR_STRENGTH_KEY, refreshCalendar } from "@/lib/calendarQueries";
-import EventForm, { type EventFormData } from "../components/EventForm";
+import EventForm, { type EventFormData, type EventWriting } from "../components/EventForm";
 import InspectionEventModal, { type ExistingInspectionEvent } from "../components/InspectionEventModal";
 import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import RosterDayDialog, { ROSTER_DAYS_KEY } from "@/components/RosterDayDialog";
@@ -24,7 +24,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import type { CalendarVisibility } from "~backend/calendar/types";
 import { getShiftForDate, getShiftsForDateRange, hasRotaConfig } from "@/lib/shiftRota";
-import { usePanelKeys } from "@/lib/usePanelKeys";
 import { myDays as buildMyDays } from "@/lib/myShifts";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 
@@ -244,10 +243,10 @@ export default function UnifiedCalendar() {
       }),
     onSuccess: () => {
       invalidateCalendarQueries();
-      toast({ title: "Event created" });
+      toast({ title: "Event added" });
       closeForm();
     },
-    onError: () => toast({ title: "Failed to create event", variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "The event wasn't added", description: e.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -269,10 +268,10 @@ export default function UnifiedCalendar() {
       }),
     onSuccess: () => {
       invalidateCalendarQueries();
-      toast({ title: "Event updated" });
+      toast({ title: "Event saved" });
       closeForm();
     },
-    onError: () => toast({ title: "Failed to update event", variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "The event wasn't saved", description: e.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -282,7 +281,7 @@ export default function UnifiedCalendar() {
       toast({ title: "Event deleted" });
       closeForm();
     },
-    onError: () => toast({ title: "Failed to delete event", variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "The event wasn't deleted", description: e.message, variant: "destructive" }),
   });
 
   // Strike through (kept on the calendar with the reason) / reinstate.
@@ -296,7 +295,7 @@ export default function UnifiedCalendar() {
       closeForm();
     },
     onError: (err: any) =>
-      toast({ title: "Couldn't cancel event", description: err?.message, variant: "destructive" }),
+      toast({ title: "The event wasn't cancelled", description: err?.message, variant: "destructive" }),
   });
 
   const reinstateMutation = useMutation({
@@ -308,16 +307,12 @@ export default function UnifiedCalendar() {
       closeForm();
     },
     onError: (err: any) =>
-      toast({ title: "Couldn't reinstate event", description: err?.message, variant: "destructive" }),
+      toast({ title: "The event wasn't reinstated", description: err?.message, variant: "destructive" }),
   });
 
   function invalidateCalendarQueries() {
     refreshCalendar(queryClient);
   }
-
-  // The add/edit panel keeps the keyboard while it's open, and Escape closes it (the cards do the same themselves).
-  const formPanel = useRef<HTMLDivElement>(null);
-  usePanelKeys(formPanel, formOpen, () => closeForm());
 
   // ─── Handlers ────────────────────────────────────────────────────────────────
   const handleSlotClick = (date: Date, anchor?: CalendarAnchor) => {
@@ -529,7 +524,15 @@ export default function UnifiedCalendar() {
     const top = Math.max(16, Math.min(anchor.y - 120, vh - 16 - tall));
     return { ...base, left, top, width, maxHeight: vh - top - 16, borderRadius: 22 };
   };
-  const panelStyle = popStyle(formAnchor, 380, 620);
+  /** The same, for the event form, which is a pop-up like the others: a sheet on a phone. */
+  const besideClick = (width: number, tall: number): React.CSSProperties | undefined => {
+    if (isPhone || !formAnchor) return undefined;
+    const { left, top, maxHeight } = popStyle(formAnchor, width, tall);
+    return { left, top, width, maxHeight };
+  };
+  const writing: EventWriting | null = formOpen
+    ? { date: formDate, event: editingEvent?.data as unknown as EventWriting["event"], calendar: defaultCalendar, beside: besideClick(420, 700) }
+    : null;
 
   return (
     <div className="cal-ui">
@@ -541,6 +544,7 @@ export default function UnifiedCalendar() {
       )}
       <CalendarWidget
         loading={eventsPending}
+        failed={eventsFailed}
         events={allEvents as any}
         tasks={(visibleCalendars.has("tasks") ? tasks : []) as any}
         inspections={(visibleCalendars.has("inspections") ? inspections : []) as any}
@@ -579,33 +583,18 @@ export default function UnifiedCalendar() {
         dayLabel={currentDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
       />
 
-      {/* ── Add / edit event panel ────────────────────────────────────────── */}
-      {/* Portalled to <body> above the phone bottom bar, so its buttons aren't hidden behind it */}
-      {formOpen && createPortal(
-        // vv-fit: on a phone the sheet sits on top of the keyboard (index.css).
-        <div className="vv-fit" style={{ position: "fixed", inset: 0, zIndex: 60 }}>
-          <div
-            onClick={closeForm}
-            style={{ position: "absolute", inset: 0, background: isPhone || !formAnchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
-          />
-          <div ref={formPanel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={editingEvent ? "Edit event" : "New event"} style={panelStyle}>
-            <EventForm
-              key={editingEvent ? `edit-${editingEvent.id}` : `new-${formDate.getTime()}`}
-              date={formDate}
-              initialData={editingEvent?.data as any}
-              defaultCalendar={defaultCalendar}
-              watchName={watchShown}
-              onSubmit={handleFormSubmit}
-              onCancel={closeForm}
-              onDelete={editingEvent ? handleDelete : undefined}
-              onStrike={editingEvent ? (reason) => cancelMutation.mutate({ id: editingEvent.id, reason }) : undefined}
-              onReinstate={editingEvent ? () => reinstateMutation.mutate(editingEvent.id) : undefined}
-              onCalendarPick={editingEvent ? undefined : rememberCalendar}
-            />
-          </div>
-        </div>,
-        document.body
-      )}
+      {/* ── Add an event, or change one ───────────────────────────────────── */}
+      <EventForm
+        writing={writing}
+        watchName={watchShown}
+        busy={createMutation.isPending || updateMutation.isPending || cancelMutation.isPending || reinstateMutation.isPending || deleteMutation.isPending}
+        onSubmit={handleFormSubmit}
+        onClose={closeForm}
+        onDelete={handleDelete}
+        onStrike={(reason) => { if (editingEvent) cancelMutation.mutate({ id: editingEvent.id, reason }); }}
+        onReinstate={() => { if (editingEvent) reinstateMutation.mutate(editingEvent.id); }}
+        onCalendarPick={rememberCalendar}
+      />
 
       {/* ── What you clicked ─────────────────────────────────────────────────── */}
       {peek && createPortal(
@@ -646,6 +635,8 @@ export default function UnifiedCalendar() {
               if (booking) { setDayPeek(null); setBookingToEdit(booking); }
             }}
             onAdd={(kind) => { setDayPeek(null); onNew(kind, startOn(dayPeek.date), dayPeek.anchor); }}
+            loading={eventsPending}
+            failed={eventsFailed}
           />
         </div>,
         document.body

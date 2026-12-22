@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -434,13 +435,17 @@ export default function People() {
           </div>
           {/* The same statusFilter as before: who's here now, everyone, or who's left. */}
           <div className="flex items-center gap-2 max-sm:w-full">
-            <div className="seg min-w-0 max-sm:flex-1 sm:w-[260px]" role="group" aria-label="Who to show">
-              <button type="button" aria-pressed={statusFilter === "active"} data-on={statusFilter === "active"} onClick={() => setStatusFilter("active")}>Current</button>
-              <button type="button" aria-pressed={statusFilter === "all"} data-on={statusFilter === "all"} onClick={() => setStatusFilter("all")}>All</button>
-              <button type="button" aria-pressed={statusFilter === "inactive"} data-on={statusFilter === "inactive"} onClick={() => setStatusFilter("inactive")}>
-                Left<span className="max-sm:hidden"> station</span>
-              </button>
-            </div>
+            <Segmented
+              label="Who to show"
+              className="min-w-0 max-sm:flex-1 sm:w-[260px]"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "active", label: "Current" },
+                { value: "all", label: "All" },
+                { value: "inactive", label: <>Left<span className="max-sm:hidden"> station</span></> },
+              ]}
+            />
             <Button variant="outline" onClick={() => setShowFilterPanel((v) => !v)} aria-expanded={showFilterPanel}>
               {showFilterPanel ? "Fewer filters" : "More filters"}
               <ChevronDown className={`transition-transform ${showFilterPanel ? "rotate-180" : ""}`} />

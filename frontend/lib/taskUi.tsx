@@ -1,7 +1,8 @@
 import { dueDayDiff } from "@/lib/taskDue";
 import { useEffect, useState } from "react";
 import { AlertCircle, Calendar, CheckCircle2, Clock, Lock, Repeat } from "lucide-react";
-import type { Task } from "~backend/task/types";
+import type { Task, TaskPriority } from "~backend/task/types";
+import { DotLabel } from "@/components/ui/segmented";
 import { getLabelById } from "@/lib/taskLabels";
 
 // Shared bits for the Tasks pages in the v2 design (the --cal-* tokens in
@@ -41,7 +42,7 @@ export function DueChip({ task }: { task: Task }) {
   const diff = dueDayDiff(due);
   const ic = "h-3 w-3";
   if (task.status === "Done") return <Chip k="leave" icon={<CheckCircle2 className={ic} />}>Completed</Chip>;
-  if (diff < 0) return <Chip k="station" icon={<AlertCircle className={ic} />}>Overdue {Math.abs(diff)}d</Chip>;
+  if (diff < 0) return <Chip k="danger" icon={<AlertCircle className={ic} />}>Overdue {Math.abs(diff)}d</Chip>;
   if (diff === 0) return <Chip k="day" icon={<Clock className={ic} />}>Due today</Chip>;
   if (diff <= 3) return <Chip k="day" icon={<Clock className={ic} />}>Due in {diff}d</Chip>;
   return (
@@ -52,8 +53,21 @@ export function DueChip({ task }: { task: Task }) {
 }
 
 /** Priority → token family: High red, Medium amber, Low blue. */
-export const priorityKey = (p?: string) => (p === "High" ? "station" : p === "Med" ? "day" : "watch");
+export const priorityKey = (p?: string) => (p === "High" ? "danger" : p === "Med" ? "day" : "watch");
 export const priorityLabel = (p?: string) => (p === "Med" ? "Medium" : p ?? "Medium");
+
+/** The three, for every list that offers them. */
+export const PRIORITIES: { value: TaskPriority; label: string }[] = [
+  { value: "High", label: "High" },
+  { value: "Med", label: "Medium" },
+  { value: "Low", label: "Low" },
+];
+
+/** The same three for a Segmented switch, each with its dot. */
+export const PRIORITY_PICKS = PRIORITIES.map(({ value, label }) => ({
+  value,
+  label: <DotLabel color={`var(--cal-${priorityKey(value)}-dot)`}>{label}</DotLabel>,
+}));
 
 export function PriorityChip({ priority }: { priority?: string }) {
   return <Chip k={priorityKey(priority)}>{priorityLabel(priority)}</Chip>;

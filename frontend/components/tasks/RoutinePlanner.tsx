@@ -644,7 +644,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                     </Menu.Portal>
                   </Menu.Sub>
                 )}
-                <Menu.Item className="cal-menu-item" onSelect={() => onRemoveCard(card.key)} style={{ color: "var(--cal-station-fg)" }}>
+                <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={() => onRemoveCard(card.key)}>
                   <Trash2 className="h-3.5 w-3.5" /> Delete card
                 </Menu.Item>
               </Menu.Content>

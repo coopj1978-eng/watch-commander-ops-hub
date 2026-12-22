@@ -4,10 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CornerDownLeft, Keyboard, Moon, Search, Sun, type LucideIcon } from "lucide-react";
 import backend from "@/lib/backend";
+import { giveKeyboardBack } from "@/lib/touchPopupFocus";
 import { cn } from "@/lib/utils";
 import { pageFor, useNav } from "@/lib/navigation";
 import { useNavBadges, type NavBadge } from "@/lib/navBadges";
 import { useThemeMode } from "../ThemeSwitcher";
+import { NoteOpener } from "../ui/dialog";
 import { NavCount } from "./NavBadge";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -81,6 +83,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   // ⌘K / Ctrl+K anywhere; "/" when you're not typing in a box.
   useEffect(() => {
@@ -243,7 +246,9 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
             "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.98]",
           )}
           onKeyDown={onKeyDown}
+          onCloseAutoFocus={(e) => giveKeyboardBack(e, opener.current)}
         >
+          <NoteOpener in={opener} />
           <Dialog.Title className="sr-only">Search</Dialog.Title>
           <Dialog.Description className="sr-only">Search people, pages and actions</Dialog.Description>
 

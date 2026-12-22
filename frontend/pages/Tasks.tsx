@@ -3,9 +3,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
-import { ArrowRightLeft, CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelRightOpen, Plus, Search, X as XIcon } from "lucide-react";
+import { CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelRightOpen, Plus, Search, X as XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NotesToRead } from "@/components/handover/NotesToRead";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { SearchField } from "@/components/SearchField";
@@ -135,23 +137,6 @@ export default function Tasks() {
     setBoardView(sameWatch(s.watch, user?.watch_unit) ? "mine" : "duty");
     backToBoard();
   };
-
-  // "For info" handover lines for the watch on this board: from the last
-  // shift until they're marked read, plus anything kept on until a date.
-  const { data: notesData } = useQuery({
-    queryKey: ["handover-notes", boardWatch],
-    queryFn: () => backend.handover.boardNotes({ watch: boardWatch! }),
-    enabled: !!boardWatch,
-    refetchInterval: 60_000,
-  });
-  const handoverNotes = notesData?.notes ?? [];
-  const markReadMutation = useMutation({
-    mutationFn: (id: number) => backend.handover.markRead(id, { watch: boardWatch! }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["handover-notes"] });
-      queryClient.invalidateQueries({ queryKey: ["handovers"] });
-    },
-  });
 
   const { data: columnsData } = useQuery({
     queryKey: ["task-columns"],
@@ -474,20 +459,10 @@ export default function Tasks() {
           );
         })}
       </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: big ? 48 : 40 }}>
-        <span style={{ fontSize: big ? 15 : 14, fontWeight: 500 }}>Overdue and carried over only</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={filterOverdue}
-          aria-label="Overdue and carried over only"
-          onClick={() => setFilterOverdue(!filterOverdue)}
-          className="cal-focus"
-          style={{ width: 52, height: 32, borderRadius: 999, border: "none", position: "relative", padding: 0, cursor: "pointer", flex: "none", background: filterOverdue ? "var(--cal-brand)" : "var(--cal-surface-3)", transition: "background .15s" }}
-        >
-          <span style={{ position: "absolute", top: 3, left: 3, transform: `translateX(${filterOverdue ? 20 : 0}px)`, width: 26, height: 26, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" }} />
-        </button>
-      </div>
+      <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-sm font-medium pointer-coarse:min-h-12">
+        Overdue and carried over only
+        <Switch checked={filterOverdue} onCheckedChange={setFilterOverdue} />
+      </label>
     </>
   );
 
@@ -639,47 +614,7 @@ export default function Tasks() {
           )}
 
           {/* ── Handover notes for this watch ───────────────────────────────── */}
-          {viewMode === "board" && !planShift && handoverNotes.length > 0 && (
-            <section aria-label="Handover notes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {handoverNotes.map((n) => {
-                const when = new Date(`${n.shift_date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-                return (
-                  <div key={n.handover_id} style={{ background: "var(--cal-watch-bg)", color: "var(--cal-watch-fg)", borderRadius: 16, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <ArrowRightLeft className="h-4 w-4" />
-                      <span style={{ fontSize: 13, fontWeight: 700 }}>
-                        Handover from {n.from_watch} Watch · {n.shift_type} {when}
-                      </span>
-                      {n.written_by_name && <span style={{ fontSize: 12, opacity: 0.8 }}>{n.written_by_name}</span>}
-                      {n.unread && (
-                        <button
-                          type="button"
-                          onClick={() => markReadMutation.mutate(n.handover_id)}
-                          disabled={markReadMutation.isPending}
-                          className="cal-focus"
-                          style={{ marginLeft: "auto", height: 32, padding: "0 12px", borderRadius: 10, border: "none", background: "var(--cal-surface)", color: "var(--cal-ink)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
-                        >
-                          <Check className="h-4 w-4" /> Mark read
-                        </button>
-                      )}
-                    </div>
-                    <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 2, fontSize: 14, color: "var(--cal-ink)" }}>
-                      {n.items.map((it) => (
-                        <li key={it.id}>
-                          {it.text}
-                          {it.show_until && (
-                            <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>
-                              {" "}· until {new Date(`${it.show_until}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </section>
-          )}
+          {viewMode === "board" && !planShift && boardWatch && <NotesToRead watch={boardWatch} />}
 
           {isPhone && viewMode === "board" && !planShift && viewSwitch}
 

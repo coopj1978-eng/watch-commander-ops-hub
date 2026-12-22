@@ -3,6 +3,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { openerNow } from "@/lib/touchPopupFocus";
 
 // The one "are you sure?" box (Dec 2026). It replaced the browser's own, which
 // on a phone puts the site's address above the question and has an OK that
@@ -26,13 +27,6 @@ const ConfirmContext = createContext<Ask>(() => Promise.resolve(false));
 /** `if (await confirm({ title: "Delete this chat?", yes: "Delete" })) …` */
 export const useConfirm = () => useContext(ConfirmContext);
 
-/** Where to put the keyboard back afterwards. A menu's own line is gone by then, so its button. */
-function cameFrom(): HTMLElement | null {
-  const el = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const menu = el?.closest("[role=menu]");
-  return menu ? document.getElementById(menu.getAttribute("aria-labelledby") ?? "") : el;
-}
-
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [open, setOpen] = useState(false);
@@ -48,7 +42,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const ask = useCallback<Ask>((q) => {
     // A second question before the first is answered: the first one is a no.
     answer.current?.(false);
-    back.current = cameFrom();
+    back.current = openerNow();
     setQuestion(q);
     setOpen(true);
     return new Promise((resolve) => { answer.current = resolve; });

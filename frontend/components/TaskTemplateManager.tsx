@@ -6,7 +6,9 @@ import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
-import { priorityKey, priorityLabel, rewordLine } from "@/lib/taskUi";
+import { PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine } from "@/lib/taskUi";
+import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "@/components/tasks/LineEditInput";
 import { readTypedLink } from "@/lib/lineLinks";
 import { usePanelKeys } from "@/lib/usePanelKeys";
@@ -30,12 +32,6 @@ const DAYS_OF_WEEK = [
   { key: "FR", label: "Fri" },
   { key: "SA", label: "Sat" },
   { key: "SU", label: "Sun" },
-];
-
-const PRIORITY_OPTIONS: { value: TaskPriority; label: string }[] = [
-  { value: "High", label: "High" },
-  { value: "Med", label: "Medium" },
-  { value: "Low", label: "Low" },
 ];
 
 // Schedule choices. Templates are station checks: "Every shift" makes a card
@@ -155,69 +151,6 @@ function schedulePhrase(f: TemplateFormState): string | null {
 // ── Local helpers (v2 design) ────────────────────────────────────────────────
 
 /** On/off switch (green when on). */
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      className="ttm-switch cal-focus"
-      data-on={checked ? "" : undefined}
-      onClick={() => onChange(!checked)}
-    >
-      <span className="ttm-knob" />
-    </button>
-  );
-}
-
-/** Segmented single-choice control: a radiogroup with arrow-key support. */
-function Segmented<T extends string>({
-  label, options, value, onChange, className,
-}: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  className?: string;
-}) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const current = options.findIndex((o) => o.value === value);
-  const onKey = (e: React.KeyboardEvent, i: number) => {
-    let next = -1;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (i + 1) % options.length;
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + options.length) % options.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = options.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    onChange(options[next].value);
-    refs.current[next]?.focus();
-  };
-  return (
-    <div role="radiogroup" aria-label={label} className={`ttm-seg ${className ?? ""}`}>
-      {options.map((o, i) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            ref={(el) => { refs.current[i] = el; }}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            tabIndex={on || (current < 0 && i === 0) ? 0 : -1}
-            className="cal-focus"
-            onClick={() => onChange(o.value)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** A small tinted tag (schedule, priority, category…). */
 function Tag({ bg, fg, weight = 600, children }: { bg: string; fg: string; weight?: number; children: React.ReactNode }) {
   return <span className="ttm-tag" style={{ background: bg, color: fg, fontWeight: weight }}>{children}</span>;
@@ -528,7 +461,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                         <span className="ttm-name">{t.title_template || t.name}</span>
                       </div>
-                      {canManage && <Switch checked={active} onChange={(v) => setActive(t, v)} label={`${t.name} active`} />}
+                      {canManage && <Switch checked={active} onCheckedChange={(v) => setActive(t, v)} aria-label={`${t.name} active`} />}
                     </div>
                     <div className="ttm-row">
                       <Tag bg="var(--cal-brand-soft)" fg="var(--cal-brand-text)">{t.per_shift ? "Every shift" : parseRruleDisplay(t.rrule)}</Tag>
@@ -590,12 +523,10 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                       <ChevronLeft size={18} aria-hidden="true" />
                     </button>
                     <h3 className="ttm-form-title">{mode === "create" ? "New check" : "Change this check"}</h3>
-                    <span style={{ marginLeft: "auto", fontSize: 13, color: "var(--cal-ink-2)" }}>Active</span>
-                    <Switch
-                      checked={formActive}
-                      label="Active"
-                      onChange={(v) => (editing ? setActive(editing, v) : setF({ is_active: v }))}
-                    />
+                    <label className="ml-auto flex items-center gap-2.5 text-sm">
+                      Active
+                      <Switch checked={formActive} onCheckedChange={(v) => (editing ? setActive(editing, v) : setF({ is_active: v }))} />
+                    </label>
                   </div>
 
                   <label className="ttm-label">
@@ -622,17 +553,9 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     />
                   </label>
 
-                  <div>
-                    <div className="ttm-label">
-                      <span>Priority</span>
-                      <Segmented
-                        label="Priority"
-                        className="ttm-seg-3"
-                        options={PRIORITY_OPTIONS}
-                        value={form.priority}
-                        onChange={(v) => setF({ priority: v })}
-                      />
-                    </div>
+                  <div className="ttm-label">
+                    <span>Priority</span>
+                    <Segmented label="Priority" options={PRIORITY_PICKS} value={form.priority} onChange={(v) => setF({ priority: v })} />
                   </div>
 
                   {/* Checklist */}
@@ -764,7 +687,8 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     <span className="ttm-caption">Schedule</span>
                     <Segmented
                       label="Schedule"
-                      className="ttm-seg-6"
+                      // Six don't fit on one line: two of three, or three of two on a phone.
+                      className="h-auto! grid-flow-row! grid-cols-2 sm:grid-cols-3 [&>button]:h-9 pointer-coarse:[&>button]:h-10"
                       options={SCHED_OPTIONS}
                       value={form.sched}
                       onChange={setSched}
@@ -901,11 +825,6 @@ const TTM_CSS = `
 @keyframes ttm-pulse{50%{opacity:.5}}
 .ttm-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--cal-ink-2);padding:48px 20px}
 
-.ttm-switch{flex:none;position:relative;width:44px;height:26px;padding:0;border:none;border-radius:999px;background:var(--cal-line-2);cursor:pointer;transition:background-color .15s}
-.ttm-switch[data-on]{background:var(--cal-leave-dot)}
-.ttm-knob{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
-.ttm-switch[data-on] .ttm-knob{transform:translateX(18px)}
-
 .ttm-sbtn{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .ttm-sbtn:hover{background:var(--cal-surface-2)}
 .ttm-sbtn[data-ghost]{border-color:transparent;background:transparent;color:var(--cal-ink-2)}
@@ -931,16 +850,6 @@ const TTM_CSS = `
 textarea.ttm-input{height:auto;padding:10px 12px;resize:none;background:var(--cal-surface-2);font-weight:400;line-height:1.45}
 select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer}
 .ttm-select-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--cal-muted);pointer-events:none}
-
-.ttm-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--track)}
-.ttm-seg-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ttm-seg-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.ttm-seg-6{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ttm-seg-6 button{height:36px}
-.ttm-seg button{height:34px;padding:0 6px;border-radius:9px;border:none;background:transparent;color:var(--cal-ink-2);font:inherit;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.ttm-seg-4 button{height:36px}
-.ttm-seg button:hover{color:var(--cal-ink)}
-.ttm-seg button[aria-checked="true"]{background:var(--raised);color:var(--cal-ink);font-weight:600;box-shadow:var(--raised-shadow)}
 
 .ttm-cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ttm-cl-item{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 12px;border-radius:10px;background:var(--cal-surface-2);color:var(--cal-ink);font-size:14px}
@@ -999,8 +908,7 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
   .ttm-listbar .ttm-pill{width:100%;height:48px;justify-content:space-between}
   .ttm-form{padding:16px 16px 0}
   .ttm-grid2,.ttm-cl{grid-template-columns:minmax(0,1fr)}
-  .ttm-seg-4,.ttm-seg-6{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ttm-seg button,.ttm-seg-4 button,.ttm-day,.ttm-step,.ttm-num{height:40px}
+  .ttm-day,.ttm-step,.ttm-num{height:40px}
   .ttm-step{width:40px}
   .ttm-input,.ttm-num,.ttm-add-row input{font-size:16px}
   .ttm-input{height:46px}
@@ -1013,5 +921,5 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
   .ttm-del{height:48px;padding:0 12px;margin-right:0}
   .ttm-del-text{display:none}
 }
-@media (prefers-reduced-motion:reduce){.ttm-skel{animation:none}.ttm-knob,.ttm-switch{transition:none}}
+@media (prefers-reduced-motion:reduce){.ttm-skel{animation:none}}
 `;

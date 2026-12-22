@@ -2,6 +2,16 @@
 export const onTouchScreen = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
 
 /**
+ * What has the keyboard now, for a pop-up to give it back to when it closes.
+ * From a menu that's the button the menu belongs to: its lines will have gone.
+ */
+export function openerNow(): HTMLElement | null {
+  const at = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const menu = at?.closest('[role="menu"]');
+  return menu ? document.getElementById(menu.getAttribute("aria-labelledby") ?? "") : at;
+}
+
+/**
  * For a pop-up or bottom sheet's `onOpenAutoFocus`.
  *
  * On a touch screen a pop-up opens with nothing picked: putting the cursor in
@@ -46,4 +56,22 @@ export function focusBoxOrPopupItself(e: Event): void {
 export function leaveOpenerAloneOnTouch(e: Event): void {
   if (e.defaultPrevented || !onTouchScreen()) return;
   e.preventDefault();
+}
+
+/** Nothing else has the keyboard: it's nowhere, or in a pop-up on its way out. */
+const isLost = (at: Element | null, closing: EventTarget | null) =>
+  !at || at === document.body || (closing instanceof Node && closing.contains(at)) || !!at.closest('[role="dialog"][data-state="closed"],[role="alertdialog"][data-state="closed"]');
+
+/**
+ * For `onCloseAutoFocus` on a computer: the keyboard goes back to whatever
+ * opened the pop-up (`openerNow`, noted as it opened), unless something that
+ * opened since has it. Radix only does that for a DialogTrigger, and most of
+ * ours open without one, so closing them left the keyboard at the top of the
+ * page (Dec 2026).
+ */
+export function giveKeyboardBack(e: Event, opener: HTMLElement | null): void {
+  leaveOpenerAloneOnTouch(e);
+  if (e.defaultPrevented || !opener?.isConnected || !isLost(document.activeElement, e.currentTarget)) return;
+  e.preventDefault();
+  opener.focus({ preventScroll: true });
 }

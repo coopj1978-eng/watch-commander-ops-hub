@@ -11,6 +11,7 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { ChefHat, ClipboardList, Users, Plus, ChevronDown, Trash2, Printer, MapPin } from "lucide-react";
@@ -72,6 +73,13 @@ function RotaRow({ place, name, next, detail, when, ago }: {
     </li>
   );
 }
+
+/** Shorter names on a phone, where the page's tab says "Rotas" already. */
+const ROTAS = ([
+  ["rota", "Detachments", "Detachment rota"],
+  ["canteen", "Canteen", "Canteen rota"],
+  ["history", "History", "Detachment history"],
+] as const).map(([value, short, full]) => ({ value, label: <><span className="sm:hidden">{short}</span><span className="max-sm:hidden">{full}</span></> }));
 
 const ROTA_LIST = "divide-y overflow-hidden rounded-2xl border bg-card shadow-card";
 
@@ -147,18 +155,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
 
   return (
     <div className="space-y-4">
-      <div className="seg w-full pointer-coarse:h-11 sm:w-[30rem]" role="group" aria-label="Which rota">
-        {([
-          ["rota", "Detachments", "Detachment rota"],
-          ["canteen", "Canteen", "Canteen rota"],
-          ["history", "History", "Detachment history"],
-        ] as const).map(([key, short, full]) => (
-          <button key={key} type="button" aria-pressed={subTab === key} data-on={subTab === key} onClick={() => setSubTab(key)}>
-            <span className="sm:hidden">{short}</span>
-            <span className="max-sm:hidden">{full}</span>
-          </button>
-        ))}
-      </div>
+      <Segmented label="Which rota" className="w-full sm:w-[30rem]" value={subTab} onChange={setSubTab} options={ROTAS} />
 
       {/* ── Fairness Rota ── */}
       {subTab === "rota" && (

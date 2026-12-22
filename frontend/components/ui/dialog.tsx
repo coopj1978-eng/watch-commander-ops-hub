@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
-import { focusBoxOrPopupItself, leaveOpenerAloneOnTouch } from "@/lib/touchPopupFocus"
+import { focusBoxOrPopupItself, giveKeyboardBack, openerNow } from "@/lib/touchPopupFocus"
 
 import { cn } from "@/lib/utils"
 
@@ -45,12 +45,22 @@ function DialogOverlay({
   )
 }
 
+/** Notes what had the keyboard as a pop-up opens, for `giveKeyboardBack`. Put it
+ *  inside the pop-up: its first render is the opening, before a box in there can
+ *  take the keyboard. */
+function NoteOpener({ in: opener }: { in: React.RefObject<HTMLElement | null> }) {
+  React.useState(() => { opener.current = openerNow() })
+  return null
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   phoneSheet = true,
   pinned = false,
+  beside,
+  style,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
@@ -61,7 +71,11 @@ function DialogContent({
   /** For a form longer than a phone's screen: the heading and the buttons stay
    *  put and the DialogBody between them scrolls, so Save is always in reach. */
   pinned?: boolean
+  /** Beside what was clicked, on a computer (left, top, width, maxHeight), with
+   *  the page behind still easy to read. Leave it out on a phone. */
+  beside?: React.CSSProperties
 }) {
+  const opener = React.useRef<HTMLElement | null>(null)
   // What gets the focus as it opens: see lib/touchPopupFocus.
   const handleOpenAutoFocus = (e: Event) => {
     onOpenAutoFocus?.(e)
@@ -69,12 +83,13 @@ function DialogContent({
   }
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay className={cn(beside && "bg-[var(--cal-scrim-faint)]")} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-pinned={pinned || undefined}
+        style={beside ? { ...beside, maxWidth: beside.width, translate: "none", ...style } : style}
         onOpenAutoFocus={handleOpenAutoFocus}
-        onCloseAutoFocus={(e) => { onCloseAutoFocus?.(e); leaveOpenerAloneOnTouch(e) }}
+        onCloseAutoFocus={(e) => { onCloseAutoFocus?.(e); giveKeyboardBack(e, opener.current) }}
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[calc(var(--vvt,0px)+var(--vvh,100dvh)/2)] left-[50%] z-50 grid max-h-[calc(var(--vvh,100dvh)-2rem-env(safe-area-inset-top))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
           // On a phone it's a sheet: the screen's full width, up from the bottom
@@ -89,6 +104,7 @@ function DialogContent({
         )}
         {...props}
       >
+        <NoteOpener in={opener} />
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
@@ -185,5 +201,6 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
+  NoteOpener,
   DialogTrigger,
 }

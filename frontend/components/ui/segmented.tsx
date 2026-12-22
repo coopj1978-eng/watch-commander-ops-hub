@@ -69,5 +69,13 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
   )
 }
 
+/** An option with its colour beside it: a priority, a calendar. */
+export const DotLabel = ({ color, children }: { color: string; children: React.ReactNode }) => (
+  <span className="inline-flex items-center gap-1.5">
+    <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: color }} />
+    {children}
+  </span>
+)
+
 /** The two shifts of a day, for the switch every booking form needs. */
 export const DAY_NIGHT = [{ value: "Day", label: "Day" }, { value: "Night", label: "Night" }] as const

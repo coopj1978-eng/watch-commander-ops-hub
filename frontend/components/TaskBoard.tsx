@@ -96,7 +96,7 @@ function ColumnHeader({
         style={{
           display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 8px 0 14px", borderRadius: 16,
           background: "var(--cal-surface)",
-          boxShadow: isOverWip ? "var(--cal-shadow), inset 0 0 0 1.5px var(--cal-station-dot)" : "var(--cal-shadow)",
+          boxShadow: isOverWip ? "var(--cal-shadow), inset 0 0 0 1.5px var(--cal-danger-dot)" : "var(--cal-shadow)",
         }}
       >
         <span style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: column.color }} />
@@ -122,8 +122,8 @@ function ColumnHeader({
         {!renaming && (
           <span
             className="cal-mono"
-            title={isOverWip ? "Over the work-in-progress limit" : undefined}
-            style={isOverWip ? { ...countPill, background: "var(--cal-station-bg)", color: "var(--cal-station-fg)" } : countPill}
+            title={isOverWip ? "Over this column's limit" : undefined}
+            style={isOverWip ? { ...countPill, background: "var(--cal-danger-bg)", color: "var(--cal-danger-fg)" } : countPill}
           >
             {shown !== undefined && shown < count ? `${shown} of ${count}` : `${count}${wipLimit ? `/${wipLimit}` : ""}`}
           </span>
@@ -140,7 +140,7 @@ function ColumnHeader({
               <Menu.Content align="end" sideOffset={6} collisionPadding={12} className="cal-menu">
                 <Menu.Item className="cal-menu-item" onSelect={() => setRenaming(true)}>Rename</Menu.Item>
                 <Menu.Item className="cal-menu-item" onSelect={() => { setWip(wipLimit?.toString() ?? ""); setEditingWip(true); }}>
-                  {wipLimit ? `Change WIP limit (${wipLimit})…` : "Set WIP limit…"}
+                  {wipLimit ? `Change the limit (${wipLimit})…` : "Set a limit…"}
                 </Menu.Item>
                 <Menu.Separator className="cal-menu-sep" />
                 <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={onDelete}>Delete column</Menu.Item>
@@ -169,15 +169,15 @@ function ColumnHeader({
       </div>
 
       {isOverWip && (
-        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-station-fg)", padding: "0 6px", marginTop: -4 }}>
-          Over WIP limit · {count} of {wipLimit}
+        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-danger-fg)", padding: "0 6px", marginTop: -4 }}>
+          Over the limit: {count}, and the most is {wipLimit}
         </span>
       )}
 
       {editingWip && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 2px" }}>
           <input
-            aria-label="Work-in-progress limit"
+            aria-label="Most cards in this column"
             className="cal-field cal-mono"
             inputMode="numeric"
             style={{ width: 90, height: 34, fontSize: 12 }}
@@ -668,7 +668,7 @@ export default function TaskBoard({
                   className="cal-mono"
                   style={{
                     fontSize: 11, padding: "1px 6px", borderRadius: 6,
-                    ...(over ? { background: "var(--cal-station-bg)", color: "var(--cal-station-fg)", fontWeight: 600 } : { background: "var(--cal-surface-2)" }),
+                    ...(over ? { background: "var(--cal-danger-bg)", color: "var(--cal-danger-fg)", fontWeight: 600 } : { background: "var(--cal-surface-2)" }),
                   }}
                 >
                   {columnCounts[c.status_key]}
@@ -707,8 +707,8 @@ export default function TaskBoard({
                 }}
               >
                 {wipLimits[col.status_key] !== undefined && colTasks.length > wipLimits[col.status_key] && (
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-station-fg)", padding: "0 6px" }}>
-                    Over WIP limit · {(allTasksByColumn[col.status_key] ?? []).length} of {wipLimits[col.status_key]}
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-danger-fg)", padding: "0 6px" }}>
+                    Over the limit: {(allTasksByColumn[col.status_key] ?? []).length}, and the most is {wipLimits[col.status_key]}
                   </span>
                 )}
                 {dropHere && (
@@ -723,7 +723,7 @@ export default function TaskBoard({
         </div>
         {canEdit && columns.length > 1 && (
           <p style={{ margin: 0, textAlign: "center", fontSize: 12, color: "var(--cal-muted)" }}>
-            Swipe for the next column · hold a card to move it
+            Swipe for the next column. Hold a card to move it.
           </p>
         )}
       </div>

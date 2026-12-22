@@ -30,11 +30,14 @@ const dayOrder = (a: CalendarItem, b: CalendarItem) =>
   Number(b.allDay) - Number(a.allDay) || a.startTime.getTime() - b.startTime.getTime() || a.title.localeCompare(b.title);
 
 export default function CalendarDayPeek({
-  day, isManager, style, onClose, onOpenItem, onOpenBooking, onAdd,
+  day, isManager, style, loading, failed, onClose, onOpenItem, onOpenBooking, onAdd,
 }: {
   day: CalendarDayOpen;
   isManager: boolean;
   style: React.CSSProperties;
+  /** Whether what's on has come yet, so an empty day isn't called empty too soon. */
+  loading: boolean;
+  failed: boolean;
   onClose: () => void;
   onOpenItem: (item: CalendarItem) => void;
   /** Your own booking behind the "You're in / You're off" line, if it has one. */
@@ -96,7 +99,7 @@ export default function CalendarDayPeek({
       <div>
         <p style={{ ...label, marginBottom: 4 }}>On this day</p>
         {!note && items.length === 0 && (
-          <p style={{ margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }}>Nothing on this day yet.</p>
+          <p style={{ margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }}>{loading ? "Still loading…" : failed ? "What's on didn't load." : "Nothing on this day yet."}</p>
         )}
         <ul style={list}>
           {note && (
