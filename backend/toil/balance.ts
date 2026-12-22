@@ -25,8 +25,14 @@ export const balance = api<ToilBalanceRequest, ToilBalanceResponse>(
       conditions.push(`t.user_id = $${idx++}`);
       values.push(req.user_id);
     }
+    // A watch is the people on it now, each with all of their hours. Rows keep
+    // the watch they were logged under, so picking by that lost what someone
+    // earned before they moved (Dec 2026: 1 hour shown on Blue out of 39.3).
     if (req.watch_unit) {
-      conditions.push(`LOWER(t.watch_unit) = LOWER($${idx++})`);
+      conditions.push(`t.user_id IN (
+        SELECT on_watch.id FROM users on_watch
+        LEFT JOIN firefighter_profiles fp ON fp.user_id = on_watch.id
+        WHERE LOWER(COALESCE(on_watch.watch_unit, fp.watch)) = LOWER($${idx++}))`);
       values.push(req.watch_unit);
     }
 
