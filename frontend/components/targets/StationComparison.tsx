@@ -129,7 +129,7 @@ export function StationComparison({
 
       {/* Column heads (desktop) */}
       <div className={cn("hidden px-5 pt-3 text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground", COLS)}>
-        <span>Watch</span><span>HFSV</span><span>Community</span><span>Multi-story</span><span>Hydrants</span><span />
+        <span>Watch</span><span>HFSV</span><span>Community</span><span>Multi-storey</span><span>Hydrants</span><span />
       </div>
 
       <ul className="divide-y divide-border/60">
@@ -151,7 +151,7 @@ export function StationComparison({
                 <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:contents">
                   <MetricCell cell={r.hfsv} label="HFSV" />
                   <MetricCell cell={r.community} label="Community" />
-                  <MetricCell cell={r.multistory} label="Multi-story" />
+                  <MetricCell cell={r.multistory} label="Multi-storey" />
                   <MetricCell cell={r.hydrant} label="Hydrants" />
                 </div>
                 <ChevronRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
@@ -165,7 +165,7 @@ export function StationComparison({
           <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:contents">
             <MetricCell cell={sum("hfsv")} label="HFSV" />
             <MetricCell cell={sum("community")} label="Community" />
-            <MetricCell cell={sum("multistory")} label="Multi-story" />
+            <MetricCell cell={sum("multistory")} label="Multi-storey" />
             <MetricCell cell={sum("hydrant")} label="Hydrants" />
           </div>
           <span />

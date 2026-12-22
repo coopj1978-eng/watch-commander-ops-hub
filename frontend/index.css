@@ -127,6 +127,11 @@
   --chart-5: oklch(0.769 0.188 70.08);
 }
 
+/* The browser's own parts (the calendar in a date box, scrollbars, pick lists)
+ * follow the theme too: they stayed black on dark until Dec 2026. */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
 .dark {
   --page: #0b0d18;
   --background: #141728;
@@ -705,7 +710,6 @@ table.plain tbody tr:last-child td { border-bottom: none; }
   color: var(--cal-ink); font-size: 13px; padding: 0 10px; outline: none;
 }
 .cal-field:focus { border-color: var(--cal-brand); }
-.dark .cal-field { color-scheme: dark; }
 /* Inside v2 panels, the older shadcn colour names follow the v2 palette. */
 .cal-panel {
   --background: var(--cal-surface); --foreground: var(--cal-ink); --card: var(--cal-surface);

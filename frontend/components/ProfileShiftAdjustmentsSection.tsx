@@ -11,19 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import type { shift_adjustments } from "@/client";
-import {
-  CalendarDays,
-  ArrowLeftRight,
-  GraduationCap,
-  Pencil,
-  Trash2,
-  RefreshCw,
-  Sun,
-  Clock,
-  Timer,
-} from "lucide-react";
+import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import { hoursText, monthName, overtimeByMonth, thisMonth } from "@/lib/overtime";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { cn } from "@/lib/utils";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -42,17 +33,6 @@ import { cn } from "@/lib/utils";
 // View permission matches the parent gate on the ProfileDetail tab —
 // owner OR any WC/CC.
 // ──────────────────────────────────────────────────────────────────────────────
-
-/** Each kind keeps its calendar colour, on its icon only. */
-const TYPE_STYLE: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; tile: string }> = {
-  flexi:         { label: "Flexi Day",     icon: CalendarDays,   tile: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
-  training:      { label: "Training",      icon: GraduationCap,  tile: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
-  h4h:           { label: "Head for Head", icon: ArrowLeftRight, tile: "bg-purple-500/10 text-purple-700 dark:text-purple-400" },
-  flexi_payback: { label: "Flexi Payback", icon: RefreshCw,      tile: "bg-teal-500/10 text-teal-700 dark:text-teal-400" },
-  orange_day:    { label: "Orange Day",    icon: Sun,            tile: "bg-orange-500/10 text-orange-700 dark:text-orange-400" },
-  toil:          { label: "TOIL",          icon: Clock,          tile: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
-  overtime:      { label: "Overtime",      icon: Timer,          tile: "bg-sky-500/10 text-sky-700 dark:text-sky-400" },
-};
 
 const fmtDate = (d: string) =>
   format(parseISO(String(d).split("T")[0]), "d MMM yyyy");
@@ -196,7 +176,7 @@ export function ProfileShiftAdjustmentsSection({
         ) : (
           <ul className="divide-y divide-border/60 border-t border-border/60">
             {visible.map((a) => {
-              const cfg = TYPE_STYLE[a.type] ?? TYPE_STYLE.flexi;
+              const cfg = SHIFT_TYPES[a.type as ShiftType] ?? SHIFT_TYPES.flexi;
               const Icon = cfg.icon;
               const startStr = String(a.start_date).split("T")[0];
               const endStr = String(a.end_date).split("T")[0];

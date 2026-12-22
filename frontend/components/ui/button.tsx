@@ -18,6 +18,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-white/[0.08]",
+        // A delete button that sits beside the real one: red words, no block.
+        "destructive-ghost": "text-destructive hover:bg-red-500/10",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

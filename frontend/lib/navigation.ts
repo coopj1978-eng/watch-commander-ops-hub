@@ -102,7 +102,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Station",
     items: [
-      { name: "Targets",    path: "/targets",    icon: Target,     featureKey: "targets", shortcut: "G", keywords: "hfsv community multi-story performance" },
+      { name: "Targets",    path: "/targets",    icon: Target,     featureKey: "targets", shortcut: "G", keywords: "hfsv community multi-storey performance" },
       { name: "Reports",    path: "/reports",    icon: BarChart2,  featureKey: "reports", keywords: "quarterly report export csv" },
       { name: "Hydrants",   path: "/hydrants",   icon: Flame,      featureKey: "hydrants", keywords: "hydrant routes faults" },
       { name: "J4 Checks",  path: "/equipment",  icon: Truck,      featureKey: "equipment", keywords: "equipment appliance defects j4 board missing" },

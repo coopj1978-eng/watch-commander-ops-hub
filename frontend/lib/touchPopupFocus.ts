@@ -16,6 +16,26 @@ export function focusPopupItselfOnTouch(e: Event): void {
   (e.currentTarget as HTMLElement | null)?.focus?.({ preventScroll: true });
 }
 
+const CAN_FOCUS = 'a[href], button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]';
+const TYPED_IN = 'textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])';
+
+/**
+ * The same, for the shared pop-up on a computer too: one that starts with an
+ * empty box is ready to type in, but any other takes the focus itself. A ring
+ * round the first button as it opens looks like something has been picked, and
+ * a filled-in box opens with all its words selected, one key from being wiped
+ * (Dec 2026). The first Tab still goes to it.
+ */
+export function focusBoxOrPopupItself(e: Event): void {
+  focusPopupItselfOnTouch(e);
+  if (e.defaultPrevented) return;
+  const popup = e.currentTarget as HTMLElement | null;
+  const first = popup?.querySelector<HTMLInputElement>(CAN_FOCUS);
+  if (first?.matches(TYPED_IN) && !first.value) return;
+  e.preventDefault();
+  popup?.focus?.({ preventScroll: true });
+}
+
 /**
  * For `onCloseAutoFocus`. On a touch screen, don't hand the focus back to the
  * button that opened the pop-up: nobody is tabbing, and it leaves a focus halo

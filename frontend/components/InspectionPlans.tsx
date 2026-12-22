@@ -157,7 +157,7 @@ function SectionCard({
   );
 }
 
-// ─── Multi-Story Inspections ───────────────────────────────────────────────
+// ─── Multi-storey Inspections ───────────────────────────────────────────────
 
 function MultistorySection({ canEdit }: { canEdit: boolean }) {
   const { toast } = useToast();
@@ -768,7 +768,7 @@ export function InspectionPlans() {
         </p>
       </div>
 
-      <SectionCard icon={Building2} title="Multi-Story Inspections" description="Premises requiring quarterly inspection — one watch assigned per quarter">
+      <SectionCard icon={Building2} title="Multi-storey Inspections" description="Premises requiring quarterly inspection — one watch assigned per quarter">
         <MultistorySection canEdit={canEdit} />
       </SectionCard>
 

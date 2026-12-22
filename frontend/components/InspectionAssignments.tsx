@@ -39,7 +39,7 @@ const SECTION_CONFIG: Array<{
   /** The station reference that runs this programme. */
   reference: number;
 }> = [
-  { type: "multistory",  label: "Multi-story inspections", icon: Building2, description: "Premises requiring quarterly inspection",    isQuarterly: true,  reference: 3 },
+  { type: "multistory",  label: "Multi-storey inspections", icon: Building2, description: "Premises requiring quarterly inspection",    isQuarterly: true,  reference: 3 },
   { type: "care_home",   label: "Care home validations",   icon: Home,      description: "Annual validation visits by all watches",   isQuarterly: false, reference: 2 },
   { type: "hydrant",     label: "Hydrant register",        icon: Flame,     description: "Annual hydrant inspections by watch",       isQuarterly: false, reference: 2 },
   { type: "operational", label: "Operational inspections", icon: Wrench,    description: "Annual operational inspection programme",   isQuarterly: false, reference: 3 },
@@ -185,11 +185,11 @@ function SectionCard({
 }
 
 interface Props {
-  /** Calendar year, for multi-story and the annual items (care homes, hydrant route, operational). */
+  /** Calendar year, for multi-storey and the annual items (care homes, hydrant route, operational). */
   year: number;
-  /** Calendar quarter for multi-story (Q1 = Jan–Mar); null = the whole year. */
+  /** Calendar quarter for multi-storey (Q1 = Jan–Mar); null = the whole year. */
   quarter: number | null;
-  /** Plan types shown elsewhere — the Targets page lists multi-story in its own card. */
+  /** Plan types shown elsewhere — the Targets page lists multi-storey in its own card. */
   exclude?: PlanType[];
 }
 
@@ -214,13 +214,13 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
   // Non-managers always see their own watch regardless of the dropdown state.
   const effectiveWatch = canManage ? watchFilter : (userWatch ?? "all");
 
-  // Multi-story quarters are calendar quarters: "Q4 2026 (Oct–Dec)".
+  // Multi-storey quarters are calendar quarters: "Q4 2026 (Oct–Dec)".
   const periodLabel = quarter ? `Q${quarter} ${year} (${CALENDAR_QUARTER_MONTHS[quarter - 1]})` : String(year);
 
   // Watch label for display
   const watchLabel = effectiveWatch === "all" ? "All watches" : `${effectiveWatch} Watch`;
 
-  // Multi-story for the year (quarter filtered client-side), then the annual items.
+  // Multi-storey for the year (quarter filtered client-side), then the annual items.
   const watchParam = effectiveWatch !== "all" ? effectiveWatch : undefined;
   const msQ = useQuery({
     queryKey: ["inspection-assignments", "multistory", year, effectiveWatch],
@@ -265,7 +265,7 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
 
   const allItems = data?.items ?? [];
 
-  // Multi-story: filter to the active quarter if one is selected.
+  // Multi-storey: filter to the active quarter if one is selected.
   // Annual sections: always show items with quarter = null.
   const getItemsForSection = (type: PlanType) => {
     if (type === "multistory") {
@@ -283,7 +283,7 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
   const totalAll      = visibleItems.length;
   const overallPct    = totalAll > 0 ? Math.round((totalComplete / totalAll) * 100) : 0;
 
-  // When viewing a specific quarter, hide the Quarter column from multi-story
+  // When viewing a specific quarter, hide the Quarter column from multi-storey
   // (they're all the same quarter so it's redundant).
   const showQuarterCol = quarter === null;
 
@@ -299,7 +299,7 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
             {annualOnly
               ? "Care homes, the hydrant route and operational inspections"
               : quarter
-              ? `Multi-story for ${periodLabel}, and the annual inspections`
+              ? `Multi-storey for ${periodLabel}, and the annual inspections`
               : `Every inspection for ${year}`}
           </p>
         </div>

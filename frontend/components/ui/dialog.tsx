@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
-import { focusPopupItselfOnTouch, leaveOpenerAloneOnTouch } from "@/lib/touchPopupFocus"
+import { focusBoxOrPopupItself, leaveOpenerAloneOnTouch } from "@/lib/touchPopupFocus"
 
 import { cn } from "@/lib/utils"
 
@@ -50,6 +50,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   phoneSheet = true,
+  pinned = false,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
@@ -57,17 +58,21 @@ function DialogContent({
   showCloseButton?: boolean
   /** False for one that keeps its own shape on a phone (the notifications panel). */
   phoneSheet?: boolean
+  /** For a form longer than a phone's screen: the heading and the buttons stay
+   *  put and the DialogBody between them scrolls, so Save is always in reach. */
+  pinned?: boolean
 }) {
-  // On touch the pop-up itself takes the focus, not its first box (see lib/touchPopupFocus).
+  // What gets the focus as it opens: see lib/touchPopupFocus.
   const handleOpenAutoFocus = (e: Event) => {
     onOpenAutoFocus?.(e)
-    focusPopupItselfOnTouch(e)
+    focusBoxOrPopupItself(e)
   }
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-pinned={pinned || undefined}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={(e) => { onCloseAutoFocus?.(e); leaveOpenerAloneOnTouch(e) }}
         className={cn(
@@ -79,6 +84,7 @@ function DialogContent({
           // bar, in the sheet's own colour: whatever padding or sticky buttons
           // a pop-up has, they end above it.
           phoneSheet && "max-sm:top-[calc(var(--vvt,0px)+var(--vvh,100dvh))] max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-[-100%] max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-[length:env(safe-area-inset-bottom,0px)] max-sm:border-b-background max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100",
+          pinned && "flex flex-col gap-0 overflow-hidden p-0",
           className
         )}
         {...props}
@@ -103,7 +109,22 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       // The space on the right keeps a long title clear of the close button.
-      className={cn("flex flex-col gap-1.5 pr-8 text-left", className)}
+      className={cn(
+        "flex flex-col gap-1.5 pr-8 text-left",
+        "in-data-pinned:shrink-0 in-data-pinned:border-b in-data-pinned:border-border in-data-pinned:pt-5 in-data-pinned:pr-12 in-data-pinned:pb-3.5 in-data-pinned:pl-5",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/** The part that scrolls, in a pinned pop-up. */
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5", className)}
       {...props}
     />
   )
@@ -116,6 +137,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         // A phone's buttons share the width, and wrap if their words don't fit.
         "flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 sm:justify-end sm:pt-1",
+        "in-data-pinned:shrink-0 in-data-pinned:border-t in-data-pinned:border-border in-data-pinned:px-5 in-data-pinned:py-3",
         className
       )}
       {...props}
@@ -151,6 +173,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

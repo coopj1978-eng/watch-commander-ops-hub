@@ -3255,7 +3255,7 @@ export namespace inspection_plans {
         /**
          * POST /inspection-plans/assignments/generate
          * WC/CC only — reads the 4 plan tables and creates assignments for the given year.
-         * Passing quarter= limits multi-story to that quarter only; omitting it generates all quarters.
+         * Passing quarter= limits multi-storey to that quarter only; omitting it generates all quarters.
          * Care homes always generate annual assignments (quarter = null) for ALL watches.
          * Hydrants + OIs generate annual assignments for their own watch field.
          * Uses ON CONFLICT DO NOTHING so it is safe to re-run.

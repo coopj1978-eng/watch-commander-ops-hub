@@ -1,10 +1,13 @@
 import * as React from "react"
 
+import { useFieldProps } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const field = useFieldProps()
   return (
     <input
+      {...field}
       type={type}
       data-slot="input"
       className={cn(

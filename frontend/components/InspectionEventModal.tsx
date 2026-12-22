@@ -1,21 +1,24 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateTargetViews } from "@/lib/targetsCache";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import {
   Home, Droplets, Building2, Shield, HeartPulse, CalendarPlus,
-  ChevronRight, ChevronLeft, Loader2, Pencil, Trash2,
+  ChevronRight, Loader2, Trash2, type LucideIcon,
 } from "lucide-react";
 import { format } from "date-fns";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { cn } from "@/lib/utils";
 
 // ── Year / quarter helpers ────────────────────────────────────────────────────
 
@@ -46,11 +49,12 @@ type TemplateType = "hfsv" | "hydrant" | "multistory" | "operational" | "care_ho
 
 interface Template {
   type: TemplateType;
+  /** Its name here, and the start of the calendar entry's title. */
   label: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  accent: string;
+  /** One line under it on the list. */
+  about: string;
+  icon: LucideIcon;
+  tile: string;
   eventColor: string;
 }
 
@@ -69,13 +73,27 @@ export interface ExistingInspectionEvent {
 
 // web-design-palette: each event type's calendar colour
 const TEMPLATES: Template[] = [
-  { type: "hfsv",        label: "HFSV",                  description: "Home Fire Safety Visit — auto-assigns next available slot",       icon: Home,        color: "bg-orange-100 text-orange-700 border-orange-200", accent: "border-orange-500", eventColor: "#f97316" },
-  { type: "hydrant",     label: "Hydrant Inspection",     description: "Annual hydrant inspection from your watch register",              icon: Droplets,    color: "bg-blue-100 text-blue-700 border-blue-200",       accent: "border-blue-500",   eventColor: "#3b82f6" },
-  { type: "multistory",  label: "Multi-Story Inspection", description: "High-rise / multi-storey building inspection for this quarter",   icon: Building2,   color: "bg-purple-100 text-purple-700 border-purple-200", accent: "border-purple-500", eventColor: "#8b5cf6" },
-  { type: "operational", label: "Operational Inspection", description: "OI — includes Care Home OIs and other risk premises",            icon: Shield,      color: "bg-indigo-100 text-indigo-700 border-indigo-200", accent: "border-indigo-500", eventColor: "#6366f1" },
-  { type: "care_home",   label: "Care Home Validation",   description: "Care home validation inspection (separate from OI)",             icon: HeartPulse,  color: "bg-teal-100 text-teal-700 border-teal-200",       accent: "border-teal-500",   eventColor: "#14b8a6" },
-  { type: "activity",    label: "Activity / Custom",      description: "Any other event — free text title and description",              icon: CalendarPlus,color: "bg-gray-100 text-gray-700 border-gray-200",       accent: "border-gray-400",   eventColor: "#6b7280" },
+  { type: "hfsv",        label: "HFSV",                   about: "A home fire safety visit, on the next free slot",      icon: Home,         tile: "bg-orange-500/10 text-orange-700 dark:text-orange-400", eventColor: "#f97316" },
+  { type: "hydrant",     label: "Hydrant inspection",     about: "From your watch's hydrant list",                       icon: Droplets,     tile: "bg-blue-500/10 text-blue-700 dark:text-blue-400",       eventColor: "#3b82f6" },
+  { type: "multistory",  label: "Multi-storey inspection", about: "A high-rise that's due this quarter",                 icon: Building2,    tile: "bg-purple-500/10 text-purple-700 dark:text-purple-400", eventColor: "#8b5cf6" },
+  { type: "operational", label: "Operational inspection", about: "An OI, including care home OIs and other risk premises", icon: Shield,     tile: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400", eventColor: "#6366f1" },
+  { type: "care_home",   label: "Care home validation",   about: "The yearly validation, separate from an OI",           icon: HeartPulse,   tile: "bg-teal-500/10 text-teal-700 dark:text-teal-400",       eventColor: "#14b8a6" },
+  { type: "activity",    label: "Something else",         about: "Any other job, with your own title",                   icon: CalendarPlus, tile: "bg-muted text-muted-foreground",                         eventColor: "#6b7280" },
 ];
+
+function KindIcon({ kind }: { kind: Template }) {
+  return <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-lg", kind.tile)}><kind.icon className="size-4" /></span>;
+}
+
+/** The slot or place this is booked against: a fact, not something to fill in. */
+function Linked({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-muted px-3.5 py-3">
+      <p className="text-sm font-medium">{title}</p>
+      {children && <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{children}</p>}
+    </div>
+  );
+}
 
 interface Props {
   open: boolean;
@@ -88,6 +106,7 @@ interface Props {
 export default function InspectionEventModal({ open, onClose, defaultDate, editingEvent }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const watch = user?.watch_unit ?? "";
   // HFSV / hydrant / community use financial year + financial quarter (April-based)
@@ -98,6 +117,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
   const calQuarter = currentCalendarQuarter();
 
   const isEditing = !!editingEvent;
+  const savedVisibility = editingEvent?.calendar_visibility === "station" ? "station" : "watch";
 
   const [step, setStep] = useState<1 | 2>(1);
   const [template, setTemplate] = useState<Template | null>(null);
@@ -174,7 +194,7 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
   }, [template?.type, nextHfsv?.id]);
 
   // ── Inspection assignments (create mode) ─────────────────────────────────
-  // Multi-story: calendar year + quarter (Q1 = Jan–Mar). Annual items
+  // Multi-storey: calendar year + quarter (Q1 = Jan–Mar). Annual items
   // (care homes, hydrants, operational): calendar year.
   const assignmentQuery = useQuery({
     queryKey: ["inspection-assignments-pending", template?.type, watch, calYear, calQuarter],
@@ -245,10 +265,10 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       refreshCalendar(queryClient);
-      toast({ title: "Event & task created", description: "Added to your calendar and the task board." });
+      toast({ title: "Added", description: "It's on the calendar and the task board." });
       onClose();
     },
-    onError: (err: any) => toast({ title: "Failed to create event", description: err?.message ?? String(err), variant: "destructive" }),
+    onError: (err: any) => toast({ title: "Couldn't add it", description: err?.message ?? String(err), variant: "destructive" }),
   });
 
   // ── Update mutation (edit mode) ──────────────────────────────────────────
@@ -273,6 +293,8 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
           location: address || undefined,
           start_time: startDt.toISOString() as any,
           end_time: endDt.toISOString() as any,
+          // Only when it's been switched: the rest of the entry stays as it was.
+          ...(visibility !== savedVisibility ? { calendar_visibility: visibility } : {}),
         },
       });
 
@@ -287,10 +309,10 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       refreshCalendar(queryClient);
       invalidateTargetViews(queryClient);
-      toast({ title: "Event updated", description: "Inspection event saved." });
+      toast({ title: "Saved" });
       onClose();
     },
-    onError: (err: any) => toast({ title: "Failed to save", description: err?.message ?? String(err), variant: "destructive" }),
+    onError: (err: any) => toast({ title: "Couldn't save it", description: err?.message ?? String(err), variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -298,266 +320,146 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
       await backend.calendar.deleteEvent(editingEvent!.id, { user_id: user?.id ?? "" });
     },
     onSuccess: () => {
-      toast({ title: "Inspection event deleted" });
+      toast({ title: "Inspection deleted" });
       refreshCalendar(queryClient);
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["hfsv-pending"] });
       onClose();
     },
-    onError: (err: any) => toast({ title: "Failed to delete", description: err?.message ?? String(err), variant: "destructive" }),
+    onError: (err: any) => toast({ title: "Couldn't delete it", description: err?.message ?? String(err), variant: "destructive" }),
   });
 
   const isPending = isEditing ? updateMutation.isPending : createMutation.isPending;
 
-  const canSubmit = (() => {
-    if (!template) return false;
-    if (isEditing) return !!date; // in edit mode, address is optional
-    if (template.type === "activity") return customTitle.trim().length > 0 && !!date;
-    if (template.type === "hfsv") return !!date;
-    return !!date;
-  })();
+  // One date for both times, so it can't run past midnight.
+  const endsFirst = !!startTime && !!endTime && endTime <= startTime;
+  const canSubmit =
+    !!template && !!date && !!startTime && !!endTime && !endsFirst &&
+    (isEditing || template.type !== "activity" || customTitle.trim().length > 0);
 
-  // ── Render ───────────────────────────────────────────────────────────────
+  const quarter = `Q${fq} ${fy}/${String(fy + 1).slice(2)}`;
+  const slotsLeft = hfsvQuery.data?.length ?? 0;
+  const fromList = !!template && template.type !== "hfsv" && template.type !== "activity";
+
+  const askDelete = async () => {
+    if (await confirm({
+      title: "Delete this inspection?",
+      body: `It comes off the calendar, and its task goes too.${template?.type === "hfsv" ? " The HFSV slot is free to book again." : ""}`,
+      yes: "Delete",
+    })) deleteMutation.mutate();
+  };
+
   return (
-    <Dialog open={open} onOpenChange={() => onClose()}>
-      <DialogContent className="sm:max-w-lg">
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent pinned>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            {isEditing
-              ? <><Pencil className="h-4 w-4 text-brand" /> Edit Inspection Event</>
-              : <><CalendarPlus className="h-4 w-4 text-warning" /> New Inspection Event</>
-            }
-            {template && (
-              <Badge variant="outline" className={`ml-auto text-xs ${template.color}`}>
-                {template.label}
-              </Badge>
-            )}
-          </DialogTitle>
+          <DialogTitle>{isEditing ? "Change this inspection" : step === 2 && template ? template.label : "Plan an inspection"}</DialogTitle>
+          <DialogDescription>
+            {isEditing ? "Move it, or put its address right." : "It goes on the calendar and the task board."}
+          </DialogDescription>
         </DialogHeader>
 
-        {/* Step 1 — Pick template (create mode only) */}
+        {/* Step 1: what kind (new ones only) */}
         {step === 1 && !isEditing && (
-          <div className="space-y-2 pt-1">
-            <p className="text-xs text-muted-foreground mb-3">Select the type of inspection to schedule:</p>
-            <div className="grid grid-cols-2 gap-2">
+          <DialogBody className="px-2 py-2">
+            <ul>
               {TEMPLATES.map((t) => (
-                <button
-                  key={t.type}
-                  onClick={() => { setTemplate(t); setStep(2); }}
-                  className={`flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-colors hover:shadow-sm ${t.color} ${t.accent}`}
-                >
-                  <t.icon className="h-4 w-4 mt-0.5 shrink-0" />
-                  <div>
-                    <div className="text-xs font-semibold leading-tight">{t.label}</div>
-                    <div className="text-[10px] opacity-70 leading-snug mt-0.5">{t.description}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Step 2 — Details */}
-        {step === 2 && template && (
-          <div className="space-y-4 pt-1">
-
-            {/* ── HFSV slot info ──────────────────────────────────────────── */}
-            {template.type === "hfsv" && (
-              <div className={`rounded-xl p-3 border-2 ${template.accent} bg-orange-50/60 dark:bg-orange-900/10`}>
-                {isEditing ? (
-                  /* Edit mode: show the existing slot info */
-                  hfsvEditQuery.isLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading slot info…
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-xs font-semibold text-orange-700 mb-1">Linked slot:</p>
-                      <p className="text-sm font-bold text-orange-800">
-                        HFSV #{hfsvEditQuery.data?.item_number ?? "?"} — Q{fq} {fy}/{fy + 1}
-                      </p>
-                      <p className="text-[11px] text-warning mt-0.5">Address is saved back to this HFSV record</p>
-                    </>
-                  )
-                ) : (
-                  /* Create mode: show next available slot */
-                  hfsvQuery.isLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading HFSV slots…
-                    </div>
-                  ) : !nextHfsv ? (
-                    <div>
-                      <p className="text-sm text-green-600 font-medium">All HFSV slots for Q{fq} are complete! ✓</p>
-                      <p className="text-xs text-muted-foreground mt-1">You can still log an additional HFSV below.</p>
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-xs font-semibold text-orange-700 mb-1">Auto-assigned:</p>
-                      <p className="text-sm font-bold text-orange-800">HFSV #{nextHfsv.item_number} — Q{fq} {fy}/{fy + 1}</p>
-                      <p className="text-[11px] text-orange-600 mt-0.5">
-                        {hfsvQuery.data!.length} slot{hfsvQuery.data!.length !== 1 ? "s" : ""} remaining this quarter
-                      </p>
-                    </>
-                  )
-                )}
-              </div>
-            )}
-
-            {/* ── Assignment info (edit mode — read-only banner) ─────────── */}
-            {isEditing && template.type !== "hfsv" && template.type !== "activity" && (
-              <div className={`rounded-xl p-3 border-2 ${template.accent} ${template.color} bg-opacity-30`}>
-                <p className="text-xs font-semibold opacity-80 mb-1">Linked inspection:</p>
-                <p className="text-sm font-bold leading-snug">{editingEvent?.title}</p>
-                <p className="text-[11px] opacity-60 mt-0.5">Inspection record is locked — only address and schedule can be changed</p>
-              </div>
-            )}
-
-            {/* ── Assignment picker (create mode only) ───────────────────── */}
-            {!isEditing && template.type !== "hfsv" && template.type !== "activity" && (
-              <div className="space-y-1.5">
-                <Label className="text-xs">Select from your {template.label} list</Label>
-                {assignmentQuery.isLoading ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-                  </div>
-                ) : assignments.length === 0 ? (
-                  <div className="text-xs bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
-                    <p className="text-green-600 dark:text-green-400 font-medium">All {template.label} assignments complete! ✓</p>
-                    <p className="text-muted-foreground mt-0.5">You can still log an additional {template.label.toLowerCase()} below.</p>
-                  </div>
-                ) : (
-                  <Select
-                    value={selectedAssignmentId?.toString() ?? ""}
-                    onValueChange={(v) => setSelectedAssignmentId(Number(v))}
-                  >
-                    <SelectTrigger className="text-sm">
-                      <SelectValue placeholder="Choose a location…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {assignments.map((a: any) => (
-                        <SelectItem key={a.id} value={a.id.toString()}>
-                          {a.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            )}
-
-            {/* ── Custom activity title (create mode only) ─────────────── */}
-            {!isEditing && template.type === "activity" && (
-              <div className="space-y-1.5">
-                <Label className="text-xs">Event Title</Label>
-                <Input aria-label="Event title"
-                  value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  placeholder="e.g. Community engagement – Ruchill Park"
-                />
-              </div>
-            )}
-
-            {/* ── Address / Location ─────────────────────────────────────── */}
-            {template.type !== "activity" && (
-              <div className="space-y-1.5">
-                <Label className="text-xs">
-                  Address / Location{" "}
-                  <span className="text-muted-foreground font-normal">
-                    {template.type === "hfsv" ? "(saved to HFSV record)" : "(optional)"}
-                  </span>
-                </Label>
-                <Input aria-label="Address or location"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="e.g. 42 Springburn Road, Glasgow"
-                  autoFocus={isEditing}
-                />
-              </div>
-            )}
-
-            {/* ── Date + Time ───────────────────────────────────────────── */}
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-1 space-y-1.5">
-                <Label className="text-xs">Date</Label>
-                <Input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="text-sm" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Start</Label>
-                <Input aria-label="Start time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="text-sm" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">End</Label>
-                <Input aria-label="End time" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="text-sm" />
-              </div>
-            </div>
-
-            {/* ── Visibility ────────────────────────────────────────────── */}
-            <div className="space-y-1.5">
-              <Label className="text-xs">Visibility</Label>
-              <div role="radiogroup" aria-label="Visibility" className="seg h-10">
-                {(["watch", "station"] as const).map((v) => (
+                <li key={t.type}>
                   <button
-                    key={v}
                     type="button"
-                    role="radio"
-                    aria-checked={visibility === v}
-                    onClick={() => setVisibility(v)}
+                    onClick={() => { setTemplate(t); setStep(2); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {v === "watch" ? `${watch} Watch only` : "Whole Station"}
+                    <KindIcon kind={t} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">{t.label}</span>
+                      <span className="block text-[13px] leading-snug text-muted-foreground">{t.about}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   </button>
-                ))}
-              </div>
-            </div>
-          </div>
+                </li>
+              ))}
+            </ul>
+          </DialogBody>
         )}
 
-        <DialogFooter className="flex items-center gap-2 pt-2">
-          {/* Back only shown in create mode step 2 */}
-          {step === 2 && !isEditing && (
-            <Button variant="ghost" size="sm" className="mr-auto" onClick={() => setStep(1)}>
-              <ChevronLeft className="h-4 w-4 mr-1" /> Back
-            </Button>
-          )}
-
-          {/* Delete button shown only in edit mode */}
-          {isEditing && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mr-auto text-destructive hover:text-red-600 hover:bg-red-50"
-              disabled={deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
-            >
-              {deleteMutation.isPending
-                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                : <><Trash2 className="h-3.5 w-3.5 mr-1" />Delete Event</>
-              }
-            </Button>
-          )}
-
-          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-
-          {step === 1 && !isEditing && (
-            <p className="text-xs text-muted-foreground">Select a template to continue</p>
-          )}
-
-          {step === 2 && (
-            <Button
-              size="sm"
-              disabled={!canSubmit || isPending}
-              onClick={() => isEditing ? updateMutation.mutate() : createMutation.mutate()}
-              className="bg-brand text-brand-foreground hover:bg-brand/90"
-            >
-              {isPending ? (
-                <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />{isEditing ? "Saving…" : "Creating…"}</>
-              ) : isEditing ? (
-                <><Pencil className="h-3.5 w-3.5 mr-1" />Save Changes</>
-              ) : (
-                <><ChevronRight className="h-3.5 w-3.5 mr-1" />Create Event &amp; Task</>
+        {/* Step 2: where and when */}
+        {step === 2 && template && (
+          <>
+            <DialogBody>
+              {template.type === "hfsv" && (
+                (isEditing ? hfsvEditQuery.isLoading : hfsvQuery.isLoading) ? <Skeleton className="h-[62px] w-full rounded-xl" />
+                : isEditing ? <Linked title={hfsvEditQuery.data?.item_number ? `HFSV #${hfsvEditQuery.data.item_number}` : "HFSV"} />
+                : nextHfsv ? <Linked title={`HFSV #${nextHfsv.item_number}`}>The next free slot, one of {slotsLeft} left for {quarter}.</Linked>
+                : <Linked title="No HFSV slots left">They're all done or booked for {quarter}. This goes on as an extra visit.</Linked>
               )}
-            </Button>
-          )}
-        </DialogFooter>
+
+              {isEditing && fromList && (
+                <Linked title={editingEvent?.title}>The inspection itself stays as it is. You can change where it says and when it's on.</Linked>
+              )}
+
+              {!isEditing && fromList && (
+                assignmentQuery.isLoading ? <Skeleton className="h-[62px] w-full rounded-xl" />
+                : assignments.length === 0 ? <Linked title="None left on your list">They're all done or booked. This goes on as an extra one.</Linked>
+                : (
+                  <Field label="Which one?" optional hint="Leave it empty for one that isn't on your list.">
+                    <Select value={selectedAssignmentId?.toString() ?? ""} onValueChange={(v) => setSelectedAssignmentId(Number(v))}>
+                      <SelectTrigger><SelectValue placeholder="Pick from your list" /></SelectTrigger>
+                      <SelectContent>
+                        {assignments.map((a: any) => <SelectItem key={a.id} value={a.id.toString()}>{a.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )
+              )}
+
+              {!isEditing && template.type === "activity" && (
+                <Field label="Title">
+                  <Input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="e.g. Community engagement, Ruchill Park" />
+                </Field>
+              )}
+
+              {template.type !== "activity" && (
+                <Field label="Address" optional hint={template.type === "hfsv" ? "Saved on the HFSV's own record too." : undefined}>
+                  <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="e.g. 42 Springburn Road, Glasgow" />
+                </Field>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <Field label="Date" className="col-span-2 sm:col-span-1">
+                  <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                </Field>
+                <Field label="Starts"><Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></Field>
+                <Field label="Ends"><Input type="time" aria-invalid={endsFirst || undefined} value={endTime} onChange={(e) => setEndTime(e.target.value)} /></Field>
+                {endsFirst && <p role="alert" className="col-span-full -mt-1 text-[13px] text-destructive">The end has to be after the start.</p>}
+              </div>
+
+              <Field group label="Who sees it?">
+                <Segmented value={visibility} onChange={setVisibility} options={[
+                  { value: "watch", label: watch ? `${watch} Watch` : "Your watch" },
+                  { value: "station", label: "Whole station" },
+                ]} />
+              </Field>
+            </DialogBody>
+
+            <DialogFooter>
+              {isEditing ? (
+                <>
+                  <Button variant="destructive-ghost" className="sm:mr-auto" disabled={deleteMutation.isPending} onClick={askDelete}>
+                    <Trash2 /> Delete
+                  </Button>
+                  <Button variant="outline" onClick={onClose}>Cancel</Button>
+                </>
+              ) : (
+                <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
+              )}
+              <Button disabled={!canSubmit || isPending} onClick={() => (isEditing ? updateMutation.mutate() : createMutation.mutate())}>
+                {isPending && <Loader2 className="animate-spin" />}
+                {isEditing ? (isPending ? "Saving…" : "Save changes") : isPending ? "Adding…" : "Add to calendar"}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

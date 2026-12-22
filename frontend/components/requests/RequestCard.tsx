@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DAY_NIGHT, Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
@@ -28,7 +29,7 @@ const DECLINE_REASONS: Record<shift_adjustments.RequestType, string[]> = {
   h4h: ["Shift clash", "Potential shift clash"],
 };
 
-function Field({ label, value }: { label: string; value?: string | null }) {
+function Fact({ label, value }: { label: string; value?: string | null }) {
   if (!value) return null;
   return (
     <div className="min-w-0">
@@ -40,37 +41,12 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2">
+    <section className="space-y-3">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
 }
-
-function Choice<T extends string>({ value, options, onChange, label }: {
-  value: T | null;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="seg h-10">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-const DAY_NIGHT: { value: DayNight; label: string }[] = [{ value: "Day", label: "Day" }, { value: "Night", label: "Night" }];
 
 function CoverAnswer({ d, act, busy }: { d: Detail; act: (f: () => Promise<Detail>, done?: string) => void; busy: boolean }) {
   const { user } = useAuth();
@@ -133,16 +109,14 @@ function Decision({ d, act, busy }: { d: Detail; act: (f: () => Promise<Detail>,
   return (
     <Section title="Your decision">
       {r.type === "flexi" && (
-        <div className="space-y-1.5">
-          <Label className="text-sm">Pinch point on Kronos</Label>
-          <p className="text-xs text-muted-foreground">Only Kronos has this. Look it up under Pinch Points, Time Off, for {dayText(r.shift_date)}.</p>
-          <Choice label="Pinch point" value={pinch} onChange={(p) => { setPinch(p); setProblem(""); }} options={[
+        <Field group label="Pinch point on Kronos" hint={`Only Kronos has this. Look it up under Pinch Points, Time Off, for ${dayText(r.shift_date)}.`}>
+          <Segmented value={pinch} onChange={(p) => { setPinch(p); setProblem(""); }} options={[
             { value: "green", label: "Green" }, { value: "white", label: "White" }, { value: "red", label: "Red" },
           ]} />
-        </div>
+        </Field>
       )}
       {overLimit && (
-        <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
+        <div className="space-y-2.5 rounded-xl border border-border p-3 text-sm">
           <label className="flex items-center gap-2"><Checkbox checked={agreed} onCheckedChange={(v) => setAgreed(!!v)} /> I agree to going over the limit</label>
           <label className="flex items-center gap-2"><Checkbox checked={endorsed} onCheckedChange={(v) => setEndorsed(!!v)} /> The SC has endorsed it</label>
         </div>
@@ -153,12 +127,13 @@ function Decision({ d, act, busy }: { d: Detail; act: (f: () => Promise<Detail>,
         </p>
       )}
       {r.type === "h4h" && !rec && <p className="text-sm text-muted-foreground">The cover isn't in the app, so check Kronos, then choose.</p>}
-      <div className="space-y-1.5">
-        <Label htmlFor="wc-comments" className="text-sm">Comments</Label>
-        <Textarea id="wc-comments" rows={2} value={comments} onChange={(e) => { setComments(e.target.value); setProblem(""); }} />
+      <div className="space-y-2">
+        <Field label="Comments">
+          <Textarea rows={2} value={comments} onChange={(e) => { setComments(e.target.value); setProblem(""); }} />
+        </Field>
         <div className="flex flex-wrap gap-1.5">
           {DECLINE_REASONS[r.type].map((reason) => (
-            <button key={reason} type="button" onClick={() => addReason(reason)} className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted">
+            <button key={reason} type="button" onClick={() => addReason(reason)} className="tap-chip rounded-full border border-border-strong px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               {reason}
             </button>
           ))}
@@ -202,15 +177,14 @@ function KronosResult({ d, act, busy }: { d: Detail; act: (f: () => Promise<Deta
         Record the answer here once it comes back. It only goes on the calendar when approved.
       </p>
       {r.type === "flexi" && (
-        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <div>
-            <Label htmlFor="flexi-payback" className="text-sm">Payback date Kronos gave</Label>
-            <Input id="flexi-payback" type="date" value={date} onChange={(e) => { setDate(e.target.value); setProblem(""); }} />
-          </div>
-          <Choice label="Payback shift" value={shift} onChange={setShift} options={DAY_NIGHT} />
+        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+          <Field label="Payback date Kronos gave">
+            <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setProblem(""); }} />
+          </Field>
+          <Segmented label="Payback shift" value={shift} onChange={setShift} options={DAY_NIGHT} />
         </div>
       )}
-      <Input aria-label="Note" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Field label="Note" optional><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => send(false)}>Declined on Kronos</Button>
@@ -226,12 +200,9 @@ function AddPayback({ d, act, busy }: { d: Detail; act: (f: () => Promise<Detail
   return (
     <Section title="Payback">
       <p className="text-sm text-muted-foreground">{d.request.status === "approved" ? "Add the date once it's agreed. It goes straight on both calendars, and the WC is told." : "Add the date once it's agreed. It goes to the WC to check first."}</p>
-      <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div>
-          <Label htmlFor="h4h-payback" className="text-sm">Payback date</Label>
-          <Input id="h4h-payback" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <Choice label="Payback shift" value={shift} onChange={setShift} options={DAY_NIGHT} />
+      <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+        <Field label="Payback date"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Segmented label="Payback shift" value={shift} onChange={setShift} options={DAY_NIGHT} />
       </div>
       <div className="flex justify-end">
         <Button variant="outline" disabled={busy || !date} onClick={() => act(() => backend.shift_adjustments.addPayback(d.request.id, { payback_date: date, payback_day_night: shift }), "Payback added")}>
@@ -257,7 +228,7 @@ function PaybackDecision({ d, act, busy }: { d: Detail; act: (f: () => Promise<D
   return (
     <Section title="Sign the payback">
       <p className="text-sm text-muted-foreground">{r.user_name} works {r.payback_date && dayText(r.payback_date)} ({r.payback_day_night}) to pay this back.</p>
-      <Textarea aria-label="Comments" rows={2} value={comments} onChange={(e) => { setComments(e.target.value); setProblem(""); }} />
+      <Textarea aria-label="Comments" placeholder="Comments" rows={2} value={comments} onChange={(e) => { setComments(e.target.value); setProblem(""); }} />
       {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => send(false)}>Decline</Button>
@@ -300,24 +271,22 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
   const r = d?.request;
   return (
     <Dialog open={id !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-        <DialogHeader className="border-b border-border px-5 pb-3 pt-5 text-left">
-          <DialogTitle className="pr-6 text-base">
-            {r ? `${REQUEST_LABEL[r.type]}: ${r.user_name}` : "Request"}
-          </DialogTitle>
+      <DialogContent pinned>
+        <DialogHeader>
+          <DialogTitle>{r ? `${REQUEST_LABEL[r.type]}: ${r.user_name}` : "Request"}</DialogTitle>
           <DialogDescription>
-            {r ? `${dayText(r.shift_date)} · ${r.shift_type} · ${r.watch} Watch` : "Loading"}
+            {r ? `${dayText(r.shift_date)}, ${r.shift_type}, ${r.watch} Watch` : "Loading…"}
           </DialogDescription>
           {r && (
-            <p className="pt-1 text-sm font-medium text-foreground">
+            <p className="text-sm font-medium text-foreground">
               {STATUS_LABEL[r.status]}
-              {r.payback_status === "with_wc" && " · payback with the WC"}
-              {d?.kronos_by && r.status === "with_wc" && <span className="font-normal text-muted-foreground"> · on Kronos by {deadlineText(d.kronos_by)}</span>}
+              {r.payback_status === "with_wc" && ", payback with the WC"}
+              {d?.kronos_by && r.status === "with_wc" && <span className="font-normal text-muted-foreground">, on Kronos by {deadlineText(d.kronos_by)}</span>}
             </p>
           )}
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <DialogBody>
           {isLoading && <Skeleton className="h-48 w-full" />}
           {error && <p className="text-sm text-muted-foreground">{(error as Error).message}</p>}
           {d && r && (
@@ -337,25 +306,25 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
 
               <Section title="Record">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-xl border border-border p-3">
-                  <Field label="Name" value={`${r.user_name} (${r.user_role})`} />
-                  <Field label="Payroll number" value={r.payroll_number} />
-                  <Field label="Station" value={r.station} />
-                  <Field label="Watch" value={r.watch} />
+                  <Fact label="Name" value={`${r.user_name} (${r.user_role})`} />
+                  <Fact label="Payroll number" value={r.payroll_number} />
+                  <Fact label="Station" value={r.station} />
+                  <Fact label="Watch" value={r.watch} />
                   {r.type === "h4h" && (
                     <>
-                      <Field label="Working it" value={r.cover_name} />
-                      <Field label="Their payroll number" value={r.cover_payroll} />
-                      <Field label="Their station" value={r.cover_station} />
-                      <Field label="Their watch" value={r.cover_watch} />
+                      <Fact label="Working it" value={r.cover_name} />
+                      <Fact label="Their payroll number" value={r.cover_payroll} />
+                      <Fact label="Their station" value={r.cover_station} />
+                      <Fact label="Their watch" value={r.cover_watch} />
                     </>
                   )}
-                  <Field label="Payback" value={r.payback_date ? `${dayText(r.payback_date)} (${r.payback_day_night})` : null} />
-                  <Field label="Payback watch" value={r.payback_watch} />
-                  <Field label="Reviewer asked" value={r.reviewer_name} />
-                  <Field label="Signed by" value={signedAs(r)} />
-                  <Field label="Signed on" value={r.decided_at ? stampText(r.decided_at) : null} />
-                  <Field label="Pinch point" value={r.pinch_point ? r.pinch_point[0].toUpperCase() + r.pinch_point.slice(1) : null} />
-                  <Field label="Over the limit" value={r.over_limit_agreed || r.sc_endorsed ? `WC agreed: ${r.over_limit_agreed ? "yes" : "no"}. SC endorsed: ${r.sc_endorsed ? "yes" : "no"}` : null} />
+                  <Fact label="Payback" value={r.payback_date ? `${dayText(r.payback_date)} (${r.payback_day_night})` : null} />
+                  <Fact label="Payback watch" value={r.payback_watch} />
+                  <Fact label="Reviewer asked" value={r.reviewer_name} />
+                  <Fact label="Signed by" value={signedAs(r)} />
+                  <Fact label="Signed on" value={r.decided_at ? stampText(r.decided_at) : null} />
+                  <Fact label="Pinch point" value={r.pinch_point ? r.pinch_point[0].toUpperCase() + r.pinch_point.slice(1) : null} />
+                  <Fact label="Over the limit" value={r.over_limit_agreed || r.sc_endorsed ? `WC agreed: ${r.over_limit_agreed ? "yes" : "no"}. SC endorsed: ${r.sc_endorsed ? "yes" : "no"}` : null} />
                 </dl>
                 {r.notes && <p className="text-sm text-muted-foreground">Their note: {r.notes}</p>}
                 {r.wc_comments && <p className="text-sm text-foreground">WC comments: {r.wc_comments}</p>}
@@ -366,7 +335,7 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
                   {d.events.map((e, i) => (
                     <li key={i} className="text-sm">
                       <p className="font-medium text-foreground">{e.action}</p>
-                      <p className="text-xs text-muted-foreground">{e.by_name} · {stampText(e.at)}</p>
+                      <p className="text-xs text-muted-foreground">{e.by_name}, {stampText(e.at)}</p>
                       {e.detail && <p className="text-[13px] text-muted-foreground">{e.detail}</p>}
                     </li>
                   ))}
@@ -388,7 +357,7 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
               )}
             </>
           )}
-        </div>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

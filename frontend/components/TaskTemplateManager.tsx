@@ -941,7 +941,6 @@ const TTM_CSS = `
 .ttm-input:focus{border-color:var(--cal-brand);box-shadow:inset 0 0 0 1px var(--cal-brand)}
 textarea.ttm-input{height:auto;padding:10px 12px;resize:none;background:var(--cal-surface-2);font-weight:400;line-height:1.45}
 select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer}
-.dark .ttm-input,.dark .ttm-num{color-scheme:dark}
 .ttm-select-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--cal-muted);pointer-events:none}
 
 .ttm-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--track)}

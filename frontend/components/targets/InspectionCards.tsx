@@ -8,7 +8,7 @@ import { multiStoryPeriod, pace as paceOf, quarterTime, shiftsLeft, type FyQuart
 import { useToast } from "@/components/ui/use-toast";
 import { PaceLines, PacePill, TargetCard, TargetList, TargetRing } from "./TargetParts";
 
-// Multi-story and hydrant targets. Multi-story buildings come from the
+// Multi-storey and hydrant targets. Multi-storey buildings come from the
 // inspection plan for this watch and calendar quarter (the months on screen),
 // ticked right here (the only place they're listed). The hydrant route is
 // annual, by calendar year, and ticked hydrant by hydrant on the Hydrants page.
@@ -42,7 +42,7 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
       id={id}
       reference={3}
       icon={<Building2 className="h-[18px] w-[18px]" />}
-      title="Multi-story inspections"
+      title="Multi-storey inspections"
       subtitle={`Inspection programme · Q${period.quarter} ${period.year} · ${fq.months}`}
       pill={<PacePill state={p.state} label={total === 0 && !isLoading ? "None this quarter" : undefined} />}
       ring={
@@ -56,7 +56,7 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
     >
       {total === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {isLoading ? "Loading…" : `No multi-story buildings for ${watch} Watch in ${fq.months}.`}
+          {isLoading ? "Loading…" : `No multi-storey buildings for ${watch} Watch in ${fq.months}.`}
         </p>
       ) : (
         <>

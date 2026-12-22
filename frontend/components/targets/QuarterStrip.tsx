@@ -8,7 +8,7 @@ import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q } from "@/lib/targ
 import { currentFyQuarter, fyLabel, fyQuarter, multiStoryPeriod, pace, quarterTime, type QuarterNo } from "@/lib/quarters";
 import { BAR_COLOUR } from "./TargetParts";
 
-// The year as four quarter tiles: each shows HFSV, community and multi-story
+// The year as four quarter tiles: each shows HFSV, community and multi-storey
 // progress, and picking one switches the cards below to that quarter. Replaces
 // the old Year at a Glance table and Period Selection card. Uses the same
 // query keys as the cards, so the selected quarter costs nothing extra.
@@ -86,7 +86,7 @@ export function QuarterStrip({
           const rows = [
             { k: "HFSV", done: hf?.total_completed ?? 0, target: HFSV_TARGET_Q, extra: true },
             { k: "Community", done: cm?.total_completed ?? 0, target: COMMUNITY_TARGET_Q, extra: (cm?.total_tap_completed ?? 0) >= COMMUNITY_TAP_MIN },
-            { k: "Multi-story", done: msDone, target: msTotal, extra: true },
+            { k: "Multi-storey", done: msDone, target: msTotal, extra: true },
           ];
           const isNow = fy === now.fy && q === now.q;
           const isSel = q === selected;

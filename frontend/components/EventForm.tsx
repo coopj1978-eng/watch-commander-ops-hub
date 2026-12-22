@@ -190,7 +190,7 @@ export default function EventForm({
           <p style={{ margin: 0, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
             <Ban className="h-3.5 w-3.5" /> Cancelled
             {initialData?.cancelled_by_name ? ` by ${initialData.cancelled_by_name}` : ""}
-            {initialData?.cancelled_at ? ` · ${fmtDay(initialData.cancelled_at)}` : ""}
+            {initialData?.cancelled_at ? ` on ${fmtDay(initialData.cancelled_at)}` : ""}
           </p>
           {initialData?.cancel_reason && <p style={{ margin: "3px 0 0", color: "var(--cal-ink)" }}>{initialData.cancel_reason}</p>}
           {onReinstate && (
@@ -218,12 +218,12 @@ export default function EventForm({
       )}
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 13, color: "var(--cal-ink-2)" }}>All-day</span>
+        <span style={{ fontSize: 13, color: "var(--cal-ink-2)" }}>All day</span>
         <button
           type="button"
           role="switch"
           aria-checked={allDay}
-          aria-label="All-day"
+          aria-label="All day"
           onClick={() => setAllDay((v) => !v)}
           className="cal-focus tap"
           style={{ width: 44, height: 26, borderRadius: 999, border: "none", background: allDay ? "var(--cal-brand)" : "var(--cal-surface-3)", position: "relative", cursor: "pointer", padding: 0, transition: "background .15s" }}
@@ -295,7 +295,7 @@ export default function EventForm({
               >
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: `var(--cal-${opt.key}-dot)`, flex: "none" }} />
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {opt.value === "watch" && watchName ? `Watch · ${watchName}` : opt.label}
+                  {opt.value === "watch" && watchName ? `${watchName} Watch` : opt.label}
                 </span>
               </button>
             );
@@ -378,9 +378,10 @@ export default function EventForm({
             </button>
           )}
         </div>
-        <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+        <div className="ml-auto flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           <button type="button" onClick={onCancel} className="cal-btn" style={{ height: 44, padding: "0 18px", fontSize: 14 }}>
-            Close
+            {/* Not "Cancel" beside "Cancel event…", which strikes it through. */}
+            {isEditing ? "Close" : "Cancel"}
           </button>
           <button
             type="submit"
@@ -388,7 +389,7 @@ export default function EventForm({
             className="cal-focus"
             style={{ height: 44, padding: "0 20px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", opacity: title.trim() ? 1 : 0.5 }}
           >
-            {isEditing ? "Save" : "Add Event"}
+            {isEditing ? "Save" : "Add event"}
           </button>
         </div>
       </div>

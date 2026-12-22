@@ -3,7 +3,7 @@ import { SectionJumps } from "@/components/SectionJumps";
 const TARGET_SECTIONS = [
   { id: "t-hfsv", label: "HFSV" },
   { id: "t-community", label: "Community" },
-  { id: "t-multistory", label: "Multi-story" },
+  { id: "t-multistory", label: "Multi-storey" },
   { id: "t-hydrants", label: "Hydrants" },
   { id: "t-annual", label: "Inspections" },
 ];

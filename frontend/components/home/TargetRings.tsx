@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 // The watch's four targets as rings (Nov 2026) — the dashboard's at-a-glance
 // version of the Targets page, with the same pace tick: HFSV and community for
-// the financial quarter, multi-story for the same months on its own programme,
+// the financial quarter, multi-storey for the same months on its own programme,
 // hydrants for the calendar year.
 // Replaces the Performance Summary card and the HFSV tile. Same queries as the
 // Targets page, so the two always agree.
@@ -88,7 +88,7 @@ export function TargetRings() {
       <div className="mt-3 grid grid-cols-2 gap-y-3 @[19rem]:grid-cols-4">
         <Ring label="HFSV" done={hfDone} target={HFSV_TARGET_Q} p={hfP} to="/targets" />
         <Ring label="Community" done={cmDone} target={COMMUNITY_TARGET_Q} p={cmP} to="/targets" note={`TAP ${tap}/${COMMUNITY_TAP_MIN}`} />
-        <Ring label="Multi-story" done={msDone} target={msTotal} p={msP} to="/targets" />
+        <Ring label="Multi-storey" done={msDone} target={msTotal} p={msP} to="/targets" />
         <Ring label="Hydrants" done={hyDone} target={hyTotal} p={hyP} to="/hydrants" note={`${year} route`} />
       </div>
       {anyTick && (
