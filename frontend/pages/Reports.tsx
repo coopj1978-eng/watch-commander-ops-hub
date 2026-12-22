@@ -1,245 +1,176 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import backend from "@/lib/backend";
+import { CheckCircle2, ChevronRight, ClipboardList, Clock, Download, FileSpreadsheet, Loader2, Plus, Upload } from "lucide-react";
 import { useAuth } from "@/App";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import type { quarterly_report } from "@/client";
+import backend from "@/lib/backend";
+import { currentFyQuarter, fyQuarter, type FyQuarter, type QuarterNo } from "@/lib/quarters";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { WATCHES, useWatchRoster } from "@/components/WatchPerson";
+import { WatchBadge } from "@/components/WatchBadge";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  Download,
-  Upload,
-  FileSpreadsheet,
-  ClipboardList,
-  Plus,
-  ChevronRight,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
-import type { quarterly_report } from "@/client";
-import { EmptyState } from "@/components/EmptyState";
+
+type Summary = quarterly_report.QuarterlyReportSummary;
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-function getCurrentFinancialQuarter(): { quarter: number; financialYear: number } {
-  const m = new Date().getMonth() + 1;
-  const y = new Date().getFullYear();
-  if (m >= 4 && m <= 6) return { quarter: 1, financialYear: y };
-  if (m >= 7 && m <= 9) return { quarter: 2, financialYear: y };
-  if (m >= 10 && m <= 12) return { quarter: 3, financialYear: y };
-  return { quarter: 4, financialYear: y - 1 };
-}
+const periodKey = (fy: number, q: number) => `${fy}-${q}`;
 
-function quarterLabel(q: number, fy: number): string {
-  const periods = ["Apr–Jun", "Jul–Sep", "Oct–Dec", "Jan–Mar"];
-  return `Q${q} ${periods[q - 1]} ${fy}/${String(fy + 1).slice(2)}`;
+/** Next quarter, this one, and the two and a half years before it. */
+function quartersToPick(): FyQuarter[] {
+  const now = currentFyQuarter();
+  return Array.from({ length: 12 }, (_, i) => {
+    const n = now.fy * 4 + (now.q - 1) + 1 - i;
+    return fyQuarter(Math.floor(n / 4), (n % 4 + 1) as QuarterNo);
+  });
 }
-
-const WATCHES = ["Blue", "Red", "Green", "Amber", "White"] as const;
 
 const EXPORT_TABLES = [
-  { value: "users", label: "Users" },
-  { value: "firefighter_profiles", label: "Firefighter Profiles" },
+  { value: "users", label: "Accounts" },
+  { value: "firefighter_profiles", label: "Firefighter profiles" },
   { value: "absences", label: "Absences" },
   { value: "tasks", label: "Tasks" },
   { value: "inspections", label: "Inspections" },
   { value: "targets", label: "Targets" },
-  { value: "policy_docs", label: "Policy Documents" },
-  { value: "calendar_events", label: "Calendar Events" },
-  { value: "activity_log", label: "Activity Log" },
+  { value: "policy_docs", label: "Documents" },
+  { value: "calendar_events", label: "Calendar" },
+  { value: "activity_log", label: "Activity log" },
 ];
 
-// ── New Report Dialog ─────────────────────────────────────────────────────────
+// ── New report ────────────────────────────────────────────────────────────────
 
-function NewReportDialog({
-  open,
-  onClose,
-  defaultWatch,
-  defaultWcName,
-}: {
-  open: boolean;
-  onClose: () => void;
-  defaultWatch: string;
-  defaultWcName: string;
-}) {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const { quarter: defaultQ, financialYear: defaultFY } = getCurrentFinancialQuarter();
-
-  const [watch, setWatch] = useState(defaultWatch || "Green");
-  const [wcName, setWcName] = useState(defaultWcName);
-  const [quarter, setQuarter] = useState(String(defaultQ));
-  const [fy, setFy] = useState(String(defaultFY));
-
-  const createMut = useMutation({
-    mutationFn: (req: quarterly_report.CreateReportRequest) =>
-      backend.quarterly_report.create(req),
-    onSuccess: (data) => {
-      toast({
-        title: "Report created",
-        description: quarterLabel(data.report.quarter, data.report.financial_year),
-      });
-      queryClient.invalidateQueries({ queryKey: ["quarterly-reports"] });
-      onClose();
-      navigate(`/reports/quarterly/${data.report.id}`);
-    },
-    onError: (err: Error) => {
-      toast({
-        title: "Failed to create report",
-        description: err.message?.includes("already exists")
-          ? "A report for this watch/quarter already exists."
-          : err.message,
-        variant: "destructive",
-      });
-    },
-  });
-
+function NewReportDialog({ open, onClose, reports }: { open: boolean; onClose: () => void; reports: Summary[] }) {
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New Quarterly Report</DialogTitle>
+          <DialogTitle>New quarterly report</DialogTitle>
+          <DialogDescription>One watch's checklist for one quarter.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="space-y-1.5">
-            <Label>Watch</Label>
-            <Select value={watch} onValueChange={setWatch}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {WATCHES.map((w) => (
-                  <SelectItem key={w} value={w}>
-                    {w} Watch
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Watch Commander Name</Label>
-            <Input aria-label="Watch commander name" value={wcName} onChange={(e) => setWcName(e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Quarter</Label>
-              <Select value={quarter} onValueChange={setQuarter}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">Q1 (Apr–Jun)</SelectItem>
-                  <SelectItem value="2">Q2 (Jul–Sep)</SelectItem>
-                  <SelectItem value="3">Q3 (Oct–Dec)</SelectItem>
-                  <SelectItem value="4">Q4 (Jan–Mar)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Financial Year Start</Label>
-              <Input aria-label="Financial year start"
-                type="number"
-                value={fy}
-                onChange={(e) => setFy(e.target.value)}
-                placeholder="e.g. 2025"
-              />
-            </div>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() =>
-              createMut.mutate({
-                watch,
-                watch_commander_name: wcName,
-                quarter: Number(quarter),
-                financial_year: Number(fy),
-              })
-            }
-            disabled={createMut.isPending || !wcName.trim()}
-            className="bg-brand text-brand-foreground hover:bg-brand/90"
-          >
-            {createMut.isPending ? "Creating…" : "Create Report"}
-          </Button>
-        </DialogFooter>
+        <NewReportForm reports={reports} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );
 }
 
-// ── Report card row ───────────────────────────────────────────────────────────
+function NewReportForm({ reports, onClose }: { reports: Summary[]; onClose: () => void }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const own = WATCHES.find((w) => w === user?.watch_unit);
+  const quarters = useMemo(quartersToPick, []);
+  const now = currentFyQuarter();
 
-function ReportCard({ report }: { report: quarterly_report.QuarterlyReportSummary }) {
-  const pct =
-    report.items_total > 0
-      ? Math.round((report.items_met / report.items_total) * 100)
-      : 0;
+  const [watch, setWatch] = useState<string>(own ?? "");
+  const [period, setPeriod] = useState(periodKey(now.fy, now.q));
+  // Their name goes on the report. It fills itself in from the watch until someone types over it.
+  const [typed, setTyped] = useState<string | null>(null);
+  const roster = useWatchRoster(watch);
+  const wc = user?.role === "WC" && watch === own ? user.name : roster.data?.members.find((m) => m.system_role === "WC")?.name;
+  const name = typed ?? wc ?? "";
+
+  const picked = quarters.find((q) => periodKey(q.fy, q.q) === period)!;
+  const has = (q: FyQuarter) => reports.some((r) => r.watch === watch && r.quarter === q.q && r.financial_year === q.fy);
+  const valid = !!watch && !!name.trim() && !has(picked);
+
+  const create = useMutation({
+    mutationFn: () => backend.quarterly_report.create({
+      watch, watch_commander_name: name.trim(), quarter: picked.q, financial_year: picked.fy,
+    }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["quarterly-reports"] });
+      onClose();
+      navigate(`/reports/quarterly/${data.report.id}`);
+    },
+    onError: (err: Error) => toast({
+      title: "Couldn't start the report",
+      description: err.message?.includes("already exists") ? "That watch already has one for that quarter." : err.message,
+      variant: "destructive",
+    }),
+  });
 
   return (
-    <Link
-      to={`/reports/quarterly/${report.id}`}
-      className="flex items-center justify-between gap-4 p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
-    >
-      <div className="flex items-center gap-3">
-        <div
-          className={`w-2 h-10 rounded-full flex-shrink-0 ${
-            report.status === "submitted" ? "bg-emerald-500" : "bg-amber-500"
-          }`}
-        />
-        <div>
-          <p className="font-medium text-sm">
-            {report.watch} Watch · {quarterLabel(report.quarter, report.financial_year)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            WC: {report.watch_commander_name} · {report.station_name}
-          </p>
-        </div>
-      </div>
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !create.isPending) create.mutate(); }}>
+      <DialogBody>
+        <Field label="Watch">
+          <Select value={watch} onValueChange={(w) => { setWatch(w); setTyped(null); }}>
+            <SelectTrigger><SelectValue placeholder="Pick a watch" /></SelectTrigger>
+            <SelectContent>{WATCHES.map((w) => <SelectItem key={w} value={w}>{w} Watch</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+        <Field label="Quarter" error={watch && has(picked) ? `${watch} Watch already has one for this quarter.` : undefined}>
+          <Select value={period} onValueChange={setPeriod}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {quarters.map((q) => <SelectItem key={periodKey(q.fy, q.q)} value={periodKey(q.fy, q.q)}>{q.label}, {q.months}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Watch commander" hint="Their name goes on the report.">
+          <Input value={name} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+        </Field>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>Cancel</Button>
+        <Button type="submit" disabled={!valid || create.isPending}>
+          {create.isPending && <Loader2 className="animate-spin" />}
+          {create.isPending ? "Starting…" : "Start the report"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
 
-      <div className="flex items-center gap-4 flex-shrink-0">
-        <div className="text-right hidden sm:block">
-          <p className="text-sm font-medium">{pct}%</p>
-          <p className="text-xs text-muted-foreground">
-            {report.items_met}/{report.items_total} KPIs
-          </p>
-        </div>
-        <Badge variant={report.status === "submitted" ? "success" : "warning"}>
-          {report.status === "submitted" ? <CheckCircle2 /> : <Clock />}
-          {report.status === "submitted" ? "Submitted" : "Draft"}
+// ── The list ──────────────────────────────────────────────────────────────────
+
+/** `mixed`: more than one watch in it, so each line says whose it is. */
+function ReportList({ title, reports, mixed = false }: { title: string; reports: Summary[]; mixed?: boolean }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+      <h2 className="px-4 py-3.5 text-sm font-semibold sm:px-5">{title}</h2>
+      <ul className="divide-y divide-border/60 border-t border-border/60">
+        {reports.map((r) => <ReportRow key={r.id} report={r} mixed={mixed} />)}
+      </ul>
+    </section>
+  );
+}
+
+function ReportRow({ report: r, mixed }: { report: Summary; mixed: boolean }) {
+  const period = fyQuarter(r.financial_year, r.quarter as QuarterNo);
+  const sent = r.status === "submitted";
+  return (
+    <li>
+      <Link to={`/reports/quarterly/${r.id}`} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 sm:px-5">
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm font-medium">
+            {period.label}, {period.months}
+            {mixed && <WatchBadge watch={r.watch} className="text-[13px] font-normal text-muted-foreground" />}
+          </span>
+          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+            {r.items_met} of {r.items_total} met. {r.watch_commander_name}{r.station_name && `, ${r.station_name}`}
+          </span>
+        </span>
+        <Badge variant={sent ? "success" : "warning"}>
+          {sent ? <CheckCircle2 /> : <Clock />}
+          {sent ? "Submitted" : "Draft"}
         </Badge>
-        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-      </div>
-    </Link>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
+      </Link>
+    </li>
   );
 }
 
@@ -264,12 +195,9 @@ export default function Reports() {
   });
 
   const allReports = reportsData?.reports ?? [];
-  const myReports = allReports.filter(
-    (r) => r.watch.toLowerCase() === userWatch.toLowerCase()
-  );
-  const otherReports = allReports.filter(
-    (r) => r.watch.toLowerCase() !== userWatch.toLowerCase()
-  );
+  const isOwn = (r: Summary) => !!userWatch && r.watch.toLowerCase() === userWatch.toLowerCase();
+  const myReports = allReports.filter(isOwn);
+  const otherReports = allReports.filter((r) => !isOwn(r));
 
   const exportMutation = useMutation({
     mutationFn: async (table: string) =>
@@ -284,10 +212,10 @@ export default function Reports() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toast({ title: "Success", description: "CSV exported successfully" });
+      toast({ title: "Downloaded", description: "Open it in Excel." });
     },
     onError: () =>
-      toast({ title: "Error", description: "Failed to export CSV", variant: "destructive" }),
+      toast({ title: "It didn't download", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   const importMutation = useMutation({
@@ -295,13 +223,14 @@ export default function Reports() {
       backend.report.importStaffCsv({ csv_data: d, user_id: user?.id ?? "" }),
     onSuccess: (data) => {
       toast({
-        title: "Success",
-        description: `Imported ${data.imported_count} staff. ${data.errors.length} errors.`,
+        title: `${data.imported_count} ${data.imported_count === 1 ? "person" : "people"} added`,
+        description: data.errors.length ? `These lines didn't go in: ${data.errors.slice(0, 5).join("; ")}` : undefined,
+        variant: data.errors.length ? "destructive" : undefined,
       });
       setCsvData("");
     },
     onError: () =>
-      toast({ title: "Error", description: "Failed to import", variant: "destructive" }),
+      toast({ title: "The file didn't go in", description: "Check it has the four columns, then try again.", variant: "destructive" }),
   });
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -334,7 +263,7 @@ export default function Reports() {
               City of Glasgow's quarterly checklist, one for each watch.
             </p>
             {/* With none yet, the empty screen below has the button. */}
-            {allReports.length > 0 && (
+            {isWcOrCc && allReports.length > 0 && (
               <Button onClick={() => setShowNewDialog(true)}><Plus />New report</Button>
             )}
           </div>
@@ -349,36 +278,13 @@ export default function Reports() {
             <EmptyState
               icon={ClipboardList}
               title="No quarterly reports yet"
-              description="Start one and it's kept here, ready to print."
-              action={
-                <Button
-                  onClick={() => setShowNewDialog(true)}
-                >
-                  <Plus />
-                  New report
-                </Button>
-              }
+              description={isWcOrCc ? "Start one and it's kept here, ready to print." : "A WC or CC starts them, and they're kept here."}
+              action={isWcOrCc && <Button onClick={() => setShowNewDialog(true)}><Plus />New report</Button>}
             />
           ) : (
-            <div className="space-y-5">
-              {isWcOrCc && userWatch && myReports.length > 0 && (
-                <div className="space-y-2">
-                  <h2 className="text-base font-semibold">{userWatch} Watch</h2>
-                  {myReports.map((r) => (
-                    <ReportCard key={r.id} report={r} />
-                  ))}
-                </div>
-              )}
-              {otherReports.length > 0 && (
-                <div className="space-y-2">
-                  <h2 className="text-base font-semibold">{isWcOrCc && userWatch ? "Other watches" : "All watches"}</h2>
-                  {otherReports.map((r) => (
-                    <ReportCard key={r.id} report={r} />
-                  ))}
-                </div>
-              )}
-              {(!isWcOrCc || !userWatch) &&
-                allReports.map((r) => <ReportCard key={r.id} report={r} />)}
+            <div className="space-y-4">
+              {myReports.length > 0 && <ReportList title={`${userWatch} Watch`} reports={myReports} />}
+              {otherReports.length > 0 && <ReportList title={myReports.length > 0 ? "Other watches" : "All watches"} reports={otherReports} mixed />}
             </div>
           )}
         </div>
@@ -396,10 +302,9 @@ export default function Reports() {
               <CardDescription>As a spreadsheet you can open in Excel</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="table-select">What to download</Label>
+              <Field label="What to download">
                 <Select value={selectedTable} onValueChange={setSelectedTable}>
-                  <SelectTrigger id="table-select">
+                  <SelectTrigger>
                     <SelectValue placeholder="Choose what you need" />
                   </SelectTrigger>
                   <SelectContent>
@@ -410,7 +315,7 @@ export default function Reports() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
               <Button
                 onClick={() => exportMutation.mutate(selectedTable)}
                 disabled={!selectedTable || exportMutation.isPending}
@@ -432,25 +337,16 @@ export default function Reports() {
               <CardDescription>A CSV with one person on each line</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="csv-upload">CSV file</Label>
-                <Input
-                  id="csv-upload"
-                  type="file"
-                  accept=".csv"
-                  onChange={handleFileUpload}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                It needs these columns: id, email, name, role (WC, CC or FF).
-              </p>
+              <Field label="CSV file" hint="It needs these columns: id, email, name, role (WC, CC or FF).">
+                <Input type="file" accept=".csv" onChange={handleFileUpload} />
+              </Field>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={!csvData.trim() || importMutation.isPending}
                 className="w-full"
               >
-                <Upload className="h-4 w-4 mr-2" />
-                {importMutation.isPending ? "Importing…" : "Import Staff"}
+                <Upload />
+                {importMutation.isPending ? "Adding…" : "Add them"}
               </Button>
             </CardContent>
           </Card>
@@ -461,8 +357,7 @@ export default function Reports() {
       <NewReportDialog
         open={showNewDialog}
         onClose={() => setShowNewDialog(false)}
-        defaultWatch={userWatch}
-        defaultWcName={user?.name ?? ""}
+        reports={allReports}
       />
     </div>
   );

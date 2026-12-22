@@ -1,95 +1,38 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { localTodayIso } from "@/lib/absences";
+import { Calendar, CheckCircle2, ChevronDown, Plus, X } from "lucide-react";
+import { format, parseISO } from "date-fns";
 import { useAuth } from "@/App";
+import type { training } from "@/client";
 import backend from "@/lib/backend";
+import { localTodayIso } from "@/lib/absences";
+import { refreshCalendar } from "@/lib/calendarQueries";
 import { useUserRole } from "@/lib/rbac";
-import { WatchBadge, WatchDot } from "@/components/WatchBadge";
-import { Chip } from "@/components/ui/chip";
-import { PersonAvatar } from "@/components/PersonAvatar";
+import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
+import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ConfirmBox";
+import { EmptyState } from "@/components/EmptyState";
+import { LogTrainingDialog } from "@/components/LogTrainingDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/use-toast";
-import {
-  Plus, Calendar, Clock, Users, CheckCircle2,
-  ChevronDown, ChevronUp, X, Loader2,
-} from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { PersonAvatar } from "@/components/PersonAvatar";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
-import { EmptyState } from "@/components/EmptyState";
-import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
+import { WatchBadge, WatchDot } from "@/components/WatchBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/use-toast";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 type WatchName = (typeof WATCHES)[number];
 
-const COMPETENCIES = [
-  "BA", "PRPS", "Driver LGV", "Driver ERD",
-  "First Aid", "Water", "HAZMAT", "RTC",
-] as const;
-
-const SHIFT_TYPES = [
-  { value: "1st Day", label: "1st Day" },
-  { value: "2nd Day", label: "2nd Day" },
-  { value: "1st Night", label: "1st Night" },
-  { value: "2nd Night", label: "2nd Night" },
-];
-
 const PAGE_SIZE = 20;
 
 type Tab = "upcoming" | "history";
-
-// ── Schedule Training form state ─────────────────────────────────────────────
-
-interface ScheduleForm {
-  training_date: string;
-  training_type: string;
-  topic: string;
-  shift_type: string;
-}
-
-const emptyScheduleForm: ScheduleForm = {
-  training_date: new Date().toISOString().split("T")[0],
-  training_type: "",
-  topic: "",
-  shift_type: "",
-};
-
-// ── Log Training form state ──────────────────────────────────────────────────
-
-interface ExternalAttendeeDraft {
-  id: string;       // client-only uuid-ish key for react list rendering
-  name: string;
-  rank: string;
-  station: string;
-}
-
-interface LogForm {
-  duration_hours: string;
-  notes: string;
-  selectedUserIds: string[];
-  externalAttendees: ExternalAttendeeDraft[];
-  competencies: string[];
-}
-
-const emptyLogForm: LogForm = {
-  duration_hours: "",
-  notes: "",
-  selectedUserIds: [],
-  externalAttendees: [],
-  competencies: [],
-};
+type TrainingRecord = training.TrainingRecord;
 
 // ── Main component ───────────────────────────────────────────────────────────
 
@@ -98,6 +41,7 @@ export default function Training() {
   const role = useUserRole();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const canEdit = role === "WC" || role === "CC";
 
   const [activeTab, setActiveTab] = useState<Tab>("upcoming");
@@ -105,9 +49,7 @@ export default function Training() {
     (user?.watch_unit as WatchName) || ""
   );
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
-  const [logRecordId, setLogRecordId] = useState<number | null>(null);
-  const [logForm, setLogForm] = useState<LogForm>(emptyLogForm);
+  const [logging, setLogging] = useState<TrainingRecord | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [upcomingLimit, setUpcomingLimit] = useState(PAGE_SIZE);
   const [historyLimit, setHistoryLimit] = useState(PAGE_SIZE);
@@ -133,93 +75,32 @@ export default function Training() {
         limit: historyLimit,
         offset: 0,
       }),
-    // We want all non-planned for history — but API only filters one status.
-    // We'll fetch all and filter client-side for completed+cancelled.
+    // The list only filters by one status, so the planned ones come out here.
+    // "more" is about what's still on the server, planned or not.
     select: (data) => ({
       records: data.records.filter((r) => r.status !== "planned"),
-      total: data.total,
+      more: data.records.length < data.total,
     }),
   });
 
-  const rosterQuery = useQuery({
-    queryKey: ["crewing-roster", watchFilter || user?.watch_unit],
-    queryFn: () =>
-      backend.crewing.roster({ watch: watchFilter || user?.watch_unit || "" }),
-    enabled: logOpen && !!(watchFilter || user?.watch_unit),
-  });
+  // ── Calling a session off ────────────────────────────────────────────────
 
-  // ── Mutations ────────────────────────────────────────────────────────────
-  // createMutation is handled inside ScheduleTrainingDialog.
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, ...params }: { id: number; status?: string; duration_hours?: number; notes?: string }) =>
-      backend.training.update(id, params),
+  const callOff = useMutation({
+    mutationFn: (id: number) => backend.training.update(id, { status: "cancelled" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["training"] });
+      refreshCalendar(queryClient);
+      toast({ title: "Session called off", description: "It's under Done, marked cancelled." });
     },
+    onError: (e: Error) => toast({ title: "Couldn't call it off", description: e.message, variant: "destructive" }),
   });
-
-  const attendanceMutation = useMutation({
-    mutationFn: ({ id, ...params }: {
-      id: number;
-      user_ids: string[];
-      externals?: { name: string; rank?: string; station?: string }[];
-      competencies_covered?: string[];
-      notes?: string;
-    }) => backend.training.addAttendance(id, params),
-  });
-
-  const handleLogSubmit = async () => {
-    if (!logRecordId) return;
-    try {
-      await updateMutation.mutateAsync({
-        id: logRecordId,
-        status: "completed",
-        duration_hours: logForm.duration_hours ? parseFloat(logForm.duration_hours) : undefined,
-        notes: logForm.notes || undefined,
-      });
-
-      const validExternals = logForm.externalAttendees
-        .filter((e) => e.name.trim().length > 0)
-        .map((e) => ({
-          name: e.name.trim(),
-          rank: e.rank.trim() || undefined,
-          station: e.station.trim() || undefined,
-        }));
-
-      if (logForm.selectedUserIds.length > 0 || validExternals.length > 0) {
-        await attendanceMutation.mutateAsync({
-          id: logRecordId,
-          user_ids: logForm.selectedUserIds,
-          externals: validExternals.length > 0 ? validExternals : undefined,
-          competencies_covered: logForm.competencies.length > 0 ? logForm.competencies : undefined,
-          notes: logForm.notes || undefined,
-        });
-      }
-
-      queryClient.invalidateQueries({ queryKey: ["training"] });
-      setLogOpen(false);
-      setLogRecordId(null);
-      setLogForm(emptyLogForm);
-      toast({ title: "Training logged", description: "Session marked as completed with attendance recorded." });
-    } catch {
-      toast({ title: "Error", description: "Failed to log training.", variant: "destructive" });
-    }
-  };
-
-  const handleCancel = async (id: number) => {
-    try {
-      await updateMutation.mutateAsync({ id, status: "cancelled" });
-      toast({ title: "Training cancelled" });
-    } catch {
-      toast({ title: "Error", description: "Failed to cancel training.", variant: "destructive" });
-    }
-  };
-
-  const openLogDialog = (recordId: number) => {
-    setLogRecordId(recordId);
-    setLogForm(emptyLogForm);
-    setLogOpen(true);
+  const handleCancel = async (r: TrainingRecord, late: boolean) => {
+    const yes = await confirm({
+      title: late ? "Didn't this one happen?" : "Call this session off?",
+      body: `${r.topic}, ${format(parseISO(r.training_date), "EEE d MMM yyyy")}. It'll show as cancelled under Done.`,
+      yes: late ? "It didn't happen" : "Call it off",
+    });
+    if (yes) callOff.mutate(r.id);
   };
 
   // ── Derived data ─────────────────────────────────────────────────────────
@@ -227,18 +108,15 @@ export default function Training() {
   const upcoming = upcomingQuery.data?.records ?? [];
   const upcomingTotal = upcomingQuery.data?.total ?? 0;
   const history = historyQuery.data?.records ?? [];
-  const historyTotal = historyQuery.data?.total ?? 0;
-  const roster = rosterQuery.data?.members ?? [];
-
-  const isSubmitting = updateMutation.isPending || attendanceMutation.isPending;
+  const moreHistory = historyQuery.data?.more ?? false;
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Training"
-        actions={canEdit && <Button onClick={() => setScheduleOpen(true)}><Plus />Schedule training</Button>}
+        actions={canEdit && <Button onClick={() => setScheduleOpen(true)}><Plus />Plan training</Button>}
       >
-        Schedule drills, log sessions and see who attended.
+        Plan drills, log what was done and see who was there.
       </PageHeader>
 
       <PageTabs
@@ -273,11 +151,12 @@ export default function Training() {
       {activeTab === "upcoming" && (
         <UpcomingPanel
           records={upcoming}
+          mixed={!watchFilter}
           total={upcomingTotal}
           isLoading={upcomingQuery.isLoading}
           isFetching={upcomingQuery.isFetching}
           canEdit={canEdit}
-          onLog={openLogDialog}
+          onLog={setLogging}
           onCancel={handleCancel}
           hasMore={upcoming.length < upcomingTotal}
           onLoadMore={() => setUpcomingLimit((l) => l + PAGE_SIZE)}
@@ -287,12 +166,12 @@ export default function Training() {
       {activeTab === "history" && (
         <HistoryPanel
           records={history}
-          total={historyTotal}
+          mixed={!watchFilter}
           isLoading={historyQuery.isLoading}
           isFetching={historyQuery.isFetching}
           expandedId={expandedId}
           onToggleExpand={(id) => setExpandedId(expandedId === id ? null : id)}
-          hasMore={history.length < historyTotal}
+          hasMore={moreHistory}
           onLoadMore={() => setHistoryLimit((l) => l + PAGE_SIZE)}
         />
       )}
@@ -304,534 +183,220 @@ export default function Training() {
         watch={watchFilter || user?.watch_unit || ""}
       />
 
-      {/* ── Log Training dialog ─────────────────────────────────────────── */}
-      <Dialog open={logOpen} onOpenChange={(open) => { if (!open) { setLogOpen(false); setLogRecordId(null); } }}>
-        <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              Log training
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-5 pt-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Duration (hours)</Label>
-                <Input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  placeholder="e.g. 2"
-                  value={logForm.duration_hours}
-                  onChange={(e) => setLogForm((f) => ({ ...f, duration_hours: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Notes / Debrief</Label>
-              <Textarea
-                rows={3}
-                placeholder="Summary of the session, key observations…"
-                value={logForm.notes}
-                onChange={(e) => setLogForm((f) => ({ ...f, notes: e.target.value }))}
-              />
-            </div>
-
-            {/* Competencies */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">
-                Competencies covered
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                {COMPETENCIES.map((comp) => {
-                  const checked = logForm.competencies.includes(comp);
-                  return (
-                    <button
-                      key={comp}
-                      type="button"
-                      onClick={() =>
-                        setLogForm((f) => ({
-                          ...f,
-                          competencies: checked
-                            ? f.competencies.filter((c) => c !== comp)
-                            : [...f.competencies, comp],
-                        }))
-                      }
-                      className={`tap-chip rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        checked
-                          ? "border-brand/45 bg-brand-soft text-brand-strong"
-                          : "border-border-strong bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                      }`}
-                    >
-                      {checked && <CheckCircle2 className="h-3 w-3 inline mr-1" />}
-                      {comp}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Attendees */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium flex items-center gap-2">
-                <Users className="h-3.5 w-3.5" />
-                Attendees
-                {logForm.selectedUserIds.length > 0 && (
-                  <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
-                    {logForm.selectedUserIds.length} selected
-                  </Badge>
-                )}
-              </Label>
-
-              {rosterQuery.isLoading ? (
-                <div className="space-y-2">
-                  {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
-                </div>
-              ) : roster.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-3">
-                  No roster members found for this watch.
-                </p>
-              ) : (
-                <div className="space-y-1 max-h-48 overflow-y-auto rounded-lg border border-border/60 p-2">
-                  {/* Select all */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const allIds = roster.map((m: any) => m.id);
-                      const allSelected = allIds.every((id: string) => logForm.selectedUserIds.includes(id));
-                      setLogForm((f) => ({
-                        ...f,
-                        selectedUserIds: allSelected ? [] : allIds,
-                      }));
-                    }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium text-brand hover:bg-brand/5 dark:hover:bg-brand/10 transition-colors"
-                  >
-                    <Checkbox
-                      checked={roster.length > 0 && roster.every((m: any) => logForm.selectedUserIds.includes(m.id))}
-                      className="pointer-events-none"
-                    />
-                    Select all ({roster.length})
-                  </button>
-                  <div className="h-px bg-border/50 my-1" />
-                  {roster.map((member: any) => {
-                    const checked = logForm.selectedUserIds.includes(member.id);
-                    return (
-                      <button
-                        key={member.id}
-                        type="button"
-                        onClick={() =>
-                          setLogForm((f) => ({
-                            ...f,
-                            selectedUserIds: checked
-                              ? f.selectedUserIds.filter((id) => id !== member.id)
-                              : [...f.selectedUserIds, member.id],
-                          }))
-                        }
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
-                          checked ? "bg-brand-soft" : "hover:bg-muted/50"
-                        }`}
-                      >
-                        <Checkbox checked={checked} className="pointer-events-none" />
-                        <PersonAvatar name={member.name} size="sm" />
-                        <div className="flex-1 text-left min-w-0">
-                          <span className="font-medium truncate block">{member.name}</span>
-                        </div>
-                        <Badge variant="outline" className="text-[10px] py-0 shrink-0">
-                          {member.system_role ?? member.role}
-                        </Badge>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* External Attendees — firefighters from other watches/stations */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5" />
-                  External Attendees
-                  {logForm.externalAttendees.length > 0 && (
-                    <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
-                      {logForm.externalAttendees.length}
-                    </Badge>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLogForm((f) => ({
-                      ...f,
-                      externalAttendees: [
-                        ...f.externalAttendees,
-                        { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: "", rank: "", station: "" },
-                      ],
-                    }))
-                  }
-                  className="tap text-xs font-semibold text-brand hover:text-brand-strong flex items-center gap-1 normal-case tracking-normal"
-                >
-                  <Plus className="h-3 w-3" />
-                  Add person
-                </button>
-              </Label>
-              <p className="text-[11px] text-muted-foreground">
-                Use this for firefighters visiting from other watches or stations.
-              </p>
-
-              {logForm.externalAttendees.length > 0 && (
-                <div className="space-y-2 rounded-lg border border-border/60 p-2">
-                  {logForm.externalAttendees.map((ext) => (
-                    <div key={ext.id} className="grid grid-cols-[1fr_auto] gap-2 items-start">
-                      <div className="grid gap-1.5 sm:grid-cols-3">
-                        <Input
-                          placeholder="Name *"
-                          value={ext.name}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setLogForm((f) => ({
-                              ...f,
-                              externalAttendees: f.externalAttendees.map((x) =>
-                                x.id === ext.id ? { ...x, name: val } : x
-                              ),
-                            }));
-                          }}
-                        />
-                        <Input
-                          placeholder="Rank"
-                          value={ext.rank}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setLogForm((f) => ({
-                              ...f,
-                              externalAttendees: f.externalAttendees.map((x) =>
-                                x.id === ext.id ? { ...x, rank: val } : x
-                              ),
-                            }));
-                          }}
-                        />
-                        <Input
-                          placeholder="Watch / Station"
-                          value={ext.station}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setLogForm((f) => ({
-                              ...f,
-                              externalAttendees: f.externalAttendees.map((x) =>
-                                x.id === ext.id ? { ...x, station: val } : x
-                              ),
-                            }));
-                          }}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLogForm((f) => ({
-                            ...f,
-                            externalAttendees: f.externalAttendees.filter((x) => x.id !== ext.id),
-                          }))
-                        }
-                        className="h-9 w-9 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-red-500/10"
-                        title="Remove"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <Button variant="outline" onClick={() => { setLogOpen(false); setLogRecordId(null); }}>
-                Cancel
-              </Button>
-              <Button
-                disabled={isSubmitting}
-                onClick={handleLogSubmit}
-              >
-                {isSubmitting ? (
-                  <><Loader2 className="animate-spin" />Saving…</>
-                ) : (
-                  "Save it as done"
-                )}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <LogTrainingDialog session={logging} onClose={() => setLogging(null)} />
     </div>
   );
 }
 
-// ── Upcoming panel ───────────────────────────────────────────────────────────
+// ── The lists ────────────────────────────────────────────────────────────────
 
-function UpcomingPanel({
-  records, total, isLoading, isFetching, canEdit,
-  onLog, onCancel, hasMore, onLoadMore,
-}: {
-  records: any[]; total: number; isLoading: boolean; isFetching: boolean;
-  canEdit: boolean; onLog: (id: number) => void; onCancel: (id: number) => void;
+const sessionDay = (r: TrainingRecord) => format(parseISO(r.training_date), "EEE d MMM yyyy");
+const typeLabel = (r: TrainingRecord) => TRAINING_TYPE_LABELS[r.training_type] ?? r.training_type;
+
+function ListSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card" aria-busy="true">
+      {[...Array(3)].map((_, i) => (
+        <div key={i} className="space-y-2 border-b border-border/60 px-4 py-4 last:border-b-0 sm:px-5">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-3.5 w-64 max-w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SessionList({ title, count, note, children }: { title: string; count: number; note?: string; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+      <header className="px-4 py-3.5 sm:px-5">
+        <h2 className="text-sm font-semibold">{title}<span className="ml-2 font-normal tabular-nums text-muted-foreground">{count}</span></h2>
+        {note && <p className="mt-0.5 text-[13px] text-muted-foreground">{note}</p>}
+      </header>
+      <ul className="divide-y divide-border/60 border-t border-border/60">{children}</ul>
+    </section>
+  );
+}
+
+/** What it is and when, the same two lines wherever a session is listed. Whose it is only shows when every watch's are mixed together. */
+function SessionWords({ r, mixed, cancelled }: { r: TrainingRecord; mixed: boolean; cancelled?: boolean }) {
+  return (
+    <span className="block min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium">
+        <span className="min-w-0 break-words">{r.topic}</span>
+        {cancelled && <Badge variant="outline">Cancelled</Badge>}
+      </span>
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
+        <span className="whitespace-nowrap">{sessionDay(r)}{r.shift_type && `, ${r.shift_type}`}</span>
+        <span className="whitespace-nowrap">{typeLabel(r)}{!!r.duration_hours && `, ${r.duration_hours} ${r.duration_hours === 1 ? "hour" : "hours"}`}</span>
+        {mixed && r.watch && <WatchBadge watch={r.watch} />}
+      </span>
+    </span>
+  );
+}
+
+function LoadMore({ left, busy, onClick }: { left?: number; busy: boolean; onClick: () => void }) {
+  return (
+    <div className="text-center">
+      <Button variant="outline" size="sm" disabled={busy} onClick={onClick}>
+        {busy ? "Loading…" : left ? `Show more (${left} left)` : "Show more"}
+      </Button>
+    </div>
+  );
+}
+
+function UpcomingPanel({ records, mixed, total, isLoading, isFetching, canEdit, onLog, onCancel, hasMore, onLoadMore }: {
+  records: TrainingRecord[]; mixed: boolean; total: number; isLoading: boolean; isFetching: boolean;
+  canEdit: boolean; onLog: (r: TrainingRecord) => void; onCancel: (r: TrainingRecord, late: boolean) => void;
   hasMore: boolean; onLoadMore: () => void;
 }) {
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        {[...Array(3)].map((_, i) => (
-          <Card key={i}><CardContent className="py-6"><Skeleton className="h-16 w-full" /></CardContent></Card>
-        ))}
-      </div>
-    );
-  }
+  if (isLoading) return <ListSkeleton />;
 
-  if (records.length === 0) {
-    return (
-      <EmptyState
-        icon={Calendar}
-        title="Nothing coming up"
-        description={canEdit ? "Plan a session with the button above." : "Sessions show here once they're planned."}
-      />
-    );
-  }
-
-  // A planned session whose date has gone isn't "upcoming" — it's waiting to
-  // be logged (or removed, if it didn't happen). Soonest first for what's
-  // ahead; the overdue ones sit under it, and only for those who can log them.
+  // A planned session whose date has gone isn't "coming up": it's waiting to be
+  // logged, or called off if it didn't happen. Only a WC or CC can do either, so
+  // only they see those.
   const today = localTodayIso();
   const ahead = records.filter((r) => r.training_date >= today).sort((a, b) => a.training_date.localeCompare(b.training_date));
   const past = canEdit ? records.filter((r) => r.training_date < today) : [];
 
-  const card = (r: any, late: boolean) => (
-    <Card key={r.id} className={late ? "border-t-2 border-t-amber-500" : undefined}>
-      <CardContent>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-foreground">
-                {format(parseISO(r.training_date), "EEE d MMM yyyy")}
-              </span>
-              <TypeBadge type={r.training_type} />
-              {r.shift_type && <span className="text-xs text-muted-foreground">{r.shift_type}</span>}
-              {r.watch && <WatchBadge watch={r.watch} className="text-xs text-muted-foreground" />}
-            </div>
-            <p className="text-sm text-muted-foreground">{r.topic}</p>
-          </div>
-
-          {canEdit && (
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                size="sm"
-                onClick={() => onLog(r.id)}
-              >
-                <CheckCircle2 />
-                Log training
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-muted-foreground hover:text-destructive"
-                onClick={() => onCancel(r.id)}
-                aria-label={late ? "It didn't happen — remove this session" : "Cancel this session"}
-                title={late ? "It didn't happen — remove it" : "Cancel this session"}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  return (
-    <div className="space-y-3">
-      {ahead.length > 0 ? (
-        <>
-          <p className="text-xs text-muted-foreground">{ahead.length} session{ahead.length !== 1 ? "s" : ""} coming up</p>
-          {ahead.map((r) => card(r, false))}
-        </>
-      ) : (
-        <EmptyState icon={Calendar} title="Nothing coming up" description={canEdit ? "Plan a session with the button above." : undefined} />
-      )}
-
-      {past.length > 0 && (
-        <>
-          <div className="pt-3">
-            <h2 className="text-base font-semibold">Waiting to be logged <span className="font-normal text-muted-foreground">{past.length}</span></h2>
-            <p className="text-sm text-muted-foreground">The date has passed. Log what was done, or tap the X if it didn't happen.</p>
-          </div>
-          {past.map((r) => card(r, true))}
-        </>
-      )}
-
-      {hasMore && (
-        <div className="pt-2 text-center">
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={onLoadMore}>
-            {isFetching ? "Loading…" : `Load more (${total - records.length} remaining)`}
+  const row = (r: TrainingRecord, late: boolean) => (
+    <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
+      <SessionWords r={r} mixed={mixed} />
+      {canEdit && (
+        <div className="flex shrink-0 items-center gap-1 max-sm:w-full">
+          <Button size="sm" variant={late ? "default" : "outline"} className="max-sm:flex-1" onClick={() => onLog(r)}>Log training</Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="text-muted-foreground"
+            onClick={() => onCancel(r, late)}
+            aria-label={late ? `${r.topic} didn't happen` : `Call off ${r.topic}`}
+            title={late ? "It didn't happen" : "Call it off"}
+          >
+            <X />
           </Button>
         </div>
       )}
+    </li>
+  );
+
+  return (
+    <div className="space-y-4">
+      {past.length > 0 && (
+        <SessionList title="Waiting to be logged" count={past.length} note="Their date has passed. Log what was done, or use the X if it didn't happen.">
+          {past.map((r) => row(r, true))}
+        </SessionList>
+      )}
+      {ahead.length > 0 ? (
+        <SessionList title="Coming up" count={ahead.length}>{ahead.map((r) => row(r, false))}</SessionList>
+      ) : (
+        <EmptyState
+          icon={Calendar}
+          title="Nothing coming up"
+          description={canEdit ? "Plan a session with the button above." : "Sessions show here once they're planned."}
+        />
+      )}
+      {hasMore && <LoadMore left={total - records.length} busy={isFetching} onClick={onLoadMore} />}
     </div>
   );
 }
 
-// ── History panel ────────────────────────────────────────────────────────────
-
-function HistoryPanel({
-  records, total, isLoading, isFetching,
-  expandedId, onToggleExpand, hasMore, onLoadMore,
-}: {
-  records: any[]; total: number; isLoading: boolean; isFetching: boolean;
+function HistoryPanel({ records, mixed, isLoading, isFetching, expandedId, onToggleExpand, hasMore, onLoadMore }: {
+  records: TrainingRecord[]; mixed: boolean; isLoading: boolean; isFetching: boolean;
   expandedId: number | null; onToggleExpand: (id: number) => void;
   hasMore: boolean; onLoadMore: () => void;
 }) {
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        {[...Array(3)].map((_, i) => (
-          <Card key={i}><CardContent className="py-6"><Skeleton className="h-16 w-full" /></CardContent></Card>
-        ))}
-      </div>
-    );
-  }
-
-  if (records.length === 0) {
-    return (
-      <EmptyState icon={CheckCircle2} title="Nothing logged yet" description="Sessions show here once they've been logged." />
-    );
-  }
+  if (isLoading) return <ListSkeleton />;
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">{records.length} record{records.length !== 1 ? "s" : ""}</p>
-      {records.map((r) => {
-        const isExpanded = expandedId === r.id;
-        return (
-          <HistoryCard
-            key={r.id}
-            record={r}
-            isExpanded={isExpanded}
-            onToggle={() => onToggleExpand(r.id)}
-          />
-        );
-      })}
-
-      {hasMore && (
-        <div className="pt-2 text-center">
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={onLoadMore}>
-            {isFetching ? "Loading…" : `Load more`}
-          </Button>
-        </div>
+    <div className="space-y-4">
+      {records.length > 0 ? (
+        // No heading: the tab above says what they are.
+        <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+          {records.map((r) => (
+            <DoneSession key={r.id} record={r} mixed={mixed} open={expandedId === r.id} onToggle={() => onToggleExpand(r.id)} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState icon={CheckCircle2} title="Nothing logged yet" description="Sessions show here once they've been logged." />
       )}
+      {hasMore && <LoadMore busy={isFetching} onClick={onLoadMore} />}
     </div>
   );
 }
 
-// ── History card with expand to show attendees ───────────────────────────────
-
-function HistoryCard({ record: r, isExpanded, onToggle }: {
-  record: any; isExpanded: boolean; onToggle: () => void;
-}) {
-  const detailQuery = useQuery({
+/** A finished session: tap it for who was there and what it covered. */
+function DoneSession({ record: r, mixed, open, onToggle }: { record: TrainingRecord; mixed: boolean; open: boolean; onToggle: () => void }) {
+  const detail = useQuery({
     queryKey: ["training-detail", r.id],
     queryFn: () => backend.training.get(r.id),
-    enabled: isExpanded,
+    enabled: open,
   });
-
-  const attendees = detailQuery.data?.attendees ?? [];
+  const people = detail.data?.attendees ?? [];
+  // It's saved against each person, but it's nearly always the same for all of them: say it once.
+  const covered = (a: (typeof people)[number]) => a.competencies_covered ?? [];
+  const same = people.length > 0 && people.every((a) => covered(a).join() === covered(people[0]).join());
+  const id = `training-${r.id}`;
 
   return (
-    <Card>
-      <CardHeader
-        className="cursor-pointer select-none"
+    <li>
+      <button // web-design-ok: SessionWords below is its words
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
         onClick={onToggle}
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-foreground">
-                {format(parseISO(r.training_date), "EEE d MMM yyyy")}
-              </span>
-              <TypeBadge type={r.training_type} />
-              <StatusBadge status={r.status} />
-              {r.watch && <WatchBadge watch={r.watch} className="text-xs text-muted-foreground" />}
-            </div>
-            <p className="text-sm text-muted-foreground">{r.topic}</p>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              {r.duration_hours && (
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {r.duration_hours}h
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="shrink-0">
-            {isExpanded
-              ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
-              : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-          </div>
-        </div>
-      </CardHeader>
-
-      {isExpanded && (
-        <CardContent className="border-t">
-          <div className="space-y-3 pt-3">
-            {r.notes && (
+        <SessionWords r={r} mixed={mixed} cancelled={r.status === "cancelled"} />
+        <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div id={id} className="space-y-4 border-t border-border/60 bg-muted/30 px-4 py-4 sm:px-5">
+          {detail.isLoading ? (
+            <div className="space-y-2" aria-busy="true">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}</div>
+          ) : detail.isError ? (
+            <p className="text-sm text-muted-foreground">It didn't load. Check your connection, then close it and open it again.</p>
+          ) : (
+            <>
               <div>
-                <h3 className="mb-1 text-sm font-semibold">Notes</h3>
-                <p className="text-sm text-foreground whitespace-pre-wrap">{r.notes}</p>
+                <h3 className="text-[13px] font-medium text-muted-foreground">Who was there</h3>
+                {people.length === 0 ? (
+                  <p className="mt-1 text-sm">{r.status === "cancelled" ? "It was called off." : "Nobody was recorded."}</p>
+                ) : (
+                  <ul className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                    {people.map((a, i) => (
+                      <li key={a.user_id ?? `visitor-${i}`} className="flex min-w-0 items-start gap-2.5 text-sm">
+                        <PersonAvatar size="xs" name={a.user_name ?? "?"} tone={a.is_external ? "visitor" : "person"} />
+                        <span className="min-w-0 pt-0.5">
+                          {a.external_rank && `${a.external_rank} `}{a.user_name}
+                          {a.is_external && (
+                            <span className="block text-[13px] text-muted-foreground">{a.external_station ? `From ${a.external_station}` : "From another station"}</span>
+                          )}
+                          {!same && covered(a).length > 0 && (
+                            <span className="block text-[13px] text-muted-foreground">{covered(a).join(", ")}</span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-            )}
-
-            <div>
-              <h3 className="mb-2 text-sm font-semibold">Who was there</h3>
-              {detailQuery.isLoading ? (
-                <div className="space-y-1.5">
-                  {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-8 w-48" />)}
-                </div>
-              ) : attendees.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nobody was recorded.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {attendees.map((a: any, idx: number) => (
-                    <div key={a.user_id ?? `ext-${idx}`} className="flex items-center gap-2 flex-wrap">
-                      <PersonAvatar size="xs" name={a.user_name ?? "?"} tone={a.is_external ? "visitor" : "person"} />
-                      <span className="text-sm font-medium">
-                        {a.external_rank ? `${a.external_rank} ` : ""}{a.user_name}
-                      </span>
-                      {a.is_external && (
-                        <span className="text-xs text-muted-foreground">{a.external_station ? `from ${a.external_station}` : "from outside the station"}</span>
-                      )}
-                      {a.competencies_covered?.length > 0 && (
-                        <div className="flex gap-1 flex-wrap">
-                          {a.competencies_covered.map((c: string) => (
-                            <Badge key={c} variant="outline">{c}</Badge>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+              {same && covered(people[0]).length > 0 && (
+                <div>
+                  <h3 className="text-[13px] font-medium text-muted-foreground">What it covered</h3>
+                  <p className="mt-1 text-sm">{covered(people[0]).join(", ")}</p>
                 </div>
               )}
-            </div>
-          </div>
-        </CardContent>
+              {r.notes && (
+                <div>
+                  <h3 className="text-[13px] font-medium text-muted-foreground">Notes</h3>
+                  <p className="mt-1 whitespace-pre-wrap text-sm">{r.notes}</p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       )}
-    </Card>
+    </li>
   );
-}
-
-// ── Shared sub-components ────────────────────────────────────────────────────
-
-function TypeBadge({ type }: { type: string }) {
-  const label = TRAINING_TYPE_LABELS[type] ?? type;
-  return <Badge variant="secondary">{label}</Badge>;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  if (status === "completed") return <Badge variant="success"><CheckCircle2 />Done</Badge>;
-  if (status === "cancelled") return <Badge variant="danger"><X />Cancelled</Badge>;
-  return null;
 }
