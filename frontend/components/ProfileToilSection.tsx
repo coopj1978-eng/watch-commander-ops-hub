@@ -4,6 +4,8 @@ import { format, parseISO } from "date-fns";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
+import { toilNumber } from "@/lib/toil";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import {
   Card,
@@ -280,8 +282,8 @@ export function ProfileToilSection({
                 {balanceQ.isLoading ? (
                   <Skeleton className="h-7 w-20 mt-0.5" />
                 ) : (
-                  <p className="text-2xl font-bold tabular-nums leading-tight">
-                    {balance?.balance ?? 0}
+                  <p className={cn("text-2xl font-bold tabular-nums leading-tight", (balance?.balance ?? 0) < 0 && "text-warning")}>
+                    {toilNumber(balance?.balance ?? 0)}
                     <span className="text-sm font-normal text-muted-foreground ml-1">
                       hrs
                     </span>
@@ -290,6 +292,9 @@ export function ProfileToilSection({
                 <p className="text-[11px] text-muted-foreground">
                   {year}: {balance?.total_earned ?? 0}hrs earned · {balance?.total_spent ?? 0}hrs used
                 </p>
+                {(balance?.balance ?? 0) < 0 && (
+                  <p className="mt-0.5 text-xs text-warning">More TOIL has been taken than there are hours on the hub. Add the hours earned to put it right.</p>
+                )}
               </div>
             </div>
             {(balance?.pending_earned ?? 0) > 0 && (
@@ -648,7 +653,7 @@ function LedgerRow({
       <td className="px-3 py-2 align-top text-right whitespace-nowrap font-mono tabular-nums">
         <div className="inline-flex items-center gap-2">
           {counts ? (
-            <span className="font-semibold">{balanceAfter ?? 0}</span>
+            <span className={cn("font-semibold", (balanceAfter ?? 0) < 0 && "text-warning")}>{toilNumber(balanceAfter ?? 0)}</span>
           ) : (
             <span className="text-muted-foreground/50">—</span>
           )}

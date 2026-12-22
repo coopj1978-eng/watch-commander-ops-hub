@@ -25,7 +25,7 @@ import { DOC_CATEGORIES } from "@/lib/docCategories";
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
 // Claude with the SOPs open: "the process for a person returning to work",
-// a screenshot to put in the calendar or book as H4H / flexi / training, a
+// a screenshot to put in the calendar or book as H4H / TOIL / flexi / training, a
 // long email made short and saved, or a report from the hub ("what BA sets we
 // have and what's missing on the J4, when it went missing and what watch was
 // on"). Answers say which SOP and page they came from. Anything it would add
@@ -420,7 +420,7 @@ export default function AssistantPage() {
         <div>
           <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm.
+            Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm.
           </p>
         </div>
         <div className="grid gap-2 text-left sm:grid-cols-2">

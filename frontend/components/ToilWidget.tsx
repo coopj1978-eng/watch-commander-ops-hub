@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
+import { toilNumber } from "@/lib/toil";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +55,8 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
     enabled: !!user?.id,
   });
   const myBalance = balanceData?.balances?.[0];
+  // Below zero: TOIL taken before its hours were added to the hub.
+  const myHours = myBalance?.balance ?? 0;
 
   // Recent entries
   const { data: entriesData } = useQuery({
@@ -161,8 +164,8 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
             <div className={cn(withH4H && "@[22rem]:pr-4")}>
               {withH4H && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">TOIL</p>}
               <div className="flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-semibold tabular-nums">{myBalance?.balance ?? 0}h</span>
-                <span className="text-sm text-muted-foreground">available</span>
+                <span className={cn("font-mono text-2xl font-semibold tabular-nums", myHours < 0 && "text-warning")}>{toilNumber(Math.abs(myHours))}h</span>
+                <span className="text-sm text-muted-foreground">{myHours < 0 ? "short" : "available"}</span>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {myBalance?.total_earned ?? 0}h earned · {myBalance?.total_spent ?? 0}h used in {year}
@@ -242,7 +245,7 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                       <td className="w-full max-w-0 truncate py-1.5 pr-2" title={b.user_name}>{b.user_name}</td>
                       <td className="whitespace-nowrap py-1.5 pl-3 text-right font-mono tabular-nums text-muted-foreground">{b.total_earned}h</td>
                       <td className="whitespace-nowrap py-1.5 pl-3 text-right font-mono tabular-nums text-muted-foreground">{b.total_spent}h</td>
-                      <td className={cn("whitespace-nowrap py-1.5 pl-3 text-right font-mono font-semibold tabular-nums", b.balance <= 0 && "text-muted-foreground")}>{b.balance}h</td>
+                      <td className={cn("whitespace-nowrap py-1.5 pl-3 text-right font-mono font-semibold tabular-nums", b.balance < 0 ? "text-warning" : b.balance === 0 && "text-muted-foreground")}>{toilNumber(b.balance)}h</td>
                     </tr>
                   ))}
                 </tbody>

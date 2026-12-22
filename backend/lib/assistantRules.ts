@@ -13,6 +13,8 @@
  * person must Confirm.
  */
 import { cleanReminder } from "./calendarReminders";
+import type { DayNight } from "./shiftRequests";
+import { TOIL_MIN_HOURS, hoursLabel, wholeShiftHours } from "./toil";
 
 // ─── Who ─────────────────────────────────────────────────────────────────────
 
@@ -159,13 +161,13 @@ function within(date: string, now: Date, years = 2) {
 // the same endpoint the normal form uses, with their own login, so every rule
 // there still applies.
 
-export type ProposalKind = "calendar" | "h4h" | "flexi" | "training" | "note" | "form";
+export type ProposalKind = "calendar" | "h4h" | "flexi" | "toil" | "training" | "note" | "form";
 
 export interface CheckedProposal {
   kind: ProposalKind;
   /** One line, as shown on the card. */
   summary: string;
-  /** The body sent on Confirm (calendar.create, shift_adjustments.createRequest, training.create; a note is saved by the assistant). */
+  /** The body sent on Confirm (calendar.create, shift_adjustments.createRequest, or .create for TOIL, training.create; a note is saved by the assistant). */
   payload: Record<string, unknown>;
 }
 
@@ -269,6 +271,78 @@ export function checkBookingProposal(
       notes: notes || undefined,
     },
   };
+}
+
+/** TOIL: a shift, or part of one, off with a cover or without. Booked as the "Log shift" form does it. */
+export function checkToilProposal(
+  input: Record<string, unknown>,
+  ctx: { userId: string; person: PersonRef; dayNight: DayNight; cover?: PersonRef | null; coverName?: string | null; now?: Date },
+): CheckedProposal {
+  const now = ctx.now ?? new Date();
+  const date = str(input.date, 10);
+  within(date, now, 1);
+  const whole = wholeShiftHours(ctx.dayNight);
+  const shift = `${ctx.dayNight.toLowerCase()} shift`;
+  const hours = input.hours == null || input.hours === "" ? whole : Math.round(Number(input.hours) * 100) / 100;
+  if (!(hours >= TOIL_MIN_HOURS)) throw new Error(`TOIL has to be ${TOIL_MIN_HOURS} hours or more.`);
+  if (hours > whole) throw new Error(`That's a ${shift}, which is ${whole} hours, so TOIL for it can't be ${hours}. Make one card for each shift.`);
+  if (ctx.cover && ctx.cover.id === ctx.person.id) throw new Error("Someone can't cover their own shift.");
+  const coverName = ctx.cover?.name ?? str(ctx.coverName, 80);
+  const notes = longText(input.notes, 500);
+  return {
+    kind: "toil",
+    summary: `TOIL for ${ctx.person.name}: ${hours === whole ? `the whole ${shift}` : `part of the ${shift}`} on ${ukDayLabel(ukLocal(date, "12:00"))}, ${hoursLabel(hours)}, ${coverName ? `covered by ${coverName}` : "no cover"}`,
+    payload: {
+      type: "toil",
+      start_date: `${date}T00:00:00.000Z`,
+      end_date: `${date}T00:00:00.000Z`,
+      for_user_id: ctx.person.id !== ctx.userId ? ctx.person.id : undefined,
+      covering_user_id: ctx.cover?.id,
+      covering_name: coverName || undefined,
+      shift_day_night: ctx.dayNight,
+      toil_hours: hours,
+      notes: notes || undefined,
+    },
+  };
+}
+
+// A calendar entry never takes anyone off the crewing board; only a booking
+// does. Approved TOIL once went on a watch calendar as a note, and left the
+// person showing as available (John, Dec 2026).
+const TIME_OFF: [RegExp, string | null][] = [
+  [/\btoil\b|\btime off in lieu\b/i, "propose_toil"],
+  [/\bh4h\b|\bhead[ -]for[ -]head\b/i, "propose_head_for_head"],
+  [/\bflexi\b/i, "propose_flexi_day"],
+  [/\b(annual|special|parental|maternity|paternity|compassionate|unpaid|sick|carer'?s) leave\b|\bon leave\b|\boff sick\b|\b(day|night|shift) off\b/i, null],
+];
+/** A payback is an extra shift, and a request that's been turned down or is still waiting takes no one off. */
+const NOT_OFF = /\bpay ?back\b|\bdeclined\b|\brefused\b|\brejected\b|\bcancell?ed\b|\bwithdrawn\b|\bnot approved\b|\bpending\b|\bawaiting\b|\brequest(ed)?\b/i;
+
+/**
+ * Whether a calendar title says someone at the station is off, who, and the
+ * tool that books it (null: the hub has none, for leave and sickness).
+ */
+export function timeOffIn(title: string, names: string[]): { who: string; tool: string | null } | null {
+  if (NOT_OFF.test(title)) return null;
+  const hit = TIME_OFF.find(([re]) => re.test(title));
+  if (!hit) return null;
+  const plain = (t: string) => t.toLowerCase().replace(/’/g, "'").trim();
+  const words = plain(title).replace(/'s?(?!\p{L})/gu, "").split(/[^\p{L}'-]+/u);
+  const colours = WATCH_NAMES.map((w) => w.toLowerCase());
+  const named = names
+    .map((name) => {
+      const parts = plain(name).split(/\s+/);
+      const last = parts[parts.length - 1];
+      return { name, first: parts[0], last, at: words.indexOf(last) };
+    })
+    // A surname that's also a watch's name needs the first name with it.
+    .filter((n) => n.at >= 0 && (!colours.includes(n.last) || words.includes(n.first)));
+  if (!named.length) return null;
+  // The first person mentioned; the other is usually the cover.
+  const at = Math.min(...named.map((n) => n.at));
+  const those = named.filter((n) => n.at === at);
+  const one = those.find((n) => words[at - 1] === n.first) ?? (those.length === 1 ? those[0] : null);
+  return { who: one?.name ?? those[0].name.trim().split(/\s+/).pop()!, tool: hit[1] };
 }
 
 export const TRAINING_TYPES: Record<string, string> = {

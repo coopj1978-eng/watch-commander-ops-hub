@@ -2,6 +2,8 @@ import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { createNotification } from "../notification/helpers";
+import { toilProblem } from "../lib/toil";
+import { toilAvailable } from "../lib/toilData";
 import type { ShiftAdjustment, ShiftAdjustmentType } from "./types";
 import { assertOvertimeHours, insertAdjustmentEvents, linkScheduledOrangeDay, orangeDayWatch, sameWatch, spentReasonFor, toDateOnly } from "./events";
 
@@ -57,27 +59,18 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       );
     }
 
+    // A WC/CC can log TOIL with no cover and ahead of the hours being on the
+    // hub; anyone else needs both (lib/toil.ts).
+    const hasCover = !!(req.covering_user_id || req.covering_name);
     if (req.type === "toil") {
-      if (!req.toil_hours || req.toil_hours < 4) {
-        throw APIError.invalidArgument("TOIL requires a minimum of 4 hours.");
-      }
-      if (!req.covering_user_id && !req.covering_name) {
-        throw APIError.invalidArgument("TOIL requires a covering person.");
-      }
-      // Check TOIL balance — earned hours carry over until used, so this
-      // covers every year.
-      const balanceRow = await db.rawQueryRow<{ balance: string }>(
-        `SELECT COALESCE(SUM(CASE WHEN type = 'earned' AND status = 'approved' THEN hours ELSE 0 END) -
-                SUM(CASE WHEN type = 'spent' THEN hours ELSE 0 END), 0) as balance
-         FROM toil_ledger WHERE user_id = $1`,
-        targetUserId
-      );
-      const available = Number(balanceRow?.balance ?? 0);
-      if (available < req.toil_hours) {
-        throw APIError.failedPrecondition(
-          `Insufficient TOIL balance. Available: ${available}hrs, requested: ${req.toil_hours}hrs.`
-        );
-      }
+      const manager = auth.role === "WC" || auth.role === "CC";
+      const problem = toilProblem({
+        hours: req.toil_hours,
+        hasCover,
+        available: manager ? 0 : await toilAvailable(targetUserId),
+        manager,
+      });
+      if (problem) throw APIError.failedPrecondition(problem);
     }
 
     // Overtime is one shift (or part of one) with a watch; its hours are what
@@ -268,7 +261,7 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       //    Shift. 16hrs TOIL used. Covered by Daniel Hazlett (Amber Watch)."
       let message = `${userInfo.name} (${userInfo.watch_unit} Watch) has logged a ${typeLabel} for ${dateRange}${shiftLabel}.`;
       if (req.type === "toil") {
-        message += ` ${req.toil_hours}hrs TOIL used. Covered by ${coverLabel}.`;
+        message += ` ${req.toil_hours}hrs TOIL used. ${hasCover ? `Covered by ${coverLabel}` : "No cover"}.`;
       } else if (isFlexiPayback) {
         message += ` They will cover ${notifyWatch} Watch.`;
       } else if (isOrangeDay && req.covering_watch) {

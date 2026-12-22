@@ -403,11 +403,11 @@ function ToilTile({ index }: { index: number }) {
       index={index}
       to="/profile?tab=hours"
       label="My TOIL"
-      value={q.isLoading ? null : balance}
-      unit="hours to take"
+      value={q.isLoading ? null : Math.abs(balance)}
+      unit={balance < 0 ? "hours short" : "hours to take"}
       loading={q.isLoading}
       tone="quiet"
-      note={q.isLoading ? "Loading your hours…" : pending > 0 ? `${pending}h waiting to be approved` : earned > 0 ? `${earned}h earned in ${year}` : "Nothing banked yet"}
+      note={q.isLoading ? "Loading your hours…" : pending > 0 ? `${pending}h waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${earned}h earned in ${year}` : "Nothing banked yet"}
     >
       <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${balance} of ${earned} hours left`}>
         <span style={{ "--i": 0, width: `${share * 100}%` } as CSSProperties} className="viz-seg block h-full rounded-full bg-foreground/80" />

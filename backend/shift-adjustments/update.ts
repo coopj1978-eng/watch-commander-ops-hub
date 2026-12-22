@@ -1,6 +1,8 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db, { type SQLPrimitive } from "../db";
+import { TOIL_MIN_HOURS, toilProblem } from "../lib/toil";
+import { toilAvailable } from "../lib/toilData";
 import { logActivity } from "../logging/logger";
 import type { ShiftAdjustment } from "./types";
 import {
@@ -21,6 +23,7 @@ export interface UpdateShiftAdjustmentRequest {
   id: number;
   start_date?: Date;
   end_date?: Date;
+  /** "" in both of these takes the cover off. */
   covering_user_id?: string;
   covering_name?: string;
   covering_watch?: string;
@@ -73,36 +76,29 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
       if (riding && riding !== existing.covering_watch) req.covering_watch = riding;
     }
 
-    // ── TOIL hours / balance check ───────────────────────────────────────────
+    // ── TOIL: hours and cover ────────────────────────────────────────────────
     const isToil = existing.type === "toil";
     if (req.toil_hours !== undefined && !isToil) {
       throw APIError.invalidArgument("Hours can only be changed on a TOIL adjustment.");
-    }
-    if (isToil && req.toil_hours !== undefined && req.toil_hours < 4) {
-      throw APIError.invalidArgument("TOIL requires a minimum of 4 hours.");
     }
     const newHours = isToil
       ? Number(req.toil_hours ?? existing.toil_hours ?? 0)
       : null;
     const newFy = financialYearOf(newStart);
-    if (isToil && newHours) {
-      // Carried-over balance across all years, excluding this adjustment's
-      // own spent row so it isn't double-counted.
-      const balanceRow = await db.rawQueryRow<{ balance: string }>(
-        `SELECT COALESCE(SUM(CASE WHEN type = 'earned' AND status = 'approved' THEN hours ELSE 0 END) -
-                SUM(CASE WHEN type = 'spent' THEN hours ELSE 0 END), 0) AS balance
-         FROM toil_ledger
-         WHERE user_id = $1
-           AND NOT (type = 'spent' AND shift_adjustment_id = $2)`,
-        existing.user_id,
-        req.id
-      );
-      const available = Number(balanceRow?.balance ?? 0);
-      if (available < newHours) {
-        throw APIError.failedPrecondition(
-          `Insufficient TOIL balance. Available: ${available}hrs, requested: ${newHours}hrs.`
-        );
-      }
+    if (isToil) {
+      // Only what's being changed is checked: the person can always add a note
+      // to TOIL a WC/CC logged with no cover, or ahead of the hours.
+      const had = !!(existing.covering_user_id || existing.covering_name);
+      const has = !!((req.covering_user_id ?? existing.covering_user_id) || (req.covering_name ?? existing.covering_name));
+      const more = req.toil_hours !== undefined && req.toil_hours > Number(existing.toil_hours ?? 0);
+      const manager = auth.role === "WC" || auth.role === "CC";
+      const problem = toilProblem({
+        hours: req.toil_hours ?? TOIL_MIN_HOURS,
+        hasCover: has || !had,
+        available: more && !manager ? await toilAvailable(existing.user_id, req.id) : Infinity,
+        manager,
+      });
+      if (problem) throw APIError.failedPrecondition(problem);
     }
 
     // ── Update the adjustment row ────────────────────────────────────────────
