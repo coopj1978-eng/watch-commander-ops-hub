@@ -240,7 +240,7 @@ export default function Links() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => removingSection && removeSection.mutate(removingSection.section)}>Remove section</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => removingSection && removeSection.mutate(removingSection.section)}>Remove section</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -253,7 +253,7 @@ export default function Links() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => deleting && remove.mutate(deleting.id)}>Remove</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => deleting && remove.mutate(deleting.id)}>Remove</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

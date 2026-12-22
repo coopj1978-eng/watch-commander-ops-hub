@@ -163,7 +163,7 @@ export default function Policies() {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => { if (deleting) remove.mutate(deleting.id); setDeleting(null); }}
             >
               Delete

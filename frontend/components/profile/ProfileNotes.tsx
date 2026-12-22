@@ -473,7 +473,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); if (removingFile) removeFile.mutate(removingFile); }}
-              className="bg-red-600 hover:bg-red-700"
+              variant="destructive"
             >
               {removeFile.isPending ? "Removing…" : "Remove file"}
             </AlertDialogAction>
@@ -499,7 +499,7 @@ export function ProfileNotes({ profileId, firstName, notes, canWrite }: {
                 if (deleting) deleteNote.mutate(deleting);
               }}
               disabled={deleteNote.isPending}
-              className="bg-red-600 hover:bg-red-700"
+              variant="destructive"
             >
               {deleteNote.isPending ? "Deleting…" : "Delete"}
             </AlertDialogAction>

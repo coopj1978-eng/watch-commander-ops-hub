@@ -163,7 +163,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 text-white hover:bg-red-700"
+              variant="destructive"
               onClick={() => { if (removing) removeMutation.mutate(removing.id); setRemoving(null); }}
             >
               Remove
@@ -567,7 +567,7 @@ export default function Handover() {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 text-white hover:bg-red-700"
+              variant="destructive"
               onClick={() => { if (deletingId !== null) deleteMutation.mutate(deletingId); setDeletingId(null); }}
             >
               Delete

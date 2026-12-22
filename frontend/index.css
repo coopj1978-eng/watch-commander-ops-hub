@@ -36,7 +36,7 @@
   --brand:            oklch(0.48 0.16 268);   /* Indigo (default) */
   --brand-foreground: oklch(0.98 0.005 268);
   --brand-bright:     oklch(0.68 0.16 268);
-  /* A pale tint for a chosen filter, day or row, and the words that sit on it (8.0:1). */
+  /* A pale tint for a chosen filter, day or row, and the words that sit on it (8.6:1; 9.4:1 in the dark). */
   --brand-soft:       #eceefe;
   --brand-strong:     #3730a3;
 }
@@ -103,8 +103,8 @@
   --track: #e7e9f1;                      /* the groove behind a segmented switch or a progress bar */
   --accent: #eef0f7;
   --accent-foreground: #111427;
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: #ffffff;     /* words on a red fill: 4.8:1 (was unset: dark on red) */
+  --destructive: oklch(0.53 0.215 27);   /* 5.9:1 on a card, 5.5:1 on the page, 5.1:1 on a pale red tint (was 4.1:1 there) */
+  --destructive-foreground: #ffffff;     /* words on a red fill: 5.9:1 (was unset: dark on red) */
   /* Status text and icons (Dec 2026, web-design W-11). Each passes 4.5:1 on the page and on
      a pale tint of itself; use the role, not a palette shade (text-green-500 was 2.3:1). */
   --success: oklch(0.52 0.13 150);
@@ -344,7 +344,7 @@ table.plain {
 }
 table.plain th {
   text-align: left;
-  padding: 11px 14px;
+  padding: 11px 12px;
   font-weight: 500;
   font-size: 12px;
   color: var(--muted-foreground);
@@ -353,7 +353,7 @@ table.plain th {
   white-space: nowrap;
 }
 table.plain td {
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -701,7 +701,7 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .cal-btn:hover { background: var(--cal-surface-2); }
 .cal-btn:focus-visible, .cal-focus:focus-visible { outline: 2px solid var(--cal-brand); outline-offset: 2px; }
 .cal-field {
-  height: 40px; border-radius: 10px; border: 1px solid var(--cal-line-2); background: var(--cal-surface-2);
+  height: 40px; border-radius: 10px; border: 1px solid var(--input); background: var(--cal-surface-2);
   color: var(--cal-ink); font-size: 13px; padding: 0 10px; outline: none;
 }
 .cal-field:focus { border-color: var(--cal-brand); }
@@ -710,7 +710,7 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .cal-panel {
   --background: var(--cal-surface); --foreground: var(--cal-ink); --card: var(--cal-surface);
   --muted: var(--cal-surface-2); --muted-foreground: var(--cal-muted);
-  --border: var(--cal-line); --input: var(--cal-line-2);
+  --border: var(--cal-line); /* --input stays: a field's edge needs 3:1 in here too (W-08) */
 }
 /* Drop-down menus (Radix) in the v2 style — e.g. the task card ⋯ menu. */
 .cal-menu {

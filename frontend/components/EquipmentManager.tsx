@@ -517,7 +517,7 @@ export default function EquipmentManager({
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-red-600 hover:bg-red-700"
+            variant="destructive"
             onClick={(e) => { e.preventDefault(); if (removingHeading && !removeHeading.isPending) removeHeading.mutate(removingHeading); }}
           >
             {removeHeading.isPending ? "Removing…" : "Remove"}
@@ -538,7 +538,7 @@ export default function EquipmentManager({
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-red-600 hover:bg-red-700"
+            variant="destructive"
             onClick={(e) => { e.preventDefault(); if (removingItem && !removeItem.isPending) removeItem.mutate(removingItem.id); }}
           >
             {removeItem.isPending ? "Removing…" : "Remove"}
