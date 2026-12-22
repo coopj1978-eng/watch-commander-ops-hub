@@ -60,7 +60,7 @@ export function ProfileHero({
   const tel = phone?.replace(/[^\d+]/g, "");
 
   return (
-    <section aria-label={`${name}'s profile`} className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+    <section aria-label={`${name}'s profile`} className="relative overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div
@@ -70,11 +70,9 @@ export function ProfileHero({
           >
             {initials(name)}
           </div>
-          <div className="min-w-0">
-            <div className="eyebrow truncate">
-              {[serviceNumber && `Service #${serviceNumber}`, station].filter(Boolean).join(" · ") || "Profile"}
-            </div>
-            <h1 className="mt-0.5 truncate text-2xl font-semibold tracking-tight sm:text-3xl">{name}</h1>
+          {/* On a phone the ⋯ menu sits in the corner, so the name leaves it room. */}
+          <div className="min-w-0 flex-1">
+            <h1 className={cn("text-2xl font-semibold leading-tight tracking-tight sm:text-3xl", menu && "max-md:pr-10")}>{name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
               {rank && <span className="font-medium">{rank}</span>}
               {watch && (
@@ -87,8 +85,8 @@ export function ProfileHero({
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                   {/* web-design-ok: on shift right now, driven by the clock */}
                   {onShift && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground motion-reduce:animate-none" />}
-                  <span className="font-medium text-foreground">{onShift ? `On shift · ${shift.main}` : shift.main}</span>
-                  {shift.sub && <span className="hidden sm:inline">· {shift.sub}</span>}
+                  <span className="font-medium text-foreground">{onShift ? `On shift, ${shift.main}` : shift.main}</span>
+                  {shift.sub && <span className="hidden sm:inline">{shift.sub}</span>}
                 </span>
               )}
               {flags.map((f) => (
@@ -96,8 +94,8 @@ export function ProfileHero({
                   key={f.key}
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs font-medium",
-                    f.tone === "critical" ? "bg-red-500/10 text-red-700 dark:text-red-400"
-                      : f.tone === "warning" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                    f.tone === "critical" ? "bg-red-500/10 text-destructive"
+                      : f.tone === "warning" ? "bg-amber-500/10 text-warning"
                       : "bg-muted text-foreground"
                   )}
                 >
@@ -105,6 +103,11 @@ export function ProfileHero({
                 </span>
               ))}
             </div>
+            {(serviceNumber || station) && (
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {[serviceNumber && `Service number ${serviceNumber}`, station].filter(Boolean).join(", ")}
+              </p>
+            )}
           </div>
         </div>
 
@@ -117,7 +120,7 @@ export function ProfileHero({
                 <QuickAction href={email ? `mailto:${email}` : undefined} icon={<Mail className="h-4 w-4" />} label="Email" />
               </>
             )}
-            {menu}
+            {menu && <div className="max-md:absolute max-md:right-3 max-md:top-3">{menu}</div>}
           </div>
         )}
       </div>
@@ -143,11 +146,11 @@ function QuickAction({ href, icon, label }: { href?: string; icon: ReactNode; la
 function Fact({ fact }: { fact: ProfileFact }) {
   const body = (
     <>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{fact.label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{fact.label}</dt>
       <dd
         className={cn(
           "mt-1 text-lg font-semibold tabular-nums leading-tight",
-          fact.tone === "critical" ? "text-red-600 dark:text-red-400" : fact.tone === "warning" ? "text-amber-700 dark:text-amber-300" : "text-foreground"
+          fact.tone === "critical" ? "text-destructive" : fact.tone === "warning" ? "text-warning" : "text-foreground"
         )}
       >
         {fact.value}

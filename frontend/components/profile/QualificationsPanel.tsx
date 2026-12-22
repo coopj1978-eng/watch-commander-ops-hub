@@ -28,11 +28,13 @@ function expiryNote(s?: SkillLite): { text: string; tone: "warning" | "critical"
 }
 
 export function QualificationsPanel({
-  held, driving, skills, editing, onToggle, onOpenSkills,
+  held, driving, skills, loading = false, editing, onToggle, onOpenSkills,
 }: {
   held: Record<QualificationKey, boolean>;
   driving: { lgv: boolean; erd: boolean };
   skills: SkillLite[];
+  /** The skills haven't arrived yet, so "None recorded" would be wrong. */
+  loading?: boolean;
   editing: boolean;
   onToggle: (key: QualificationKey) => void;
   onOpenSkills: () => void;
@@ -73,8 +75,8 @@ export function QualificationsPanel({
                 <span
                   className={cn(
                     "text-[11px] leading-tight",
-                    erdNote?.tone === "critical" ? "font-medium text-red-700 dark:text-red-400"
-                      : erdNote?.tone === "warning" ? "font-medium text-amber-800 dark:text-amber-300"
+                    erdNote?.tone === "critical" ? "font-medium text-destructive"
+                      : erdNote?.tone === "warning" ? "font-medium text-warning"
                       : "text-muted-foreground"
                   )}
                 >
@@ -113,8 +115,8 @@ export function QualificationsPanel({
               <span
                 className={cn(
                   "text-[11px] leading-tight",
-                  note?.tone === "critical" ? "font-medium text-red-700 dark:text-red-400"
-                    : note?.tone === "warning" ? "font-medium text-amber-800 dark:text-amber-300"
+                  note?.tone === "critical" ? "font-medium text-destructive"
+                    : note?.tone === "warning" ? "font-medium text-warning"
                     : "text-muted-foreground"
                 )}
               >
@@ -141,20 +143,20 @@ export function QualificationsPanel({
                   key={s.id}
                   className={cn(
                     "rounded-lg border px-2 py-1 text-xs font-medium",
-                    note?.tone === "critical" ? "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-400"
-                      : note?.tone === "warning" ? "border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300"
+                    note?.tone === "critical" ? "border-red-500/40 bg-red-500/5 text-destructive"
+                      : note?.tone === "warning" ? "border-amber-500/40 bg-amber-500/5 text-warning"
                       : "border-border/70"
                   )}
                   title={note?.text}
                 >
                   {s.skill_name}
-                  {note && <span className="ml-1 font-normal">· {note.text}</span>}
+                  {note && <span className="font-normal">, {note.text.charAt(0).toLowerCase() + note.text.slice(1)}</span>}
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">None recorded.</p>
+          <p className="text-xs text-muted-foreground">{loading ? "Loading…" : "None recorded."}</p>
         )}
       </div>
       {editing && (

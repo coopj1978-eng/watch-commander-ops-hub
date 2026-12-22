@@ -44,7 +44,7 @@ import { RecordHistory } from "@/components/profile/RecordHistory";
 import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { ProfileNotes } from "@/components/profile/ProfileNotes";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
-import { useActiveTabInView } from "@/lib/useActiveTabInView";
+import { PageTabs } from "@/components/PageTabs";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { mayIssueResetLink } from "~backend/lib/resetRights";
 
@@ -275,7 +275,6 @@ export default function ProfileDetail() {
   const requested = searchParams.get("tab") as TabKey | null;
   const tab: TabKey = tabs.some((t) => t.key === requested) ? requested! : "overview";
   // (Also depends on the profile having loaded: the row isn't there before.)
-  const tabRow = useActiveTabInView(`${tab}-${userLoading || profileLoading}`);
   const openTab = (t: TabKey) => {
     const next = new URLSearchParams(searchParams);
     if (t === "overview") next.delete("tab");
@@ -339,21 +338,21 @@ export default function ProfileDetail() {
       key: "quals",
       label: "Qualifications",
       value: `${heldNames.length} of ${QUALIFICATIONS.length + 1}`,
-      sub: heldNames.join(" · ") || "None held",
+      sub: heldNames.length > QUALIFICATIONS.length ? "all held" : heldNames.join(", ") || "none held",
       onClick: () => openTab("overview"),
     },
     {
       key: "skills",
       label: "Skills",
-      value: expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills.length),
-      sub: expired || dueSoon ? `of ${skills.length} skills` : skills.length ? "all in date" : "none recorded",
+      value: !skillsData ? "…" : expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills.length),
+      sub: !skillsData ? "" : expired || dueSoon ? `of ${skills.length} skills` : skills.length ? "all in date" : "none recorded",
       tone: expired ? "critical" : dueSoon ? "warning" : "neutral",
       onClick: () => openTab("skills"),
     },
     ...(canSeeSickness && profile
       ? [{
           key: "sickness",
-          label: "Sickness · 6 months",
+          label: "Sickness, 6 months",
           value: `${profile.rolling_sick_days} day${profile.rolling_sick_days === 1 ? "" : "s"}`,
           sub: profile.trigger_stage === "Hit"
             ? "Absence triggers reached"
@@ -374,8 +373,8 @@ export default function ProfileDetail() {
     {
       key: "h4h",
       label: "H4H",
-      value: !owedToThem && !theyOwe ? "Square" : theyOwe ? `Owes ${theyOwe}` : `Owed ${owedToThem}`,
-      sub: !owedToThem && !theyOwe ? "nothing outstanding" : [theyOwe && `owes ${theyOwe}`, owedToThem && `owed ${owedToThem}`].filter(Boolean).join(" · ") + " shift(s)",
+      value: !h4hData ? "…" : !owedToThem && !theyOwe ? "Square" : theyOwe ? `Owes ${theyOwe}` : `Owed ${owedToThem}`,
+      sub: !h4hData ? "" : !owedToThem && !theyOwe ? "nothing outstanding" : [theyOwe && `owes ${theyOwe}`, owedToThem && `owed ${owedToThem}`].filter(Boolean).join(", ") + (theyOwe + owedToThem === 1 ? " shift" : " shifts"),
       onClick: () => { setHoursView("h4h"); openTab("hours"); },
     },
     ...(isManager
@@ -383,7 +382,7 @@ export default function ProfileDetail() {
           key: "oneone",
           label: "Last 1:1",
           value: lastNote ? dayMonth(lastNote) : "None yet",
-          sub: lastNote ? `${daysSince(lastNote)} days ago · your notes` : "your notes are private to you",
+          sub: lastNote ? `${daysSince(lastNote)} days ago, in your notes` : "your notes are private to you",
           onClick: () => openTab("notes"),
         }]
       : []),
@@ -537,7 +536,7 @@ export default function ProfileDetail() {
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
-            <span className="tabular-nums">{myIndex + 1} of {watchmates.length} · {user?.watch_unit || profile?.watch} Watch</span>
+            <span className="tabular-nums">{myIndex + 1} of {watchmates.length}, {user?.watch_unit || profile?.watch} Watch</span>
             <Link
               to={`/people/${watchmates[(myIndex + 1) % watchmates.length].user.id}${tab !== "overview" ? `?tab=${tab}` : ""}`}
               aria-label="Next person on the watch"
@@ -550,7 +549,7 @@ export default function ProfileDetail() {
       )}
 
       {resetAsked && (
-        <section aria-label="Password reset asked for" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+        <section aria-label="Password reset asked for" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-foreground">
           <KeyRound className="h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">{user!.name.split(" ")[0]} {user!.has_password ? "can't sign in and has asked for a reset link" : "has asked for their invite link"}</p>
@@ -586,26 +585,7 @@ export default function ProfileDetail() {
       />
 
       {/* ── Tabs ─────────────────────────────────────────────────────────── */}
-      <div ref={tabRow} role="tablist" aria-label="Profile sections" className="-mx-4 flex gap-1 overflow-x-auto border-b border-border/70 px-4 md:mx-0 md:px-0">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => openTab(t.key)}
-            className={cn(
-              "-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
-              tab === t.key ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {t.label}
-            {t.count !== undefined && (
-              <span className="rounded-full bg-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground">{t.count}</span>
-            )}
-          </button>
-        ))}
-      </div>
+      <PageTabs label={`${user?.name ?? "Profile"}'s record`} value={tab} onChange={openTab} tabs={tabs} ready={userLoading || profileLoading} />
 
       {/* ── Overview ─────────────────────────────────────────────────────── */}
       {tab === "overview" && profile && (
@@ -620,6 +600,7 @@ export default function ProfileDetail() {
                 held={held}
                 driving={driving}
                 skills={skills}
+                loading={!skillsData}
                 editing={editing === "quals"}
                 onToggle={(key) => set({ [key]: !held[key] } as Partial<FirefighterProfile>)}
                 onOpenSkills={() => openTab("skills")}
