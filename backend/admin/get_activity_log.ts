@@ -3,7 +3,7 @@ import { Query } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { requirePermission, Permission } from "../auth/rbac";
-import { taskLogVisibleSql } from "../lib/taskPrivacy";
+import { logVisibleSql } from "../lib/logPrivacy";
 import type { ActivityLog } from "./types";
 
 interface GetActivityLogRequest {
@@ -48,11 +48,8 @@ export const getActivityLog = api<GetActivityLogRequest, GetActivityLogResponse>
     const conditions: string[] = [];
     let paramIndex = 1;
 
-    // Notes & 1:1s are private to whoever wrote them — even that one was
-    // written, and about whom.
-    conditions.push(`(al.entity_type IS DISTINCT FROM 'note' OR al.user_id = $${paramIndex})`);
-    // So are the tasks people give themselves.
-    conditions.push(taskLogVisibleSql(`$${paramIndex}`));
+    // Nothing about what other people keep for themselves.
+    conditions.push(logVisibleSql(`$${paramIndex}`));
     params.push(auth.userID);
     paramIndex++;
 

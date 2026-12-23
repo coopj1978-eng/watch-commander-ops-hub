@@ -4,7 +4,8 @@ import db, { type SQLPrimitive } from "../db";
 import { absenceViewer, visibleAbsencesSql } from "../lib/absenceAccess";
 import { logActivity } from "../logging/logger";
 import { eventVisibility, VISIBILITY_JOINS } from "../calendar/visibility";
-import { taskLogVisibleSql, taskVisibleSql } from "../lib/taskPrivacy";
+import { logVisibleSql } from "../lib/logPrivacy";
+import { taskVisibleSql } from "../lib/taskPrivacy";
 
 interface ExportCsvRequest {
   table: string;
@@ -76,12 +77,10 @@ export const exportCsv = api<ExportCsvRequest, ExportCsvResponse>(
       params.push(auth.userID);
       where = ` WHERE ${taskVisibleSql(`$${params.length}`, "")}`;
     } else if (table === "activity_log") {
-      // Note entries only for whoever wrote the note, and nothing about the
-      // tasks other people keep for themselves.
+      // As in Admin: nothing about what other people keep for themselves.
       params.push(auth.userID);
-      const me = `$${params.length}`;
       from = "activity_log al";
-      where = ` WHERE (al.entity_type IS DISTINCT FROM 'note' OR al.user_id = ${me}) AND ${taskLogVisibleSql(me)}`;
+      where = ` WHERE ${logVisibleSql(`$${params.length}`)}`;
     }
     const rows = await db.rawQueryAll(`SELECT * FROM ${from}${where}`, ...params);
 

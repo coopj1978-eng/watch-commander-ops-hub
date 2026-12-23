@@ -252,6 +252,12 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — Personal calendar entries stay out of the activity log for everyone but the person
+  they belong to (John: "hide the personal entries"), in Admin and in the download from Reports, as
+  private notes and private tasks already did: added by hand, by a calendar key or from one of the
+  assistant's cards, and once deleted too. It goes by whose calendar the entry is on now. Deleting
+  one records whether it was personal; for entries deleted before that nothing says, so their lines
+  are kept to whoever made them. One rule for both: `backend/lib/logPrivacy.ts`.
 - 23 Dec 2026 — A page never pulls you back: the router keeps the page you're leaving until the next
   one is drawn, and People, Tasks and the Assistant could change their own address in that moment,
   which brought you back to them. A page that changes its own address later than the press, as

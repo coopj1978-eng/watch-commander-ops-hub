@@ -336,7 +336,9 @@ export const decideProposal = api<DecideRequest, ProposalView>(
       id, status, note
     );
     if (status === "done") {
-      await logActivity({ user_id: auth.userID, action: "assistant_card_confirmed", entity_type: "assistant_proposal", entity_id: String(id), details: { kind: p.kind, summary: p.summary } });
+      // One for their own calendar is only theirs in the log too (lib/logPrivacy.ts).
+      const personal = p.kind === "calendar" && (p.payload as { calendar_visibility?: string }).calendar_visibility === "personal";
+      await logActivity({ user_id: auth.userID, action: "assistant_card_confirmed", entity_type: "assistant_proposal", entity_id: String(id), details: { kind: p.kind, summary: p.summary, ...(personal && { personal }) } });
     }
     return row!;
   }
