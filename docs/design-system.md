@@ -252,6 +252,14 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — A note saved from the assistant is only for whoever saved it (John: "the notes
+  should only be seen by the person that wrote those"), other WCs, CCs and admins included, as
+  notes on a person's page already were. It replaces "notes stay with WCs, CCs and admins" in "One
+  place for documents" below. In Documents your own say "Only you" where a file has its category,
+  the filter is "Your notes", and the card in a chat says "Only you will see it" before you save.
+  The assistant answers you from your own notes and nobody else from them; the activity log and its
+  download show your note lines to you alone; your notes go when your account does. What everyone
+  needs goes into Documents as a file.
 - 23 Dec 2026 — Personal calendar entries stay out of the activity log for everyone but the person
   they belong to (John: "hide the personal entries"), in Admin and in the download from Reports, as
   private notes and private tasks already did: added by hand, by a calendar key or from one of the

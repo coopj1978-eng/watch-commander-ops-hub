@@ -40,7 +40,7 @@ import { refreshLibrary } from "@/lib/useLibrary";
 // in Word and Excel forms from Documents, ready to email from your own email.
 // A PDF, Word or Excel file can be added to a message too: it's read for the
 // chat and (ticked, for a WC) kept in Documents for everyone. Library →
-// Documents is where all it answers from is kept, saved notes included.
+// Documents is where all it answers from is kept, your own saved notes included.
 // The route in App.tsx turns anyone else away; the server checks too.
 // ──────────────────────────────────────────────────────────────────────────────
 

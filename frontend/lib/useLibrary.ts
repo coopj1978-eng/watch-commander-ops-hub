@@ -13,7 +13,7 @@ export const useDocuments = () =>
 
 const notesOf = (all: { notes: assistant.KnowledgeNote[] }) => all.notes;
 
-/** The notes saved from the assistant's chats. For WCs, CCs and admins: anyone else is told no. */
+/** The notes you've saved from the assistant's chats (nobody else's are given). For WCs, CCs and admins: anyone else is told no. */
 export const useSavedNotes = (enabled: boolean, more: { staleTime?: number } = {}) =>
   useQuery({ queryKey: NOTES_KEY, queryFn: () => backend.assistant.getKnowledge(), enabled, select: notesOf, ...more });
 

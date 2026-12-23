@@ -46,9 +46,9 @@ describe("the activity log", () => {
     expect([...new Set(logVisibleSql("$7").match(/\$\d+/g))]).toEqual(["$7"]);
   });
 
-  it("covers notes, private tasks, personal entries and the assistant's cards", () => {
+  it("covers both kinds of note, private tasks, personal entries and the assistant's cards", () => {
     const sql = logVisibleSql("$1", "log");
-    expect(sql).toContain("(log.entity_type IS DISTINCT FROM 'note' OR log.user_id = $1)");
+    expect(sql).toContain("(COALESCE(log.entity_type, '') NOT IN ('note', 'knowledge_note') OR log.user_id = $1)");
     expect(sql).toContain(taskLogVisibleSql("$1", "log"));
     expect(sql).toContain(calendarLogVisibleSql("$1", "log"));
     expect(sql).toContain(cardLogVisibleSql("$1", "log"));

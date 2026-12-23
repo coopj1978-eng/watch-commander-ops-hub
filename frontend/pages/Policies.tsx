@@ -30,9 +30,9 @@ import { useToast } from "@/components/ui/use-toast";
 // Documents: the one place for what the station keeps (John, 23 Dec 2026). The
 // crew read it here and the Station Assistant answers from it, so nothing goes
 // in twice. One list, a line each: the files, and (for WCs, CCs and admins) the
-// notes saved from the assistant's chats. Each line says what it is and when it
-// was added, with the way to open it on the right. The same people are told
-// what the assistant hasn't read, or can't.
+// notes you've saved from the assistant's chats, which nobody else sees. Each
+// line says what it is and when it was added, with the way to open it on the
+// right. The same people are told what the assistant hasn't read, or can't.
 
 /** How long the files wait for the notes that go in among them. */
 const LONGEST_WAIT_MS = 2000;
@@ -78,7 +78,7 @@ export default function Policies() {
   const categories = [...new Set<string>([...DOC_CATEGORIES, ...docs.map((d) => d.category).filter((c): c is string => !!c)])].sort();
   const others = [
     docs.some((d) => !d.category) && { value: NO_CATEGORY, label: "No category" },
-    notes.length > 0 && { value: NOTES, label: "Notes" },
+    notes.length > 0 && { value: NOTES, label: "Your notes" },
     usesAssistant && state.unreadable > 0 && { value: UNREADABLE, label: "The assistant can't read" },
   ].filter((o) => o !== false);
   // What was picked may have nothing left in it (the last of them read, or deleted).

@@ -135,10 +135,10 @@ export function LabelTag({ id }: { id: string }) {
   );
 }
 
-/** On a task you gave yourself: nobody else sees it (John, Dec 2026). */
-export function OnlyYouTag() {
+/** On what you keep for yourself, a task or a saved note: nobody else sees it (John, Dec 2026). */
+export function OnlyYouTag({ what = "task" }: { what?: string }) {
   return (
-    <span title="Nobody else can see this task">
+    <span title={`Nobody else can see this ${what}`}>
       <Chip k="muted" icon={<Lock className="h-3 w-3" aria-hidden="true" />}>Only you</Chip>
     </span>
   );

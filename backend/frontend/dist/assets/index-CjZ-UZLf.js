@@ -40973,8 +40973,8 @@ function LabelTag({ id }) {
     }
   );
 }
-function OnlyYouTag() {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { title: "Nobody else can see this task", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Chip$1, { k: "muted", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-3 w-3", "aria-hidden": "true" }), children: "Only you" }) });
+function OnlyYouTag({ what = "task" }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { title: `Nobody else can see this ${what}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Chip$1, { k: "muted", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "h-3 w-3", "aria-hidden": "true" }), children: "Only you" }) });
 }
 const PEOPLE = ["indigo", "teal", "rose", "amber", "slate"];
 function personTint(userId) {
@@ -69173,12 +69173,11 @@ function readingWords({ total, read, waiting, unreadable }, notes) {
     unreadable > 0 && `${unreadable} can't be read.`
   ].filter(Boolean).join(" ");
 }
-const NOTE_FOR = "WCs and CCs only";
 function NoteText({ note: note2 }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-3xl space-y-3", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]", children: parseInline(note2.body).map((p, i) => p.kind === "link" ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: p.href, target: "_blank", rel: "noopener noreferrer", className: "text-brand underline underline-offset-2", children: p.text }, i) : p.kind === "bold" ? /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "font-semibold", children: p.text }, i) : p.text) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[13px] text-muted-foreground", children: [
-      `Saved ${ukDate(note2.created_at)}${note2.created_by_name ? ` by ${note2.created_by_name}` : ""}.`,
+      `Saved ${ukDate(note2.created_at)}.`,
       note2.source && `From: ${note2.source}.`,
       note2.tags.length > 0 && `Tags: ${note2.tags.join(", ")}.`
     ].filter(Boolean).join(" ") })
@@ -69208,10 +69207,9 @@ function NoteRow$1({ note: note2 }) {
             "Note, ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-sm:hidden", children: "saved " }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: ukDate(note2.created_at) })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-[13px] text-muted-foreground md:hidden", children: NOTE_FOR })
+          ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden w-44 shrink-0 text-[13px] text-muted-foreground md:block", children: NOTE_FOR })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 flex shrink-0 md:mt-0 md:w-44", children: /* @__PURE__ */ jsxRuntimeExports.jsx(OnlyYouTag, { what: "note" }) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -69237,7 +69235,7 @@ function NoteRow$1({ note: note2 }) {
               variant: "destructive",
               disabled: remove.isPending,
               onSelect: async () => {
-                if (await confirm({ title: "Delete this note?", body: `"${note2.title}" goes for everyone, and the assistant won't find it any more. It can't be brought back.`, yes: "Delete" })) remove.mutate();
+                if (await confirm({ title: "Delete this note?", body: `"${note2.title}" goes for good, and the assistant won't find it any more.`, yes: "Delete" })) remove.mutate();
               },
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}),
@@ -69259,17 +69257,13 @@ function NoteDialog({ id, onClose }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: id !== null, onOpenChange: (open) => !open && onClose(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-xl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: (note2 == null ? void 0 : note2.title) ?? "Saved note" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
-        "A note in Documents, for ",
-        NOTE_FOR,
-        "."
-      ] })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "A note in Documents, private to whoever saved it." })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { children: note2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(NoteText, { note: note2 }) : didntLoad(notes) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The note", of: notes }) : notes.isFetching ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", "aria-busy": "true", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-full" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-5/6" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-1/2" })
-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "This note has been deleted since." }) })
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "It's been deleted, or somebody else saved it." }) })
   ] }) });
 }
 const DOC_CATEGORIES = [
@@ -69621,7 +69615,7 @@ function Policies() {
   const categories = [.../* @__PURE__ */ new Set([...DOC_CATEGORIES, ...docs.map((d) => d.category).filter((c) => !!c)])].sort();
   const others = [
     docs.some((d) => !d.category) && { value: NO_CATEGORY$1, label: "No category" },
-    notes.length > 0 && { value: NOTES, label: "Notes" },
+    notes.length > 0 && { value: NOTES, label: "Your notes" },
     usesAssistant && state.unreadable > 0 && { value: UNREADABLE, label: "The assistant can't read" }
   ].filter((o) => o !== false);
   const picked = categories.includes(asked) || others.some((o) => o.value === asked) ? asked : EVERYTHING;
@@ -79095,6 +79089,7 @@ function ProposalCard({ proposal, onChanged }) {
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium uppercase tracking-wide text-muted-foreground", children: meta.label }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 break-words font-medium text-foreground", children: p.summary }),
+            note2 && p.status !== "skipped" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-muted-foreground", children: "Only you will see it." }),
             note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "tap mt-1 text-xs text-brand hover:underline", onClick: () => setShowNote((v) => !v), children: showNote ? "Hide the note" : "Show the note" }),
             note2 && showNote && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 whitespace-pre-wrap rounded-lg bg-muted/50 p-2.5 text-xs leading-relaxed text-foreground", children: [
               note2.body,

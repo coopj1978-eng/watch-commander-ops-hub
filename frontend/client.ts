@@ -1334,7 +1334,6 @@ export namespace assistant {
         source?: string | null
         tags: string[]
         "created_at": string
-        "created_by_name"?: string | null
     }
 
     /** The filled copy of a confirmed form card. */

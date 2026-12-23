@@ -28,21 +28,21 @@ export function calendarLogVisibleSql(me: string, al = "al"): string {
 }
 
 /**
- * SQL: the assistant's cards somebody confirmed. One that went on their own
- * calendar is only for them. (Before this was recorded, only the card's own
- * words said so.)
+ * SQL: the assistant's cards somebody confirmed. One that saved a note, or went
+ * on their own calendar, is only for them. (Before the calendar was recorded,
+ * only the card's own words said so.)
  */
 export function cardLogVisibleSql(me: string, al = "al"): string {
   return `(${al}.entity_type IS DISTINCT FROM 'assistant_proposal' OR ${al}.user_id = ${me}
-    OR NOT COALESCE(${al}.details->>'personal' = 'true' OR ${al}.details->>'summary' LIKE '%, in your calendar%', FALSE))`;
+    OR NOT COALESCE(${al}.details->>'kind' = 'note' OR ${al}.details->>'personal' = 'true' OR ${al}.details->>'summary' LIKE '%, in your calendar%', FALSE))`;
 }
 
 /** SQL: activity-log rows this person may see. `me` is the placeholder holding their id. */
 export function logVisibleSql(me: string, al = "al"): string {
   return [
     // Notes & 1:1s are private to whoever wrote them — even that one was
-    // written, and about whom.
-    `(${al}.entity_type IS DISTINCT FROM 'note' OR ${al}.user_id = ${me})`,
+    // written, and about whom. So are the notes saved from the assistant.
+    `(COALESCE(${al}.entity_type, '') NOT IN ('note', 'knowledge_note') OR ${al}.user_id = ${me})`,
     // So are the tasks people give themselves.
     taskLogVisibleSql(me, al),
     calendarLogVisibleSql(me, al),
