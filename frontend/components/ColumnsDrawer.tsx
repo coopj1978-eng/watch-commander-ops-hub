@@ -3,41 +3,28 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-
-/** Every column but the name, which always shows. */
-const COLUMNS = [
-  ["watch", "Watch"],
-  ["phone", "Phone"],
-  ["email", "Email"],
-  ["rank", "Rank"],
-  ["staffNumber", "Staff number"],
-  ["niNumber", "NI number"],
-  ["skills", "Skills"],
-  ["driverPathway", "Driver pathway"],
-  ["absence", "Absence, last 6 months"],
-  ["lastConversation", "Last conversation"],
-] as const;
+import { DEFAULT_PEOPLE_COLUMNS, PEOPLE_COLUMNS, type PeopleColumns } from "@/lib/peopleColumns";
 
 /** Which columns show in the People table. */
 export default function ColumnsDrawer({ isOpen, onClose, visibleColumns, setVisibleColumns }: {
   isOpen: boolean;
   onClose: () => void;
-  visibleColumns: Record<string, boolean>;
-  setVisibleColumns: (cols: Record<string, boolean>) => void;
+  visibleColumns: PeopleColumns;
+  setVisibleColumns: (cols: PeopleColumns) => void;
 }) {
-  const all = COLUMNS.every(([key]) => visibleColumns[key]);
-  const showAll = () => setVisibleColumns({ name: true, ...Object.fromEntries(COLUMNS.map(([key]) => [key, true])) });
+  const all = PEOPLE_COLUMNS.every(([key]) => visibleColumns[key]);
+  const showAll = () => setVisibleColumns(PEOPLE_COLUMNS.reduce((cols, [key]) => ({ ...cols, [key]: true }), DEFAULT_PEOPLE_COLUMNS));
 
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       <DialogContent pinned className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Columns</DialogTitle>
-          <DialogDescription>What shows beside each name in the table.</DialogDescription>
+          <DialogDescription>What shows beside each name in the table. Kept for next time.</DialogDescription>
         </DialogHeader>
         <DialogBody className="p-0">
           <ul className="divide-y divide-border/60">
-            {COLUMNS.map(([key, label]) => (
+            {PEOPLE_COLUMNS.map(([key, label]) => (
               <li key={key}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 px-5 py-2 text-sm hover:bg-muted/50">
                   <Checkbox

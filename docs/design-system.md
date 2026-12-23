@@ -252,6 +252,16 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — People opens as you left it (John: "it should auto save to your preference"):
+  watch, filters, order and columns are kept as they're changed, with nothing to press, on the
+  device and on the person's account, so another computer or phone opens the same. Decisions:
+  the newest change wins; opening a page keeps nothing, only changing something does, so the
+  first-visit start (own watch and station) lasts until then and "Clear them" stays cleared; a
+  link that carries filters wins for that visit; filters and columns are kept apart, because a
+  phone has no columns; the order is picked on the table's headings, so a phone stays in watch
+  order; a search is for now, not a preference, so it lasts until the hub is closed. The page
+  never waits more than two seconds to hear, and says nothing when it can't. Any page can do the
+  same: `lib/usePageSettings`, with its name added to the server's `lib/pageSettings`.
 - 23 Dec 2026 — The visual refresh (John: "can you make the app visually better?"). Every page
   brought to the look Calendar and Tasks already had, in separate commits so any one can be
   dropped, then every pop-up and inner screen. Decisions, each in its section above: one set of

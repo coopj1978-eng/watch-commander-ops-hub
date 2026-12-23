@@ -5891,6 +5891,17 @@ export namespace user {
 
     export type UserRole = "WC" | "CC" | "FF" | "RO"
 
+    /** How you last left a page, kept on your account (hand-added, Dec 2026). */
+    export interface PageSetting {
+        name: string
+        value: string
+        at: string
+    }
+
+    export interface PageSettingsResponse {
+        settings: PageSetting[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -5899,8 +5910,10 @@ export namespace user {
             this.create = this.create.bind(this)
             this.deleteUser = this.deleteUser.bind(this)
             this.get = this.get.bind(this)
+            this.keepPageSetting = this.keepPageSetting.bind(this)
             this.list = this.list.bind(this)
             this.listBasic = this.listBasic.bind(this)
+            this.pageSettings = this.pageSettings.bind(this)
             this.update = this.update.bind(this)
         }
 
@@ -5920,6 +5933,11 @@ export namespace user {
             return await resp.json() as User
         }
 
+        public async keepPageSetting(params: { name: string; value: string }): Promise<PageSetting> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/my-settings`, JSON.stringify(params))
+            return await resp.json() as PageSetting
+        }
+
         public async list(params: ListUsersRequest): Promise<ListUsersResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -5937,6 +5955,11 @@ export namespace user {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/users/basic`)
             return await resp.json() as ListBasicUsersResponse
+        }
+
+        public async pageSettings(): Promise<PageSettingsResponse> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/my-settings`)
+            return await resp.json() as PageSettingsResponse
         }
 
         public async update(id: string, params: UpdateUserParams): Promise<User> {

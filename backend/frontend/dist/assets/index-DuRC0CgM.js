@@ -27090,8 +27090,10 @@ var user;
       this.create = this.create.bind(this);
       this.deleteUser = this.deleteUser.bind(this);
       this.get = this.get.bind(this);
+      this.keepPageSetting = this.keepPageSetting.bind(this);
       this.list = this.list.bind(this);
       this.listBasic = this.listBasic.bind(this);
+      this.pageSettings = this.pageSettings.bind(this);
       this.update = this.update.bind(this);
     }
     async create(params) {
@@ -27105,6 +27107,10 @@ var user;
       const resp = await this.baseClient.callTypedAPI("GET", `/users/${encodeURIComponent(id)}`);
       return await resp.json();
     }
+    async keepPageSetting(params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/my-settings`, JSON.stringify(params));
+      return await resp.json();
+    }
     async list(params) {
       const query = makeRecord({
         limit: params.limit === void 0 ? void 0 : String(params.limit),
@@ -27116,6 +27122,10 @@ var user;
     }
     async listBasic() {
       const resp = await this.baseClient.callTypedAPI("GET", `/users/basic`);
+      return await resp.json();
+    }
+    async pageSettings() {
+      const resp = await this.baseClient.callTypedAPI("GET", `/my-settings`);
       return await resp.json();
     }
     async update(id, params) {
@@ -35790,9 +35800,9 @@ function shiftToday(i) {
       done: (card == null ? void 0 : card.status) === "Done"
     });
   }
-  const jobs = tasks.filter((t) => t.kind !== "check" && t.status !== "Done" && t.status !== "Missed" && !(t.calendar_event_id && shown.has(t.calendar_event_id)));
-  if (jobs.length) {
-    items.push({ key: "jobs", kind: "jobs", label: `${jobs.length} job${jobs.length === 1 ? "" : "s"} on the board`, to: "/tasks" });
+  const jobs2 = tasks.filter((t) => t.kind !== "check" && t.status !== "Done" && t.status !== "Missed" && !(t.calendar_event_id && shown.has(t.calendar_event_id)));
+  if (jobs2.length) {
+    items.push({ key: "jobs", kind: "jobs", label: `${jobs2.length} job${jobs2.length === 1 ? "" : "s"} on the board`, to: "/tasks" });
   }
   if (i.handoverToRead && i.handoverToRead > 0) {
     items.push({ key: "handover", kind: "handover", label: "Handover to read", note: String(i.handoverToRead), to: "/tasks" });
@@ -44191,43 +44201,207 @@ const DEFAULT_PEOPLE_FILTERS = {
 const FILTER_PARAMS = ["status", "watch", "rank", "skills", "driverPathway", "station", "sortBy", "sortDir"];
 const list = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string" && x !== "") : [];
 const text$2 = (v) => typeof v === "string" ? v : "";
-const peopleFiltersKey = (userId) => `people-filters:${userId ?? "anon"}`;
-function parseSavedFilters(raw) {
-  if (!raw) return null;
-  try {
-    const o = JSON.parse(raw);
-    if (!o || typeof o !== "object") return null;
-    return {
-      status: o.status === "active" || o.status === "inactive" ? o.status : "all",
-      watch: list(o.watch),
-      rank: list(o.rank),
-      skills: list(o.skills),
-      driverPathway: text$2(o.driverPathway),
-      station: text$2(o.station),
-      sortBy: text$2(o.sortBy) || "watch",
-      sortDir: o.sortDir === "desc" ? "desc" : "asc"
-    };
-  } catch {
-    return null;
-  }
+function tidyFilters(kept) {
+  if (!kept || typeof kept !== "object" || Array.isArray(kept)) return null;
+  const o = kept;
+  return {
+    status: o.status === "active" || o.status === "inactive" ? o.status : "all",
+    watch: list(o.watch),
+    rank: list(o.rank),
+    skills: list(o.skills),
+    driverPathway: text$2(o.driverPathway),
+    station: text$2(o.station),
+    sortBy: text$2(o.sortBy) || "watch",
+    sortDir: o.sortDir === "desc" ? "desc" : "asc"
+  };
 }
 function filtersFromUrl(params) {
   if (!FILTER_PARAMS.some((k) => params.has(k))) return null;
   const many = (k) => (params.get(k) ?? "").split(",").filter(Boolean);
-  const status = params.get("status");
-  return {
-    status: status === "active" || status === "inactive" ? status : "all",
+  return tidyFilters({
+    status: params.get("status"),
     watch: many("watch"),
     rank: many("rank"),
     skills: many("skills"),
-    driverPathway: params.get("driverPathway") ?? "",
-    station: params.get("station") ?? "",
-    sortBy: params.get("sortBy") || "watch",
-    sortDir: params.get("sortDir") === "desc" ? "desc" : "asc"
-  };
+    driverPathway: params.get("driverPathway"),
+    station: params.get("station"),
+    sortBy: params.get("sortBy"),
+    sortDir: params.get("sortDir")
+  });
 }
-function openingFilters(params, saved) {
-  return filtersFromUrl(params) ?? parseSavedFilters(saved) ?? DEFAULT_PEOPLE_FILTERS;
+const startingFilters = (watch, station) => ({
+  ...DEFAULT_PEOPLE_FILTERS,
+  watch: watch ? [watch] : [],
+  station: station ?? ""
+});
+const PEOPLE_COLUMNS = [
+  ["watch", "Watch"],
+  ["phone", "Phone"],
+  ["email", "Email"],
+  ["rank", "Rank"],
+  ["staffNumber", "Staff number"],
+  ["niNumber", "NI number"],
+  ["skills", "Skills"],
+  ["driverPathway", "Driver pathway"],
+  ["absence", "Absence, last 6 months"],
+  ["lastConversation", "Last conversation"]
+];
+const DEFAULT_PEOPLE_COLUMNS = {
+  name: true,
+  watch: true,
+  phone: true,
+  email: true,
+  rank: true,
+  staffNumber: true,
+  niNumber: false,
+  skills: true,
+  driverPathway: true,
+  absence: true,
+  lastConversation: true
+};
+function tidyColumns(kept) {
+  if (!kept || typeof kept !== "object" || Array.isArray(kept)) return null;
+  const o = kept;
+  const out = { ...DEFAULT_PEOPLE_COLUMNS };
+  for (const [key2] of PEOPLE_COLUMNS) if (typeof o[key2] === "boolean") out[key2] = o[key2];
+  return out;
+}
+const settingsKey = (name, userId) => `${name}:${userId ?? "anon"}`;
+function readCopy(raw, read) {
+  if (!raw) return null;
+  let o;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!o || typeof o !== "object") return null;
+  const older = !("value" in o);
+  const value = read(older ? o : o.value);
+  if (value === null) return null;
+  return older ? { value, at: "" } : { value, at: typeof o.at === "string" ? o.at : "", ...o.unsent === true && { unsent: true } };
+}
+function fromAccount(settings2, name, read) {
+  const s = settings2 == null ? void 0 : settings2.find((x) => x.name === name);
+  if (!s) return null;
+  try {
+    const value = read(JSON.parse(s.value));
+    return value === null ? null : { value, at: s.at };
+  } catch {
+    return null;
+  }
+}
+function newest(here, account) {
+  if (!here || !account) return here ?? account;
+  return account.at > here.at ? account : here;
+}
+function changedNow(value, before, now) {
+  const at2 = now.toISOString();
+  return { value, at: before && before.at > at2 ? before.at : at2, unsent: true };
+}
+function afterSending(here, sent, at2) {
+  if ((here == null ? void 0 : here.unsent) && JSON.stringify(here.value) !== sent) return { ...here, at: here.at > at2 ? here.at : at2 };
+  return { value: JSON.parse(sent), at: at2 };
+}
+const jobs = /* @__PURE__ */ new Map();
+function sendSoon(key2, value, post, sent, wait = 400) {
+  const job = jobs.get(key2) ?? { busy: false };
+  jobs.set(key2, job);
+  job.next = value;
+  clearTimeout(job.timer);
+  job.timer = setTimeout(async () => {
+    if (job.busy) return;
+    job.busy = true;
+    try {
+      while (job.next !== void 0) {
+        const going = job.next;
+        job.next = void 0;
+        sent(going, await post(going));
+      }
+    } catch {
+    } finally {
+      job.busy = false;
+    }
+  }, wait);
+}
+function untilClosed(key2) {
+  try {
+    return sessionStorage.getItem(key2) ?? "";
+  } catch {
+    return "";
+  }
+}
+function keepUntilClosed(key2, value) {
+  try {
+    if (value) sessionStorage.setItem(key2, value);
+    else sessionStorage.removeItem(key2);
+  } catch {
+  }
+}
+const LONGEST_WAIT_MS = 2e3;
+function usePageSettings(name, read, link = null) {
+  const backend = useBackend();
+  const { user: user2 } = useAuth();
+  const key2 = settingsKey(name, user2 == null ? void 0 : user2.id);
+  const here = reactExports.useCallback(() => {
+    try {
+      return readCopy(localStorage.getItem(key2), read);
+    } catch {
+      return null;
+    }
+  }, [key2, read]);
+  const store = reactExports.useCallback((copy) => {
+    try {
+      localStorage.setItem(key2, JSON.stringify(copy));
+    } catch {
+    }
+  }, [key2]);
+  const [asked] = reactExports.useState(() => {
+    var _a3;
+    return link && JSON.stringify(link) !== JSON.stringify((_a3 = here()) == null ? void 0 : _a3.value) ? link : null;
+  });
+  const [changed2, setChanged] = reactExports.useState(null);
+  const account = useQuery({
+    queryKey: ["my-settings", user2 == null ? void 0 : user2.id],
+    queryFn: () => backend.user.pageSettings(),
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { extra: true }
+  });
+  const theirs = reactExports.useMemo(() => {
+    var _a3;
+    return fromAccount((_a3 = account.data) == null ? void 0 : _a3.settings, name, read);
+  }, [account.data, name, read]);
+  const opening = reactExports.useMemo(() => newest(here(), theirs), [here, theirs]);
+  const send = reactExports.useCallback((value2) => {
+    sendSoon(
+      key2,
+      JSON.stringify(value2),
+      async (going) => (await backend.user.keepPageSetting({ name, value: going })).at,
+      (sent, at2) => store(afterSending(here(), sent, at2))
+    );
+  }, [backend, here, key2, name, store]);
+  reactExports.useEffect(() => {
+    if (!opening || changed2 !== null) return;
+    if (opening === theirs) store(opening);
+    else if (opening.unsent) send(opening.value);
+  }, [opening, theirs, changed2, send, store]);
+  const keep = reactExports.useCallback((value2) => {
+    setChanged(value2);
+    store(changedNow(value2, here(), /* @__PURE__ */ new Date()));
+    send(value2);
+  }, [here, send, store]);
+  const value = changed2 ?? asked ?? (opening == null ? void 0 : opening.value) ?? null;
+  const [waited, setWaited] = reactExports.useState(false);
+  const ready = value !== null || account.isFetched || waited;
+  reactExports.useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setWaited(true), LONGEST_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  return { value, keep, ready };
 }
 const HOME_STATION = "B10 Springburn";
 const ADMIN_RANK = "Admin";
@@ -44568,27 +44742,15 @@ function AddPersonModal({ isOpen, onClose }) {
     ] })
   ] }) });
 }
-const COLUMNS$2 = [
-  ["watch", "Watch"],
-  ["phone", "Phone"],
-  ["email", "Email"],
-  ["rank", "Rank"],
-  ["staffNumber", "Staff number"],
-  ["niNumber", "NI number"],
-  ["skills", "Skills"],
-  ["driverPathway", "Driver pathway"],
-  ["absence", "Absence, last 6 months"],
-  ["lastConversation", "Last conversation"]
-];
 function ColumnsDrawer({ isOpen, onClose, visibleColumns, setVisibleColumns }) {
-  const all = COLUMNS$2.every(([key2]) => visibleColumns[key2]);
-  const showAll = () => setVisibleColumns({ name: true, ...Object.fromEntries(COLUMNS$2.map(([key2]) => [key2, true])) });
+  const all = PEOPLE_COLUMNS.every(([key2]) => visibleColumns[key2]);
+  const showAll = () => setVisibleColumns(PEOPLE_COLUMNS.reduce((cols, [key2]) => ({ ...cols, [key2]: true }), DEFAULT_PEOPLE_COLUMNS));
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: isOpen, onOpenChange: (o) => !o && onClose(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-sm", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Columns" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "What shows beside each name in the table." })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "What shows beside each name in the table. Kept for next time." })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { className: "p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: COLUMNS$2.map(([key2, label]) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex min-h-11 cursor-pointer items-center gap-3 px-5 py-2 text-sm hover:bg-muted/50", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { className: "p-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: PEOPLE_COLUMNS.map(([key2, label]) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex min-h-11 cursor-pointer items-center gap-3 px-5 py-2 text-sm hover:bg-muted/50", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         Checkbox,
         {
@@ -44743,6 +44905,7 @@ const RANK_ORDER = {
   "Firefighter": 4
 };
 function People() {
+  var _a3;
   const backend = useBackend();
   const navigate = useNavigate();
   const canView = useCanViewPeople();
@@ -44754,45 +44917,20 @@ function People() {
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user: authUser } = useAuth();
-  const filtersKey = peopleFiltersKey(authUser == null ? void 0 : authUser.id);
-  const [{ opening, firstVisit }] = reactExports.useState(() => {
-    let saved = null;
-    try {
-      saved = localStorage.getItem(filtersKey);
-    } catch {
-    }
-    return { opening: openingFilters(searchParams, saved), firstVisit: !saved && !filtersFromUrl(searchParams) };
-  });
-  const [searchTerm, setSearchTerm] = reactExports.useState(searchParams.get("search") || "");
+  const [link] = reactExports.useState(() => filtersFromUrl(searchParams));
+  const keptFilters = usePageSettings("people-filters", tidyFilters, link);
+  const keptColumns = usePageSettings("people-columns", tidyColumns);
+  const visibleColumns = keptColumns.value ?? DEFAULT_PEOPLE_COLUMNS;
+  const searchKey = settingsKey("people-search", authUser == null ? void 0 : authUser.id);
+  const [searchTerm, setSearchTerm] = reactExports.useState(() => searchParams.get("search") ?? (searchParams.toString() ? "" : untilClosed(searchKey)));
   const [debouncedSearch, setDebouncedSearch] = reactExports.useState(searchTerm);
-  const [statusFilter, setStatusFilter] = reactExports.useState(opening.status);
   const [certFilter, setCertFilter] = reactExports.useState(() => {
     const c = searchParams.get("certs");
     return c === "expired" || c === "due" ? c : null;
   });
   const [showFilterPanel, setShowFilterPanel] = reactExports.useState(false);
-  const [watchFilters, setWatchFilters] = reactExports.useState(opening.watch);
-  const [rankFilters, setRankFilters] = reactExports.useState(opening.rank);
-  const [skillFilters, setSkillFilters] = reactExports.useState(opening.skills.filter((s) => !drivingSkill(s)));
-  const [driverPathwayFilter, setDriverPathwayFilter] = reactExports.useState(opening.driverPathway.trim());
-  const [stationFilter, setStationFilter] = reactExports.useState(opening.station);
-  const [sortField, setSortField] = reactExports.useState(opening.sortBy || "watch");
-  const [sortDirection, setSortDirection] = reactExports.useState(opening.sortDir);
   const [showAddModal, setShowAddModal] = reactExports.useState(false);
   const [showColumnsDrawer, setShowColumnsDrawer] = reactExports.useState(false);
-  const [visibleColumns, setVisibleColumns] = reactExports.useState({
-    name: true,
-    watch: true,
-    phone: true,
-    email: true,
-    rank: true,
-    staffNumber: true,
-    niNumber: false,
-    skills: true,
-    driverPathway: true,
-    absence: true,
-    lastConversation: true
-  });
   const [logSickOpen, setLogSickOpen] = reactExports.useState(false);
   const [logSickPerson, setLogSickPerson] = reactExports.useState(null);
   if (!canView) {
@@ -44808,40 +44946,41 @@ function People() {
     const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
     return () => clearTimeout(timer);
   }, [searchTerm]);
+  reactExports.useEffect(() => keepUntilClosed(searchKey, searchTerm), [searchKey, searchTerm]);
+  const statusFilter = (keptFilters.value ?? DEFAULT_PEOPLE_FILTERS).status;
+  const peopleQ = useQuery({
+    queryKey: ["people", statusFilter],
+    queryFn: async () => {
+      return await backend.profile.listWithUsers({ limit: 500, status: statusFilter });
+    },
+    enabled: keptFilters.ready
+  });
+  const peopleData = peopleQ.data;
+  const loading = !peopleData || !keptColumns.ready;
+  const myProfile = (_a3 = peopleData == null ? void 0 : peopleData.people.find((p) => p.user.id === (authUser == null ? void 0 : authUser.id))) == null ? void 0 : _a3.profile;
+  const myWatch = (authUser == null ? void 0 : authUser.watch_unit) || (myProfile == null ? void 0 : myProfile.watch);
+  const filters = reactExports.useMemo(() => keptFilters.value ?? startingFilters(myWatch, myProfile == null ? void 0 : myProfile.station), [keptFilters.value, myWatch, myProfile == null ? void 0 : myProfile.station]);
+  const { watch: watchFilters, rank: rankFilters, station: stationFilter } = filters;
+  const skillFilters = reactExports.useMemo(() => filters.skills.filter((s) => !drivingSkill(s)), [filters.skills]);
+  const driverPathwayFilter = filters.driverPathway.trim();
+  const sortField = isPhone ? "watch" : filters.sortBy;
+  const sortDirection = isPhone ? "asc" : filters.sortDir;
+  const change = (to) => keptFilters.keep({ ...filters, ...to });
   reactExports.useEffect(() => {
+    if (!keptFilters.ready) return;
     const params = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (statusFilter !== "all") params.status = statusFilter;
     if (watchFilters.length) params.watch = watchFilters.join(",");
     if (rankFilters.length) params.rank = rankFilters.join(",");
     if (skillFilters.length) params.skills = skillFilters.join(",");
-    if (driverPathwayFilter.trim()) params.driverPathway = driverPathwayFilter.trim();
+    if (driverPathwayFilter) params.driverPathway = driverPathwayFilter;
     if (stationFilter) params.station = stationFilter;
-    if (sortField !== "watch") params.sortBy = sortField;
-    if (sortDirection !== "asc") params.sortDir = sortDirection;
+    if (filters.sortBy !== "watch") params.sortBy = filters.sortBy;
+    if (filters.sortDir !== "asc") params.sortDir = filters.sortDir;
     if (certFilter) params.certs = certFilter;
     setSearchParams(params, { replace: true });
-    try {
-      localStorage.setItem(filtersKey, JSON.stringify({
-        status: statusFilter,
-        watch: watchFilters,
-        rank: rankFilters,
-        skills: skillFilters,
-        driverPathway: driverPathwayFilter,
-        station: stationFilter,
-        sortBy: sortField,
-        sortDir: sortDirection
-      }));
-    } catch {
-    }
-  }, [filtersKey, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, sortField, sortDirection, certFilter, setSearchParams]);
-  const peopleQ = useQuery({
-    queryKey: ["people", statusFilter],
-    queryFn: async () => {
-      return await backend.profile.listWithUsers({ limit: 500, status: statusFilter });
-    }
-  });
-  const peopleData = peopleQ.data;
+  }, [keptFilters.ready, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, filters.sortBy, filters.sortDir, certFilter, setSearchParams]);
   const { data: skillsData } = useQuery({
     queryKey: ["dictionaries", "skills"],
     queryFn: async () => backend.dictionary.list({ type: "skill" })
@@ -44883,19 +45022,6 @@ function People() {
     })
   });
   const people = (peopleData == null ? void 0 : peopleData.people) || [];
-  reactExports.useEffect(() => {
-    var _a3, _b3, _c2;
-    if (firstVisit && peopleData && authUser && !stationFilter && !searchParams.get("station")) {
-      const myProfile = (_a3 = peopleData.people) == null ? void 0 : _a3.find((p) => p.user.id === authUser.id);
-      if ((_b3 = myProfile == null ? void 0 : myProfile.profile) == null ? void 0 : _b3.station) {
-        setStationFilter(myProfile.profile.station);
-      }
-      const myWatch = authUser.watch_unit || ((_c2 = myProfile == null ? void 0 : myProfile.profile) == null ? void 0 : _c2.watch);
-      if (myWatch && watchFilters.length === 0 && !searchParams.get("watch")) {
-        setWatchFilters([myWatch]);
-      }
-    }
-  }, [peopleData, authUser]);
   const availableSkills = reactExports.useMemo(() => {
     if ((skillsData == null ? void 0 : skillsData.items) && skillsData.items.length > 0) {
       return skillsData.items.filter((skill2) => skill2.active && !drivingSkill(skill2.value)).map((skill2) => skill2.value).sort();
@@ -44904,11 +45030,11 @@ function People() {
   }, [skillsData]);
   const filteredAndSortedPeople = reactExports.useMemo(() => {
     let filtered = people.filter((person) => {
-      var _a3, _b3, _c2, _d2;
+      var _a4, _b3, _c2, _d2;
       const { user: user2, profile: profile2 } = person;
       if (debouncedSearch) {
         const search = debouncedSearch.toLowerCase();
-        const matchesSearch = isDriverSearch(search) && ((_a3 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _a3.status) === "passed" || user2.name.toLowerCase().includes(search) || user2.email.toLowerCase().includes(search) || ((_b3 = profile2 == null ? void 0 : profile2.service_number) == null ? void 0 : _b3.toLowerCase().includes(search)) || ((_c2 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _c2.some((s) => !drivingSkill(s) && s.toLowerCase().includes(search)));
+        const matchesSearch = isDriverSearch(search) && ((_a4 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _a4.status) === "passed" || user2.name.toLowerCase().includes(search) || user2.email.toLowerCase().includes(search) || ((_b3 = profile2 == null ? void 0 : profile2.service_number) == null ? void 0 : _b3.toLowerCase().includes(search)) || ((_c2 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _c2.some((s) => !drivingSkill(s) && s.toLowerCase().includes(search)));
         if (!matchesSearch) return false;
       }
       if (certFilter) return hasCert(user2.id, certFilter);
@@ -44918,17 +45044,17 @@ function People() {
       if (stationFilter && stationFilter.trim() && effectiveStation !== stationFilter) return false;
       if (rankFilters.length && !rankFilters.includes((profile2 == null ? void 0 : profile2.rank) || "")) return false;
       if (skillFilters.length && !skillFilters.some((sf) => {
-        var _a4;
-        return (_a4 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _a4.includes(sf);
+        var _a5;
+        return (_a5 = profile2 == null ? void 0 : profile2.skills) == null ? void 0 : _a5.includes(sf);
       })) return false;
       if (!matchesPathwayFilter((_d2 = profile2 == null ? void 0 : profile2.driverPathway) == null ? void 0 : _d2.status, driverPathwayFilter)) return false;
       return true;
     });
     filtered.sort((a, b) => {
-      var _a3, _b3, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2, _m2, _n;
+      var _a4, _b3, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2, _m2, _n;
       let comparison = 0;
       if (sortField === "watch") {
-        const watchA = a.user.watch_unit || ((_a3 = a.profile) == null ? void 0 : _a3.watch) || "";
+        const watchA = a.user.watch_unit || ((_a4 = a.profile) == null ? void 0 : _a4.watch) || "";
         const watchB = b.user.watch_unit || ((_b3 = b.profile) == null ? void 0 : _b3.watch) || "";
         comparison = watchA.localeCompare(watchB);
         if (comparison === 0) {
@@ -44961,23 +45087,9 @@ function People() {
     return filtered;
   }, [people, debouncedSearch, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, sortField, sortDirection, certFilter, certsByUser]);
   const profileHref = (id) => `/people/${id}${certFilter ? "?tab=skills" : ""}`;
-  const activeFiltersCount = [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter.trim(), !!(stationFilter && stationFilter.trim())].filter(Boolean).length + (statusFilter !== "active" ? 1 : 0);
-  const clearFilters = () => {
-    setWatchFilters([]);
-    setRankFilters([]);
-    setSkillFilters([]);
-    setDriverPathwayFilter("");
-    setStationFilter("");
-    setStatusFilter("active");
-  };
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortDirection("asc");
-    }
-  };
+  const activeFiltersCount = [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter, !!(stationFilter && stationFilter.trim())].filter(Boolean).length + (statusFilter !== "active" ? 1 : 0);
+  const clearFilters = () => change({ status: "active", watch: [], rank: [], skills: [], driverPathway: "", station: "" });
+  const handleSort = (field) => change({ sortBy: field, sortDir: sortField === field && sortDirection === "asc" ? "desc" : "asc" });
   const SortIcon = ({ field }) => {
     if (sortField !== field) return null;
     return sortDirection === "asc" ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-3 w-3" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-3 w-3" });
@@ -44998,13 +45110,7 @@ function People() {
   const ariaSort = (...fields) => fields.includes(sortField) ? sortDirection === "asc" ? "ascending" : "descending" : void 0;
   const rankInName = visibleColumns.name && visibleColumns.rank;
   const emailWithPhone = visibleColumns.phone && visibleColumns.email;
-  const toggleFilter = (value, filters, setFilters) => {
-    if (filters.includes(value)) {
-      setFilters(filters.filter((f) => f !== value));
-    } else {
-      setFilters([...filters, value]);
-    }
-  };
+  const toggled = (list2, one) => list2.includes(one) ? list2.filter((x) => x !== one) : [...list2, one];
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
@@ -45024,7 +45130,7 @@ function People() {
             "Add person"
           ] })
         ] }),
-        children: didntLoad(peopleQ) ? null : !peopleData ? "Loading…" : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        children: didntLoad(peopleQ) ? null : loading ? "Loading…" : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
           filteredAndSortedPeople.length,
           " ",
           filteredAndSortedPeople.length === 1 ? "person" : "people",
@@ -45057,7 +45163,7 @@ function People() {
           Chip,
           {
             on: watchFilters.includes(watch),
-            onClick: () => toggleFilter(watch, watchFilters, setWatchFilters),
+            onClick: () => change({ watch: toggled(watchFilters, watch) }),
             className: "max-sm:justify-center max-sm:gap-1 max-sm:px-1",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch, size: "sm" }),
@@ -45073,7 +45179,7 @@ function People() {
               label: "Who to show",
               className: "min-w-0 max-sm:flex-1 sm:w-[260px]",
               value: statusFilter,
-              onChange: setStatusFilter,
+              onChange: (status) => change({ status }),
               options: [
                 { value: "active", label: "Current" },
                 { value: "all", label: "All" },
@@ -45093,7 +45199,7 @@ function People() {
       showFilterPanel && /* @__PURE__ */ jsxRuntimeExports.jsx(Card, { className: "animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 text-sm font-medium", children: "Station" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: stationFilter, onValueChange: setStationFilter, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: stationFilter, onValueChange: (station) => change({ station }), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { "aria-label": "Station", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "All stations" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: " ", children: "All stations" }),
@@ -45111,7 +45217,7 @@ function People() {
               Checkbox,
               {
                 checked: rankFilters.includes(rank2),
-                onCheckedChange: () => toggleFilter(rank2, rankFilters, setRankFilters)
+                onCheckedChange: () => change({ rank: toggled(rankFilters, rank2) })
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm leading-tight", children: rank2 })
@@ -45127,7 +45233,7 @@ function People() {
               Checkbox,
               {
                 checked: skillFilters.includes(skill2),
-                onCheckedChange: () => toggleFilter(skill2, skillFilters, setSkillFilters)
+                onCheckedChange: () => change({ skills: toggled(skillFilters, skill2) })
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm", children: skill2 })
@@ -45135,7 +45241,7 @@ function People() {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 text-sm font-medium", children: "Driver pathway" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: driverPathwayFilter, onValueChange: (v) => setDriverPathwayFilter(v.trim()), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: driverPathwayFilter, onValueChange: (v) => change({ driverPathway: v.trim() }), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { "aria-label": "Driver pathway", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "All" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: " ", children: "All" }),
@@ -45175,7 +45281,7 @@ function People() {
         ]
       }
     ),
-    didntLoad(peopleQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The people list", of: peopleQ, variant: "card" }) : !peopleData ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: [...Array(5)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-16 w-full" }, i)) }) : filteredAndSortedPeople.length === 0 ? null : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    didntLoad(peopleQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The people list", of: peopleQ, variant: "card" }) : loading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: [...Array(5)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-16 w-full" }, i)) }) : filteredAndSortedPeople.length === 0 ? null : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y overflow-hidden rounded-2xl border bg-card shadow-card md:hidden", children: filteredAndSortedPeople.map((person) => {
         const { user: user2, profile: profile2 } = person;
         const watch = user2.watch_unit || (profile2 == null ? void 0 : profile2.watch);
@@ -45272,7 +45378,7 @@ function People() {
           canLogSick && /* @__PURE__ */ jsxRuntimeExports.jsx(TableHead, { className: "stays-right w-28", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Sickness" }) })
         ] }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TableBody, { children: filteredAndSortedPeople.map((person) => {
-          var _a3;
+          var _a4;
           const { user: user2, profile: profile2 } = person;
           const isSick = !!(sickToday == null ? void 0 : sickToday.has(user2.id));
           const skills = (profile2 == null ? void 0 : profile2.skills) ?? [];
@@ -45320,7 +45426,7 @@ function People() {
                 visibleColumns.email && !emailWithPhone && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block max-w-[15rem] truncate", title: user2.email, children: user2.email }) }),
                 visibleColumns.rank && !rankInName && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: (profile2 == null ? void 0 : profile2.rank) || /* @__PURE__ */ jsxRuntimeExports.jsx(NoValue, {}) }),
                 visibleColumns.staffNumber && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "font-mono text-xs tabular-nums text-muted-foreground", children: (profile2 == null ? void 0 : profile2.service_number) || "—" }),
-                visibleColumns.niNumber && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: ((_a3 = profile2 == null ? void 0 : profile2.customFields) == null ? void 0 : _a3.niNumber) || /* @__PURE__ */ jsxRuntimeExports.jsx(NoValue, {}) }),
+                visibleColumns.niNumber && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: ((_a4 = profile2 == null ? void 0 : profile2.customFields) == null ? void 0 : _a4.niNumber) || /* @__PURE__ */ jsxRuntimeExports.jsx(NoValue, {}) }),
                 visibleColumns.skills && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: skills.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", title: skills.join(", "), children: [
                   skills.slice(0, 2).map((skill2, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "max-w-[9rem] font-normal", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: skill2 }) }, `${skill2}-${idx}`)),
                   skills.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "whitespace-nowrap text-xs text-muted-foreground", children: [
@@ -45396,7 +45502,7 @@ function People() {
         }) })
       ] }) })
     ] }),
-    peopleData && filteredAndSortedPeople.length === 0 && (activeFiltersCount > 0 || searchTerm.trim() || certFilter ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+    !loading && filteredAndSortedPeople.length === 0 && (activeFiltersCount > 0 || searchTerm.trim() || certFilter ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
       {
         icon: SearchX,
@@ -45424,7 +45530,7 @@ function People() {
         isOpen: showColumnsDrawer,
         onClose: () => setShowColumnsDrawer(false),
         visibleColumns,
-        setVisibleColumns
+        setVisibleColumns: keptColumns.keep
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -45473,19 +45579,34 @@ const COLUMNS$1 = [
   { key: "passed", label: "Drivers (passed ERD)", short: "Drivers" }
 ];
 const LIST_ORDER = [...PATHWAY_STAGES.map((s) => s.value).reverse(), "passed"];
+function tidyStation(kept) {
+  const station = kept == null ? void 0 : kept.station;
+  return typeof station === "string" ? { station } : null;
+}
+const EVERYONE = { watch: null, stage: null };
+function readPick(raw) {
+  try {
+    const { watch, stage } = JSON.parse(raw);
+    return { watch: typeof watch === "string" ? watch : null, stage: typeof stage === "string" ? stage : null };
+  } catch {
+    return EVERYONE;
+  }
+}
 function DriverPathwayPage() {
-  var _a3, _b3;
+  var _a3, _b3, _c2;
   const backend = useBackend();
   const canView = useCanViewPeople();
   const { user: me } = useAuth();
-  const [station, setStation] = reactExports.useState(null);
-  const [pick, setPick] = reactExports.useState({ watch: null, stage: null });
+  const kept = usePageSettings("driver-pathway", tidyStation);
+  const pickKey = settingsKey("driver-pathway-pick", me == null ? void 0 : me.id);
+  const [pick, setPick] = reactExports.useState(() => readPick(untilClosed(pickKey)));
+  reactExports.useEffect(() => keepUntilClosed(pickKey, pick.watch === null && pick.stage === null ? "" : JSON.stringify(pick)), [pickKey, pick]);
   const peopleQ = useQuery({
     queryKey: ["people", "active"],
     queryFn: () => backend.profile.listWithUsers({ limit: 500, status: "active" }),
     enabled: canView
   });
-  const data = peopleQ.data;
+  const data = kept.ready ? peopleQ.data : void 0;
   const { data: expiring } = useQuery({
     queryKey: ["wc-skills-expiring"],
     queryFn: () => backend.skill.listExpiring(),
@@ -45493,7 +45614,7 @@ function DriverPathwayPage() {
   });
   const people = (data == null ? void 0 : data.people) ?? [];
   const myStation = ((_b3 = (_a3 = people.find((p) => p.user.id === (me == null ? void 0 : me.id))) == null ? void 0 : _a3.profile) == null ? void 0 : _b3.station) ?? "";
-  const stationShown = station ?? myStation;
+  const stationShown = ((_c2 = kept.value) == null ? void 0 : _c2.station) ?? myStation;
   const stations = reactExports.useMemo(() => {
     const present = new Set(people.map((p) => {
       var _a4;
@@ -45510,12 +45631,12 @@ function DriverPathwayPage() {
       var _a4;
       return !stationShown || ((_a4 = p.profile) == null ? void 0 : _a4.station) === stationShown;
     }).map((p) => {
-      var _a4, _b4, _c2, _d2, _e2, _f2, _g2, _h2;
+      var _a4, _b4, _c3, _d2, _e2, _f2, _g2, _h2;
       const status = (_b4 = (_a4 = p.profile) == null ? void 0 : _a4.driverPathway) == null ? void 0 : _b4.status;
       return {
         id: p.user.id,
         name: p.user.name,
-        watch: p.user.watch_unit || ((_c2 = p.profile) == null ? void 0 : _c2.watch) || "",
+        watch: p.user.watch_unit || ((_c3 = p.profile) == null ? void 0 : _c3.watch) || "",
         rank: ((_d2 = p.profile) == null ? void 0 : _d2.rank) || "",
         stage: pathwayGroup(status) === "none" ? "none" : status,
         lgv: (_f2 = (_e2 = p.profile) == null ? void 0 : _e2.driverPathway) == null ? void 0 : _f2.lgvPassedDate,
@@ -45565,8 +45686,8 @@ function DriverPathwayPage() {
         title: "Driver pathway",
         back: { to: "/people", label: "People" },
         actions: stations.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: stationShown || ALL, onValueChange: (v) => {
-          setStation(v === ALL ? "" : v);
-          setPick({ watch: null, stage: null });
+          kept.keep({ station: v === ALL ? "" : v });
+          setPick(EVERYONE);
         }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "w-full sm:w-56", "aria-label": "Station", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
@@ -45640,7 +45761,7 @@ function DriverPathwayPage() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CardHeader, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-8 flex-wrap items-center justify-between gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle$1, { children: pickText || "On the pathway, and the drivers" }),
-          pickText && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", onClick: () => setPick({ watch: null, stage: null }), children: [
+          pickText && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", onClick: () => setPick(EVERYONE), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(X, {}),
             "Show everyone"
           ] })
@@ -53762,9 +53883,9 @@ const moveLine = (lines, key2) => {
 };
 const savedLines = (lines) => lines.filter((l) => l.text.trim()).map(({ key: _key, ...item }) => ({ ...item, text: item.text.trim() }));
 function jobsOn(items) {
-  const jobs = items.filter((i) => i.kind === "action");
-  const done = jobs.filter((i) => i.task_status === "Done").length;
-  return { jobs, done, left: jobs.filter((i) => i.task_status !== "Done" && i.task_id).length };
+  const jobs2 = items.filter((i) => i.kind === "action");
+  const done = jobs2.filter((i) => i.task_status === "Done").length;
+  return { jobs: jobs2, done, left: jobs2.filter((i) => i.task_status !== "Done" && i.task_id).length };
 }
 const day$3 = (iso2) => format(parseISO(iso2), "EEE d MMM");
 function NotesToRead({ watch }) {
@@ -77444,7 +77565,7 @@ function NoteRow({ note: n, open, onToggle, onEdit }) {
   const confirm = useConfirm();
   const queryClient2 = useQueryClient();
   const canChange = role === "WC" || n.written_by_user_id === (user2 == null ? void 0 : user2.id);
-  const { jobs, done, left } = jobsOn(n.items);
+  const { jobs: jobs2, done, left } = jobsOn(n.items);
   const info = n.items.filter((i) => i.kind === "info");
   const id = `handover-${n.id}`;
   const edited = parseISO(n.updated_at).getTime() - parseISO(n.created_at).getTime() > 6e4;
@@ -77487,7 +77608,7 @@ function NoteRow({ note: n, open, onToggle, onEdit }) {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { id, className: cn("handover-card-body space-y-4 border-t border-border/60 bg-muted/30 px-4 py-4 sm:px-5 print:bg-transparent", !open && "hidden"), children: [
-      jobs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "Needs doing", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1.5 space-y-2", children: jobs.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx(JobLine, { item: i }, i.id)) }) }),
+      jobs2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "Needs doing", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1.5 space-y-2", children: jobs2.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx(JobLine, { item: i }, i.id)) }) }),
       info.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "For info", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1.5 space-y-2", children: info.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "text-sm", children: [
         i.text,
         /* @__PURE__ */ jsxRuntimeExports.jsx(Under, { words: [tagLabel(i.tag), i.show_until && `Every watch sees it until ${format(parseISO(i.show_until), "EEE d MMM")}`] })
