@@ -6,6 +6,7 @@ import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,7 @@ import type { shift_adjustments } from "@/client";
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import { hoursText, monthName, overtimeByMonth, thisMonth } from "@/lib/overtime";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { didntLoad } from "@/lib/loads";
 import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +125,7 @@ export function ProfileShiftAdjustmentsSection({
   return (
     <div className="flex flex-col gap-4">
       {/* ── Overtime, month by month ── */}
-      {(overtimeMonths.length > 0 || canManage) && !adjustmentsQ.isLoading && (
+      {(overtimeMonths.length > 0 || canManage) && adjustmentsQ.data && (
         <section aria-label="Overtime by month" className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
           <h2 className="text-sm font-semibold">Overtime</h2>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -161,7 +163,9 @@ export function ProfileShiftAdjustmentsSection({
           )}
         </header>
 
-        {adjustmentsQ.isLoading ? (
+        {didntLoad(adjustmentsQ) ? (
+          <DidntLoad what="The shift adjustments" of={adjustmentsQ} className="border-t border-border/60 px-4 py-8 text-center" />
+        ) : !adjustmentsQ.data ? (
           <div className="space-y-2 border-t border-border/60 p-4">
             {[...Array(2)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
           </div>

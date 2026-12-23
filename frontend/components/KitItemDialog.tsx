@@ -5,7 +5,9 @@ import type { appliance } from "@/client";
 import backend from "@/lib/backend";
 import { kitMatches } from "@/lib/j4Board";
 import { kitSections, whereKept } from "@/lib/kitList";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
@@ -54,12 +56,12 @@ function Finder({ applianceId, like, onBoard, blockOnBoard, action, busy, onPick
 }) {
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Item | null>(null);
-  const { data, isLoading } = useQuery({
+  const kitQ = useQuery({
     queryKey: ["equipment", applianceId],
     queryFn: () => backend.appliance.listEquipment({ appliance_id: applianceId! }),
     enabled: applianceId !== null,
   });
-  const kit = data?.items ?? [];
+  const kit = kitQ.data?.items ?? [];
   const words = search.trim().toLowerCase();
   const found = words ? kit.filter((i) => `${i.name} ${i.locker ?? ""} ${i.shelf ?? ""}`.toLowerCase().includes(words)) : kit;
   const likely = words || !like ? [] : kitMatches(like, kit).slice(0, 4);
@@ -103,7 +105,9 @@ function Finder({ applianceId, like, onBoard, blockOnBoard, action, busy, onPick
         <SearchField aria-label="Find a kit item" placeholder="Name or locker" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <DialogBody>
-        {isLoading ? (
+        {didntLoad(kitQ) ? (
+          <DidntLoad what="The kit list" of={kitQ} variant="plain" />
+        ) : !kitQ.data ? (
           <div className="space-y-2">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
         ) : kit.length === 0 ? (
           <EmptyState variant="plain" icon={PackageOpen} title="No kit list yet" description="A Watch or Crew Commander adds it from the Appliances tab." />

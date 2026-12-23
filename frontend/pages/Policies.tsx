@@ -4,6 +4,7 @@ import { AlertTriangle, Download, FileSpreadsheet, FileText, MoreHorizontal, Sea
 import { useAuth } from "@/App";
 import { useBackend } from "@/lib/backend";
 import { DOC_KIND_LABEL, docKind, docTitle, type DocKind } from "@/lib/docTitle";
+import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
 import { cn } from "@/lib/utils";
 import type { policy } from "@/client";
@@ -11,6 +12,7 @@ import { useConfirm } from "@/components/ConfirmBox";
 import LibraryTabs from "@/components/library/LibraryTabs";
 import PolicyUpload, { DOC_CATEGORIES } from "@/components/PolicyUpload";
 import { PolicyAckReceipts, PolicyReadStatus, usePolicyAck } from "@/components/PolicyAckControls";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -46,11 +48,11 @@ export default function Policies() {
   const [uploading, setUploading] = useState(false);
   const confirm = useConfirm();
 
-  const { data, isLoading, isError } = useQuery({
+  const docsQ = useQuery({
     queryKey: ["policies"],
     queryFn: () => backend.policy.list({ limit: 100 }),
   });
-  const docs = (data?.policies ?? []) as policy.PolicyDoc[];
+  const docs = (docsQ.data?.policies ?? []) as policy.PolicyDoc[];
 
   // The usual categories, plus any an older upload was given.
   const categories = [...new Set<string>([...DOC_CATEGORIES, ...docs.map((d) => d.category).filter((c): c is string => !!c)])].sort();
@@ -107,7 +109,9 @@ export default function Policies() {
         </div>
       )}
 
-      {isLoading ? (
+      {didntLoad(docsQ) ? (
+        <DidntLoad what="The documents" of={docsQ} variant="card" />
+      ) : !docsQ.data ? (
         <div className="space-y-px overflow-hidden rounded-2xl border bg-card shadow-card">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="flex items-center gap-3.5 px-4 py-3.5 sm:px-5">
@@ -116,8 +120,6 @@ export default function Policies() {
             </div>
           ))}
         </div>
-      ) : isError ? (
-        <EmptyState icon={AlertTriangle} title="The documents couldn't be loaded" description="Try again in a minute." />
       ) : docs.length === 0 ? (
         <EmptyState
           icon={FileText}

@@ -1,11 +1,16 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3, BookMarked, Calendar, CheckSquare, ClipboardList, FileCheck, FileText, Flame, GraduationCap, Link2,
   ListChecks, Loader2, Megaphone, Phone, Target, Truck, Users, type LucideIcon,
 } from "lucide-react";
 import backend from "@/lib/backend";
-import { useFeatureFlags, type FeatureFlags } from "@/lib/feature-flags";
+import { SETTINGS_KEY, useFeatureFlags, type FeatureFlags } from "@/lib/feature-flags";
+import { didntLoad } from "@/lib/loads";
+import type { settings } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -55,9 +60,12 @@ const PHASES: { title: string; pages: Page[] }[] = [
 
 /** Admin → What firefighters see: a switch for each page, saved together. */
 export function FirefighterPages() {
-  const { flags, isLoaded, refetch } = useFeatureFlags();
+  const { flags, asked } = useFeatureFlags();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
-  // Only the switches moved since the last save, so a slow load can't be saved over.
+  // Saving sends every switch, so there's nothing to move until they're in.
+  const known = !!asked?.data;
+  // Only the switches moved since the last save.
   const [moved, setMoved] = useState<Partial<FeatureFlags>>({});
   const [saving, setSaving] = useState(false);
   const isOn = (key: keyof FeatureFlags) => moved[key] ?? flags[key] ?? false;
@@ -70,8 +78,11 @@ export function FirefighterPages() {
   const save = async () => {
     setSaving(true);
     try {
-      await backend.settings.updateFeatureFlags({ feature_flags: { ...flags, ...moved } });
-      await refetch();
+      const feature_flags = { ...flags, ...moved };
+      await backend.settings.updateFeatureFlags({ feature_flags });
+      // What was sent is what's on now, whether or not it can be asked for again.
+      queryClient.setQueryData<settings.SystemSettings>(SETTINGS_KEY, (was) => was && { ...was, feature_flags });
+      void queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
       setMoved({});
       toast({ title: "Saved", description: "Firefighters see the change the next time they open the app." });
     } catch (e) {
@@ -81,6 +92,7 @@ export function FirefighterPages() {
     }
   };
 
+  if (asked && didntLoad(asked)) return <DidntLoad what="What's switched on" of={asked} variant="card" />;
   return (
     <div className="space-y-4">
       <p className="max-w-3xl text-sm text-muted-foreground">
@@ -96,10 +108,10 @@ export function FirefighterPages() {
               <header className="flex min-h-[3.75rem] items-center justify-between gap-3 px-4 py-3 sm:px-5">
                 <div>
                   <h2 className="text-sm font-semibold">{phase.title}</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{on === phase.pages.length ? "All on" : on === 0 ? "All off" : `${on} of ${phase.pages.length} on`}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{!known ? "Loading…" : on === phase.pages.length ? "All on" : on === 0 ? "All off" : `${on} of ${phase.pages.length} on`}</p>
                 </div>
-                {on < phase.pages.length && (
-                  <Button variant="outline" size="sm" disabled={!isLoaded} onClick={() => phase.pages.forEach((p) => put(p.key, true))}>Turn all on</Button>
+                {known && on < phase.pages.length && (
+                  <Button variant="outline" size="sm" disabled={saving} onClick={() => phase.pages.forEach((p) => put(p.key, true))}>Turn all on</Button>
                 )}
               </header>
               <ul className="divide-y divide-border/60 border-t border-border/60">
@@ -111,7 +123,9 @@ export function FirefighterPages() {
                         <span className="block text-sm font-medium">{label}</span>
                         <span className="block text-xs leading-relaxed text-muted-foreground">{about}</span>
                       </span>
-                      <Switch checked={isOn(key)} disabled={!isLoaded || saving} onCheckedChange={(v) => put(key, v)} />
+                      {known
+                        ? <Switch checked={isOn(key)} disabled={saving} onCheckedChange={(v) => put(key, v)} />
+                        : <Skeleton className="h-5 w-9 shrink-0 rounded-full" />}
                     </label>
                   </li>
                 ))}

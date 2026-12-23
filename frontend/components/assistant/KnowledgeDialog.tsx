@@ -6,8 +6,10 @@ import backend from "@/lib/backend";
 import type { assistant } from "@/client";
 import { docTitle } from "@/lib/docTitle";
 import { ukDate } from "@/lib/ukDate";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -46,7 +48,8 @@ function Knowledge({ focusNote, onClose }: { focusNote: number | null; onClose: 
   const { toast } = useToast();
   const [view, setView] = useState<"documents" | "notes">(focusNote ? "notes" : "documents");
   const [progress, setProgress] = useState<string | null>(null);
-  const { data, isLoading, isError } = useQuery({ queryKey: KNOWLEDGE_KEY, queryFn: () => backend.assistant.getKnowledge() });
+  const knowledgeQ = useQuery({ queryKey: KNOWLEDGE_KEY, queryFn: () => backend.assistant.getKnowledge() });
+  const data = knowledgeQ.data;
 
   const readAll = useMutation({
     mutationFn: async () => {
@@ -88,9 +91,9 @@ function Knowledge({ focusNote, onClose }: { focusNote: number | null; onClose: 
             { value: "notes", label: data ? `Notes (${notes.length})` : "Notes" },
           ]}
         />
-        {isError ? (
-          <p role="alert" className="text-sm text-destructive">This didn't load. Close it and try again in a minute.</p>
-        ) : isLoading ? (
+        {didntLoad(knowledgeQ) ? (
+          <DidntLoad what="What the assistant has read" of={knowledgeQ} />
+        ) : !data ? (
           <div className={LIST} aria-busy="true">
             {[...Array(6)].map((_, i) => <div key={i} className="space-y-2 px-4 py-3"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/4" /></div>)}
           </div>

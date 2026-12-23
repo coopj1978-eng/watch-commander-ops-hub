@@ -204,7 +204,8 @@ export default function Tasks() {
   // ── Mutations ────────────────────────────────────────────────────────────
   const createTaskMutation = useMutation({
     mutationFn: async (data: any) => backend.task.create({ ...data, assigned_by: user?.id || "" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+    // Not waited for: a new card opens as soon as it's made, not once the whole board has come again.
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tasks"] }); },
     onError: (err: Error) => toast({ title: "The task wasn't added", description: err.message || "Check your connection and try again.", variant: "destructive" }),
   });
 
@@ -242,11 +243,20 @@ export default function Tasks() {
       position: 0,
       ...goesOn,
     }).then((newTask) => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
       setIsNewTask(true);
       setSelectedTask(newTask as unknown as Task);
     }).catch(() => {});
   };
+
+  // Which shift a new card goes on isn't known until the board's in, so one
+  // asked for sooner waits for it ("?new=1", below) rather than go on with no date.
+  const boardIn = columns.length > 0 && !!(onOpenShift || shift);
+  const startNewTask = () => {
+    if (boardIn) handleNewTask();
+    else setSearchParams((p) => { p.set("new", "1"); return p; }, { replace: true });
+  };
+  // And there's nothing to add one to when what's open didn't load.
+  const notIn = viewMode !== "board" ? didntLoad(tasksQ) : planShift ? didntLoad(plan) : didntLoad(shiftQ, columnsQ);
 
   // A task opened from the calendar's event card arrives in router state.
   useEffect(() => {
@@ -258,10 +268,10 @@ export default function Tasks() {
 
   // "?new=1" (the quick-add button) opens a new card once the board has loaded.
   useEffect(() => {
-    if (searchParams.get("new") !== "1" || columns.length === 0 || !shift) return;
+    if (searchParams.get("new") !== "1" || !boardIn) return;
     setSearchParams((p) => { p.delete("new"); return p; }, { replace: true });
     handleNewTask();
-  }, [searchParams, columns.length, shift]);
+  }, [searchParams, boardIn]);
 
   // "?task=12" (a "Task for you" notification) opens that card once it's loaded.
   const linkedTask = Number(searchParams.get("task")) || null;
@@ -364,6 +374,10 @@ export default function Tasks() {
       old && { ...old, items: old.items.filter((i) => Number(i.task?.id) !== Number(taskId)) });
 
   const handleUseTemplate = (template: TaskTemplate) => {
+    if (!boardIn) {
+      toast({ variant: "info", title: "The board hasn't loaded yet", description: "Try again once it has, so the check goes on the right shift." });
+      return;
+    }
     const firstCol = columns[0];
     const checklist: ChecklistItem[] = (template.checklist ?? []).map((item) => ({ ...item, done: false }));
     createTaskMutation.mutateAsync({
@@ -570,11 +584,12 @@ export default function Tasks() {
 
                 <button
                   type="button"
-                  onClick={handleNewTask}
-                  className="cal-focus"
+                  onClick={startNewTask}
+                  disabled={notIn}
+                  className="cal-focus cursor-pointer disabled:cursor-default disabled:opacity-50"
                   style={{
                     height: 46, padding: "0 8px 0 20px", borderRadius: 999, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)",
-                    font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
+                    font: "inherit", fontSize: 14, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 10,
                     boxShadow: "0 8px 20px rgba(67,56,202,.32)",
                   }}
                 >
@@ -733,10 +748,10 @@ export default function Tasks() {
       </div>
 
       {/* ── Phone: Create Task button above the bottom bar ─────────────────── */}
-      {isPhone && (
+      {isPhone && !notIn && (
         <button
           type="button"
-          onClick={handleNewTask}
+          onClick={startNewTask}
           className={`cal-focus transition-[transform,opacity] duration-200 ${tuckedAway ? TUCKED_AWAY : ""}`}
           style={{
             position: "fixed", right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))", zIndex: 40,

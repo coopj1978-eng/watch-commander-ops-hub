@@ -1,4 +1,6 @@
 import { Check, ChevronRight } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { QUALIFICATIONS, drivingSkill, qualificationForSkill, type QualificationKey } from "@/lib/qualifications";
 
@@ -28,13 +30,13 @@ function expiryNote(s?: SkillLite): { text: string; tone: "warning" | "critical"
 }
 
 export function QualificationsPanel({
-  held, driving, skills, loading = false, editing, onToggle, onOpenSkills,
+  held, driving, skills, asked, editing, onToggle, onOpenSkills,
 }: {
   held: Record<QualificationKey, boolean>;
   driving: { lgv: boolean; erd: boolean };
   skills: SkillLite[];
-  /** The skills haven't arrived yet, so "None recorded" would be wrong. */
-  loading?: boolean;
+  /** Where the skills come from: until they're in, "None recorded" would be wrong. */
+  asked: Asked;
   editing: boolean;
   onToggle: (key: QualificationKey) => void;
   onOpenSkills: () => void;
@@ -136,7 +138,9 @@ export function QualificationsPanel({
             Dates & renewals <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
-        {others.length ? (
+        {didntLoad(asked) ? (
+          <DidntLoad what="Their skills" so="so a date that's running out won't show above" of={asked} className="text-xs" />
+        ) : others.length ? (
           <ul className="flex flex-wrap gap-1.5">
             {others.map((s) => {
               const note = expiryNote(s);
@@ -158,7 +162,7 @@ export function QualificationsPanel({
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">{loading ? "Loading…" : "None recorded."}</p>
+          <p className="text-xs text-muted-foreground">{asked.data ? "None recorded." : "Loading…"}</p>
         )}
       </div>
       {editing && (

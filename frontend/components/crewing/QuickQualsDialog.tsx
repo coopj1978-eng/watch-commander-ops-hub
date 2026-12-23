@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { DriverPathwayStatus, UpdateProfileRequest } from "~backend/profile/types";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { QUALIFICATIONS, type QualificationKey } from "@/lib/qualifications";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -54,12 +56,13 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
   const userId = shown?.userId ?? "";
 
   // The same query (and cache) as the profile page.
-  const { data: profile, isLoading, isError } = useQuery({
+  const profileQ = useQuery({
     queryKey: ["profile", userId],
     queryFn: () => backend.profile.getByUser(userId),
     enabled: !!target,
-    retry: false,
   });
+  const profile = profileQ.data;
+  const noProfile = useRefusal(profileQ);
 
   const savedDriving: Driving = profile?.driver?.lgv ? (profile.driver.erd ? "driver" : "lgv") : "none";
   const savedErd = profile?.driverPathway?.erdPassedDate ?? "";
@@ -123,9 +126,11 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
               </p>
             )}
 
-            {isLoading ? (
-              <div className="space-y-3" aria-busy="true">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
-            ) : isError || !profile ? (
+            {!profile && !noProfile ? (
+              didntLoad(profileQ)
+                ? <DidntLoad what="Their qualifications" of={profileQ} />
+                : <div className="space-y-3" aria-busy="true">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
+            ) : !profile ? (
               <p className="text-sm text-muted-foreground">
                 There's no profile for {shown?.name} yet, so there's nothing to change here. Open their record in People to set one up.
               </p>

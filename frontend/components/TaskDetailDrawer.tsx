@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { loadImageFile } from "@/lib/loadImage";
+import { didntLoad } from "@/lib/loads";
 import {
   X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink, Eye, Lock,
 } from "lucide-react";
@@ -164,7 +166,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const [assignedTo, setAssignedTo] = useState("");
   // A task you gave yourself: nobody else sees it. The server says which.
   const [onlyMe, setOnlyMe] = useState(false);
-  const { data: people } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backend.profile.listWithUsers({ limit: 500 })).people ?? [],
     staleTime: 5 * 60 * 1000,
@@ -576,11 +578,12 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   // A WC/CC (or the admin) can give it to anyone; anyone else can take it
   // themselves or hand it back — the same rule as the server.
   const canAssignOthers = userRole === "WC" || userRole === "CC" || !!user?.is_admin;
-  const assignees = assigneeList(people ?? [], watchUnit || user?.watch_unit || "")
+  const assignees = assigneeList(peopleQ.data ?? [], watchUnit || user?.watch_unit || "")
     .filter((p) => canAssignOthers || p.id === user?.id || p.id === assignedTo);
-  const assignedName = assignedTo === user?.id ? "Me" : people?.find((p) => p.user.id === assignedTo)?.user.name ?? "…";
+  const assignedName = assignedTo === user?.id ? "Me" : peopleQ.data?.find((p) => p.user.id === assignedTo)?.user.name ?? (didntLoad(peopleQ) ? "Someone else" : "…");
   const note = (text: string) => <span style={{ color: "var(--cal-muted)" }}> · {text}</span>;
   const assigneeSelect = (id: string) => (
+    <>
     <Select value={assignedTo || "__none__"} onValueChange={handleAssignChange} disabled={!canEdit}>
       <SelectTrigger id={id} aria-describedby={`${id}-seen`} className="tdd-field cal-focus">
         <SelectValue>{assignedTo ? assignedName : "Nobody in particular"}</SelectValue>
@@ -598,6 +601,8 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
         ))}
       </SelectContent>
     </Select>
+    {canEdit && didntLoad(peopleQ) && <DidntLoad what="The names" of={peopleQ} className="text-[13px]" />}
+    </>
   );
   const seenBy = (id: string) => (
     <span id={`${id}-seen`} className="flex items-center gap-1.5" style={{ fontSize: 12.5, color: onlyMe ? "var(--cal-ink)" : "var(--cal-muted)" }}>

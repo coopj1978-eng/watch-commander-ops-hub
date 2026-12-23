@@ -15,8 +15,10 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useConfirm } from "@/components/ConfirmBox";
 import { LineForm, RenameSection, SectionField } from "@/components/library/SectionBoxes";
+import { didntLoad } from "@/lib/loads";
 import { useKept } from "@/lib/useKept";
 import { bySection, hostOf, isInternal, textMatches } from "@/lib/guideMarkup";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -40,11 +42,11 @@ export default function Links() {
   const shown = useKept(draft);
   const [renaming, setRenaming] = useState<string | null>(null);
 
-  const { data, isLoading, isError } = useQuery({
+  const linksQ = useQuery({
     queryKey: ["station-links"],
     queryFn: async () => (await backend.library.listLinks()).links,
   });
-  const links = data ?? [];
+  const links = linksQ.data ?? [];
   const all = useMemo(() => bySection(links), [links]);
   const sections = useMemo(
     () => bySection(links.filter((l) => textMatches(query, l.title, l.section, l.note, hostOf(l.url)))),
@@ -109,10 +111,10 @@ export default function Links() {
         <SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a system or site" aria-label="Search links" />
       )}
 
-      {isLoading ? (
+      {didntLoad(linksQ) ? (
+        <DidntLoad what="The links" of={linksQ} variant="card" />
+      ) : !linksQ.data ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
-      ) : isError ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">The links couldn't be loaded. Try again in a minute.</div>
       ) : links.length === 0 ? (
         <EmptyState
           icon={Link2}

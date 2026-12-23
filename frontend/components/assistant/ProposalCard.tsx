@@ -4,7 +4,9 @@ import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, Clock, FilePen, Gradu
 import backend from "@/lib/backend";
 import type { assistant, shift_adjustments } from "@/client";
 import { useAuth } from "@/App";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { toilAfter } from "@/lib/toil";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FORM_FILE_KEY, FormDetails, FormFileActions, type FormCardPayload } from "./FormCard";
@@ -63,9 +65,9 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     queryKey: ["assistant-card-preview", p.id],
     queryFn: () => backend.shift_adjustments.previewRequest(p.payload as shift_adjustments.RequestDraft),
     enabled: isBooking && p.status === "pending",
-    retry: false,
     staleTime: 60_000,
   });
+  const no = useRefusal(preview);
   // TOIL can be booked ahead of the hours being on the hub: say so first.
   const { user } = useAuth();
   const toil = p.kind === "toil" ? (p.payload as shift_adjustments.CreateShiftAdjustmentRequest) : null;
@@ -81,6 +83,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     : null;
 
   const warnings = [
+    ...(no ? [{ key: "no", label: "The hub won't book this", detail: no.message }] : []),
     ...(preview.data?.checks ?? []).filter((c) => c.state === "warn" || c.state === "fail"),
     ...(after?.short ? [{ key: "toil_hours", label: "TOIL hours", detail: after.text }] : []),
   ];
@@ -158,6 +161,9 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
                 </li>
               ))}
             </ul>
+          )}
+          {p.status === "pending" && !no && didntLoad(preview, hours) && (
+            <DidntLoad what={toil ? "The TOIL hours" : "The hub's checks on this"} so={toil ? "so check there are enough" : "so look it over before you confirm"} of={[preview, hours]} className="mt-1.5 text-xs" />
           )}
           {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-success"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
           {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped, so it wasn't filled in." : "Skipped, so it wasn't added."}</p>}

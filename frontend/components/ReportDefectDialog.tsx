@@ -6,8 +6,10 @@ import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { localTodayIso } from "@/lib/absences";
 import { outstanding } from "@/lib/j4Board";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useBoardDefects } from "@/components/J4Board";
+import { DidntLoad } from "@/components/DidntLoad";
 import { KitItemDialog } from "@/components/KitItemDialog";
 import { WATCHES } from "@/components/WatchPerson";
 import { Button } from "@/components/ui/button";
@@ -76,12 +78,12 @@ function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () =
   const [watch, setWatch] = useState<string>(WATCHES.find((w) => w.toLowerCase() === (user?.watch_unit ?? "").toLowerCase()) ?? "");
   const [ordered, setOrdered] = useState(false);
 
-  const { data: list } = useQuery({
+  const appliancesQ = useQuery({
     queryKey: ["appliances"],
     queryFn: () => backend.appliance.listAppliances({}),
   });
-  const { data: lines = [] } = useBoardDefects();
-  const onBoard = new Set(lines.filter(outstanding).flatMap((d) => d.equipment_item_id ?? []));
+  const boardQ = useBoardDefects();
+  const onBoard = new Set((boardQ.data ?? []).filter(outstanding).flatMap((d) => d.equipment_item_id ?? []));
 
   // Kit from the list says enough with "Missing"; a typed-in line needs remarks.
   const ready = kind === "equipment"
@@ -123,9 +125,10 @@ function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () =
             <Select value={applianceId} onValueChange={(v) => { setApplianceId(v); setKit(null); }}>
               <SelectTrigger><SelectValue placeholder="Pick one" /></SelectTrigger>
               <SelectContent>
-                {(list?.appliances ?? []).map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.call_sign}, {a.name}</SelectItem>)}
+                {(appliancesQ.data?.appliances ?? []).map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.call_sign}, {a.name}</SelectItem>)}
               </SelectContent>
             </Select>
+            {didntLoad(appliancesQ) && <DidntLoad what="The appliances" of={appliancesQ} className="text-[13px]" />}
           </Field>
         )}
 
@@ -143,6 +146,7 @@ function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () =
                 {kit?.name ?? (applianceId ? "Find it on the kit list" : "Pick the appliance first")}
                 <ChevronsUpDown className="text-muted-foreground" />
               </Button>
+              {didntLoad(boardQ) && <DidntLoad what="What's on the board" so="so check it isn't there already" of={boardQ} className="text-[13px]" />}
             </Field>
             <Field label="What's wrong?" group>
               <Segmented
@@ -225,7 +229,7 @@ function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () =
         onClose={() => setPicking(false)}
         applianceId={applianceId ? Number(applianceId) : null}
         title="Which kit item?"
-        about={`On ${list?.appliances.find((a) => String(a.id) === applianceId)?.call_sign ?? "the appliance"}'s kit list.`}
+        about={`On ${appliancesQ.data?.appliances.find((a) => String(a.id) === applianceId)?.call_sign ?? "the appliance"}'s kit list.`}
         onBoard={onBoard}
         onPick={(i) => { setKit(i); setPicking(false); }}
       />

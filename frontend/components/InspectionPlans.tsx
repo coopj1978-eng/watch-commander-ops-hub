@@ -6,8 +6,10 @@ import { watchInPlan, watchInYear } from "~backend/lib/multistoryProgramme";
 import backend from "@/lib/backend";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { useCanManageInspections } from "@/lib/rbac";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { WatchBadge } from "@/components/WatchBadge";
 import { WATCHES } from "@/components/WatchPerson";
@@ -118,7 +120,8 @@ function SiteList({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
   const shown = (site: Site): Site => (quarterly ? { ...site, watches: site.watches.map((x) => x && watchInYear(x, year)) } : site);
   const stored = (d: Draft): Draft => (quarterly ? { ...d, watches: d.watches.map((x) => x && watchInPlan(x, year)) } : d);
 
-  const { data: sites, isError, refetch } = useQuery({ queryKey: [queryKey], queryFn: list });
+  const sitesQ = useQuery({ queryKey: [queryKey], queryFn: list });
+  const sites = sitesQ.data;
 
   const save = useMutation({
     mutationFn: ({ run }: { run: () => Promise<unknown>; done?: string }) => run(),
@@ -168,10 +171,8 @@ function SiteList({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
         </div>
       </header>
 
-      {isError ? (
-        <p className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          The list didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
-        </p>
+      {didntLoad(sitesQ) ? (
+        <DidntLoad what="The list" of={sitesQ} className="border-t border-border/60 px-4 py-8 text-center" />
       ) : !sites ? (
         <div className="space-y-2 border-t border-border/60 p-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
       ) : sites.length === 0 ? (

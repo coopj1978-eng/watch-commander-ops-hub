@@ -5,8 +5,10 @@ import { AlertTriangle, CheckCheck, ChevronDown, Eye, Megaphone, Plus, Trash2 } 
 import { useAuth } from "@/App";
 import type { bulletin } from "@/client";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { NewBulletinDialog } from "@/components/NewBulletinDialog";
 import { PageHeader } from "@/components/PageHeader";
@@ -60,15 +62,9 @@ function BulletinList({ tab, openId, onToggle }: { tab: Tab; openId: number | nu
     queryFn: () => backend.bulletin.list({ include_read: all, limit: 100 }),
   });
 
-  if (q.isLoading) return <Skeleton className="h-56 w-full rounded-2xl" />;
-  if (q.isError) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        The bulletins didn't load. <Button variant="link" className="h-auto p-0" onClick={() => q.refetch()}>Try again</Button>
-      </p>
-    );
-  }
-  const bulletins = q.data?.bulletins ?? [];
+  if (didntLoad(q)) return <DidntLoad what="The bulletins" of={q} variant="card" />;
+  if (!q.data) return <Skeleton className="h-56 w-full rounded-2xl" />;
+  const { bulletins } = q.data;
   if (bulletins.length === 0) {
     return all
       ? <EmptyState icon={Megaphone} title="No bulletins posted yet" />
@@ -172,14 +168,8 @@ function Readers({ id }: { id: number }) {
     queryFn: () => backend.bulletin.getStats(id),
     staleTime: 30_000,
   });
-  if (q.isLoading) return <Skeleton className="h-24 w-full max-w-md" />;
-  if (!q.data) {
-    return (
-      <p className="text-[13px] text-muted-foreground">
-        Who has read it didn't load. <Button variant="link" className="h-auto p-0 text-[13px]" onClick={() => q.refetch()}>Try again</Button>
-      </p>
-    );
-  }
+  if (didntLoad(q)) return <DidntLoad what="Who has read it" of={q} className="text-[13px]" />;
+  if (!q.data) return <Skeleton className="h-24 w-full max-w-md" />;
   const { bulletin: b, audience } = q.data;
   const at = (when?: string) => (when ? format(parseISO(when), "d MMM, HH:mm") : "");
   const groups = [

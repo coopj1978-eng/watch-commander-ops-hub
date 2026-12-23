@@ -13,8 +13,10 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useConfirm } from "@/components/ConfirmBox";
 import { LineForm, RenameSection, SectionField } from "@/components/library/SectionBoxes";
+import { didntLoad } from "@/lib/loads";
 import { useKept } from "@/lib/useKept";
 import { groupContacts, sectionNames, splitNumbers, type ContactLine } from "@/lib/contacts";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -50,11 +52,11 @@ export default function Contacts() {
   const shown = useKept(draft);
   const [renaming, setRenaming] = useState<string | null>(null);
 
-  const { data, isLoading, isError } = useQuery({
+  const contactsQ = useQuery({
     queryKey: ["contacts"],
     queryFn: async () => (await backend.contacts.list()).contacts as ContactLine[],
   });
-  const lines = data ?? [];
+  const lines = contactsQ.data ?? [];
   const sections = useMemo(() => groupContacts(lines, query), [lines, query]);
   const headings = useMemo(() => sectionNames(lines), [lines]);
 
@@ -133,12 +135,12 @@ export default function Contacts() {
         <SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a name, station or number" aria-label="Search contacts" />
       )}
 
-      {isLoading ? (
+      {didntLoad(contactsQ) ? (
+        <DidntLoad what="The contacts" of={contactsQ} variant="card" />
+      ) : !contactsQ.data ? (
         <div className="grid gap-4 lg:grid-cols-2">
           {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}
         </div>
-      ) : isError ? (
-        <EmptyState icon={Phone} title="The contacts couldn't be loaded" description="Pull down to refresh, or try again in a minute." />
       ) : lines.length === 0 ? (
         <EmptyState
           icon={Phone}

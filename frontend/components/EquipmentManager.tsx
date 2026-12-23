@@ -4,8 +4,10 @@ import { ArrowDown, ArrowUp, Loader2, MoreHorizontal, Package, Pencil, Plus, Tra
 import type { appliance } from "@/client";
 import backend from "@/lib/backend";
 import { CATEGORY_LABELS, kitSections, lockersOf, moveItem, moveSection, shelvesOf } from "@/lib/kitList";
+import { didntLoad } from "@/lib/loads";
 import { useIsWatchCommander } from "@/lib/rbac";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { KitLocker, KitLockers, KitShelf } from "@/components/KitLocker";
 import { Button } from "@/components/ui/button";
@@ -63,12 +65,12 @@ export default function EquipmentManager({ open, onOpenChange, applianceId, appl
   // Which lockers are open; null until one is opened or closed by hand.
   const [opened, setOpened] = useState<ReadonlySet<string> | null>(null);
 
-  const { data, isError, refetch } = useQuery({
+  const kitQ = useQuery({
     queryKey: ["equipment", applianceId],
     queryFn: () => backend.appliance.listEquipment({ appliance_id: applianceId }),
     enabled: open,
   });
-  const items = data?.items ?? [];
+  const items = kitQ.data?.items ?? [];
   const sections = kitSections(items);
   const lockerSections = sections.filter((s) => s.isLocker);
   const longList = items.length > LONG_LIST;
@@ -185,11 +187,9 @@ export default function EquipmentManager({ open, onOpenChange, applianceId, appl
           </DialogHeader>
 
           <DialogBody className="space-y-3">
-            {isError ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                The kit list didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
-              </p>
-            ) : !data ? (
+            {didntLoad(kitQ) ? (
+              <DidntLoad what="The kit list" of={kitQ} className="py-6 text-center" />
+            ) : !kitQ.data ? (
               <div className="space-y-2">{[...Array(7)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
             ) : items.length === 0 ? (
               <EmptyState

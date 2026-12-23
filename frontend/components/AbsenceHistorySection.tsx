@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ import { AlertTriangle, CalendarOff, CheckCircle2, FileImage, HeartPulse, Loader
 import type { AbsenceType } from "~backend/absence/types";
 import { invalidateAbsenceViews, localTodayIso, fitQuestion } from "@/lib/absences";
 import { HANDBOOK_TRIGGERS, checkSickness, countDays } from "~backend/lib/sicknessMath";
+import { SETTINGS_KEY } from "@/lib/feature-flags";
+import { didntLoad } from "@/lib/loads";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
 import { ukDate } from "@/lib/ukDate";
 import { useKept } from "@/lib/useKept";
@@ -79,13 +82,13 @@ export function AbsenceHistorySection({
   const confirm = useConfirm();
   const queryClient = useQueryClient();
 
-  const { data, isLoading, isError } = useQuery({
+  const absencesQ = useQuery({
     queryKey: ["absences", userId],
     queryFn: async () => backend.absence.list({ user_id: userId, limit: 200 }),
     enabled: !!userId,
   });
 
-  const absences = data?.absences ?? [];
+  const absences = absencesQ.data?.absences ?? [];
 
   // Duty days: the shifts their watch's rota had them on (as the backend counts).
   const isDutyDay = useMemo(() => {
@@ -116,7 +119,7 @@ export function AbsenceHistorySection({
   // The absence triggers in force (Admin → Absence; the Attendance
   // Management Handbook's unless changed).
   const { data: settings } = useQuery({
-    queryKey: ["system-settings"],
+    queryKey: SETTINGS_KEY,
     queryFn: () => backend.settings.get(),
     staleTime: 5 * 60 * 1000,
   });
@@ -239,9 +242,9 @@ export function AbsenceHistorySection({
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
         <header className="px-4 py-4 sm:px-5">
           <h2 className="text-sm font-semibold">Absences</h2>
-          {isLoading ? (
-            <Skeleton className="mt-2 h-10 w-64 max-w-full" />
-          ) : !isError && (
+          {!absencesQ.data ? (
+            !didntLoad(absencesQ) && <Skeleton className="mt-2 h-10 w-64 max-w-full" />
+          ) : (
             <>
               <dl className="mt-1.5 grid gap-x-8 gap-y-1 text-sm sm:flex">
                 <div className="flex gap-2"><dt className="shrink-0 text-muted-foreground">Last 6 months</dt><dd className="font-medium">{summary(check.six)}</dd></div>
@@ -254,12 +257,12 @@ export function AbsenceHistorySection({
           )}
         </header>
 
-        {isLoading ? (
+        {didntLoad(absencesQ) ? (
+          <DidntLoad what="The absences" of={absencesQ} className="border-t border-border/60 px-4 py-8 text-center" />
+        ) : !absencesQ.data ? (
           <div className="space-y-2 border-t border-border/60 p-4" aria-label="Loading absences">
             {[0, 1].map((i) => <Skeleton key={i} className="h-12" />)}
           </div>
-        ) : isError ? (
-          <p className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">Couldn't load the absences. Check your connection and try again.</p>
         ) : absences.length === 0 ? (
           <EmptyState variant="plain" icon={CalendarOff} title="No absences recorded" className="border-t border-border/60" />
         ) : (

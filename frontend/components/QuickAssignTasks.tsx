@@ -4,6 +4,8 @@ import { useAuth } from "@/App";
 import { getNextShiftDate } from "@/lib/shiftRota";
 import { useMyCrew } from "@/lib/myCrew";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +34,8 @@ export function QuickAssignTasks() {
 
   const [selectedFFs, setSelectedFFs] = useState<Set<string>>(new Set());
 
-  const { data: users, isLoading } = useMyCrew();
+  const crewQ = useMyCrew();
+  const users = crewQ.data;
 
   const bulkAssignMutation = useMutation({
     mutationFn: async () => {
@@ -185,7 +188,9 @@ export function QuickAssignTasks() {
 
           <div className="space-y-2" role="group" aria-label="Who it's for">
             <p className="text-sm font-medium">Who it's for</p>
-            {isLoading ? (
+            {didntLoad(crewQ) ? (
+              <DidntLoad what="Your watch's names" of={crewQ} />
+            ) : crewQ.isLoading ? (
               <Skeleton className="h-9 w-full" />
             ) : !users?.length ? (
               <p className="text-sm text-muted-foreground">There are no firefighters on your watch yet.</p>

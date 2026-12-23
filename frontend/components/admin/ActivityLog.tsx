@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, History, ListFilter, SearchX } from "lucide-react";
 import backend from "@/lib/backend";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { aboutWhat, dayHeading, DONE_CHOICES, everything, KIND_CHOICES, whatHappened } from "@/lib/activityWords";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
@@ -38,7 +40,7 @@ export function ActivityLog() {
   const names = useMemo(() => new Map(people.map((p) => [p.id, p.name])), [people]);
   const nameOf = (id: string) => names.get(id);
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const logQ = useQuery({
     queryKey: ["activity-log", filters, page],
     queryFn: () => backend.admin.getActivityLog({
       limit: PAGE_SIZE,
@@ -51,8 +53,8 @@ export function ActivityLog() {
     }),
     placeholderData: (prev) => prev,
   });
-  const total = data?.total ?? 0;
-  const logs = data?.logs ?? [];
+  const total = logQ.data?.total ?? 0;
+  const logs = logQ.data?.logs ?? [];
   const last = Math.min((page + 1) * PAGE_SIZE, total);
 
   // Newest first, a heading for each day.
@@ -69,7 +71,7 @@ export function ActivityLog() {
         <div>
           <h2 className="text-sm font-semibold">Who did what, newest first</h2>
           <p className="mt-0.5 text-xs text-muted-foreground" aria-live="polite">
-            {isLoading ? "Loading…" : filtering ? `${plural(total, "line matches", "lines match")}` : plural(total, "line", "lines")}
+            {!logQ.data ? !didntLoad(logQ) && "Loading…" : filtering ? `${plural(total, "line matches", "lines match")}` : plural(total, "line", "lines")}
           </p>
         </div>
         <div className="flex gap-2">
@@ -112,13 +114,11 @@ export function ActivityLog() {
         <Field label="To" className="max-[359px]:col-span-2"><Input type="date" value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} /></Field>
       </div>
 
-      {isLoading ? (
+      {didntLoad(logQ) ? (
+        <DidntLoad what="The log" of={logQ} className="border-t border-border/60 px-4 py-8 text-center" />
+      ) : !logQ.data ? (
         <div className="space-y-2 border-t border-border/60 p-4">
           {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
-        </div>
-      ) : isError ? (
-        <div className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          The log didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
         </div>
       ) : logs.length === 0 ? (
         <EmptyState
@@ -129,7 +129,7 @@ export function ActivityLog() {
           className="border-t border-border/60"
         />
       ) : (
-        <div className={cn("transition-opacity", isFetching && "opacity-60")}>
+        <div className={cn("transition-opacity", logQ.isFetching && "opacity-60")}>
           {days.map((day) => (
             <div key={day.heading}>
               <h3 className="border-y border-border/60 bg-muted/50 px-4 py-1.5 text-xs font-medium text-muted-foreground sm:px-5">{day.heading}</h3>
@@ -183,8 +183,8 @@ export function ActivityLog() {
         <footer className="flex items-center justify-between gap-3 border-t border-border/60 px-4 py-3 text-sm text-muted-foreground sm:px-5">
           <span className="tabular-nums">{(page * PAGE_SIZE + 1).toLocaleString("en-GB")} to {last.toLocaleString("en-GB")} of {total.toLocaleString("en-GB")}</span>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page === 0 || isFetching} onClick={() => setPage((p) => p - 1)}>Newer</Button>
-            <Button variant="outline" size="sm" disabled={last >= total || isFetching} onClick={() => setPage((p) => p + 1)}>Older</Button>
+            <Button variant="outline" size="sm" disabled={page === 0 || logQ.isFetching} onClick={() => setPage((p) => p - 1)}>Newer</Button>
+            <Button variant="outline" size="sm" disabled={last >= total || logQ.isFetching} onClick={() => setPage((p) => p + 1)}>Older</Button>
           </div>
         </footer>
       )}

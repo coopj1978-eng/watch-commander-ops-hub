@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DidntLoad } from "@/components/DidntLoad";
 import { PageHeader } from "@/components/PageHeader";
 import { WatchDot } from "@/components/WatchBadge";
 import { useToast } from "@/components/ui/use-toast";
@@ -18,6 +19,7 @@ import { coverNow, useReferences } from "@/lib/references";
 import { ReferenceHeader } from "@/components/tasks/RoutineHeader";
 import { joinTypedLine, splitTypedLine } from "@/lib/lineLinks";
 import { glide } from "@/lib/glide";
+import { didntLoad } from "@/lib/loads";
 import { sideScroll } from "@/lib/sideScroll";
 
 // Station references (Nov 2026): the station standards' Appendix A (the five
@@ -56,13 +58,14 @@ export default function References() {
   const watch = user?.watch_unit ?? "";
   const mine = watch ? watchReferences(watch, year) : null;
   const canEdit = user?.role === "WC" || user?.role === "CC";
-  const { data, isLoading } = useReferences();
-  const byRef = new Map((data ?? []).map((r) => [r.ref, r]));
+  const refsQ = useReferences();
+  const loading = !refsQ.data;
+  const byRef = new Map((refsQ.data ?? []).map((r) => [r.ref, r]));
 
   useEffect(() => {
-    if (!hash || isLoading) return;
+    if (!hash || loading) return;
     document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: glide(), block: "start" });
-  }, [hash, isLoading]);
+  }, [hash, loading]);
 
   const blocks = [0, 1, 2, 3, 4].map((i) => REFERENCE_START + i * 2 + 10 * Math.floor((year - REFERENCE_START) / 10));
 
@@ -123,20 +126,24 @@ export default function References() {
         <p className="border-t border-border/60 px-4 py-2 text-xs text-muted-foreground">Runs 1 January – 31 December; the ten-year cycle started in {REFERENCE_START} and repeats.</p>
       </section>
 
-      {/* ── The references ──────────────────────────────────────────────── */}
+      {/* ── The references ────────────────────────────────────────────────
+          Saving one replaces its duties, or its cards, with what's in the
+          boxes, so there's no Edit until what it says now is in them. */}
+      {didntLoad(refsQ) ? <DidntLoad what="What each reference covers" of={refsQ} variant="card" /> : <>
       <div className="grid gap-4 lg:grid-cols-2">
         {[1, 2, 3, 4, 5].map((n) => (
           <ReferenceCard
             key={n}
             n={n}
             data={byRef.get(n)}
-            loading={isLoading}
-            canEdit={canEdit}
+            loading={loading}
+            canEdit={canEdit && !loading}
             badge={mine?.main === n ? "Your watch" : mine?.secondary === n ? "Your secondary" : null}
           />
         ))}
       </div>
-      <ReferenceCard n={0} data={byRef.get(0)} loading={isLoading} canEdit={canEdit} badge={null} />
+      <ReferenceCard n={0} data={byRef.get(0)} loading={loading} canEdit={canEdit && !loading} badge={null} />
+      </>}
     </div>
   );
 }

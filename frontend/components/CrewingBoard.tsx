@@ -1661,6 +1661,12 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const boardIn = !!crewingQ.data;
   const offs = [absenceQ, adjQ, inboundQ, sickOnQ];
   const known = boardIn && !!rosterQ.data && offs.every(q => q.data);
+  // Said wherever people are picked from: the side list and a seat's own.
+  const crewLoading = [rosterQ, ...offs].some(q => q.isLoading && !didntLoad(q));
+  const crewProblem =
+    didntLoad(rosterQ) ? <DidntLoad what={`${watch} Watch`} of={rosterQ} />
+      : didntLoad(...offs) ? <DidntLoad what="Who's off" so="so someone here may not be free" of={offs} />
+        : null;
 
   // A firefighter's own shifts — why they're off, where they're detached to,
   // an extra they're in for — for the "your seat" line. Same cache as Home.
@@ -2512,12 +2518,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 adjustmentByUserId={adjustmentByUserId}
                 h4hCovers={h4hCovers}
                 inboundCovers={inboundCovers}
-                problem={
-                  didntLoad(rosterQ) ? <DidntLoad what={`${watch} Watch`} of={rosterQ} />
-                    : didntLoad(...offs) ? <DidntLoad what="Who's off" so="so someone here may not be free" of={offs} />
-                      : null
-                }
-                isLoading={rosterQ.isLoading || offs.some(q => q.isLoading && !didntLoad(q))}
+                problem={crewProblem}
+                isLoading={crewLoading}
                 watch={watch}
                 canEdit={canEdit}
                 pendingExternal={pendingExternal}
@@ -2552,6 +2554,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
             title={`${slot.label.replace(" (Optional)", "")} on ${appl.toUpperCase()}`}
             role={slot.role as SeatRole}
             roster={boardMembers}
+            problem={crewProblem}
+            loading={crewLoading}
             notes={extraNotes}
             externals={unplacedExtNames}
             unavailable={unavailable}

@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
 import { docTitle } from "@/lib/docTitle";
+import { didntLoad } from "@/lib/loads";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,7 +63,8 @@ export function PolicyAckReceipts({ id }: { id: number }) {
     staleTime: 30_000,
   });
 
-  if (q.isLoading) {
+  if (didntLoad(q)) return <DidntLoad what="Who has read it" of={q} className="text-xs" />;
+  if (!q.data) {
     return (
       <div className="space-y-1.5">
         {[...Array(3)].map((_, i) => (
@@ -71,9 +74,7 @@ export function PolicyAckReceipts({ id }: { id: number }) {
     );
   }
 
-  const data = q.data;
-  if (!data) return null;
-  const { policy: p, audience } = data;
+  const { policy: p, audience } = q.data;
 
   const pct =
     p.audience_count && p.audience_count > 0

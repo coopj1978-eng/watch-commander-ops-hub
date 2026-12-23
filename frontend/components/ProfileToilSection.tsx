@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { toilNumber } from "@/lib/toil";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -229,18 +231,22 @@ export function ProfileToilSection({
         <header className="flex items-start justify-between gap-3 px-4 py-4 sm:px-5">
           <div>
             <h2 className="text-sm font-semibold">TOIL</h2>
-            {balanceQ.isLoading ? (
-              <Skeleton className="mt-2 h-8 w-32" />
+            {didntLoad(balanceQ) ? (
+              <DidntLoad what="The hours to take" of={balanceQ} className="mt-1" />
+            ) : !balanceQ.data ? (
+              <Skeleton className="mt-2 h-12 w-40" />
             ) : (
-              <p className="mt-1 flex items-baseline gap-2">
-                <span className={cn("text-3xl font-semibold tabular-nums tracking-tight", left < 0 && "text-warning")}>{toilNumber(left)}</span>
-                <span className="text-sm text-muted-foreground">{left < 0 ? "hours" : "hours to take"}</span>
-              </p>
+              <>
+                <p className="mt-1 flex items-baseline gap-2">
+                  <span className={cn("text-3xl font-semibold tabular-nums tracking-tight", left < 0 && "text-warning")}>{toilNumber(left)}</span>
+                  <span className="text-sm text-muted-foreground">{left < 0 ? "hours" : "hours to take"}</span>
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {balance?.total_earned ?? 0} earned and {balance?.total_spent ?? 0} used in {year}
+                  {(balance?.pending_earned ?? 0) > 0 && <span className="font-medium text-warning">, {balance!.pending_earned} waiting for approval</span>}
+                </p>
+              </>
             )}
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {balance?.total_earned ?? 0} earned and {balance?.total_spent ?? 0} used in {year}
-              {(balance?.pending_earned ?? 0) > 0 && <span className="font-medium text-warning">, {balance!.pending_earned} waiting for approval</span>}
-            </p>
             {left < 0 && <p className="mt-1 max-w-prose text-xs text-warning">More TOIL has been taken than there are hours on the hub. Add the hours earned to put it right.</p>}
           </div>
           {canAdd && <Button size="sm" onClick={() => setAddOpen(true)}><Plus />Add hours</Button>}
@@ -279,7 +285,9 @@ export function ProfileToilSection({
               was left after it. Rejected and waiting rows are listed but
               don't count. On a phone each line stacks, so nothing runs off
               the side. */}
-        {entriesQ.isLoading ? (
+        {didntLoad(entriesQ) ? (
+          <DidntLoad what="The record of hours" of={entriesQ} className="border-t border-border/60 px-4 py-8 text-center" />
+        ) : !entriesQ.data ? (
           <div className="space-y-2 border-t border-border/60 p-4">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
           </div>

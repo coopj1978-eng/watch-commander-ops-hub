@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +16,7 @@ import { useAuth } from "@/App";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInline } from "@/lib/assistantText";
 import { ProposalCard } from "@/components/assistant/ProposalCard";
@@ -299,8 +301,9 @@ export default function AssistantPage() {
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
-  const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => backend.assistant.status(), staleTime: 5 * 60_000 });
-  const chats = useQuery({ queryKey: CHATS_KEY, queryFn: async () => (await backend.assistant.listChats()).chats });
+  // Nothing on the page is missing without these two: the chats are behind their button, which says so itself.
+  const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => backend.assistant.status(), staleTime: 5 * 60_000, meta: { extra: true } });
+  const chats = useQuery({ queryKey: CHATS_KEY, queryFn: async () => (await backend.assistant.listChats()).chats, meta: { extra: true } });
   const chat = useQuery({
     queryKey: ["assistant-chat", chatId],
     queryFn: () => backend.assistant.getChat(chatId!),
@@ -308,6 +311,7 @@ export default function AssistantPage() {
     refetchInterval: (q) => (q.state.data?.chat.status === "working" ? 2000 : false),
   });
   const working = chat.data?.chat.status === "working";
+  const noChat = useRefusal(chat);
 
   // When a reply lands, refresh the list of chats and drop the local copy of what was sent.
   const wasWorking = useRef(false);
@@ -447,8 +451,9 @@ export default function AssistantPage() {
   } else {
     body = (
       <div className="space-y-5 pb-2">
-        {chat.isLoading && chatId && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading the chat…</p>}
-        {chat.isError && <p role="alert" className="text-sm text-destructive">Couldn't load that chat. It may have been removed.</p>}
+        {noChat ? (
+          <p role="alert" className="text-sm text-muted-foreground">That chat isn't here any more. They're kept for 90 days.</p>
+        ) : didntLoad(chat) ? <DidntLoad what="The chat" of={chat} /> : !chat.data && chatId && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading the chat…</p>}
         {items.map((it, i) =>
           it.role === "user" ? (
             <div key={i} className="flex justify-end">
@@ -644,13 +649,13 @@ export default function AssistantPage() {
             <DialogDescription>Only you see these. They're kept for 90 days.</DialogDescription>
           </DialogHeader>
           <DialogBody className="p-0">
-            {(chats.data ?? []).length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-                {chats.isError ? "Your chats didn't load. Close this and try again in a minute." : chats.isLoading ? "Loading…" : "No chats yet."}
-              </p>
+            {didntLoad(chats) ? (
+              <DidntLoad what="Your chats" of={chats} className="px-5 py-10 text-center" />
+            ) : !chats.data?.length ? (
+              <p className="px-5 py-10 text-center text-sm text-muted-foreground">{chats.data ? "No chats yet." : "Loading…"}</p>
             ) : (
               <ul className="divide-y divide-border/60">
-                {(chats.data ?? []).map((c) => (
+                {chats.data.map((c) => (
                   <li key={c.id} className={cn("flex items-center gap-1 pr-2", c.id === chatId && "bg-brand-soft/60")}>
                     <button
                       type="button"

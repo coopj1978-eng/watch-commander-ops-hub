@@ -10,6 +10,8 @@ import SkillsTab from "@/components/SkillsTab";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CopyLink } from "@/components/CopyLink";
+import { DidntLoad } from "@/components/DidntLoad";
+import { EmptyState } from "@/components/EmptyState";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +50,7 @@ import { DriverPathway } from "@/components/profile/DriverPathway";
 import { RecordHistory } from "@/components/profile/RecordHistory";
 import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { ProfileNotes } from "@/components/profile/ProfileNotes";
+import { didntLoad, useRefusal, type Asked } from "@/lib/loads";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { PageTabs } from "@/components/PageTabs";
 import { toilNumber } from "@/lib/toil";
@@ -144,17 +147,23 @@ export default function ProfileDetail() {
     if (await mayLeave()) navigate(to);
   };
 
-  const { data: user, isLoading: userLoading } = useQuery({
+  const userQ = useQuery({
     queryKey: ["user", userId],
     queryFn: async () => backend.user.get(userId!),
     enabled: !!userId,
   });
 
-  const { data: profile, isLoading: profileLoading } = useQuery({
+  const user = userQ.data;
+
+  const profileQ = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => backend.profile.getByUser(userId!),
     enabled: !!userId,
   });
+  const profile = profileQ.data;
+  // "There's nobody of that name" and "they've no record" are answers.
+  const nobody = useRefusal(userQ);
+  const noRecord = useRefusal(profileQ);
 
   // Sickness: the person sees their own; only a WC/CC on their watch can see
   // or change it (the backend enforces the same rule).
@@ -169,33 +178,34 @@ export default function ProfileDetail() {
   // TOIL and shift adjustments: the person, or a WC/CC.
   const canSeeHours = isViewingOwnProfile || isManager;
 
-  const { data: absencesData } = useQuery({
+  const absencesQ = useQuery({
     queryKey: ["absences", userId],
-    queryFn: async () => backend.absence.list({ user_id: userId }),
+    // The Absences tab reads the same list, so ask for as many as it does.
+    queryFn: async () => backend.absence.list({ user_id: userId, limit: 200 }),
     enabled: !!userId,
   });
 
-  const { data: notesData, isError: notesFailed, refetch: refetchNotes } = useQuery({
+  const notesQ = useQuery({
     queryKey: ["notes", profile?.id],
     queryFn: async () => backend.note.list({ profile_id: profile!.id }),
     enabled: !!profile?.id && isManager,
   });
-  const notes = notesData?.notes || [];
+  const notes = notesQ.data?.notes || [];
 
-  const { data: skillsData, isError: skillsFailed } = useQuery({
+  const skillsQ = useQuery({
     queryKey: ["skill-renewals", profile?.id],
     queryFn: async () => backend.skill.list({ profile_id: profile!.id }),
     enabled: !!profile?.id,
   });
-  const skills = (skillsData?.skills ?? []) as unknown as SkillLite[];
+  const skills = (skillsQ.data?.skills ?? []) as unknown as SkillLite[];
 
   const year = new Date().getFullYear();
-  const { data: toilData } = useQuery({
+  const toilQ = useQuery({
     queryKey: ["toil-balance", userId, year],
     queryFn: () => backend.toil.balance({ user_id: userId!, year }),
     enabled: !!userId && canSeeHours,
   });
-  const { data: h4hData, isError: h4hFailed } = useQuery({
+  const h4hQ = useQuery({
     queryKey: ["h4h-ledger", userId],
     queryFn: () => backend.h4h.list({ user_id: userId!, status: "pending" }),
     enabled: !!userId,
@@ -326,7 +336,17 @@ export default function ProfileDetail() {
     setSearchParams(next, { replace: true });
   };
 
-  if (userLoading || profileLoading) {
+  if (nobody || didntLoad(userQ) || (didntLoad(profileQ) && !noRecord)) {
+    return (
+      <div className="flex flex-col gap-4">
+        {!isViewingOwnProfile && <AllPeople className="self-start" />}
+        {nobody
+          ? <EmptyState icon={UserX} title="There's nobody here" description="They may have been taken off the hub." />
+          : <DidntLoad what={isViewingOwnProfile ? "Your profile" : "This person's page"} of={[userQ, profileQ]} variant="card" />}
+      </div>
+    );
+  }
+  if (!user || (!profile && !noRecord)) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-48 w-full rounded-2xl" />
@@ -341,7 +361,7 @@ export default function ProfileDetail() {
   // ── The header's flags and facts ────────────────────────────────────────────
   const today = new Date();
   today.setHours(12, 0, 0, 0);
-  const absences = absencesData?.absences ?? [];
+  const absences = absencesQ.data?.absences ?? [];
   const offSick = canSeeSickness
     ? absences.find((a) => a.type === "sickness" && a.status !== "rejected" && !a.returned_to_work_at && new Date(a.start_date) <= today)
     : undefined;
@@ -353,6 +373,7 @@ export default function ProfileDetail() {
     ...(user?.left_at ? [{ key: "left", label: `Left the station ${dayMonth(user.left_at)}` }] : []),
     ...(offSick ? [{ key: "sick", label: `Off sick since ${dayMonth(offSick.start_date)}`, tone: "warning" as const }] : []),
     ...(onLeave ? [{ key: "leave", label: `On leave until ${dayMonth(onLeave.end_date)}` }] : []),
+    ...(didntLoad(absencesQ) ? [{ key: "absences", label: "Absences didn't load" }] : []),
   ];
 
   const held = {
@@ -368,16 +389,16 @@ export default function ProfileDetail() {
   const heldNames = [...QUALIFICATIONS.filter((q) => held[q.key]).map((q) => q.short), ...(drivingName ? [drivingName] : [])];
   const expired = skills.filter((s) => s.status === "expired").length;
   const dueSoon = skills.filter((s) => s.status === "warning").length;
-  const toil = toilData?.balances?.[0];
-  const owedToThem = h4hData?.owed_to_me?.length ?? 0;
-  const theyOwe = h4hData?.i_owe?.length ?? 0;
+  const toil = toilQ.data?.balances?.[0];
+  const owedToThem = h4hQ.data?.owed_to_me?.length ?? 0;
+  const theyOwe = h4hQ.data?.i_owe?.length ?? 0;
   const lastNote = notes.reduce<string | null>((latest, n) => {
     const at = String(n.created_at);
     return !latest || new Date(at) > new Date(latest) ? at : latest;
   }, null);
 
-  /** A figure that hasn't come yet, or didn't. */
-  const notYet = (failed: boolean) => (failed ? { value: "—", sub: "didn't load" } : { value: "…", sub: "" });
+  /** Said in a figure's place until it's in. */
+  const notYet = (q: Asked) => (q.data ? null : { ...(didntLoad(q) ? { value: "—", sub: "didn't load" } : { value: "…", sub: "" }), tone: "neutral" as const });
   const facts: ProfileFact[] = [
     {
       key: "quals",
@@ -391,8 +412,8 @@ export default function ProfileDetail() {
       label: "Skills",
       value: expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills.length),
       sub: expired || dueSoon ? `of ${skills.length} skills` : skills.length ? "all in date" : "none recorded",
-      ...(!skillsData && notYet(skillsFailed)),
       tone: expired ? "critical" : dueSoon ? "warning" : "neutral",
+      ...notYet(skillsQ),
       onClick: () => openTab("skills"),
     },
     ...(canSeeSickness && profile
@@ -407,13 +428,14 @@ export default function ProfileDetail() {
           onClick: () => openTab("absences"),
         }]
       : []),
-    ...(canSeeHours && toilData
+    ...(canSeeHours
       ? [{
           key: "toil",
           label: "TOIL",
           value: `${toilNumber(toil?.balance ?? 0)}h`,
           sub: toil?.pending_earned ? `${toil.pending_earned}h awaiting approval` : (toil?.balance ?? 0) < 0 ? "hours to be added" : "available",
           tone: ((toil?.balance ?? 0) < 0 ? "warning" : "neutral") as ProfileFact["tone"],
+          ...notYet(toilQ),
           onClick: () => { setHoursView("toil"); openTab("hours"); },
         }]
       : []),
@@ -422,7 +444,7 @@ export default function ProfileDetail() {
       label: "H4H",
       value: !owedToThem && !theyOwe ? "Square" : theyOwe ? `Owes ${theyOwe}` : `Owed ${owedToThem}`,
       sub: !owedToThem && !theyOwe ? "nothing outstanding" : [theyOwe && `owes ${theyOwe}`, owedToThem && `owed ${owedToThem}`].filter(Boolean).join(", ") + (theyOwe + owedToThem === 1 ? " shift" : " shifts"),
-      ...(!h4hData && notYet(h4hFailed)),
+      ...notYet(h4hQ),
       onClick: () => { setHoursView("h4h"); openTab("hours"); },
     },
     ...(isManager
@@ -431,7 +453,7 @@ export default function ProfileDetail() {
           label: "Last 1:1",
           value: lastNote ? dayMonth(lastNote) : "None yet",
           sub: lastNote ? `${sinceLabel(lastNote)}, in your notes` : "only you see your notes",
-          ...(!notesData && notYet(notesFailed)),
+          ...notYet(notesQ),
           onClick: () => openTab("notes"),
         }]
       : []),
@@ -577,10 +599,7 @@ export default function ProfileDetail() {
     <div className="flex flex-col gap-4">
       {myIndex >= 0 && watchmates.length > 1 && (
         <nav aria-label="People on this watch" className="-mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <Link to="/people" onClick={(e) => askFirst(e, "/people")} className="tap -ml-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium transition-colors hover:text-foreground">
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            All people
-          </Link>
+          <AllPeople onClick={(e) => askFirst(e, "/people")} />
           <span className="flex items-center gap-1">
             <Link
               to={nextOn(-1)}
@@ -642,7 +661,7 @@ export default function ProfileDetail() {
       />
 
       {/* ── Tabs ─────────────────────────────────────────────────────────── */}
-      <PageTabs label={`${user?.name ?? "Profile"}'s record`} value={tab} onChange={openTab} tabs={tabs} ready={userLoading || profileLoading} />
+      <PageTabs label={`${user?.name ?? "Profile"}'s record`} value={tab} onChange={openTab} tabs={tabs} ready={`${skills.length}-${notes.length}`} />
 
       {/* ── Overview ─────────────────────────────────────────────────────── */}
       {tab === "overview" && profile && (
@@ -657,7 +676,7 @@ export default function ProfileDetail() {
                 held={held}
                 driving={driving}
                 skills={skills}
-                loading={!skillsData}
+                asked={skillsQ}
                 editing={editing === "quals"}
                 onToggle={(key) => set({ [key]: !held[key] } as Partial<FirefighterProfile>)}
                 onOpenSkills={() => openTab("skills")}
@@ -792,9 +811,8 @@ export default function ProfileDetail() {
           key={profile.id}
           profileId={profile.id}
           firstName={user?.name?.split(" ")[0] ?? "them"}
-          notes={notesData?.notes}
-          failed={notesFailed}
-          onRetry={() => void refetchNotes()}
+          notes={notesQ.data?.notes}
+          asked={notesQ}
           canWrite={canEdit}
         />
       )}
@@ -868,5 +886,15 @@ export default function ProfileDetail() {
         />
       )}
     </div>
+  );
+}
+
+/** The way back to the list. */
+function AllPeople({ onClick, className }: { onClick?: (e: MouseEvent<HTMLAnchorElement>) => void; className?: string }) {
+  return (
+    <Link to="/people" onClick={onClick} className={cn("tap -ml-1 inline-flex items-center gap-0.5 rounded-md pr-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground", className)}>
+      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      All people
+    </Link>
   );
 }

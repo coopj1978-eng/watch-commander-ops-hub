@@ -1,9 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle2 } from "lucide-react";
+import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
 
 // Head for head on a profile: who owes whom a shift. Nothing owed either way
@@ -19,7 +21,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading, isError } = useQuery({
+  const ledgerQ = useQuery({
     queryKey: ["h4h-ledger", userId],
     queryFn: () => backend.h4h.list({ user_id: userId, status: "pending" }),
     enabled: !!userId,
@@ -35,6 +37,7 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
     onError: () => toast({ title: "Couldn't settle it", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
+  const data = ledgerQ.data;
   const groups = [
     { key: "owed", title: canSettle ? "Owed to you" : "Owed to them", entries: data?.owed_to_me ?? [], who: "debtor_name" as const },
     { key: "owe", title: canSettle ? "You owe" : "They owe", entries: data?.i_owe ?? [], who: "creditor_name" as const },
@@ -44,10 +47,10 @@ export default function H4HLedgerSection({ userId, canSettle = false }: Props) {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <header className="px-4 py-4 sm:px-5">
         <h2 className="text-sm font-semibold">Head for Head</h2>
-        {isLoading ? (
+        {didntLoad(ledgerQ) ? (
+          <DidntLoad what="The H4H shifts" of={ledgerQ} className="mt-1" />
+        ) : !data ? (
           <Skeleton className="mt-2 h-5 w-56" />
-        ) : isError ? (
-          <p className="mt-1 text-sm text-muted-foreground">Couldn't load the H4H shifts. Check your connection and try again.</p>
         ) : groups.length === 0 && (
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { useBackend } from "@/lib/rbac";
 import type { profile as profileApi } from "@/client";
 import { DRIVER_STEPS } from "./DriverPathway";
@@ -57,11 +59,11 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 
 export function RecordHistory({ profileId }: { profileId: number }) {
   const backend = useBackend();
-  const { data, isLoading, error } = useQuery({
+  const q = useQuery({
     queryKey: ["profile-history", profileId],
     queryFn: () => backend.profile.profileHistory(profileId),
   });
-  const entries = data?.entries ?? [];
+  const entries = q.data?.entries ?? [];
   const days: [string, Entry[]][] = [];
   for (const e of entries) {
     const k = dayKey(e.at);
@@ -74,10 +76,10 @@ export function RecordHistory({ profileId }: { profileId: number }) {
     <section className="rounded-2xl border border-border/70 bg-card shadow-card px-4 py-4 sm:px-5">
       <h2 className="text-sm font-semibold">History</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Changes to this person's record, newest first. Absences aren't included.</p>
-      {isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="The history" of={q} className="py-8 text-center" />
+      ) : !q.data ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
-      ) : error ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Couldn't load the history.</p>
       ) : !entries.length ? (
         <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground">
           <History className="h-5 w-5" /> No changes recorded yet.

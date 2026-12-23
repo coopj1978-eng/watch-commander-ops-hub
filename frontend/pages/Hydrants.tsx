@@ -7,10 +7,12 @@ import backend from "@/lib/backend";
 import type { hydrants } from "@/client";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
+import { didntLoad } from "@/lib/loads";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { pace as paceOf } from "@/lib/quarters";
 import { readHydrantWorkbooks } from "@/lib/hydrantWorkbook";
 import { ACTION_CODES, INSPECTION_CODES, NEEDS_COMMENT, isFault } from "@/lib/hydrantCodes";
+import { DidntLoad } from "@/components/DidntLoad";
 import { HydrantReport } from "@/components/hydrants/HydrantReport";
 import { BAR_COLOUR, PaceLines, PacePill } from "@/components/targets/TargetParts";
 import { STATION_WATCHES } from "@/components/targets/StationComparison";
@@ -80,11 +82,12 @@ export default function Hydrants() {
   };
 
   const key = ["hydrants", "route", watch, year];
-  const { data, isLoading, isError } = useQuery({
+  const routeQ = useQuery({
     queryKey: key,
     queryFn: () => backend.hydrants.getHydrantRoute({ watch: watch || undefined, year }),
     enabled: !!watch,
   });
+  const data = routeQ.data;
 
   // ── Saving: optimistic, so a tick lands at once on the street ──────────
   const patchCache = (id: number, inspection: Inspection | null) =>
@@ -246,10 +249,12 @@ export default function Hydrants() {
 
       {/* ── This year's route and progress ─────────────────────────────── */}
       <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
-        {isLoading ? (
+        {!watch ? (
+          <p className="text-sm text-muted-foreground">Pick a watch above to see its route.</p>
+        ) : didntLoad(routeQ) ? (
+          <DidntLoad what="The hydrant route" of={routeQ} />
+        ) : !data ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : isError || !data ? (
-          <p className="text-sm text-muted-foreground">Couldn't load the hydrant route.</p>
         ) : !data.loaded ? (
           <div className="flex flex-col items-start gap-3 text-sm">
             <p className="text-muted-foreground">

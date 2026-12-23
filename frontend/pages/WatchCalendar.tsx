@@ -19,11 +19,12 @@ import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import RosterDayDialog, { ROSTER_DAYS_KEY } from "@/components/RosterDayDialog";
 import WatchRosterDays from "@/components/WatchRosterDays";
 import { withRosterDays } from "@/lib/rosterDays";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import type { CalendarVisibility } from "~backend/calendar/types";
 import { getShiftForDate, getShiftsForDateRange, hasRotaConfig } from "@/lib/shiftRota";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { myDays as buildMyDays } from "@/lib/myShifts";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 
@@ -128,7 +129,7 @@ export default function UnifiedCalendar() {
   // Everything you may see in the range, in one go — the server applies the
   // calendar's rules (no one else's personal entries or reminders; watch
   // events for the watch shown). The calendars menu then filters on screen.
-  const { data: rangeEvents = [], isPending: eventsPending, isError: eventsFailed, refetch: loadEvents } = useQuery({
+  const eventsQ = useQuery({
     queryKey: [CALENDAR_EVENTS_KEY, watchShown, startISO, endISO],
     queryFn: async () => {
       const r = await backend.calendar.list({
@@ -140,16 +141,19 @@ export default function UnifiedCalendar() {
       return r.events;
     },
   });
+  const rangeEvents = eventsQ.data ?? [];
+  const eventsFailed = didntLoad(eventsQ);
 
   // WC/CC: how many each of the watch's shifts can ride (with the rota on).
   const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const showRiding = isManager && visibleCalendars.has("shifts") && hasRotaConfig(watchShown);
-  const { data: strength } = useQuery({
+  const strengthQ = useQuery({
     queryKey: [CALENDAR_STRENGTH_KEY, watchShown, ymd(start), ymd(end)],
     queryFn: () => backend.crewing.strength({ watch: watchShown, start_date: ymd(start), end_date: ymd(end) }),
     enabled: showRiding,
     staleTime: 60_000,
   });
+  const strength = strengthQ.data;
   const [ridingPeek, setRidingPeek] = useState<{ shift: crewing.ShiftStrength; anchor: CalendarAnchor | null } | null>(null);
   const riding = useMemo<RidingInfo | undefined>(() => {
     if (!showRiding || !strength) return undefined;
@@ -163,13 +167,13 @@ export default function UnifiedCalendar() {
   // bookings say whether you're off or in (a flexi day, an orange day…), and
   // a Flexi/H4H you've asked for shows until it's decided.
   const showMine = visibleCalendars.has("personal") && !!userWatch && watchShown === userWatch;
-  const { data: myBookings } = useQuery({
+  const bookingsQ = useQuery({
     queryKey: [CALENDAR_EVENTS_KEY, "my-bookings", userId, ymd(start), ymd(end)],
     queryFn: () => backend.shift_adjustments.list({ involving_user_id: userId, start_date: ymd(start), end_date: ymd(end) }),
     enabled: showMine,
     staleTime: 60_000,
   });
-  const { data: myRequests } = useQuery({
+  const requestsQ = useQuery({
     queryKey: ["shift-requests", "mine"],
     queryFn: () => backend.shift_adjustments.listRequests({ scope: "mine" }),
     enabled: showMine,
@@ -177,12 +181,13 @@ export default function UnifiedCalendar() {
   });
   // Your own orange days and purple shifts from the yearly schedule: an
   // orange day is faint until you or your WC/CC confirm it (John, 25 Nov 2026).
-  const { data: myRoster } = useQuery({
+  const rosterQ = useQuery({
     queryKey: [ROSTER_DAYS_KEY, "mine", userId, ymd(start), ymd(end)],
     queryFn: () => backend.shift_adjustments.listRosterDays({ from: ymd(start), to: ymd(end) }),
     enabled: showMine,
     staleTime: 60_000,
   });
+  const [myBookings, myRequests, myRoster] = [bookingsQ.data, requestsQ.data, rosterQ.data];
   const [rosterDay, setRosterDay] = useState<shift_adjustments.RosterDay | null>(null);
   const myDays = useMemo(() => {
     if (!showMine) return undefined;
@@ -196,7 +201,7 @@ export default function UnifiedCalendar() {
     return withRosterDays(booked, myRoster?.days ?? [], userId);
   }, [showMine, myBookings, myRequests, myRoster, userId, userWatch, startISO, endISO]);
 
-  const { data: tasks = [] } = useQuery({
+  const tasksQ = useQuery({
     queryKey: ["cal-tasks", userId, startISO, endISO],
     queryFn: async () => {
       const r = await backend.task.list({ assigned_to: userId, limit: 500 });
@@ -209,7 +214,7 @@ export default function UnifiedCalendar() {
     enabled: visibleCalendars.has("tasks"),
   });
 
-  const { data: inspections = [] } = useQuery({
+  const inspectionsQ = useQuery({
     queryKey: ["cal-inspections", userId, startISO, endISO],
     queryFn: async () => {
       const r = await backend.inspection.list({ limit: 500 });
@@ -220,6 +225,16 @@ export default function UnifiedCalendar() {
     },
     enabled: visibleCalendars.has("inspections"),
   });
+  const [tasks, inspections] = [tasksQ.data ?? [], inspectionsQ.data ?? []];
+
+  // Whatever goes on the days shown, of what's switched on.
+  const onTheDays: Asked[] = [
+    eventsQ,
+    ...(showRiding ? [strengthQ] : []),
+    ...(showMine ? [bookingsQ, requestsQ, rosterQ] : []),
+    ...(visibleCalendars.has("tasks") ? [tasksQ] : []),
+    ...(visibleCalendars.has("inspections") ? [inspectionsQ] : []),
+  ];
 
   // ─── Mutations ───────────────────────────────────────────────────────────────
   const createMutation = useMutation({
@@ -536,14 +551,16 @@ export default function UnifiedCalendar() {
 
   return (
     <div className="cal-ui">
-      {eventsFailed && (
-        <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm">
-          <span>The calendar didn't load, so a day may look empty when it isn't.</span>
-          <Button size="sm" variant="outline" onClick={() => loadEvents()}>Try again</Button>
-        </div>
+      {didntLoad(...onTheDays) && (
+        <DidntLoad
+          what={eventsFailed ? "The calendar" : "Some of the calendar"}
+          so="so a day may look empty when it isn't"
+          of={onTheDays}
+          className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-foreground"
+        />
       )}
       <CalendarWidget
-        loading={eventsPending}
+        loading={!eventsQ.data && !eventsFailed}
         failed={eventsFailed}
         events={allEvents as any}
         tasks={(visibleCalendars.has("tasks") ? tasks : []) as any}
@@ -635,7 +652,7 @@ export default function UnifiedCalendar() {
               if (booking) { setDayPeek(null); setBookingToEdit(booking); }
             }}
             onAdd={(kind) => { setDayPeek(null); onNew(kind, startOn(dayPeek.date), dayPeek.anchor); }}
-            loading={eventsPending}
+            loading={!eventsQ.data && !eventsFailed}
             failed={eventsFailed}
           />
         </div>,

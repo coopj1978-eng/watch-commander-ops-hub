@@ -6,6 +6,7 @@ import backend from "@/lib/backend";
 import type { User, UserRole } from "~backend/user/types";
 import { useAuth } from "@/App";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { InviteUserDialog } from "@/components/InviteUserDialog";
 import { OffboardingWizard } from "@/components/OffboardingWizard";
@@ -21,6 +22,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
 
 type Show = "all" | "waiting" | "left";
@@ -38,10 +40,11 @@ export function AdminUsers() {
   const [leaving, setLeaving] = useState<User | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const { data: users, isError, refetch } = useQuery({
+  const usersQ = useQuery({
     queryKey: ["admin-users"],
     queryFn: async () => (await backend.admin.listUsers()).users as unknown as User[],
   });
+  const users = usersQ.data;
   // The People page and the profiles read the same accounts.
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["admin-users"] });
@@ -96,7 +99,7 @@ export function AdminUsers() {
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Who can sign in, and as what</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {users ? `${users.length - left} at the station, ${waiting} not signed up yet${left ? `, ${left} left` : ""}` : "Loading…"}
+            {users ? `${users.length - left} at the station, ${waiting} not signed up yet${left ? `, ${left} left` : ""}` : !didntLoad(usersQ) && "Loading…"}
           </p>
         </div>
         <Button onClick={() => setAdding(true)}><UserPlus />Add someone</Button>
@@ -112,10 +115,8 @@ export function AdminUsers() {
         />
       </div>
 
-      {isError ? (
-        <div className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          The list didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
-        </div>
+      {didntLoad(usersQ) ? (
+        <DidntLoad what="The list" of={usersQ} className="border-t border-border/60 px-4 py-8 text-center" />
       ) : !users ? (
         <div className="space-y-2 border-t border-border/60 p-4">
           {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}

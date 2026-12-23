@@ -6,6 +6,7 @@ import { useAuth } from "@/App";
 import { useBackend } from "@/lib/rbac";
 import type { note as noteApi } from "@/client";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { fileSizeLabel } from "@/lib/assistantFiles";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { useKept } from "@/lib/useKept";
 import { cn } from "@/lib/utils";
 
@@ -56,13 +58,12 @@ const onCalendar = (d: Draft) => d.onCalendar && !!d.followUp;
  */
 const halfWritten = new Map<string, Draft>();
 
-export function ProfileNotes({ profileId, firstName, notes, failed, onRetry, canWrite }: {
+export function ProfileNotes({ profileId, firstName, notes, asked, canWrite }: {
   profileId: number;
   firstName: string;
   /** Undefined until they've loaded. */
   notes: Note[] | undefined;
-  failed: boolean;
-  onRetry: () => void;
+  asked: Asked;
   /** Can add new notes about this person (changing your own is always allowed). */
   canWrite: boolean;
 }) {
@@ -117,10 +118,8 @@ export function ProfileNotes({ profileId, firstName, notes, failed, onRetry, can
             ) : (
               <EmptyState variant="plain" icon={StickyNote} title="No notes yet" description={canWrite ? `What you write about ${firstName} is kept here.` : undefined} />
             )
-          ) : failed ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
-              Your notes didn't load. <Button variant="link" className="h-auto p-0" onClick={onRetry}>Try again</Button>
-            </p>
+          ) : didntLoad(asked) ? (
+            <DidntLoad what="Your notes" of={asked} className="px-4 py-4 sm:px-5" />
           ) : (
             <div aria-busy="true" className="space-y-2.5 px-4 py-4 sm:px-5">
               <Skeleton className="h-4 w-1/3" />

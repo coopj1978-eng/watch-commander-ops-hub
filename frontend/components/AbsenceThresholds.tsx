@@ -6,6 +6,9 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { DidntLoad } from "@/components/DidntLoad";
+import { SETTINGS_KEY } from "@/lib/feature-flags";
+import { didntLoad } from "@/lib/loads";
 import { useIsWC } from "@/lib/rbac";
 import { Loader2 } from "lucide-react";
 import { HANDBOOK_TRIGGERS, triggersSentence, type TriggerThresholds } from "~backend/lib/sicknessMath";
@@ -35,10 +38,11 @@ export function AbsenceThresholds() {
   const queryClient = useQueryClient();
   const isWC = useIsWC();
 
-  const { data: settings, isLoading } = useQuery({
-    queryKey: ["system-settings"],
+  const settingsQ = useQuery({
+    queryKey: SETTINGS_KEY,
     queryFn: async () => backend.settings.get(),
   });
+  const settings = settingsQ.data;
 
   const saved = fromSettings(settings);
   const [values, setValues] = useState<TriggerThresholds>(saved);
@@ -50,7 +54,7 @@ export function AbsenceThresholds() {
     mutationFn: async () => backend.settings.updateTriggerThresholds(values),
     onSuccess: () => {
       toast({ title: "Absence triggers saved", description: "Everyone's absences have been rechecked against them." });
-      queryClient.invalidateQueries({ queryKey: ["system-settings"] });
+      queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
       queryClient.invalidateQueries({ queryKey: ["cc-sickness-triggers"] });
     },
     onError: (error: any) => {
@@ -74,7 +78,7 @@ export function AbsenceThresholds() {
         </p>
       </div>
 
-      {isLoading ? <Skeleton className="h-28 w-full rounded-xl" /> : (
+      {didntLoad(settingsQ) ? <DidntLoad what="The numbers in use" of={settingsQ} /> : !settings ? <Skeleton className="h-28 w-full rounded-xl" /> : (
         <>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {(["6 months", "12 months"] as const).map((window) => (

@@ -18,9 +18,11 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useConfirm } from "@/components/ConfirmBox";
 import { LineForm, SectionField } from "@/components/library/SectionBoxes";
+import { didntLoad } from "@/lib/loads";
 import { useKept } from "@/lib/useKept";
 import { GuideBody } from "@/components/guides/GuideBody";
 import { bySection, stepCount, textMatches } from "@/lib/guideMarkup";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -50,11 +52,11 @@ export default function Guides() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const shown = useKept(draft);
 
-  const { data, isLoading, isError } = useQuery({
+  const guidesQ = useQuery({
     queryKey: ["guides"],
     queryFn: async () => (await backend.library.listGuides()).guides,
   });
-  const guides = data ?? [];
+  const guides = guidesQ.data ?? [];
   const headings = useMemo(() => bySection(guides).map((s) => s.section), [guides]);
   const sections = useMemo(
     () => bySection(guides.filter((g) => textMatches(query, g.title, g.summary, g.section, g.body))),
@@ -112,7 +114,9 @@ export default function Guides() {
         <Link to="/guides" className="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
           <ArrowLeft className="h-4 w-4" />All guides
         </Link>
-        {isLoading ? (
+        {didntLoad(guidesQ) ? (
+          <DidntLoad what="The guide" of={guidesQ} variant="card" />
+        ) : !guidesQ.data ? (
           <div className="space-y-3"><Skeleton className="h-9 w-2/3" /><Skeleton className="h-64 w-full rounded-2xl" /></div>
         ) : !open ? (
           <EmptyState
@@ -159,10 +163,10 @@ export default function Guides() {
         <SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the guides, e.g. defect, sickness, hydrant" aria-label="Search guides" />
       )}
 
-      {isLoading ? (
+      {didntLoad(guidesQ) ? (
+        <DidntLoad what="The guides" of={guidesQ} variant="card" />
+      ) : !guidesQ.data ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
-      ) : isError ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">The guides couldn't be loaded. Try again in a minute.</div>
       ) : guides.length === 0 ? (
         <EmptyState
           icon={ListChecks}

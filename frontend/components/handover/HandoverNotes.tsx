@@ -5,9 +5,11 @@ import { Check, ChevronDown, Circle, ClipboardList, Minus, Pencil, Plus, Trash2 
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import type { handover } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/lib/rbac";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { WatchDot } from "@/components/WatchBadge";
 import { WATCHES } from "@/components/WatchPerson";
@@ -50,12 +52,10 @@ export function HandoverNotes({ canWrite, onWrite }: { canWrite: boolean; onWrit
         ))}
       </div>
 
-      {q.isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="The handover notes" of={q} variant="card" />
+      ) : !q.data ? (
         <Skeleton className="h-72 w-full rounded-2xl" />
-      ) : q.isError ? (
-        <p className="text-sm text-muted-foreground">
-          The handover notes didn't load. <Button variant="link" className="h-auto p-0" onClick={() => q.refetch()}>Try again</Button>
-        </p>
       ) : notes.length === 0 ? (
         <EmptyState
           icon={ClipboardList}

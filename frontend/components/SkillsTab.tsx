@@ -13,8 +13,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Award, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { didntLoad } from "@/lib/loads";
 import { drivingSkill } from "@/lib/qualifications";
 import { ukDate } from "@/lib/ukDate";
 
@@ -69,7 +71,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
   // What the box shows, kept so its words stay put while it closes.
   const [shown, setShown] = useState<{ start: Draft; editing: SkillRenewal | null }>({ start: BLANK, editing: null });
 
-  const { data: skillsData, isLoading, isError } = useQuery({
+  const skillsQ = useQuery({
     queryKey: ["skill-renewals", profileId],
     queryFn: async () => backend.skill.list({ profile_id: profileId }),
     enabled: !!profileId,
@@ -86,7 +88,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
   // LGV and ERD are set on the driver pathway, so they aren't offered here.
   const skillChoices = (skillNames?.items || []).filter((s) => !drivingSkill(s.value));
   const certChoices = certNames?.items || [];
-  const skills = (skillsData?.skills || []) as unknown as SkillRenewal[];
+  const skills = (skillsQ.data?.skills || []) as unknown as SkillRenewal[];
 
   // A crewing qualification's skill also ticks it on Overview, and the People list shows skills.
   const invalidateSkills = () => {
@@ -179,12 +181,12 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
           {canEdit && <Button size="sm" onClick={startNew}><Plus />Add a skill</Button>}
         </header>
 
-        {isLoading ? (
+        {didntLoad(skillsQ) ? (
+          <DidntLoad what="The skills" of={skillsQ} className="border-t border-border/60 px-4 py-8 text-center" />
+        ) : !skillsQ.data ? (
           <div className="grid gap-2 border-t border-border/60 p-4 lg:grid-cols-2" aria-label="Loading skills">
             {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10" />)}
           </div>
-        ) : isError ? (
-          <p className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">Couldn't load the skills. Check your connection and try again.</p>
         ) : skills.length === 0 ? (
           <EmptyState variant="plain" icon={Award} title="No skills recorded" className="border-t border-border/60" />
         ) : (

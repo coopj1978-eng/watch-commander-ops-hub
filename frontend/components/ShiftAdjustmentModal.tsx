@@ -16,12 +16,14 @@ import { DAY_NIGHT, Segmented } from "@/components/ui/segmented";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { DidntLoad } from "@/components/DidntLoad";
 import { WATCHES, WatchPerson, useWatchRoster } from "@/components/WatchPerson";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { hoursText, monthName, monthOf, overtimeIn, shiftHours } from "@/lib/overtime";
 import type { shift_adjustments } from "@/client";
 import { localTodayIso } from "@/lib/absences";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
+import { didntLoad } from "@/lib/loads";
 import { rotaDayNight } from "@/lib/shiftRota";
 import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { toilAfter, toilNumber } from "@/lib/toil";
@@ -148,13 +150,13 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   const forRoster = useWatchRoster(forAnother ? forWatch : "").data?.members ?? [];
 
   // Fetch existing adjustments for this user in the selected date range
-  const { data: existingData } = useQuery({
+  const existingQ = useQuery({
     queryKey: ["shift-adjustments-mine", user?.id, startDate],
     queryFn: () => backend.shift_adjustments.list({ involving_user_id: user!.id, start_date: startDate, end_date: endDate }),
     enabled: !!user?.id && open && !editAdjustment,
   });
   // Editing from a profile is about that one entry, not the viewer's own list.
-  const existing = editAdjustment ? [] : existingData?.adjustments ?? [];
+  const existing = editAdjustment ? [] : existingQ.data?.adjustments ?? [];
 
   const invalidateAdjustmentViews = () => {
     for (const key of [
@@ -352,7 +354,9 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   const subjectName = editingAdj?.user_name ?? (forAnother ? forPerson?.name : user?.name);
   const subjectId = editingAdj?.user_id ?? (forAnother ? forUserId : user?.id) ?? "";
   const own = subjectId === user?.id;
-  const first = subjectName?.split(" ")[0] ?? "they";
+  const first = subjectName?.split(" ")[0];
+  // "is Evan", or "are they" until someone's been picked.
+  const isFirst = first ? `is ${first}` : "are they";
   const otherWatches = WATCHES.filter(w => w !== userWatch);
 
   // Day or Night from the rota (council phone polish, Nov 2026), not always
@@ -398,14 +402,14 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   // booking is being changed its own hours are theirs to use again. A WC/CC
   // sees anyone's; others only their own.
   const toilYear = new Date().getFullYear();
-  const { data: toilData } = useQuery({
+  const toilQ = useQuery({
     queryKey: ["toil-balance", subjectId, toilYear],
     queryFn: () => backend.toil.balance({ user_id: subjectId, year: toilYear }),
     enabled: open && type === "toil" && !!subjectId && (isManager || own),
   });
-  const toilLeft = toilData
+  const toilLeft = toilQ.data
     ? toilAfter(
-        (toilData.balances.find(b => b.user_id === subjectId)?.balance ?? 0) + (editingAdj ? Number(editingAdj.toil_hours ?? 0) : 0),
+        (toilQ.data.balances.find(b => b.user_id === subjectId)?.balance ?? 0) + (editingAdj ? Number(editingAdj.toil_hours ?? 0) : 0),
         toilHours,
         own ? "you" : "they",
       )
@@ -420,7 +424,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   // The month's overtime so far for whoever this is for, so the total is
   // seen as it's logged.
   const overtimeMonth = monthOf(startDate || today);
-  const { data: overtimeMonthData } = useQuery({
+  const overtimeQ = useQuery({
     queryKey: ["shift-adjustments", "overtime-month", subjectId, overtimeMonth],
     queryFn: () => {
       const [y, m] = overtimeMonth.split("-").map(Number);
@@ -433,7 +437,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   });
   // Leave out the entry being edited: its hours are the ones on the form.
   const overtimeSoFar = overtimeIn(
-    (overtimeMonthData?.adjustments ?? []).filter((a) => a.id !== editingId),
+    (overtimeQ.data?.adjustments ?? []).filter((a) => a.id !== editingId),
     overtimeMonth,
   );
 
@@ -558,7 +562,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {/* The shift they're off. A night runs into the next morning, so this
                   keeps it on the day it starts. */}
               {(type === "h4h" || type === "toil") && (
-                <Field group label={own ? "Which shift are you off?" : `Which shift is ${first} off?`}>
+                <Field group label={own ? "Which shift are you off?" : `Which shift ${isFirst} off?`}>
                   <Segmented value={outboundShift} onChange={setOutboundShift} options={DAY_NIGHT} />
                 </Field>
               )}
@@ -579,6 +583,9 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   />
                 </Field>
               )}
+              {type === "toil" && didntLoad(toilQ) && (
+                <DidntLoad what={own ? "Your TOIL hours" : first ? `${first}'s TOIL hours` : "Their TOIL hours"} so={`so check ${own ? "you" : "they"} have enough`} of={toilQ} className="text-[13px]" />
+              )}
               {type === "toil" && toilLeft && (
                 <Note warn={toilLeft.short}>
                   {toilLeft.text}
@@ -590,7 +597,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                 <Field
                   group
                   label="Who's covering?"
-                  hint={coverMode === "none" ? `${own ? "You come" : `${first} comes`} off the crewing board, with nobody in ${own ? "your" : "their"} place.` : undefined}
+                  hint={coverMode === "none" ? `${own ? "You come" : first ? `${first} comes` : "They come"} off the crewing board, with nobody in ${own ? "your" : "their"} place.` : undefined}
                 >
                   <Segmented
                     value={coverMode}
@@ -612,7 +619,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
 
               {type === "flexi_payback" && (
                 <>
-                  <Field label={own ? "Which watch are you covering?" : `Which watch is ${first} covering?`}>
+                  <Field label={own ? "Which watch are you covering?" : `Which watch ${isFirst} covering?`}>
                     <Select value={inboundWatch} onValueChange={setInboundWatch}>
                       <SelectTrigger><SelectValue placeholder="Pick a watch" /></SelectTrigger>
                       <SelectContent>
@@ -631,7 +638,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   <Segmented value={orangeShift} onChange={setOrangeShift} options={DAY_NIGHT} />
                   {ridesWith && (
                     <Note>
-                      {own ? "You'll ride" : `${first} rides`} with <span className="font-medium text-foreground">{ridesWith} Watch</span>, who are on duty that shift. It goes on their crewing board and calendar, and their WC and CC are told.
+                      {own ? "You'll ride" : first ? `${first} rides` : "They'll ride"} with <span className="font-medium text-foreground">{ridesWith} Watch</span>, who are on duty that shift. It goes on their crewing board and calendar, and their WC and CC are told.
                     </Note>
                   )}
                 </Field>
@@ -653,10 +660,14 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   <Field label="Hours worked" hint={`A whole ${overtimeShift.toLowerCase()} shift is ${shiftHours(overtimeShift)} hours. Half hours are fine.`}>
                     <HoursInput min={0.5} max={24} value={overtimeHours} onChange={setOvertimeHours} />
                   </Field>
-                  <Note>
-                    <span className="font-medium text-foreground">{hoursText(overtimeSoFar + (overtimeHours || 0))} hours</span> of overtime in {monthName(overtimeMonth)} with this
-                    {overtimeSoFar > 0 ? `, ${hoursText(overtimeSoFar)} of them already logged.` : "."}
-                  </Note>
+                  {didntLoad(overtimeQ) ? (
+                    <DidntLoad what={`The overtime already logged for ${monthName(overtimeMonth)}`} of={overtimeQ} className="text-[13px]" />
+                  ) : (
+                    <Note>
+                      <span className="font-medium text-foreground">{overtimeQ.data ? hoursText(overtimeSoFar + (overtimeHours || 0)) : "…"} hours</span> of overtime in {monthName(overtimeMonth)} with this
+                      {overtimeSoFar > 0 ? `, ${hoursText(overtimeSoFar)} of them already logged.` : "."}
+                    </Note>
+                  )}
                 </>
               )}
 
@@ -667,6 +678,9 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
           )}
 
           {/* What's already booked on these dates, so nothing goes on twice. */}
+          {!editingId && !editAdjustment && didntLoad(existingQ) && (
+            <DidntLoad what="What's already booked" so="so check the calendar before you log this" of={existingQ} className="border-t border-border pt-4 text-[13px]" />
+          )}
           {!editingId && existing.length > 0 && (
             <section className="border-t border-border pt-4">
               <h3 className="text-sm font-medium">Already booked {startDate === endDate ? "that day" : "on those dates"}</h3>

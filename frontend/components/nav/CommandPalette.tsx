@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CornerDownLeft, Keyboard, Moon, Search, Sun, type LucideIcon } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { giveKeyboardBack } from "@/lib/touchPopupFocus";
 import { cn } from "@/lib/utils";
 import { pageFor, useNav } from "@/lib/navigation";
 import { useNavBadges, type NavBadge } from "@/lib/navBadges";
 import { useThemeMode } from "../ThemeSwitcher";
+import { DidntLoad } from "../DidntLoad";
 import { NoteOpener } from "../ui/dialog";
 import { NavCount } from "./NavBadge";
 
@@ -112,12 +114,13 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
   }, [open]);
 
   // The crew, for WC/CC (same list the task board uses, so usually cached).
-  const { data: people } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backend.profile.listWithUsers({ limit: 500 })).people ?? [],
     enabled: open && isManager,
     staleTime: 5 * 60 * 1000,
   });
+  const people = peopleQ.data;
 
   const go = (to: string) => () => {
     onOpenChange(false);
@@ -270,6 +273,9 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
             <kbd className="hidden rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:block">esc</kbd>
           </div>
 
+          {query.trim() && didntLoad(peopleQ) && (
+            <DidntLoad what="People's names" so="so nobody will come up" of={peopleQ} className="border-b border-border/70 px-4 py-2.5 text-[13px]" />
+          )}
           <div ref={listRef} id="palette-list" role="listbox" className="max-h-[min(62vh,440px,calc(var(--vvh,100dvh)-env(safe-area-inset-top,0px)-5.25rem))] overflow-y-auto overscroll-contain p-2">
             {entries.length === 0 && (
               <p className="px-3 py-10 text-center text-sm text-muted-foreground">

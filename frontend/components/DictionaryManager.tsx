@@ -4,11 +4,13 @@ import { Loader2, Pencil, Trash2 } from "lucide-react";
 import type { DictionaryType } from "~backend/dictionary/types";
 import { useBackend, useIsWC } from "@/lib/rbac";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
 
 const LISTS: Record<DictionaryType, { title: string; one: string }> = {
@@ -41,10 +43,11 @@ function NameList({ type, canEdit }: { type: DictionaryType; canEdit: boolean })
   const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
 
-  const { data: names, isError, refetch } = useQuery({
+  const namesQ = useQuery({
     queryKey: ["dictionaries", type],
     queryFn: async () => (await backend.dictionary.list({ type })).items,
   });
+  const names = namesQ.data;
 
   // The server writes each change to the activity log.
   const saved = (words: string) => {
@@ -90,10 +93,8 @@ function NameList({ type, canEdit }: { type: DictionaryType; canEdit: boolean })
         </form>
       )}
 
-      {isError ? (
-        <p className="border-t border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
-          The list didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
-        </p>
+      {didntLoad(namesQ) ? (
+        <DidntLoad what="The list" of={namesQ} className="border-t border-border/60 px-4 py-6 text-center" />
       ) : !names ? (
         <div className="space-y-2 border-t border-border/60 p-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
       ) : names.length === 0 ? (

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import {
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 
 // ── Year / quarter helpers ────────────────────────────────────────────────────
@@ -333,8 +335,12 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
 
   // One date for both times, so it can't run past midnight.
   const endsFirst = !!startTime && !!endTime && endTime <= startTime;
+  // Until the list is in there's no telling what this one is for, and with
+  // nothing picked it goes on as an extra.
+  const listQ = isEditing ? null : template?.type === "hfsv" ? hfsvQuery : template && template.type !== "activity" ? assignmentQuery : null;
+  const listIn = !listQ || !watch || !!listQ.data;
   const canSubmit =
-    !!template && !!date && !!startTime && !!endTime && !endsFirst &&
+    !!template && !!date && !!startTime && !!endTime && !endsFirst && listIn &&
     (isEditing || template.type !== "activity" || customTitle.trim().length > 0);
 
   const quarter = `Q${fq} ${fy}/${String(fy + 1).slice(2)}`;
@@ -388,7 +394,8 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
           <>
             <DialogBody>
               {template.type === "hfsv" && (
-                (isEditing ? hfsvEditQuery.isLoading : hfsvQuery.isLoading) ? <Skeleton className="h-[62px] w-full rounded-xl" />
+                !isEditing && didntLoad(hfsvQuery) ? <DidntLoad what="Your HFSV slots" so="so it can't go on yet" of={hfsvQuery} />
+                : (isEditing ? hfsvEditQuery.isLoading : hfsvQuery.isLoading) ? <Skeleton className="h-[62px] w-full rounded-xl" />
                 : isEditing ? <Linked title={hfsvEditQuery.data?.item_number ? `HFSV #${hfsvEditQuery.data.item_number}` : "HFSV"} />
                 : nextHfsv ? <Linked title={`HFSV #${nextHfsv.item_number}`}>The next free slot, one of {slotsLeft} left for {quarter}.</Linked>
                 : <Linked title="No HFSV slots left">They're all done or booked for {quarter}. This goes on as an extra visit.</Linked>
@@ -399,7 +406,8 @@ export default function InspectionEventModal({ open, onClose, defaultDate, editi
               )}
 
               {!isEditing && fromList && (
-                assignmentQuery.isLoading ? <Skeleton className="h-[62px] w-full rounded-xl" />
+                didntLoad(assignmentQuery) ? <DidntLoad what="Your list" so="so it can't go on yet" of={assignmentQuery} />
+                : assignmentQuery.isLoading ? <Skeleton className="h-[62px] w-full rounded-xl" />
                 : assignments.length === 0 ? <Linked title="None left on your list">They're all done or booked. This goes on as an extra one.</Linked>
                 : (
                   <Field label="Which one?" optional hint="Leave it empty for one that isn't on your list.">

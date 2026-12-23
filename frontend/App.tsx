@@ -42,12 +42,14 @@ import { ConfirmProvider } from "./components/ConfirmBox";
 import { CantReach, Starting } from "./components/Starting";
 import { NoSuchPage } from "./components/NoSuchPage";
 import { saidSignedOut } from "./lib/signedOut";
+import { noAnswer } from "./lib/loads";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
-      retry: 1,
+      // Once more if nothing came back. A "no" is an answer.
+      retry: (failures, error) => failures < 1 && noAnswer(error),
       // With no signal, ask and be refused rather than wait: a page that's
       // waiting can't be told from one with nothing on it (lib/loads.ts).
       // What had loaded stays, and it's asked for again once there's signal.

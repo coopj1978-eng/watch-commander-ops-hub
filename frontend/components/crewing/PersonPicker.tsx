@@ -92,12 +92,16 @@ function PersonRow({ name, line, tone = "person", tags, reason, busy, onPick }: 
 }
 
 export function PersonPicker({
-  open, title, role, roster, notes, externals, unavailable, suggestedId, busy, onPick, onExternal, onClose,
+  open, title, role, roster, problem, loading, notes, externals, unavailable, suggestedId, busy, onPick, onExternal, onClose,
 }: {
   open: boolean;
   title: string;
   role: SeatRole;
   roster: RosterMember[];
+  /** Said first when the watch, or who's off, didn't load. */
+  problem?: ReactNode;
+  /** They're still on their way. */
+  loading?: boolean;
   /** People who aren't on the watch → where they're from ("Green Watch", "H4H cover"). */
   notes?: Map<string, string>;
   /** Names added with External / CoS (other stations, agency) not on a seat yet. */
@@ -156,6 +160,7 @@ export function PersonPicker({
           />
         </DialogHeader>
         <DialogBody className="space-y-0 p-0">
+          {problem && <div className="border-b border-border/60 px-5 py-3 last:border-b-0">{problem}</div>}
           {outside.length > 0 && (
             <Group title="Added with External / CoS">
               {outside.map((n) => (
@@ -170,9 +175,9 @@ export function PersonPicker({
               {away.map((m) => <PersonRow key={m.id} name={m.name} line={about(m, role)} tone="away" reason={unavailable.get(m.id)} />)}
             </Group>
           )}
-          {!qualified.length && !other.length && !away.length && !outside.length && (
+          {!qualified.length && !other.length && !away.length && !outside.length && (loading || !problem) && (
             <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-              {wanted ? `Nobody here is called "${q.trim()}".` : "Nobody is on this watch yet."}
+              {loading ? "Loading…" : wanted ? `Nobody here is called "${q.trim()}".` : "Nobody is on this watch yet."}
             </p>
           )}
         </DialogBody>
