@@ -137,6 +137,22 @@ Nothing may read as "none", "0" or "all done" because it didn't load, or hasn't 
   switches, "Copy last" on the crewing board) can't be changed until it's in.
 - "Show more" adds to a list, never swaps it. A counting-up number ends on the exact figure.
 
+## On paper
+
+The Shift page is what gets printed: the crewing board, the handover notes, the rotas.
+
+- Always light, whatever the screen is (`lightOnPaper` in `lib/theme.ts`), and paper-sized: `html`
+  is 14 px in `@media print`, so words are 10.5 pt and the gaps shrink with them.
+- Nothing you'd press: buttons, hints, suggestions and "You" tags are `print:hidden`. Of a few to
+  pick from (`.seg`), only the picked one shows, as a heading. An empty seat stays as a box to
+  write a name in.
+- Names in full: `truncate` gets `print:whitespace-normal`, and the initials beside a name go.
+- The crewing board is one sheet of A4: the shift at the top, the pumps side by side, canteen and
+  detached under them, then the roster in three columns.
+- The page's own margins go (`print:p-0`): the room left for a phone's bottom bar made a second,
+  empty sheet. On a phone, Print is at the foot of the page.
+- The quarterly report is a copy of the paper form and sets its own sizes in points.
+
 ## Whose is it?
 - An entry you made on someone else's calendar isn't yours: it shows with their name, from the
   watch's calendar. Your own booking shows once.
@@ -160,7 +176,9 @@ Check each of these before calling it done, in light and dark:
 4. the iPhone's clock and home bar pretended: nothing under them;
 5. each request failing, then all of them, then no signal: no "none", "0" or "all done";
 6. Reduce Motion on: nothing moves;
-7. opened and closed with the keyboard: it goes back to what opened it.
+7. opened and closed with the keyboard: it goes back to what opened it;
+8. printed, if it's something a watch prints: one sheet, no buttons, names in full;
+9. against the version it replaces, word by word and button by button: nothing dropped by accident.
 
 ## Scores (from the screens, not from John's phone)
 | Area | 4 Dec | 5 Dec | 23 Dec | Why |
@@ -244,6 +262,10 @@ text floor) and which CSS it ignored because nothing loads it.
   count a day off as a job; the notifications panel left as it was (John: not yet). Ideas looked
   at on 21st.dev, no code copied: page-header-5, app-dashboard-shell, app-1, team-directory.
   Error messages had no `--destructive-foreground` (dark on red, 2.8 to 4.2 : 1): now 5.9 and 6.8.
+  Compared with live word by word before finishing: Print had gone from the Shift page on a phone,
+  so it's back, at the foot; the board prints on one clean sheet (On paper). Home's shift list
+  holds nine lines and, when a shift has more, keeps the ones with a time: finished lines give way
+  first, then those with no time.
 - 22 Dec 2026 — A shift picked on the Tasks page opens in full, and a task you give yourself is
   yours alone (John: "click on the tomorrow button or next shift and it should bring everything
   up in full, tick box, calendar entries, training etc."; "when a user I assign a task to myself I

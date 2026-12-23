@@ -644,6 +644,11 @@ table.plain tbody tr:last-child td { border-bottom: none; }
     size: A4;
   }
 
+  /* Paper's own size: 10.5pt words, and the gaps to match (they're in rem) */
+  html {
+    font-size: 14px;
+  }
+
   /* Force white background — no gradients on paper */
   body, main {
     background: white !important;
@@ -659,6 +664,11 @@ table.plain tbody tr:last-child td { border-bottom: none; }
   .handover-create-form {
     display: none !important;
   }
+
+  /* Of a few to pick from, paper shows the one that's picked, as a heading */
+  .seg { height: auto; padding: 0; background: none; }
+  .seg > button:not([data-on="true"], [aria-checked="true"]) { display: none; }
+  .seg > button:is([data-on="true"], [aria-checked="true"]) { padding: 0; text-align: left; font-size: 1rem; background: none; box-shadow: none; }
 }
 
 /* ── App design system v2 (from the Claude Design calendar, Oct 2026) ───────

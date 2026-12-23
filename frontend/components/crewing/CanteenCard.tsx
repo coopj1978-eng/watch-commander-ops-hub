@@ -95,7 +95,7 @@ export function CanteenToggle({ userId, role }: { userId?: string | null; role?:
         "tap grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors",
         on
           ? "bg-amber-500/10 text-warning"
-          : "text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100",
+          : "text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 print:hidden",
       )}
     >
       <ChefHat className="h-3.5 w-3.5" />
@@ -125,11 +125,11 @@ export function CanteenCard({
         <div className="flex items-center gap-2">
           <ChefHat className="h-4 w-4 text-muted-foreground" />
           <h3 className="text-sm font-semibold">Canteen</h3>
-          <span className="text-xs text-muted-foreground max-sm:hidden">1–2 per shift, still riding</span>
+          <span className="text-xs text-muted-foreground max-sm:hidden print:hidden">1–2 per shift, still riding</span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {onOpenRota && (
-            <button onClick={onOpenRota} className="tap whitespace-nowrap text-xs font-medium text-brand hover:underline">
+            <button onClick={onOpenRota} className="tap whitespace-nowrap text-xs font-medium text-brand hover:underline print:hidden">
               Rota &amp; history →
             </button>
           )}
@@ -137,7 +137,7 @@ export function CanteenCard({
         </div>
       </header>
       {/* Phones: the note gets its own line, so the heading isn't squeezed. */}
-      <p className="px-4 pt-1 text-xs text-muted-foreground sm:hidden">1–2 per shift, still riding</p>
+      <p className="px-4 pt-1 text-xs text-muted-foreground sm:hidden print:hidden">1–2 per shift, still riding</p>
 
       <div className="flex flex-wrap items-center gap-2 p-4">
         {duties.map((d) => (
@@ -148,7 +148,7 @@ export function CanteenCard({
               <button
                 onClick={() => remove.mutate(d.id)}
                 disabled={busy}
-                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 print:hidden"
                 aria-label={`Take ${d.user_name ?? "them"} off canteen`}
               >
                 <X className="h-3.5 w-3.5" />
@@ -164,7 +164,7 @@ export function CanteenCard({
               <button
                 onClick={() => add.mutate(next.user_id)}
                 disabled={busy}
-                className="tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-foreground transition-colors hover:bg-emerald-500/20"
+                className="tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-foreground transition-colors hover:bg-emerald-500/20 print:hidden"
                 title="Longest since canteen"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -176,13 +176,13 @@ export function CanteenCard({
             )}
             <button
               onClick={() => setPicking(true)}
-              className="tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+              className="tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground print:hidden"
             >
               {next ? "Someone else" : "Choose someone"}
             </button>
           </>
         )}
-        {dutiesQ.data && !duties.length && !canEdit && <span className="text-sm text-muted-foreground">Nobody on canteen yet.</span>}
+        {dutiesQ.data && !duties.length && <span className={cn("text-sm text-muted-foreground", canEdit && "hidden print:inline")}>Nobody on canteen yet.</span>}
       </div>
 
       <Dialog open={picking} onOpenChange={setPicking}>

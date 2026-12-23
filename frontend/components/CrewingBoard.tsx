@@ -375,11 +375,11 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
         }
       `}
     >
-      <PersonAvatar name={member.name} tone={isAbsent || adjustment ? "away" : "person"} />
+      <PersonAvatar name={member.name} tone={isAbsent || adjustment ? "away" : "person"} className="print:hidden" />
 
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-1.5 leading-tight">
-          <span className={`truncate text-[13px] font-semibold ${isAbsent || adjustment ? "text-muted-foreground" : ""}`}>{member.name}</span>
+          <span className={`truncate text-[13px] font-semibold print:whitespace-normal ${isAbsent || adjustment ? "text-muted-foreground" : ""}`}>{member.name}</span>
           <span className="shrink-0 text-[11px] text-muted-foreground" title={member.rank || undefined}>{shortRank(member)}</span>
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
@@ -398,7 +398,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
           </span>
         )}
         {free && !isOverlay ? (
-          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" aria-hidden />
+          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40 print:hidden" aria-hidden />
         ) : null}
       </div>
     </div>
@@ -586,7 +586,7 @@ function ExternalRosterTile({
           <X className="h-3 w-3 text-muted-foreground" />
         </button>
       )}
-      <PersonAvatar name={pending.name} tone="visitor" />
+      <PersonAvatar name={pending.name} tone="visitor" className="print:hidden" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold leading-tight">{pending.name}</p>
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
@@ -714,7 +714,8 @@ function SlotDropZone({
           type="button"
           onClick={onQuickAssign}
           title={`Put ${suggestion.name} in ${slot.label}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20 @max-[14rem]:gap-1 @max-[14rem]:px-2"
+          // Not on the board yet, so not on the printed one either.
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20 @max-[14rem]:gap-1 @max-[14rem]:px-2 print:hidden"
         >
           <Plus className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate font-semibold">{suggestion.name}</span>
@@ -728,7 +729,7 @@ function SlotDropZone({
           aria-label={`Choose someone for ${slot.label}`}
           className={`
             ${suggestion && !isDragActive ? "shrink-0 w-auto @max-[14rem]:px-2 @max-[14rem]:[&>svg]:hidden" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
-            py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10
+            py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10 print:w-full print:[&>*]:invisible
             ${highlight && dragQualifies === false
               ? "border-red-500 bg-red-500/15 text-destructive scale-[1.02] shadow-sm"
               : highlight
@@ -791,7 +792,7 @@ function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
 const REMOVE_BTN =
   // To a finger it's 44px tall without making the row any taller.
   "h-7 w-7 pointer-coarse:-my-2 pointer-coarse:h-11 pointer-coarse:w-10 rounded-md flex items-center justify-center shrink-0 " +
-  "text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors";
+  "text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors print:hidden";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DraggableFilledSlot — a placed crew member that can be re-dragged to a new slot
@@ -845,7 +846,7 @@ function DraggableFilledSlot({
       `}
     >
       {/* A phone hasn't the width for both, and the name matters more. */}
-      <PersonAvatar name={name} size="xs" tone={mine ? "you" : "person"} className="max-sm:hidden" />
+      <PersonAvatar name={name} size="xs" tone={mine ? "you" : "person"} className="max-sm:hidden print:hidden" />
       <div className="flex-1 min-w-0">
         <p className="flex items-center gap-1.5 text-sm font-medium leading-tight">
           {openQuals ? (
@@ -853,14 +854,14 @@ function DraggableFilledSlot({
               type="button"
               onClick={openQuals}
               title={`${name}: qualifications and profile`}
-              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3"
+              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3 print:whitespace-normal"
             >
               {name}
             </button>
           ) : (
-            <span className="truncate">{name}</span>
+            <span className="truncate print:whitespace-normal">{name}</span>
           )}
-          {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground @max-[19rem]:hidden">You</span>}
+          {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground @max-[19rem]:hidden print:hidden">You</span>}
         </p>
         {entry.is_change_of_shift && (
           <span className="text-[11px] font-medium text-warning">External / CoS</span>
@@ -886,7 +887,7 @@ function DraggableFilledSlot({
                   type="button"
                   onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
                   onClick={openQuals}
-                  className="tap ml-1.5 rounded underline underline-offset-2 hover:bg-red-500/10"
+                  className="tap ml-1.5 rounded underline underline-offset-2 hover:bg-red-500/10 print:hidden"
                 >
                   Update
                 </button>
@@ -1184,10 +1185,10 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }: {
           const mine = !!me && e.user_id === me;
           return (
             <div key={e.id} className={`flex items-center gap-2 py-1 px-2 rounded-lg group ${mine ? "bg-brand-soft" : "bg-muted/70"}`}>
-              <PersonAvatar name={name} size="xs" />
+              <PersonAvatar name={name} size="xs" className="print:hidden" />
               <span className="text-sm flex-1 min-w-0 flex items-center gap-1.5">
                 <span className="truncate">{name}</span>
-                {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
+                {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground print:hidden">You</span>}
               </span>
               {e.is_change_of_shift && (
                 <Badge variant="outline" className="text-[9px] py-0 px-1 border-amber-500/30 text-warning shrink-0">CoS</Badge>
@@ -1206,7 +1207,7 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }: {
           );
         })}
         {canEdit && (
-          <Button variant="ghost" size="sm" className="mt-1 w-full text-muted-foreground" onClick={onAdd}>
+          <Button variant="ghost" size="sm" className="mt-1 w-full text-muted-foreground print:hidden" onClick={onAdd}>
             <Plus />
             Record a detachment
           </Button>
@@ -1265,7 +1266,7 @@ const followFinger: Modifier = ({ transform, activatorEvent }) => {
 };
 
 /** Roster rows: one column beside the pumps; two across on a wider phone screen. */
-const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
+const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 print:grid-cols-3 print:[&>*]:break-inside-avoid";
 
 function RosterPanel({
   roster,
@@ -1327,7 +1328,7 @@ function RosterPanel({
   const adjusted   = roster.filter(m => adjustmentByUserId.has(m.id));
 
   return (
-    <Card className="gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col">
+    <Card className="gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col print:static print:block print:max-h-none">
       <CardHeader className="pt-4 pb-3 px-4 shrink-0">
         <CardTitle className="flex items-center gap-2 text-[15px]">
           <Users className="h-4 w-4 text-muted-foreground" />
@@ -1335,13 +1336,13 @@ function RosterPanel({
           {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
         </CardTitle>
         {canEdit && (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground print:hidden">
             Drag onto a seat, or tap then tap a seat
           </p>
         )}
       </CardHeader>
 
-      <CardContent className="px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+      <CardContent className="px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain print:overflow-visible print:[&>*]:break-inside-avoid">
         {problem}
         {isLoading ? (
           <div className={ROSTER_LIST}>
@@ -1407,7 +1408,7 @@ function RosterPanel({
             {adjusted.length > 0 && (
               <div>
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
-                  On another shift ({adjusted.length})
+                  Not on this shift ({adjusted.length})
                 </p>
                 <div className={ROSTER_LIST}>
                   {adjusted.map(m => (
@@ -1468,7 +1469,7 @@ function RosterPanel({
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Extra cover ({inboundCovers.length})
                 </p>
-                <p className="mb-2 text-[11px] text-muted-foreground">Drag onto a seat, or tap then tap a seat</p>
+                <p className="mb-2 text-[11px] text-muted-foreground print:hidden">Drag onto a seat, or tap then tap a seat</p>
                 <div className={ROSTER_LIST}>
                   {inboundCovers.map((cover) => {
                     const isOrange = cover.type === "orange_day";
@@ -1495,7 +1496,7 @@ function RosterPanel({
 
         {/* Skill legend */}
         {roster.length > 0 && (
-          <div className="pt-2 border-t border-border/40">
+          <div className="pt-2 border-t border-border/40 print:hidden">
             <p className="text-[11px] text-muted-foreground">A Driver has passed ERD.</p>
           </div>
         )}
@@ -1507,7 +1508,7 @@ function RosterPanel({
               External / CoS ({pendingExternal.length})
             </p>
             {canEdit && pendingExternal.some(p => !extPlacedOn.has(p.tempId)) && (
-              <p className="mb-2 text-[11px] text-muted-foreground">Drag onto a seat, or tap then tap a seat</p>
+              <p className="mb-2 text-[11px] text-muted-foreground print:hidden">Drag onto a seat, or tap then tap a seat</p>
             )}
             <div className={ROSTER_LIST}>
               {pendingExternal.map(p => (
@@ -1529,7 +1530,7 @@ function RosterPanel({
 
       {/* External / CoS — outside the scrolling list, so it's always there */}
       {canEdit && (
-        <div className="shrink-0 border-t border-border/60 px-4 py-3">
+        <div className="shrink-0 border-t border-border/60 px-4 py-3 print:hidden">
           <Button
             variant="outline"
             size="sm"
@@ -2467,12 +2468,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           /* ── Main grid: Appliances | Roster (the roster is for crewing —
                 managers only; a firefighter's "Available" would be wrong, as
                 they can't see who else is off) ──────────────────────────── */
-          <div className={canEdit ? "grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_250px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 [&>*]:min-w-0" : ""}>
+          <div className={canEdit ? "grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_250px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 [&>*]:min-w-0 print:block print:space-y-4" : ""}>
 
             {/* The pumps, side by side once this column is wide enough (it depends on the
-                roster and the side menu, so it asks the column, not the screen) */}
+                roster and the side menu, so it asks the column, not the screen). Printed,
+                they always are, with the roster under them: the board fits one sheet. */}
             <div className="@container">
-            <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5 [&>*]:min-w-0">
+            <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5 [&>*]:min-w-0 print:grid-cols-2 print:[&>*]:break-inside-avoid">
               <ApplianceSlotsCard
                 appliance="b10p1"
                 entries={b10p1}

@@ -23,8 +23,9 @@ export function PageContainer({ bar, children, sidebarExpanded = false }: {
     >
       {bar}
       {/* The page itself, past the bar: where a screen reader's "skip to main" lands. On a phone
-          there's room to scroll the last card clear of the bottom bar and the "+" above it. */}
-      <main className={cn(PAGE_WIDTH, "space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4 md:space-y-6 md:pb-10 md:pt-7")}>
+          there's room to scroll the last card clear of the bottom bar and the "+" above it.
+          Paper has its own margins (@page), and that room ran onto a second, empty sheet. */}
+      <main className={cn(PAGE_WIDTH, "space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4 md:space-y-6 md:pb-10 md:pt-7 print:max-w-none print:p-0")}>
         {children}
       </main>
     </div>

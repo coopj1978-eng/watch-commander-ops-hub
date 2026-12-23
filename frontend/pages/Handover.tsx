@@ -61,7 +61,7 @@ function RotaRow({ place, name, next, detail, when, ago }: {
       )}>
         {place}
       </span>
-      <PersonAvatar name={name} className="max-sm:hidden" />
+      <PersonAvatar name={name} className="max-sm:hidden print:hidden" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="truncate text-sm font-medium">{name}</span>
@@ -264,7 +264,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
               <ul className={ROTA_LIST}>
                 {records.map(det => (
                   <li key={det.id} className="flex items-center gap-3 px-4 py-3">
-                    <PersonAvatar name={det.firefighter_name} />
+                    <PersonAvatar name={det.firefighter_name} className="print:hidden" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{det.firefighter_name}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{[det.to_station, det.reason].filter(Boolean).join(", ")}</p>
@@ -275,7 +275,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="-mr-2 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
+                        className="-mr-2 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive print:hidden"
                         aria-label={`Remove ${det.firefighter_name}'s detachment on ${format(parseISO(det.detachment_date), "d MMM yyyy")}`}
                         title="Remove"
                         onClick={async () => {
@@ -343,7 +343,8 @@ export default function Handover() {
           tabs stay put when you go from one to the next. */}
       <PageHeader
         title="Shift"
-        className="max-md:contents"
+        // A printed board is headed by its shift, not the page's name.
+        className={cn("max-md:contents", activeTab === "crewing" && "print:hidden")}
         actions={
           <div className="flex items-center gap-2 print:hidden">
             {canWrite && (
@@ -401,6 +402,11 @@ export default function Handover() {
       )}
 
       {activeTab === "handover" && <HandoverNotes canWrite={canWrite} onWrite={setWriting} />}
+
+      {/* On a phone Print is down here, so the tabs stay put at the top. */}
+      {canWrite && (
+        <Button variant="ghost" className="w-full text-muted-foreground md:hidden print:hidden" onClick={() => window.print()}><Printer />Print this page</Button>
+      )}
       <HandoverDialog writing={writing} onClose={() => setWriting(null)} />
     </div>
   );
