@@ -13,6 +13,9 @@ describe("whatHappened", () => {
     ["create_shift_adjustment", "shift_adjustment", "Added a booking"],
     ["update_profile", "profile", "Changed a profile"],
     ["bulletin_created", "bulletin", "Added a bulletin"],
+    ["add_shortcut", "assistant_shortcut", "Added an assistant shortcut"],
+    ["update_shortcut", "assistant_shortcut", "Changed an assistant shortcut"],
+    ["delete_shortcut", "assistant_shortcut", "Deleted an assistant shortcut"],
   ])("%s reads as what someone did", (action, entity_type, words) => {
     expect(whatHappened({ action, entity_type })).toBe(words);
   });

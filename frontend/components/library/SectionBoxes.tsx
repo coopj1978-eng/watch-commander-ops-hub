@@ -8,7 +8,7 @@ import { useKept } from "@/lib/useKept";
 
 // Contacts, Links and Guides are lines filed under headings, and a heading is
 // only the section its lines share (Nov 2026). Their boxes are the same: what
-// they have in common is here (Dec 2026).
+// they have in common is here (Dec 2026). The assistant's shortcuts use the form too.
 
 /** The form in the box: a heading, the fields, then Remove, Cancel and Save. */
 export function LineForm({ title, about, valid, busy, yes, onSave, onRemove, onClose, children }: {

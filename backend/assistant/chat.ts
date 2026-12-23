@@ -10,6 +10,7 @@ import { makeFilledForm } from "./forms";
 import { documentText, keepInDocuments, saveNote } from "./knowledge";
 import type { FormPayload } from "../lib/formProposal";
 import { contextLine } from "./prompt";
+import { offerShortcuts } from "./shortcuts";
 import { onDutyAt } from "./tools";
 import { assistantSwitchedOn, assistantTurns } from "./turn";
 import { chatItems, type ChatItem, type ProposalView } from "./view";
@@ -90,7 +91,7 @@ async function loadView(chatId: number, userId: string): Promise<ChatView> {
     chatId
   );
   const { messages, ...chat } = row;
-  return { chat, items: chatItems(messages, proposals) };
+  return { chat, items: await offerShortcuts(chatItems(messages, proposals)) };
 }
 
 /** One chat, as the page shows it. */

@@ -8073,6 +8073,10 @@
       }
     }
 
+    :where([data-pinned]) .sm\:in-data-pinned\:pt-3 {
+      padding-top: calc(var(--spacing) * 3);
+    }
+
     .data-\[state\=open\]\:sm\:slide-in-from-bottom-full[data-state="open"] {
       --tw-enter-translate-y: calc(1 * 100%);
     }

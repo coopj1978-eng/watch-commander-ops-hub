@@ -1287,6 +1287,8 @@ export namespace assistant {
         images?: number
         /** Files added to the message, with where they're kept in Documents. */
         files?: AttachedFileView[]
+        /** A person's question put in a general form, for the box that saves it as a shortcut to start with. Only when there's one worth keeping that isn't there already. */
+        shortcut?: string
         sources?: SourceView[]
         activity?: string[]
         proposals?: ProposalView[]
@@ -1349,6 +1351,15 @@ export namespace assistant {
         title: string
         pages: number
         error?: string
+    }
+
+    /** A question kept for every WC and CC, as a button on the new-chat screen. */
+    export interface Shortcut {
+        id: number
+        /** May have blanks in it to fill in, like [name] or [date]. */
+        question: string
+        /** You saved it, or you're the admin. */
+        "can_change": boolean
     }
 
     export class ServiceClient {
@@ -1416,6 +1427,25 @@ export namespace assistant {
         public async deleteNote(id: number): Promise<{ deleted: boolean }> {
             const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/knowledge/notes/${encodeURIComponent(id)}`)
             return await resp.json() as { deleted: boolean }
+        }
+
+        public async listShortcuts(): Promise<{ shortcuts: Shortcut[] }> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/shortcuts`)
+            return await resp.json() as { shortcuts: Shortcut[] }
+        }
+
+        public async addShortcut(params: { question: string }): Promise<Shortcut> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/shortcuts`, JSON.stringify(params))
+            return await resp.json() as Shortcut
+        }
+
+        public async updateShortcut(id: number, params: { question: string }): Promise<Shortcut> {
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/assistant/shortcuts/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as Shortcut
+        }
+
+        public async removeShortcut(id: number): Promise<void> {
+            await this.baseClient.callTypedAPI("DELETE", `/assistant/shortcuts/${encodeURIComponent(id)}`)
         }
     }
 }

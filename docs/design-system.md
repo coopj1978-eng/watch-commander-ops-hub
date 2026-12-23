@@ -252,6 +252,15 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — Shortcuts on the Assistant's new-chat screen (John: nobody else should "see the exact
+  messages", but "a similar question can be saved … and used as a short cut"). "Save as a shortcut",
+  under a question of your own, opens a box that starts with it in general terms: only what's asked,
+  with [name], [date], [email] or [phone] where it says one (`backend/lib/shortcutRules.ts`). You put
+  it as you like, and it's a button for every WC, CC and admin. Only the words in the box are kept.
+  Nothing records the message or chat they came from, the page doesn't say who saved it (the activity
+  log does, as for anything shared), and a full name from the station is turned down. Pressing one
+  puts it in the message box with its first blank picked out; nothing's sent. Whoever saved it, or the
+  admin, can change it or take it off.
 - 23 Dec 2026 — A note saved from the assistant is only for whoever saved it (John: "the notes
   should only be seen by the person that wrote those"), other WCs, CCs and admins included, as
   notes on a person's page already were. It replaces "notes stay with WCs, CCs and admins" in "One

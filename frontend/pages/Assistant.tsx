@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -20,6 +21,7 @@ import { didntLoad, useRefusal } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInline } from "@/lib/assistantText";
 import { ProposalCard } from "@/components/assistant/ProposalCard";
+import { SaveShortcut, ShortcutButtons, ShortcutDialog, type ShortcutDraft } from "@/components/assistant/Shortcuts";
 import { NoteDialog } from "@/components/library/SavedNote";
 import { isPictureFile, loadImageFile } from "@/lib/loadImage";
 import {
@@ -28,6 +30,7 @@ import {
 import { DOC_CATEGORIES } from "@/lib/docCategories";
 import { glide } from "@/lib/glide";
 import { refreshLibrary } from "@/lib/useLibrary";
+import { toBox } from "@/lib/useShortcuts";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
@@ -41,20 +44,14 @@ import { refreshLibrary } from "@/lib/useLibrary";
 // A PDF, Word or Excel file can be added to a message too: it's read for the
 // chat and (ticked, for a WC) kept in Documents for everyone. Library →
 // Documents is where all it answers from is kept, your own saved notes included.
+// A chat is only its own person's; a useful question can be saved in general
+// terms as a shortcut for the others (components/assistant/Shortcuts.tsx).
 // The route in App.tsx turns anyone else away; the server checks too.
 // ──────────────────────────────────────────────────────────────────────────────
 
 const CHATS_KEY = ["assistant-chats"];
 const MAX_IMAGES = 4;
 const MAX_SIDE = 2000;
-
-const SUGGESTIONS = [
-  "What's the process when someone returns to work after sickness?",
-  "What BA sets do we have, and what's missing on the J4? When did it go missing, and which watch was on?",
-  "Make this email short and save it to Documents:",
-  "Put this in my calendar with a reminder the day before (add a screenshot)",
-  "Fill in the overtime claim form for my shift last Saturday, ready to email",
-];
 
 interface Pending { name: string; media_type: string; data: string; preview: string }
 /** A PDF, Word or Excel file waiting to be sent. */
@@ -310,6 +307,9 @@ export default function AssistantPage() {
   const [sentPreview, setSentPreview] = useState<{ text: string; images: string[]; files: string[] } | null>(null);
   const [chatsOpen, setChatsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
+  const [shortcut, setShortcut] = useState<ShortcutDraft | null>(null);
+  // Questions saved as shortcuts on this visit. Put another way they'd still be offered: the hub keeps no link to where a shortcut came from.
+  const [saved, setSaved] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -440,6 +440,13 @@ export default function AssistantPage() {
     }
     send.mutate({ text: text.trim(), images, docs });
   };
+  /** A shortcut or an example in the message box, to finish and send. All in the one press, or a phone's keyboard stays down. */
+  const startWith = (question: string) => {
+    const { text: words, from, to } = toBox(question);
+    flushSync(() => setText(words));
+    boxRef.current?.focus();
+    boxRef.current?.setSelectionRange(from, to);
+  };
   const newChat = () => { setParams({}); setText(""); setImages([]); setDocs([]); setTimeout(() => boxRef.current?.focus(), 0); };
   const refreshChat = () => qc.invalidateQueries({ queryKey: ["assistant-chat", chatId] });
 
@@ -456,20 +463,7 @@ export default function AssistantPage() {
             Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
           </p>
         </div>
-        <div className="grid gap-2 text-left sm:grid-cols-2">
-          {SUGGESTIONS.map((s, i) => (
-            <button
-              key={s} type="button"
-              onClick={() => { setText(s.endsWith(":") ? `${s}\n\n` : s); boxRef.current?.focus(); }}
-              className={cn(
-                "tap rounded-xl border border-border/70 bg-card px-3 py-2.5 text-sm text-foreground hover:border-brand/50 hover:bg-muted/40",
-                i === SUGGESTIONS.length - 1 && SUGGESTIONS.length % 2 === 1 && "sm:col-span-2",
-              )}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        <ShortcutButtons onPick={startWith} onChange={(s) => setShortcut({ id: s.id, question: s.question })} />
       </div>
     );
   } else {
@@ -480,7 +474,7 @@ export default function AssistantPage() {
         ) : didntLoad(chat) ? <DidntLoad what="The chat" of={chat} /> : !chat.data && chatId && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading the chat…</p>}
         {items.map((it, i) =>
           it.role === "user" ? (
-            <div key={i} className="flex justify-end">
+            <div key={i} className="flex flex-col items-end gap-1.5">
               <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm text-brand-foreground">
                 {it.images ? <p className="mb-1 text-xs opacity-80">📎 {it.images} screenshot{it.images === 1 ? "" : "s"}</p> : null}
                 {it.files?.length ? (
@@ -490,6 +484,7 @@ export default function AssistantPage() {
                 ) : null}
                 {it.text && <p className="whitespace-pre-wrap break-words">{it.text}</p>}
               </div>
+              <SaveShortcut question={it.shortcut} saved={saved} onSave={(question) => setShortcut({ id: null, question })} />
             </div>
           ) : (
             <div key={i} className="max-w-full sm:pr-8">
@@ -707,6 +702,7 @@ export default function AssistantPage() {
       </Dialog>
 
       <NoteDialog id={noteOpen} onClose={() => setNoteOpen(null)} />
+      <ShortcutDialog draft={shortcut} onClose={() => setShortcut(null)} onSaved={(from) => setSaved((all) => [...all, from])} next={boxRef} />
     </div>
   );
 }
