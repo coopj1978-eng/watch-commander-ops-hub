@@ -164,6 +164,17 @@ describe("the calendar on a shift", () => {
     expect(list.map((e) => e.id)).toEqual([3]);
   });
 
+  it("shows a booking of your own once, and everyone else's from the watch's calendar", () => {
+    const booking = (over: Partial<calendar.CalendarEvent>) => event({ all_day: true, start_time: "2026-12-23T12:00:00Z", end_time: "2026-12-23T12:00:00Z", ...over });
+    const events = [
+      booking({ id: 1, title: "John – Flexi Day", user_id: "john", shift_adjustment_id: 7 }),
+      booking({ id: 2, title: "Flexi Day", calendar_visibility: "personal", user_id: "john", shift_adjustment_id: 7 }),
+      booking({ id: 3, title: "Evan Shaw – TOIL", user_id: "evan", shift_adjustment_id: 8 }),
+      booking({ id: 4, title: "TOIL – Off 10hrs", calendar_visibility: "personal", user_id: "evan", created_by: "john", shift_adjustment_id: 8 }),
+    ];
+    expect(shiftEvents(events, wednesdayDay, john).map((e) => e.title)).toEqual(["Flexi Day", "Evan Shaw – TOIL"]);
+  });
+
   it("on another watch's shift, has their calendar only for a WC/CC and never your own entries", () => {
     const events = [event({ id: 1 }), event({ id: 2, calendar_visibility: "personal", user_id: "john" }), event({ id: 3, calendar_visibility: "station" })];
     expect(shiftEvents(events, wednesdayDay, { me: "john", ownWatch: false, watchCalendar: true }).map((e) => e.id)).toEqual([1, 3]);

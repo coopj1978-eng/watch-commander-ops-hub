@@ -4,6 +4,7 @@ import { useAuth } from "@/App";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useUserRole } from "@/lib/rbac";
+import { useIsFeatureEnabled } from "@/lib/feature-flags";
 import backend from "@/lib/backend";
 import type { crewing, shift_adjustments } from "@/client";
 import CalendarWidget, { viewRange, type CalendarViewType, type CalendarItem, type CalendarAnchor, type CalendarDayOpen, type RidingInfo } from "../components/CalendarWidget";
@@ -51,6 +52,7 @@ export default function UnifiedCalendar() {
 
   const role = useUserRole();
   const isManager = role === "WC" || role === "CC";
+  const trainingOn = useIsFeatureEnabled("training");
 
   // Calendar visibility toggles. A firefighter's calendar is theirs first,
   // then the watch's (John, Nov 2026); inspections are WC/CC planning.
@@ -367,6 +369,10 @@ export default function UnifiedCalendar() {
       return { label: "Open on the task board", icon: "open", onClick: () => routerNavigate("/tasks", { state: { openTask: item.data } }) };
     }
     const data = item.data as { shift_adjustment_id?: number | null; source_type?: string | null };
+    // The session itself lives on the Training page; this is its copy.
+    if (data?.source_type === "training") {
+      return trainingOn ? { label: "Open Training", icon: "open", onClick: () => routerNavigate("/training") } : undefined;
+    }
     const label = data?.shift_adjustment_id ? "Open booking" : data?.source_type ? "Edit inspection" : "Edit";
     return { label, onClick: () => { setPeek(null); openEditor(item, anchor ?? undefined); } };
   };

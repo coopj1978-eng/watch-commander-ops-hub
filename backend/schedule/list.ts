@@ -2,24 +2,23 @@ import { api } from "encore.dev/api";
 import { Query } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
+import { onYourCalendar } from "../calendar/visibility";
+import { trainingTitle } from "../lib/assistantRules";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /schedule?from=YYYY-MM-DD&to=YYYY-MM-DD
 //
-// Unified "what's coming up" feed for the dashboard. Aggregates across
-// inspections, training, one-to-ones, and generic calendar events so the
-// dashboard only needs one round-trip to populate the "Scheduled today &
-// tomorrow" table.
+// What's coming up, for Home: the shift panel's list and "Coming up". Puts
+// inspections, training, one-to-ones and calendar entries in one list, so
+// Home asks once.
 //
 // Watch scoping:
 //   • Inspections — station-level; shown to everyone regardless of watch.
 //     Rationale: HFSV / High-Rise / Hydrant work is typically attended by
 //     whichever crew is on shift, not owned by a specific watch.
 //   • Training — scoped to the caller's watch.
-//   • One-to-Ones — scoped to the caller's watch (surfaces 1:1 dates for
-//     FFs the caller line-manages).
-//   • Calendar events — all matching the range; calendar already has its
-//     own watch-event flag we could filter by later if noise grows.
+//   • One-to-Ones — a WC/CC's watch; anyone else only sees their own.
+//   • Calendar entries — the station's, the caller's watch's and their own.
 //
 // Returns events sorted ascending by `when`. The frontend groups by day.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -48,8 +47,10 @@ export interface ScheduleEvent {
   type: ScheduleEventType;
   when: string; // ISO datetime
   end_when?: string;
-  /** A calendar entry for the whole day (its time of day means nothing). */
+  /** On that day, at no set time (the time of day in `when` means nothing). */
   all_day?: boolean;
+  /** Someone's day off, cover or overtime: worth knowing, nothing to do. */
+  booking?: boolean;
   what: string;
   /** Display prefix before `what` — usually the event's category label. */
   location?: string;
@@ -67,6 +68,11 @@ interface ListScheduleRequest {
 interface ListScheduleResponse {
   events: ScheduleEvent[];
 }
+
+/** A plain date as YYYY-MM-DD. The database hands these over as text, a Date or either. */
+const isoDay = (d: Date | string) => (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10);
+/** A plain date has no time: midday, so it's that day in the UK all year. */
+const dayOnly = (d: Date | string) => ({ when: `${isoDay(d)}T12:00:00.000Z`, all_day: true });
 
 function initialsFromName(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -95,6 +101,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
       WHERE u.id = ${auth.userID}
     `;
     const callerWatch = caller?.watch_unit ?? null;
+    const isManager = auth.role === "WC" || auth.role === "CC";
 
     const events: ScheduleEvent[] = [];
 
@@ -170,7 +177,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
       const trainings = await db.rawQueryAll<{
         id: number;
         watch: string;
-        training_date: Date;
+        training_date: Date | string;
         training_type: string;
         topic: string;
         status: string;
@@ -188,7 +195,6 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
       );
 
       if (trainings.length > 0) {
-        const trainingIds = trainings.map((t) => t.id);
         const attendanceRows = await db.rawQueryAll<{
           training_id: number;
           user_id: string;
@@ -196,9 +202,15 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
         }>(
           `SELECT ta.training_id, ta.user_id, u.name
            FROM training_attendance ta
+           JOIN training_records tr ON tr.id = ta.training_id
            LEFT JOIN users u ON u.id = ta.user_id
-           WHERE ta.training_id = ANY($1)`,
-          trainingIds
+           WHERE LOWER(tr.watch) = $1
+             AND tr.training_date >= $2::date
+             AND tr.training_date <= $3::date
+             AND tr.status = 'planned'`,
+          callerWatch,
+          from,
+          to
         );
         const attendeesByTraining = new Map<number, ScheduleCrewMember[]>();
         for (const row of attendanceRows) {
@@ -217,14 +229,8 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
           events.push({
             id: `train-${t.id}`,
             type: "drill",
-            // training_date is date-only; default to 09:00 so it sorts sanely
-            // alongside timestamped inspections.
-            when: new Date(
-              t.training_date.toISOString().split("T")[0] + "T09:00:00"
-            ).toISOString(),
-            what: `${t.topic}${
-              t.training_type !== "other" ? ` (${t.training_type})` : ""
-            }`,
+            ...dayOnly(t.training_date),
+            what: trainingTitle(t.training_type, t.topic),
             crew: attendeesByTraining.get(t.id) ?? [],
             link: "/training",
           });
@@ -233,12 +239,13 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
     }
 
     // ── 3. One-to-Ones ──────────────────────────────────────────────────────
-    // The "crew" for a 1:1 is the firefighter whose review it is.
+    // The "crew" for a 1:1 is the firefighter whose review it is. Who's due one,
+    // and who has reached the absence triggers, is for their WC/CC only.
     if (callerWatch) {
       const oneToOnes = await db.rawQueryAll<{
         user_id: string;
         name: string;
-        next_one_to_one_date: Date;
+        next_one_to_one_date: Date | string;
         trigger_stage: string | null;
       }>(
         `SELECT fp.user_id, u.name, fp.next_one_to_one_date, fp.trigger_stage
@@ -248,27 +255,29 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
            AND fp.next_one_to_one_date >= $1::date
            AND fp.next_one_to_one_date <= $2::date
            AND (LOWER(u.watch_unit) = $3 OR LOWER(fp.watch) = $3)
+           AND ($4::boolean OR fp.user_id = $5)
            AND u.left_at IS NULL
          ORDER BY fp.next_one_to_one_date ASC`,
         from,
         to,
-        callerWatch
+        callerWatch,
+        isManager,
+        auth.userID
       );
 
       for (const o of oneToOnes) {
         // Someone who has reached the absence triggers needs an Attendance
         // Support Meeting — mark their 1:1 critical so the UI shows the red dot.
-        const stage3 = o.trigger_stage === "Hit";
-        const what = stage3
-          ? `${o.name} (absence triggers reached)`
-          : o.name;
+        const mine = o.user_id === auth.userID;
+        const stage3 = !mine && o.trigger_stage === "Hit";
+        const what = mine
+          ? "Your 1:1"
+          : `1:1 with ${o.name}${stage3 ? " (absence triggers reached)" : ""}`;
 
         events.push({
           id: `oto-${o.user_id}`,
           type: "one_to_one",
-          when: new Date(
-            o.next_one_to_one_date.toISOString().split("T")[0] + "T09:00:00"
-          ).toISOString(),
+          ...dayOnly(o.next_one_to_one_date),
           what,
           is_critical: stage3,
           crew: [
@@ -278,7 +287,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
               initials: initialsFromName(o.name),
             },
           ],
-          link: `/people/${encodeURIComponent(o.user_id)}`,
+          link: mine ? "/profile" : `/people/${encodeURIComponent(o.user_id)}`,
         });
       }
     }
@@ -295,23 +304,27 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
       end_time: Date | null;
       attendees: string[] | null;
       all_day: boolean | null;
+      shift_adjustment_id: number | null;
     }>(
-      `SELECT ce.id, ce.title, ce.event_type, ce.start_time, ce.end_time, ce.attendees, ce.all_day
+      `SELECT ce.id, ce.title, ce.event_type, ce.start_time, ce.end_time, ce.attendees, ce.all_day, ce.shift_adjustment_id
        FROM calendar_events ce
        LEFT JOIN users creator ON creator.id = ce.created_by
        WHERE ce.start_time >= $1
          AND ce.start_time < $2
          AND NOT (ce.event_type IN ('inspection', 'training') AND ce.source_type IS NOT NULL)
          AND ce.cancelled_at IS NULL
-         -- Only what this person may see (as on the Calendar page): station
-         -- events, their own watch's calendar, and their own personal events
-         -- and reminders — never someone else's.
+         -- As on the Calendar page: station events, their own watch's
+         -- calendar, and their own personal entries and reminders. Not one they
+         -- made on someone else's calendar, and a booking of their own just once
+         -- (it's on their calendar and on the watch's).
          AND (ce.event_type <> 'reminder' OR ce.created_by = $4)
-         AND (
-           COALESCE(ce.calendar_visibility, 'station') = 'station'
-           OR (ce.calendar_visibility = 'watch' AND LOWER(COALESCE(ce.watch, creator.watch_unit, '')) = $3)
-           OR (ce.calendar_visibility = 'personal' AND (ce.user_id = $4 OR ce.created_by = $4))
-         )
+         AND (ce.calendar_visibility <> 'watch' OR LOWER(COALESCE(ce.watch, creator.watch_unit, '')) = $3)
+         AND ${onYourCalendar("$4")}
+         AND NOT (ce.calendar_visibility = 'watch' AND EXISTS (
+           SELECT 1 FROM calendar_events own
+           WHERE own.shift_adjustment_id = ce.shift_adjustment_id
+             AND own.calendar_visibility = 'personal' AND own.user_id = $4
+         ))
        ORDER BY ce.start_time ASC`,
       from,
       to,
@@ -362,6 +375,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
           when: c.start_time.toISOString(),
           end_when: c.end_time?.toISOString(),
           ...(c.all_day ? { all_day: true } : {}),
+          ...(c.shift_adjustment_id ? { booking: true } : {}),
           what: c.title,
           crew,
           link: "/calendar",

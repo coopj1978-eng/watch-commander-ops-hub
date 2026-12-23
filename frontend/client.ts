@@ -4546,8 +4546,10 @@ export namespace schedule {
         type: ScheduleEventType
         when: string
         "end_when"?: string
-        /** A calendar entry for the whole day. */
+        /** On that day, at no set time. */
         "all_day"?: boolean
+        /** Someone's day off, cover or overtime: worth knowing, nothing to do. */
+        booking?: boolean
         what: string
         location?: string
         "is_critical"?: boolean

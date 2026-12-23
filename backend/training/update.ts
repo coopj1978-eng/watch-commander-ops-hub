@@ -143,6 +143,17 @@ export const update = api<UpdateTrainingRequest, TrainingRecord>(
       throw APIError.internal("failed to update training record");
     }
 
+    // Called off: its copy on the calendar gets a line through it, as on the paper one.
+    if (req.status === "cancelled") {
+      await db.rawExec(
+        `UPDATE calendar_events
+         SET cancelled_at = NOW(), cancelled_by = $1, cancel_reason = 'Called off', updated_at = NOW()
+         WHERE source_type = 'training' AND source_id = $2 AND cancelled_at IS NULL`,
+        auth.userID,
+        req.id
+      );
+    }
+
     return transformRecord(row);
   }
 );

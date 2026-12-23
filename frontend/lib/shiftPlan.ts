@@ -122,7 +122,8 @@ type CalendarEvent = calendar.CalendarEvent;
  * The calendar entries to show on a shift: the station's, its watch's (your
  * own, or any for a WC/CC), and on your own watch's shifts your personal ones.
  * An entry you made on somebody else's calendar — their half of a head for
- * head, say — isn't yours. Cancelled ones are left out.
+ * head, say — isn't yours. A booking of your own is on your calendar and the
+ * watch's: it shows once, as yours. Cancelled ones are left out.
  */
 export function shiftEvents(
   events: CalendarEvent[],
@@ -130,7 +131,7 @@ export function shiftEvents(
   who: { me?: string; ownWatch: boolean; watchCalendar: boolean },
 ): CalendarEvent[] {
   const seen = new Set<number>();
-  return events
+  const list = events
     .filter((e) => {
       if (e.cancelled_at || seen.has(e.id) || !eventOnShift(e, shift)) return false;
       const visible =
@@ -139,7 +140,10 @@ export function shiftEvents(
         : who.ownWatch && !!who.me && (e.user_id ? e.user_id === who.me : e.created_by === who.me);
       if (visible) seen.add(e.id);
       return visible;
-    })
+    });
+  const mine = new Set(list.filter((e) => e.calendar_visibility === "personal" && e.shift_adjustment_id).map((e) => e.shift_adjustment_id));
+  return list
+    .filter((e) => !(e.calendar_visibility === "watch" && e.shift_adjustment_id && mine.has(e.shift_adjustment_id)))
     .sort((a, b) => Number(!a.all_day) - Number(!b.all_day) || a.start_time.localeCompare(b.start_time) || a.id - b.id);
 }
 

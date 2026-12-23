@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { CalendarClock, Check, ChefHat, ChevronRight, ClipboardCheck, KanbanSquare, NotebookPen, type LucideIcon } from "lucide-react";
+import { CalendarClock, Check, ChefHat, ChevronRight, ClipboardCheck, KanbanSquare, NotebookPen, UserRound, type LucideIcon } from "lucide-react";
 import backend from "@/lib/backend";
 import type { crewing, task } from "@/client";
 import { DidntLoad } from "@/components/DidntLoad";
 import { didntLoad } from "@/lib/loads";
 import { useCanOpen } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { shiftToday, todayLeft, type TodayItem, type TodayKind } from "@/lib/shiftToday";
+import { fitToday, shiftToday, todayLeft, type TodayItem, type TodayKind } from "@/lib/shiftToday";
 
 // The short "this shift" list in the Home hero (John, 26 Nov 2026): the
 // routine cards, timed jobs and calendar events, the jobs on the board and
@@ -16,7 +16,7 @@ import { shiftToday, todayLeft, type TodayItem, type TodayKind } from "@/lib/shi
 // order card on Home (John, 26 Nov 2026), and the detail is on the page each
 // line opens. Shares its queries with the Tasks page.
 
-const ICON: Record<TodayKind, LucideIcon> = { check: ClipboardCheck, event: CalendarClock, jobs: KanbanSquare, handover: NotebookPen, canteen: ChefHat };
+const ICON: Record<TodayKind, LucideIcon> = { check: ClipboardCheck, event: CalendarClock, jobs: KanbanSquare, handover: NotebookPen, booking: UserRound, canteen: ChefHat };
 /** More than this and the rest fold into "+N more". */
 const MAX_ROWS = 7;
 
@@ -38,14 +38,14 @@ function Row({ item, accent, timed, canOpen }: { item: TodayItem; accent: string
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-[15px] leading-tight sm:text-sm",
+          "line-clamp-2 min-w-0 flex-1 break-words text-[15px] leading-tight sm:text-sm",
           item.done ? "text-white/60" : item.empty ? "text-white/60" : "font-medium text-white",
         )}
       >
         {item.label}
         {item.done && <span className="sr-only"> (done)</span>}
       </span>
-      {item.note && <span className="shrink-0 font-mono text-xs tabular-nums text-white/50">{item.note}</span>}
+      {item.note && <span className="shrink-0 font-mono text-xs tabular-nums text-white/60">{item.note}</span>}
     </>
   );
   const base = "flex min-h-11 items-center gap-2.5 px-3.5 py-2 sm:min-h-10";
@@ -131,7 +131,7 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
   if (didntLoad(canteenQ)) items.pop();
   else if (canteen && !canteenQ.data) canteen.note = "…";
   const left = todayLeft(items);
-  const shown = items.length > MAX_ROWS ? items.slice(0, MAX_ROWS - 1) : items;
+  const shown = fitToday(items, MAX_ROWS);
   const more = items.length - shown.length;
   // The times need a wider column; without one the words sit next to their icon.
   const timed = shown.some((i) => i.time && !i.done);
@@ -139,10 +139,10 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
   return (
     <div className="mt-5 overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-white/10">
       <div className="flex items-baseline justify-between gap-3 px-3.5 pb-1.5 pt-3">
-        <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/50">{heading}</h3>
+        <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/60">{heading}</h3>
         {shift && (
           <span className="text-xs text-white/60">
-            {left > 0 ? <><span className="font-mono font-semibold text-white">{left}</span> to do</> : items.length > 1 && !partial ? "All done" : null}
+            {left > 0 ? <><span className="font-mono font-semibold text-white">{left}</span> to do</> : items.some((i) => i.done) && !partial ? "All done" : null}
           </span>
         )}
       </div>
