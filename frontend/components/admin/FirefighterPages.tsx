@@ -39,7 +39,7 @@ const PHASES: { title: string; pages: Page[] }[] = [
       { key: "guides", label: "Guides", about: "How-to guides for station processes, written for WC and CC so far. In the Library.", icon: ListChecks },
       { key: "bulletins", label: "Bulletins", about: "News and announcements.", icon: Megaphone },
       { key: "training", label: "Training", about: "Training sessions and records.", icon: GraduationCap },
-      { key: "policies", label: "Documents", about: "Policy and guidance documents. In the Library.", icon: FileText },
+      { key: "policies", label: "Documents", about: "Policies, procedures, handbooks and forms. They don't see the notes saved from the assistant. In the Library.", icon: FileText },
     ],
   },
   {

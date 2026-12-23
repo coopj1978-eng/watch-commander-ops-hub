@@ -58,9 +58,9 @@ const clip = (s: unknown, n = 60) => {
 
 export function activityLabel(name: string, input: Record<string, any> = {}): string | null {
   switch (name) {
-    case "search_knowledge": return `Searched the knowledge base for “${clip(input.query)}”`;
+    case "search_knowledge": return `Searched the documents and notes for “${clip(input.query)}”`;
     case "read_document": return input.note_id != null ? "Read a saved note" : `Read document ${input.document_id ?? ""} pages ${input.from_page ?? 1}–${input.to_page ?? (Number(input.from_page ?? 1) + 3)}`.trim();
-    case "list_documents": return "Looked at what's in the knowledge base";
+    case "list_documents": return "Looked at what's in Documents";
     case "equipment_report": return `Checked the J4 and kit records${input.appliance ? ` for ${input.appliance}` : ""}${input.category ? ` (${input.category})` : ""}`;
     case "find_people": return input.name ? `Looked up “${clip(input.name, 30)}”`
       : input.qualification === "Driver" ? "Looked up who's a Driver"

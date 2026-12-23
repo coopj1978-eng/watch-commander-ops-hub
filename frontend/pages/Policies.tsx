@@ -1,15 +1,20 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Download, FileSpreadsheet, FileText, MoreHorizontal, SearchX, ShieldCheck, ShieldOff, Trash2, Upload, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Download, FileSpreadsheet, FileText, Loader2, MoreHorizontal, SearchX, ShieldCheck, ShieldOff, Trash2, Upload, Users } from "lucide-react";
 import { useAuth } from "@/App";
 import { useBackend } from "@/lib/backend";
 import { DOC_KIND_LABEL, docKind, docTitle, type DocKind } from "@/lib/docTitle";
+import { useFeatureFlags } from "@/lib/feature-flags";
+import { EVERYTHING, NOTES, NO_CATEGORY, UNREADABLE, isShown, libraryItems, readingState, readingWords } from "@/lib/libraryDocs";
 import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
+import { refreshLibrary, useDocuments, useReadNew, useSavedNotes } from "@/lib/useLibrary";
 import { cn } from "@/lib/utils";
 import type { policy } from "@/client";
 import { useConfirm } from "@/components/ConfirmBox";
 import LibraryTabs from "@/components/library/LibraryTabs";
+import { NoteRow } from "@/components/library/SavedNote";
 import PolicyUpload, { DOC_CATEGORIES } from "@/components/PolicyUpload";
 import { PolicyAckReceipts, PolicyReadStatus, usePolicyAck } from "@/components/PolicyAckControls";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -18,15 +23,19 @@ import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/use-toast";
 
-// Documents (Dec 2026): one list, a line per document. It says what each one is
-// and when it was added, with the download on the right. It only mentions the
-// Station Assistant when it couldn't read something.
+// Documents: the one place for what the station keeps (John, 23 Dec 2026). The
+// crew read it here and the Station Assistant answers from it, so nothing goes
+// in twice. One list, a line each: the files, and (for WCs, CCs and admins) the
+// notes saved from the assistant's chats. Each line says what it is and when it
+// was added, with the way to open it on the right. The same people are told
+// what the assistant hasn't read, or can't.
 
-const NO_CATEGORY = "none";
+/** How long the files wait for the notes that go in among them. */
+const LONGEST_WAIT_MS = 2000;
 
 // web-design-palette: the colours people know the file types by
 const KIND_TILE: Record<DocKind, string> = {
@@ -40,28 +49,43 @@ export default function Policies() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const switches = useFeatureFlags();
   // Uploading and deleting are WC only (CREATE_POLICIES on the server).
   const canManage = user?.role === "WC";
   const isManager = canManage || user?.role === "CC";
+  // Who the assistant is for (the server checks too).
+  const usesAssistant = isManager || user?.is_admin === true;
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [asked, setAsked] = useState(EVERYTHING);
   const [uploading, setUploading] = useState(false);
   const confirm = useConfirm();
 
-  const docsQ = useQuery({
-    queryKey: ["policies"],
-    queryFn: () => backend.policy.list({ limit: 100 }),
-  });
-  const docs = (docsQ.data?.policies ?? []) as policy.PolicyDoc[];
+  const docsQ = useDocuments();
+  const notesQ = useSavedNotes(usesAssistant);
+  const { reading, progress, readNew } = useReadNew();
+  const docs = docsQ.data?.policies ?? [];
+  const notes = notesQ.data ?? [];
+  const state = readingState(docs);
+
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWaited(true), LONGEST_WAIT_MS);
+    return () => clearTimeout(t);
+  }, []);
+  const ready = !!docsQ.data && (!usesAssistant || !!notesQ.data || didntLoad(notesQ) || waited);
 
   // The usual categories, plus any an older upload was given.
   const categories = [...new Set<string>([...DOC_CATEGORIES, ...docs.map((d) => d.category).filter((c): c is string => !!c)])].sort();
+  const others = [
+    docs.some((d) => !d.category) && { value: NO_CATEGORY, label: "No category" },
+    notes.length > 0 && { value: NOTES, label: "Notes" },
+    usesAssistant && state.unreadable > 0 && { value: UNREADABLE, label: "The assistant can't read" },
+  ].filter((o) => o !== false);
+  // What was picked may have nothing left in it (the last of them read, or deleted).
+  const picked = categories.includes(asked) || others.some((o) => o.value === asked) ? asked : EVERYTHING;
 
-  const q = search.trim().toLowerCase();
-  const shown = docs.filter((d) => {
-    if (category === NO_CATEGORY ? !!d.category : category !== "all" && d.category !== category) return false;
-    return !q || [d.title, docTitle(d.title), d.file_name, d.category ?? ""].some((s) => s.toLowerCase().includes(q));
-  });
+  const items = libraryItems(docs, notes);
+  const shown = items.filter((i) => isShown(i, picked, search));
 
   const download = useMutation({
     mutationFn: async (id: number) => {
@@ -74,44 +98,75 @@ export default function Policies() {
   const remove = useMutation({
     mutationFn: (id: number) => backend.policy.deletePolicy(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["policies"] });
+      refreshLibrary(queryClient);
       toast({ title: "Document deleted" });
     },
     onError: (e) => toast({ title: "Couldn't delete it", description: e instanceof Error ? e.message : "Please try again.", variant: "destructive" }),
   });
 
-  const uploadButton = canManage && <Button onClick={() => setUploading(true)}><Upload />Upload document</Button>;
+  const uploadButton = canManage && (
+    <Button onClick={() => setUploading(true)}><Upload /><span>Upload<span className="max-sm:sr-only"> document</span></span></Button>
+  );
 
   return (
     <div className="space-y-5">
       <LibraryTabs />
       <PageHeader title="Documents" nameInTabs actions={uploadButton}>
-        Policies, procedures, handbooks and forms.
+        Policies, procedures, handbooks and forms.{usesAssistant && " The assistant answers from these too."}
       </PageHeader>
 
-      {docs.length > 0 && (
+      {usesAssistant && switches.asked?.data !== undefined && !switches.flags.policies && (
+        <p className="text-sm text-muted-foreground">
+          Firefighters can't open this page yet.
+          {user?.is_admin && <>{" "}<Link to="/admin?tab=features" className="tap font-medium text-brand hover:underline">Switch it on in Admin</Link></>}
+        </p>
+      )}
+
+      {ready && items.length > 0 && (
         <div className="flex flex-wrap gap-2.5">
           <SearchField
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search the documents"
-            aria-label="Search documents"
+            placeholder={notes.length ? "Search the documents and notes" : "Search the documents"}
+            aria-label={notes.length ? "Search documents and notes" : "Search documents"}
             className="min-w-[14rem] flex-1"
           />
-          <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger aria-label="Category" className="h-10 w-full sm:w-56"><SelectValue /></SelectTrigger>
+          <Select value={picked} onValueChange={setAsked}>
+            <SelectTrigger aria-label="Category" className="w-full data-[size=default]:h-10 sm:w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value={EVERYTHING}>All categories</SelectItem>
               {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              {docs.some((d) => !d.category) && <SelectItem value={NO_CATEGORY}>No category</SelectItem>}
+              {others.length > 0 && <SelectSeparator />}
+              {others.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
       )}
 
+      {ready && usesAssistant && (state.waiting > 0 || state.unreadable > 0 || reading) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p role="status" className="min-w-0 text-sm text-muted-foreground">
+            {reading ? progress ?? "The assistant is reading what's new…" : readingWords(state, notes.length)}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(state.waiting > 0 || reading) && (
+              <Button variant="outline" size="sm" disabled={reading} onClick={() => readNew({ quietly: false })}>
+                {reading && <Loader2 className="animate-spin" />}
+                {reading ? "Reading…" : state.waiting === 1 ? "Read it now" : "Read them now"}
+              </Button>
+            )}
+            {state.unreadable > 0 && picked !== UNREADABLE && (
+              <Button variant="outline" size="sm" onClick={() => { setSearch(""); setAsked(UNREADABLE); }}>
+                {state.unreadable === 1 ? "Show the one it can't read" : "Show the ones it can't read"}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       {didntLoad(docsQ) ? (
         <DidntLoad what="The documents" of={docsQ} variant="card" />
-      ) : !docsQ.data ? (
+      ) : !ready ? (
         <div className="space-y-px overflow-hidden rounded-2xl border bg-card shadow-card">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="flex items-center gap-3.5 px-4 py-3.5 sm:px-5">
@@ -120,46 +175,57 @@ export default function Policies() {
             </div>
           ))}
         </div>
-      ) : docs.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="No documents yet"
-          description={canManage ? "Add the policies, procedures and forms the watch uses. PDF, Word and Excel files all work." : "Your Watch Commander adds the station's documents here."}
+          description={canManage ? "Add the policies, procedures and forms the watch uses, as PDF, Word or Excel files. The assistant reads them too." : "Your Watch Commander adds the station's documents here."}
           action={uploadButton || undefined}
         />
       ) : shown.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title={q ? `Nothing matches "${search.trim()}"` : "Nothing in that category"}
-          action={<Button variant="outline" size="sm" onClick={() => { setSearch(""); setCategory("all"); }}>Show them all</Button>}
+          title={search.trim() ? `Nothing matches "${search.trim()}"` : "Nothing in that category"}
+          action={<Button variant="outline" size="sm" onClick={() => { setSearch(""); setAsked(EVERYTHING); }}>Show them all</Button>}
         />
       ) : (
         <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl border bg-card shadow-card">
-          {shown.map((d) => (
+          {shown.map((i) => i.kind === "note" ? (
+            <NoteRow key={`note-${i.note.id}`} note={i.note} />
+          ) : (
             <DocumentRow
-              key={d.id}
-              doc={d}
+              key={i.doc.id}
+              doc={i.doc}
               canManage={canManage}
               isManager={isManager}
-              opening={download.isPending && download.variables === d.id}
-              onDownload={() => download.mutate(d.id)}
+              usesAssistant={usesAssistant}
+              reading={reading}
+              opening={download.isPending && download.variables === i.doc.id}
+              onDownload={() => download.mutate(i.doc.id)}
               onDelete={async () => {
-                if (await confirm({ title: "Delete this document?", body: `"${docTitle(d.title)}" is removed for everyone, along with the record of who has read it. It can't be brought back.`, yes: "Delete" })) remove.mutate(d.id);
+                if (await confirm({ title: "Delete this document?", body: `"${docTitle(i.doc.title)}" is removed for everyone, along with the record of who has read it. It can't be brought back.`, yes: "Delete" })) remove.mutate(i.doc.id);
               }}
             />
           ))}
         </ul>
       )}
 
-      <PolicyUpload open={uploading} onOpenChange={setUploading} />
+      {ready && didntLoad(notesQ) && <DidntLoad what="The saved notes" of={notesQ} />}
+      {ready && usesAssistant && shown.length > 0 && shown.length === items.length && state.waiting === 0 && state.unreadable === 0 && (
+        <p className="text-[13px] text-muted-foreground">{readingWords(state, notes.length)}</p>
+      )}
+
+      <PolicyUpload open={uploading} onOpenChange={setUploading} onUploaded={() => readNew({ quietly: true })} />
     </div>
   );
 }
 
-function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete }: {
+function DocumentRow({ doc, canManage, isManager, usesAssistant, reading, opening, onDownload, onDelete }: {
   doc: policy.PolicyDoc;
   canManage: boolean;
   isManager: boolean;
+  usesAssistant: boolean;
+  reading: boolean;
   opening: boolean;
   onDownload: () => void;
   onDelete: () => void;
@@ -189,14 +255,9 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
             <p className="break-words text-[15px] font-medium leading-snug">{name}</p>
             <p className="mt-0.5 text-[13px] text-muted-foreground">{about}, <span className="max-sm:hidden">added </span><span className="whitespace-nowrap">{ukDate(doc.uploaded_at)}</span></p>
             {doc.category && <p className="mt-0.5 text-[13px] text-muted-foreground md:hidden">{doc.category}</p>}
-            {isManager && doc.index_error && (
-              <p className="mt-1 flex items-start gap-1.5 text-[13px] text-warning">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>The assistant can't read it: {doc.index_error}</span>
-              </p>
-            )}
-            {isManager && !doc.index_error && !doc.indexed_at && (
-              <p className="mt-1 text-[13px] text-muted-foreground">The assistant is still reading it.</p>
+            {usesAssistant && doc.index_error && <CantRead id={doc.id} why={doc.index_error} />}
+            {usesAssistant && !doc.index_error && !doc.indexed_at && (
+              <p className="mt-1 text-[13px] text-muted-foreground">{reading ? "The assistant is reading it now." : "The assistant hasn't read it yet."}</p>
             )}
           </div>
           {(doc.is_acknowledged || mustRead) && (
@@ -208,11 +269,11 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <Button variant="outline" className="max-sm:w-11 max-sm:px-0" onClick={onDownload} disabled={opening} aria-label={`Download ${name}`}>
+          <Button variant="outline" className="max-sm:w-11 max-sm:px-0 sm:w-29" onClick={onDownload} disabled={opening} aria-label={`Download ${name}`}>
             <Download />
             <span className="max-sm:hidden">Download</span>
           </Button>
-          {(canManage || (isManager && doc.requires_ack)) && (
+          {canManage || (isManager && doc.requires_ack) ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label={`More for ${name}`}><MoreHorizontal /></Button>
@@ -235,10 +296,41 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+          ) : (
+            // Other lines have a menu here: this one's button stays under theirs.
+            usesAssistant && <span className="w-9 pointer-coarse:w-11" />
           )}
         </div>
       </div>
       {showReaders && <div className="mt-3 sm:ml-[3.375rem]"><PolicyAckReceipts id={doc.id} /></div>}
     </li>
+  );
+}
+
+/** Why the assistant can't read a file, and another go at it. */
+function CantRead({ id, why }: { id: number; why: string }) {
+  const backend = useBackend();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const again = useMutation({
+    mutationFn: () => backend.assistant.rereadDocument(id),
+    onSuccess: (r) => {
+      refreshLibrary(queryClient);
+      toast(r.error
+        ? { title: "It still couldn't be read", description: r.error, variant: "destructive" }
+        : { title: "The assistant has read it", description: docTitle(r.title) });
+    },
+    onError: (e: Error) => toast({ title: "Couldn't try it again", description: e.message, variant: "destructive" }),
+  });
+  return (
+    <p className="mt-1 flex items-start gap-1.5 text-[13px] text-warning">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>
+        The assistant can't read it: {why}{" "}
+        <button type="button" disabled={again.isPending} onClick={() => again.mutate()} className="tap font-medium underline underline-offset-2">
+          {again.isPending ? "Trying…" : "Try again"}
+        </button>
+      </span>
+    </p>
   );
 }

@@ -257,6 +257,16 @@ text floor) and which CSS it ignored because nothing loads it.
   which brought you back to them. A page that changes its own address later than the press, as
   filters settle or a list comes in, asks `lib/stillOn.ts` first. A first message sent in the
   Assistant no longer takes you to its chat if you've gone to another page or chat meanwhile.
+- 23 Dec 2026 — One place for documents (John: "it seems as though those could be shared"): the
+  Assistant's Knowledge box listed the same files as Library → Documents, so it's gone and its
+  button goes to Documents, which now also holds the notes saved from the assistant's chats.
+  Decisions: one list, newest first, a note told from a file by its tile and its button (Read,
+  not Download) in the same places; notes stay with WCs, CCs and admins, and say so where a file
+  has its category; how far the assistant has got is above the list, with a way to act, only when
+  something's waiting or can't be read, and otherwise one quiet line at the end; while firefighters
+  can't open the page, it says so; files wait up to 2 seconds for the notes that go in among them,
+  so lines don't jump; "knowledge base" isn't said on screen, it's Documents. A message typed in
+  the Assistant and not sent stays, with its chat, while you look something up on another page.
 - 23 Dec 2026 — People opens as you left it (John: "it should auto save to your preference"):
   watch, filters, order and columns are kept as they're changed, with nothing to press, on the
   device and on the person's account, so another computer or phone opens the same. Decisions:

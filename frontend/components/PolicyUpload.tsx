@@ -5,6 +5,7 @@ import { FileSpreadsheet, FileText, Loader2, Upload, X } from "lucide-react";
 import { useAuth } from "@/App";
 import { useBackend } from "@/lib/backend";
 import { DOC_CATEGORIES } from "@/lib/docCategories";
+import { refreshLibrary } from "@/lib/useLibrary";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +49,12 @@ interface UploadValues {
   tags: string;
 }
 
-export default function PolicyUpload({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function PolicyUpload({ open, onOpenChange, onUploaded }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Something went up, so there's something for the assistant to read. */
+  onUploaded: () => void;
+}) {
   const backend = useBackend();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -85,22 +91,13 @@ export default function PolicyUpload({ open, onOpenChange }: { open: boolean; on
         }
       }
       if (!done.length) throw new Error(`None of them went up: ${failed.join("; ")}`);
-
-      // The Station Assistant reads new documents within the hour anyway; WCs
-      // and CCs set it going now so they can ask about them straight away.
-      if (user.role === "WC" || user.role === "CC" || user.is_admin) {
-        void (async () => {
-          for (let n = 0; n < 40; n++) {
-            const r = await backend.assistant.readNewDocuments().catch(() => null);
-            if (!r || !r.remaining || !r.read.length) break;
-          }
-          queryClient.invalidateQueries({ queryKey: ["assistant-knowledge"] });
-        })();
-      }
       return { done, failed };
     },
     onSuccess: ({ done, failed }) => {
-      queryClient.invalidateQueries({ queryKey: ["policies"] });
+      refreshLibrary(queryClient);
+      // The assistant reads new documents within the hour anyway; this sets it
+      // going now, so it can be asked about them straight away.
+      onUploaded();
       toast({
         title: done.length === 1 ? "Document uploaded" : `${done.length} documents uploaded`,
         description: failed.length ? `These didn't go up: ${failed.join("; ")}` : done.length === 1 ? done[0] : undefined,
@@ -125,7 +122,7 @@ export default function PolicyUpload({ open, onOpenChange }: { open: boolean; on
       <DialogContent pinned className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Upload documents</DialogTitle>
-          <DialogDescription>PDF, Word or Excel, up to 25 MB each. Pick as many as you like.</DialogDescription>
+          <DialogDescription>PDF, Word or Excel, up to 25 MB each. Pick as many as you like. The assistant reads them too.</DialogDescription>
         </DialogHeader>
         <UploadForm busy={upload.isPending} progress={progress} onCancel={() => onOpenChange(false)} onUpload={(u) => upload.mutate(u)} />
       </DialogContent>

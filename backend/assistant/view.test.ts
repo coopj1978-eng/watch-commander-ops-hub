@@ -46,7 +46,7 @@ describe("what the page shows of a chat", () => {
       { n: 1, title: "Attendance SOP — page 4 (document 12)", source: "hub:document/12#page=4", quote: "The RTW interview is held on the first shift back." },
       { n: 2, title: "Note: HR update (note 3)", source: "hub:note/3", quote: "Record it the same day." },
     ]);
-    expect(reply.activity).toEqual(["Searched the knowledge base for “return to work interview”"]);
+    expect(reply.activity).toEqual(["Searched the documents and notes for “return to work interview”"]);
     expect(reply.proposals?.map((p) => p.id)).toEqual([7]);
     expect(reply.backup_model).toBe(true);
   });

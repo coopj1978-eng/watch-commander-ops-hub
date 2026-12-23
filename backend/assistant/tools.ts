@@ -94,8 +94,8 @@ async function searchKnowledge(input: Record<string, unknown>): Promise<ToolOutc
     const n = await db.rawQueryRow<{ n: number }>(`SELECT COUNT(*)::int AS n FROM knowledge_chunks`);
     return {
       content: n?.n
-        ? `Nothing in the knowledge base matched "${query}". Try other words, or list_documents to see what's there.`
-        : "The knowledge base is empty: no SOPs have been uploaded to Policies (or read) yet, and no notes saved. Say so, and that a WC can upload the SOP PDFs in Policies.",
+        ? `Nothing in Documents matched "${query}". Try other words, or list_documents to see what's there.`
+        : "Documents is empty: no SOPs have been uploaded (or read) yet, and no notes saved. Say so, and that a WC can upload the SOPs in Library → Documents.",
     };
   }
   return { content: asSearchResults(found) };

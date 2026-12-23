@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, BookOpen, FileSpreadsheet, FileText, History, Loader2, MessageSquareText, Paperclip, Plus, RotateCcw, Search, Send, Trash2, X,
+  AlertTriangle, FileSpreadsheet, FileText, History, Loader2, MessageSquareText, Paperclip, Plus, RotateCcw, Search, Send, Trash2, X,
 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant } from "@/client";
@@ -20,13 +20,14 @@ import { didntLoad, useRefusal } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInline } from "@/lib/assistantText";
 import { ProposalCard } from "@/components/assistant/ProposalCard";
-import { KnowledgeDialog } from "@/components/assistant/KnowledgeDialog";
+import { NoteDialog } from "@/components/library/SavedNote";
 import { isPictureFile, loadImageFile } from "@/lib/loadImage";
 import {
   DOCUMENT_ACCEPT, MAX_DOCS, MAX_SEND_CHARS, documentKind, documentProblem, fileSizeLabel, readAsBase64,
 } from "@/lib/assistantFiles";
 import { DOC_CATEGORIES } from "@/lib/docCategories";
 import { glide } from "@/lib/glide";
+import { refreshLibrary } from "@/lib/useLibrary";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
@@ -38,7 +39,8 @@ import { glide } from "@/lib/glide";
 // comes up as a card and is only added when you press Confirm. It also fills
 // in Word and Excel forms from Documents, ready to email from your own email.
 // A PDF, Word or Excel file can be added to a message too: it's read for the
-// chat and (ticked, for a WC) kept in Documents for everyone.
+// chat and (ticked, for a WC) kept in Documents for everyone. Library →
+// Documents is where all it answers from is kept, saved notes included.
 // The route in App.tsx turns anyone else away; the server checks too.
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -49,7 +51,7 @@ const MAX_SIDE = 2000;
 const SUGGESTIONS = [
   "What's the process when someone returns to work after sickness?",
   "What BA sets do we have, and what's missing on the J4? When did it go missing, and which watch was on?",
-  "Make this email short and save it to the knowledge base:",
+  "Make this email short and save it to Documents:",
   "Put this in my calendar with a reminder the day before (add a screenshot)",
   "Fill in the overtime claim form for my shift last Saturday, ready to email",
 ];
@@ -57,6 +59,13 @@ const SUGGESTIONS = [
 interface Pending { name: string; media_type: string; data: string; preview: string }
 /** A PDF, Word or Excel file waiting to be sent. */
 interface PendingDoc { name: string; size: number; data: string; save: boolean; category: string }
+
+// What's typed or attached and not sent yet, and the chat it's for. It stays
+// while you look something up on another page and come back, and goes when the
+// hub is closed.
+interface Unsent { who?: string; chat: number | null; text: string; images: Pending[]; docs: PendingDoc[] }
+const NOTHING: Unsent = { chat: null, text: "", images: [], docs: [] };
+let unsent = NOTHING;
 
 /** A red icon for a PDF, blue for Word, green for Excel. */
 function FileKindIcon({ name, className }: { name: string; className?: string }) {
@@ -287,16 +296,20 @@ export default function AssistantPage() {
   const confirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
-  const [text, setText] = useState("");
   const { user } = useAuth();
+  const [left] = useState(() => (unsent.who === user?.id ? unsent : NOTHING));
+  useEffect(() => {
+    if (left.chat && !chatId) setParams({ chat: String(left.chat) }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on coming back
+  }, []);
+  const [text, setText] = useState(left.text);
   // Saving into Documents is for WCs, as on the Documents page (the server checks too).
   const canSaveDocs = user?.role === "WC";
-  const [images, setImages] = useState<Pending[]>([]);
-  const [docs, setDocs] = useState<PendingDoc[]>([]);
+  const [images, setImages] = useState(left.images);
+  const [docs, setDocs] = useState(left.docs);
   const [sentPreview, setSentPreview] = useState<{ text: string; images: string[]; files: string[] } | null>(null);
   const [chatsOpen, setChatsOpen] = useState(false);
-  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
-  const [focusNote, setFocusNote] = useState<number | null>(null);
+  const [noteOpen, setNoteOpen] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -336,8 +349,9 @@ export default function AssistantPage() {
       setSentPreview({ text: body.text, images: body.images.map((i) => i.preview), files: body.docs.map((d) => d.name) });
       return { from: window.location.href };
     },
-    onSuccess: (view, _sent, { from }) => {
+    onSuccess: (view, sent, { from }) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
+      if (sent.docs.some((d) => d.save)) refreshLibrary(qc);
       // Unless they've gone to another page or chat while it was on its way.
       if (view.chat.id !== chatId && window.location.href === from) setParams({ chat: String(view.chat.id) });
       setText("");
@@ -346,11 +360,18 @@ export default function AssistantPage() {
       setSentPreview(null);
       qc.invalidateQueries({ queryKey: CHATS_KEY });
     },
-    onError: (e: Error) => {
+    onError: (e: Error, notSent) => {
+      // Kept for them if they've gone to another page meanwhile.
+      unsent = { who: user?.id, chat: chatId, ...notSent };
       setSentPreview(null);
       toast({ title: "Couldn't send that", description: e.message, variant: "destructive" });
     },
   });
+  // On its way, it isn't unsent: coming back mustn't offer to send it twice.
+  const waiting = !send.isPending && (text.trim() !== "" || images.length > 0 || docs.length > 0);
+  useEffect(() => {
+    unsent = waiting ? { who: user?.id, chat: chatId, text, images, docs } : NOTHING;
+  }, [waiting, chatId, text, images, docs, user?.id]);
   const retry = useMutation({
     mutationFn: () => backend.assistant.retry(chatId!),
     onSuccess: (view) => qc.setQueryData(["assistant-chat", view.chat.id], view),
@@ -421,7 +442,6 @@ export default function AssistantPage() {
   };
   const newChat = () => { setParams({}); setText(""); setImages([]); setDocs([]); setTimeout(() => boxRef.current?.focus(), 0); };
   const refreshChat = () => qc.invalidateQueries({ queryKey: ["assistant-chat", chatId] });
-  const openNote = (id: number) => { setFocusNote(id); setKnowledgeOpen(true); };
 
   const empty = !chatId && !sentPreview;
 
@@ -473,7 +493,7 @@ export default function AssistantPage() {
             </div>
           ) : (
             <div key={i} className="max-w-full sm:pr-8">
-              <AssistantMessage item={it} onChanged={refreshChat} onOpenNote={openNote} />
+              <AssistantMessage item={it} onChanged={refreshChat} onOpenNote={setNoteOpen} />
             </div>
           ),
         )}
@@ -528,13 +548,13 @@ export default function AssistantPage() {
         title="Assistant"
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setKnowledgeOpen(true)}><BookOpen />Knowledge</Button>
+            <Button asChild variant="outline" size="sm"><Link to="/policies"><FileText />Documents</Link></Button>
             <Button variant="outline" size="sm" onClick={() => setChatsOpen(true)}><History />Chats</Button>
             <Button size="sm" onClick={newChat} disabled={empty}><Plus />New chat</Button>
           </>
         }
       >
-        For WCs and CCs. Answers from the SOPs and the hub's own records.
+        For WCs and CCs. Answers from everything in Documents and the hub's own records.
       </PageHeader>
 
       {status.data?.switched_on === false && (
@@ -686,7 +706,7 @@ export default function AssistantPage() {
         </DialogContent>
       </Dialog>
 
-      <KnowledgeDialog open={knowledgeOpen} onOpenChange={(o) => { setKnowledgeOpen(o); if (!o) setFocusNote(null); }} focusNote={focusNote} />
+      <NoteDialog id={noteOpen} onClose={() => setNoteOpen(null)} />
     </div>
   );
 }

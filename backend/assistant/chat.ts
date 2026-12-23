@@ -320,7 +320,7 @@ export const decideProposal = api<DecideRequest, ProposalView>(
       const pl = p.payload as { title: string; body: string; source?: string; tags?: string[] };
       const saved = await saveNote(pl, auth.userID);
       status = "done";
-      note = `Saved as note ${saved.id}`;
+      note = `Saved in Documents as note ${saved.id}`;
     } else if (action === "skip") {
       status = "skipped";
     } else if (action === "done" || action === "failed") {

@@ -18072,24 +18072,11 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2s = [
+const __iconNode$2r = [
   ["path", { d: "M12 5v14", key: "s699le" }],
   ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$2s);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2r = [
-  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
-  ["path", { d: "M4 7h16", key: "6tx8e3" }],
-  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
-  ["path", { d: "M20 17H4", key: "h6l3hr" }]
-];
-const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2r);
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18097,10 +18084,12 @@ const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2q = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+  ["path", { d: "M4 7h16", key: "6tx8e3" }],
+  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+  ["path", { d: "M20 17H4", key: "h6l3hr" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2q);
+const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18108,12 +18097,10 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2p = [
-  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
-  ["path", { d: "M20 7H4", key: "zbl0bi" }],
-  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
-  ["path", { d: "M4 17h16", key: "g4d7ey" }]
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2p);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18121,10 +18108,12 @@ const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2o = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
+  ["path", { d: "M20 7H4", key: "zbl0bi" }],
+  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
+  ["path", { d: "M4 17h16", key: "g4d7ey" }]
 ];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$2o);
+const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18132,10 +18121,10 @@ const ArrowRight = createLucideIcon("arrow-right", __iconNode$2o);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2n = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2n);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$2n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18143,10 +18132,10 @@ const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2n);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2m = [
-  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
-  ["path", { d: "M12 19V5", key: "x0mq9r" }]
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
 ];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$2m);
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18154,10 +18143,10 @@ const ArrowUp = createLucideIcon("arrow-up", __iconNode$2m);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2l = [
-  ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
-  ["path", { d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8", key: "7n84p3" }]
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const AtSign = createLucideIcon("at-sign", __iconNode$2l);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$2l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18165,6 +18154,17 @@ const AtSign = createLucideIcon("at-sign", __iconNode$2l);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2k = [
+  ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
+  ["path", { d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8", key: "7n84p3" }]
+];
+const AtSign = createLucideIcon("at-sign", __iconNode$2k);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2j = [
   [
     "path",
     {
@@ -18174,18 +18174,7 @@ const __iconNode$2k = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$2k);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2j = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
-];
-const Ban = createLucideIcon("ban", __iconNode$2j);
+const Award = createLucideIcon("award", __iconNode$2j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18193,12 +18182,10 @@ const Ban = createLucideIcon("ban", __iconNode$2j);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2i = [
-  ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
-  ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
-  ["path", { d: "M12 4v6", key: "1dcgq2" }],
-  ["path", { d: "M2 18h20", key: "ajqnye" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
 ];
-const BedDouble = createLucideIcon("bed-double", __iconNode$2i);
+const Ban = createLucideIcon("ban", __iconNode$2i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18206,6 +18193,19 @@ const BedDouble = createLucideIcon("bed-double", __iconNode$2i);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2h = [
+  ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
+  ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
+  ["path", { d: "M12 4v6", key: "1dcgq2" }],
+  ["path", { d: "M2 18h20", key: "ajqnye" }]
+];
+const BedDouble = createLucideIcon("bed-double", __iconNode$2h);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2g = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -18217,14 +18217,14 @@ const __iconNode$2h = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$2h);
+const BellRing = createLucideIcon("bell-ring", __iconNode$2g);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2g = [
+const __iconNode$2f = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -18234,14 +18234,14 @@ const __iconNode$2g = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$2g);
+const Bell = createLucideIcon("bell", __iconNode$2f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2f = [
+const __iconNode$2e = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -18251,24 +18251,7 @@ const __iconNode$2f = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$2f);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2e = [
-  ["path", { d: "M12 7v14", key: "1akyts" }],
-  [
-    "path",
-    {
-      d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
-      key: "ruj8y"
-    }
-  ]
-];
-const BookOpen = createLucideIcon("book-open", __iconNode$2e);
+const BookMarked = createLucideIcon("book-marked", __iconNode$2e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20272,10 +20255,10 @@ const __iconNode = [
 const X = createLucideIcon("x", __iconNode);
 const TOAST_LIMIT = 1;
 const TOAST_REMOVE_DELAY = 1e6;
-let count$2 = 0;
+let count$3 = 0;
 function genId() {
-  count$2 = (count$2 + 1) % Number.MAX_SAFE_INTEGER;
-  return count$2.toString();
+  count$3 = (count$3 + 1) % Number.MAX_SAFE_INTEGER;
+  return count$3.toString();
 }
 const toastTimeouts = /* @__PURE__ */ new Map();
 const addToRemoveQueue = (toastId) => {
@@ -27639,7 +27622,7 @@ function useIsFeatureEnabled(feature) {
 const LIBRARY_TABS = [
   { name: "Guides", path: "/guides", icon: ListChecks, featureKey: "guides", keywords: "how to process procedure steps defect report sickness overtime" },
   { name: "Links", path: "/links", icon: Link2, featureKey: "links", keywords: "systems websites kronos itrent sharepoint intranet pdr hfsv" },
-  { name: "Documents", path: "/policies", icon: FileText, featureKey: "policies", keywords: "docs policies guidance resources" }
+  { name: "Documents", path: "/policies", icon: FileText, featureKey: "policies", keywords: "docs policies procedures sops handbooks forms guidance resources notes knowledge" }
 ];
 const NAV_GROUPS = [
   {
@@ -27751,18 +27734,18 @@ function useDirection(localDir) {
   const globalDir = reactExports.useContext(DirectionContext);
   return localDir || globalDir || "ltr";
 }
-var count$1 = 0;
+var count$2 = 0;
 function useFocusGuards() {
   reactExports.useEffect(() => {
     const edgeGuards = document.querySelectorAll("[data-radix-focus-guard]");
     document.body.insertAdjacentElement("afterbegin", edgeGuards[0] ?? createFocusGuard());
     document.body.insertAdjacentElement("beforeend", edgeGuards[1] ?? createFocusGuard());
-    count$1++;
+    count$2++;
     return () => {
-      if (count$1 === 1) {
+      if (count$2 === 1) {
         document.querySelectorAll("[data-radix-focus-guard]").forEach((node) => node.remove());
       }
-      count$1--;
+      count$2--;
     };
   }, []);
 }
@@ -27977,11 +27960,11 @@ function removeLinks(items) {
   return items.filter((item) => item.tagName !== "A");
 }
 var useReactId = React$1[" useId ".trim().toString()] || (() => void 0);
-var count = 0;
+var count$1 = 0;
 function useId(deterministicId) {
   const [id, setId] = reactExports.useState(useReactId());
   useLayoutEffect2(() => {
-    setId((reactId) => reactId ?? String(count++));
+    setId((reactId) => reactId ?? String(count$1++));
   }, [deterministicId]);
   return deterministicId || (id ? `radix-${id}` : "");
 }
@@ -38888,12 +38871,50 @@ function docTitle(title) {
 }
 const docKind = (fileName) => /\.(xlsx|xlsm|xls)$/i.test(fileName) ? "excel" : /\.(docx|docm|doc)$/i.test(fileName) ? "word" : "pdf";
 const DOC_KIND_LABEL = { pdf: "PDF", word: "Word", excel: "Excel" };
+const DOCUMENTS_KEY = ["policies"];
+const NOTES_KEY = ["assistant-knowledge"];
+const useDocuments = () => useQuery({ queryKey: DOCUMENTS_KEY, queryFn: () => backendClient.policy.list({ limit: 1e3 }) });
+const notesOf = (all) => all.notes;
+const useSavedNotes = (enabled, more = {}) => useQuery({ queryKey: NOTES_KEY, queryFn: () => backendClient.assistant.getKnowledge(), enabled, select: notesOf, ...more });
+function refreshLibrary(client2) {
+  void client2.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+  void client2.invalidateQueries({ queryKey: NOTES_KEY });
+}
+function useReadNew() {
+  const client2 = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const [progress, setProgress] = reactExports.useState(null);
+  const run = useMutation({
+    mutationFn: async (_) => {
+      let done = 0, problems = 0;
+      for (let i = 0; i < 40; i++) {
+        const r2 = await backendClient.assistant.readNewDocuments();
+        done += r2.read.length;
+        problems += r2.read.filter((x) => x.error).length;
+        setProgress(r2.remaining ? `${done} read, ${r2.remaining} to go…` : null);
+        refreshLibrary(client2);
+        if (!r2.remaining || !r2.read.length) break;
+      }
+      return { done, problems };
+    },
+    onSuccess: ({ done, problems }, { quietly }) => {
+      if (quietly) return;
+      toast2({
+        variant: problems ? "warning" : done ? "default" : "info",
+        title: done ? `Read ${done} document${done === 1 ? "" : "s"}` : "Nothing new to read",
+        description: problems ? `${problems} couldn't be read. The list says why.` : void 0
+      });
+    },
+    onError: (e, { quietly }) => {
+      if (!quietly) toast2({ title: "Couldn't read the documents", description: e.message, variant: "destructive" });
+    },
+    onSettled: () => setProgress(null)
+  });
+  return { reading: run.isPending, progress, readNew: run.mutate };
+}
 function PolicyAcksTile() {
   var _a3, _b3;
-  const q = useQuery({
-    queryKey: ["policies"],
-    queryFn: () => backendClient.policy.list({ limit: 100 })
-  });
+  const q = useDocuments();
   if (q.isLoading) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "flex flex-row items-center justify-between space-y-0 pb-2", children: [
@@ -44338,7 +44359,7 @@ function keepUntilClosed(key2, value) {
   } catch {
   }
 }
-const LONGEST_WAIT_MS = 2e3;
+const LONGEST_WAIT_MS$1 = 2e3;
 function usePageSettings(name, read, link = null) {
   const backend = useBackend();
   const { user: user2 } = useAuth();
@@ -44398,7 +44419,7 @@ function usePageSettings(name, read, link = null) {
   const ready = value !== null || account.isFetched || waited;
   reactExports.useEffect(() => {
     if (ready) return;
-    const timer = setTimeout(() => setWaited(true), LONGEST_WAIT_MS);
+    const timer = setTimeout(() => setWaited(true), LONGEST_WAIT_MS$1);
     return () => clearTimeout(timer);
   }, [ready]);
   return { value, keep, ready };
@@ -48812,7 +48833,7 @@ function ProfileNotes({ profileId, firstName, notes, asked, canWrite }) {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-border/60", children: notes ? newestFirst.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: newestFirst.map((n) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-        NoteRow$1,
+        NoteRow$2,
         {
           note: n,
           profileId,
@@ -48835,7 +48856,7 @@ function ProfileNotes({ profileId, firstName, notes, asked, canWrite }) {
       void addFiles(e.target.files);
       e.target.value = "";
     } }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(NoteDialog, { writing, profileId, firstName, onClose: () => setWriting(null) })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(NoteDialog$1, { writing, profileId, firstName, onClose: () => setWriting(null) })
   ] });
 }
 function useNoteHelpers(profileId) {
@@ -48932,7 +48953,7 @@ function Composer({ profileId, firstName }) {
     ] })
   ] });
 }
-function NoteDialog({ writing, profileId, firstName, onClose }) {
+function NoteDialog$1({ writing, profileId, firstName, onClose }) {
   const confirm = useConfirm();
   const shown = useKept(writing);
   const [written, setWritten] = reactExports.useState(false);
@@ -49022,7 +49043,7 @@ function Files({ files, onRemove, removing }) {
     ] }, f.key ?? i);
   }) });
 }
-function NoteRow$1({ note: note2, profileId, attaching, onChange, onAttach }) {
+function NoteRow$2({ note: note2, profileId, attaching, onChange, onAttach }) {
   const backend = useBackend();
   const { toast: toast2 } = useToast();
   const confirm = useConfirm();
@@ -63839,7 +63860,7 @@ function CardTitle({ title, done, onOpen }) {
     }
   );
 }
-function Notes$2({ text: text2 }) {
+function Notes$1({ text: text2 }) {
   const [open, setOpen] = reactExports.useState(false);
   const long = text2.length > 700 || text2.split("\n").length > 14;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -63925,7 +63946,7 @@ function ShiftCard({ card, shiftStart: shiftStart2, does, me, tag }) {
           lines === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardTick, { title: card.title, done, does }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: card.title, done, onOpen: does.onOpen })
         ] }),
-        card.description && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$2, { text: card.description }),
+        card.description && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$1, { text: card.description }),
         lines > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(ChecklistBar, { task: t }),
         lines > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardLines, { card, does }),
         (page || links.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative z-10", style: { display: "flex", flexWrap: "wrap", gap: 6, minWidth: 0 }, children: [
@@ -63974,7 +63995,7 @@ function EventCard({ event, shift: shift2, job, does, me }) {
       /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { "aria-label": "Where", className: "h-4 w-4 flex-none", style: { marginTop: 2 } }),
       event.location
     ] }),
-    notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$2, { text: notes }),
+    notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$1, { text: notes }),
     job && does && lines > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(CardLines, { card: job, does }),
     job && (done || job.assigned_to_user_id) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
       done && /* @__PURE__ */ jsxRuntimeExports.jsx(DoneBy, { card: job }),
@@ -63995,7 +64016,7 @@ function TrainingCard({ record }) {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: record.topic, done: record.status === "completed" }),
-    record.notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$2, { text: record.notes })
+    record.notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$1, { text: record.notes })
   ] });
 }
 const INSPECTION_TYPE = { HighRise: "High rise", LocalProperty: "Local property", Hydrant: "Hydrant" };
@@ -64012,7 +64033,7 @@ function InspectionCard({ record }) {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: record.address, done: record.status === "Complete" }),
-    record.notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$2, { text: record.notes })
+    record.notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$1, { text: record.notes })
   ] });
 }
 const DAY = 864e5;
@@ -69109,6 +69130,148 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
     )
   ] });
 }
+function libraryItems(docs, notes) {
+  const added = (i) => Date.parse(i.kind === "file" ? i.doc.uploaded_at : i.note.created_at) || 0;
+  return [
+    ...docs.map((doc) => ({ kind: "file", doc })),
+    ...notes.map((note2) => ({ kind: "note", note: note2 }))
+  ].sort((a, b) => added(b) - added(a));
+}
+const EVERYTHING = "~all";
+const NO_CATEGORY$1 = "~none";
+const NOTES = "~notes";
+const UNREADABLE = "~unreadable";
+function hasWords(typed, ...fields) {
+  const all = fields.filter(Boolean).join("\n").toLowerCase();
+  return typed.toLowerCase().split(/\s+/).every((w2) => all.includes(w2));
+}
+function isShown(item, picked, typed) {
+  if (item.kind === "note") {
+    const { title, body, source, tags } = item.note;
+    return (picked === EVERYTHING || picked === NOTES) && hasWords(typed, title, body, source, ...tags);
+  }
+  const { doc } = item;
+  const wanted = picked === EVERYTHING || (picked === NO_CATEGORY$1 ? !doc.category : picked === UNREADABLE ? !!doc.index_error : doc.category === picked);
+  return wanted && hasWords(typed, doc.title, docTitle(doc.title), doc.file_name, doc.category, ...doc.tags ?? []);
+}
+function readingState(docs) {
+  const unreadable = docs.filter((d) => d.index_error).length;
+  const waiting = docs.filter((d) => !d.index_error && !d.indexed_at).length;
+  return { total: docs.length, read: docs.length - unreadable - waiting, waiting, unreadable };
+}
+const count = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+function readingWords({ total, read, waiting, unreadable }, notes) {
+  if (!waiting && !unreadable) {
+    const there = [total > 0 && count(total, "document"), notes > 0 && count(notes, "note")].filter(Boolean).join(" and ");
+    return `${there}. The assistant has read ${total + notes === 1 ? "it" : "them all"}.`;
+  }
+  const soon = waiting <= 10 ? ", which happens within the hour" : "";
+  if (total === 1) return waiting ? `The assistant hasn't read it yet${soon}.` : "The assistant can't read it.";
+  return [
+    `The assistant has read ${read || "none"} of the ${total} documents.`,
+    waiting > 0 && `${waiting} ${waiting === 1 ? "is" : "are"} still to read${soon}.`,
+    unreadable > 0 && `${unreadable} can't be read.`
+  ].filter(Boolean).join(" ");
+}
+const NOTE_FOR = "WCs and CCs only";
+function NoteText({ note: note2 }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-3xl space-y-3", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]", children: parseInline(note2.body).map((p, i) => p.kind === "link" ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: p.href, target: "_blank", rel: "noopener noreferrer", className: "text-brand underline underline-offset-2", children: p.text }, i) : p.kind === "bold" ? /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "font-semibold", children: p.text }, i) : p.text) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[13px] text-muted-foreground", children: [
+      `Saved ${ukDate(note2.created_at)}${note2.created_by_name ? ` by ${note2.created_by_name}` : ""}.`,
+      note2.source && `From: ${note2.source}.`,
+      note2.tags.length > 0 && `Tags: ${note2.tags.join(", ")}.`
+    ].filter(Boolean).join(" ") })
+  ] });
+}
+function NoteRow$1({ note: note2 }) {
+  const client2 = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const confirm = useConfirm();
+  const [open, setOpen] = reactExports.useState(false);
+  const text2 = `note-${note2.id}`;
+  const remove = useMutation({
+    mutationFn: () => backendClient.assistant.deleteNote(note2.id),
+    onSuccess: () => {
+      refreshLibrary(client2);
+      toast2({ title: "Note deleted" });
+    },
+    onError: (e) => toast2({ title: "Couldn't delete it", description: e.message, variant: "destructive" })
+  });
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "px-4 py-3.5 transition-colors hover:bg-muted/40 sm:px-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", className: "grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300", children: /* @__PURE__ */ jsxRuntimeExports.jsx(StickyNote, { className: "h-5 w-5" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 md:flex md:min-h-10 md:items-center md:gap-6", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words text-[15px] font-medium leading-snug", children: note2.title }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-[13px] text-muted-foreground", children: [
+            "Note, ",
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-sm:hidden", children: "saved " }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: ukDate(note2.created_at) })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-[13px] text-muted-foreground md:hidden", children: NOTE_FOR })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden w-44 shrink-0 text-[13px] text-muted-foreground md:block", children: NOTE_FOR })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          Button,
+          {
+            variant: "outline",
+            className: "max-sm:w-11 max-sm:px-0 sm:w-29",
+            "aria-expanded": open,
+            "aria-controls": text2,
+            "aria-label": `Read ${note2.title}`,
+            onClick: () => setOpen((v) => !v),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-sm:hidden", children: "Read" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: cn("transition-transform", open && "rotate-180") })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", "aria-label": `More for ${note2.title}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, {}) }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuContent, { align: "end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            DropdownMenuItem,
+            {
+              variant: "destructive",
+              disabled: remove.isPending,
+              onSelect: async () => {
+                if (await confirm({ title: "Delete this note?", body: `"${note2.title}" goes for everyone, and the assistant won't find it any more. It can't be brought back.`, yes: "Delete" })) remove.mutate();
+              },
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}),
+                "Delete"
+              ]
+            }
+          ) })
+        ] })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { id: text2, hidden: !open, className: "mt-3 sm:ml-[3.375rem]", children: open && /* @__PURE__ */ jsxRuntimeExports.jsx(NoteText, { note: note2 }) })
+  ] });
+}
+function NoteDialog({ id, onClose }) {
+  var _a3;
+  const shown = useKept(id);
+  const notes = useSavedNotes(id !== null, { staleTime: 0 });
+  const note2 = (_a3 = notes.data) == null ? void 0 : _a3.find((n) => n.id === shown);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: id !== null, onOpenChange: (open) => !open && onClose(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-xl", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: (note2 == null ? void 0 : note2.title) ?? "Saved note" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
+        "A note in Documents, for ",
+        NOTE_FOR,
+        "."
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { children: note2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(NoteText, { note: note2 }) : didntLoad(notes) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The note", of: notes }) : notes.isFetching ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", "aria-busy": "true", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-full" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-5/6" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-1/2" })
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "This note has been deleted since." }) })
+  ] }) });
+}
 const DOC_CATEGORIES = [
   "Form",
   "Operational Guidance",
@@ -69134,12 +69297,12 @@ const ACCEPT = [
   "application/msword",
   "application/vnd.ms-excel"
 ].join(",");
-const NO_CATEGORY$1 = "none";
+const NO_CATEGORY = "none";
 function titleFromFile(name) {
   return name.replace(DOC_TYPES, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim() || name;
 }
 const size = (bytes) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-function PolicyUpload({ open, onOpenChange }) {
+function PolicyUpload({ open, onOpenChange, onUploaded }) {
   const backend = useBackend$1();
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
@@ -69172,19 +69335,11 @@ function PolicyUpload({ open, onOpenChange }) {
         }
       }
       if (!done.length) throw new Error(`None of them went up: ${failed.join("; ")}`);
-      if (user2.role === "WC" || user2.role === "CC" || user2.is_admin) {
-        void (async () => {
-          for (let n = 0; n < 40; n++) {
-            const r2 = await backend.assistant.readNewDocuments().catch(() => null);
-            if (!r2 || !r2.remaining || !r2.read.length) break;
-          }
-          queryClient2.invalidateQueries({ queryKey: ["assistant-knowledge"] });
-        })();
-      }
       return { done, failed };
     },
     onSuccess: ({ done, failed }) => {
-      queryClient2.invalidateQueries({ queryKey: ["policies"] });
+      refreshLibrary(queryClient2);
+      onUploaded();
       toast2({
         title: done.length === 1 ? "Document uploaded" : `${done.length} documents uploaded`,
         description: failed.length ? `These didn't go up: ${failed.join("; ")}` : done.length === 1 ? done[0] : void 0,
@@ -69207,7 +69362,7 @@ function PolicyUpload({ open, onOpenChange }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (o) => !upload.isPending && onOpenChange(o), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-xl", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Upload documents" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "PDF, Word or Excel, up to 25 MB each. Pick as many as you like." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "PDF, Word or Excel, up to 25 MB each. Pick as many as you like. The assistant reads them too." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(UploadForm, { busy: upload.isPending, progress, onCancel: () => onOpenChange(false), onUpload: (u) => upload.mutate(u) })
     ] }) })
@@ -69264,10 +69419,10 @@ function UploadForm({ busy, progress, onCancel, onUpload }) {
             "."
           ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Title", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: title, onChange: (e) => setTitle(e.target.value), disabled: busy }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-5 sm:grid-cols-2 sm:gap-3", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Category", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: category || NO_CATEGORY$1, onValueChange: (v) => setCategory(v === NO_CATEGORY$1 ? "" : v), disabled: busy, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Category", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: category || NO_CATEGORY, onValueChange: (v) => setCategory(v === NO_CATEGORY ? "" : v), disabled: busy, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: NO_CATEGORY$1, children: "No category" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: NO_CATEGORY, children: "No category" }),
                 DOC_CATEGORIES.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: c, children: c }, c))
               ] })
             ] }) }),
@@ -69431,35 +69586,47 @@ function PolicyAckReceipts({ id }) {
     }) })
   ] });
 }
-const NO_CATEGORY = "none";
+const LONGEST_WAIT_MS = 2e3;
 const KIND_TILE = {
   pdf: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
   word: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
   excel: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
 };
 function Policies() {
-  var _a3;
+  var _a3, _b3;
   const backend = useBackend$1();
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
   const { user: user2 } = useAuth();
+  const switches = useFeatureFlags();
   const canManage = (user2 == null ? void 0 : user2.role) === "WC";
   const isManager = canManage || (user2 == null ? void 0 : user2.role) === "CC";
+  const usesAssistant = isManager || (user2 == null ? void 0 : user2.is_admin) === true;
   const [search, setSearch] = reactExports.useState("");
-  const [category, setCategory] = reactExports.useState("all");
+  const [asked, setAsked] = reactExports.useState(EVERYTHING);
   const [uploading, setUploading] = reactExports.useState(false);
   const confirm = useConfirm();
-  const docsQ = useQuery({
-    queryKey: ["policies"],
-    queryFn: () => backend.policy.list({ limit: 100 })
-  });
+  const docsQ = useDocuments();
+  const notesQ = useSavedNotes(usesAssistant);
+  const { reading, progress, readNew } = useReadNew();
   const docs = ((_a3 = docsQ.data) == null ? void 0 : _a3.policies) ?? [];
+  const notes = notesQ.data ?? [];
+  const state = readingState(docs);
+  const [waited, setWaited] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    const t = setTimeout(() => setWaited(true), LONGEST_WAIT_MS);
+    return () => clearTimeout(t);
+  }, []);
+  const ready = !!docsQ.data && (!usesAssistant || !!notesQ.data || didntLoad(notesQ) || waited);
   const categories = [.../* @__PURE__ */ new Set([...DOC_CATEGORIES, ...docs.map((d) => d.category).filter((c) => !!c)])].sort();
-  const q = search.trim().toLowerCase();
-  const shown = docs.filter((d) => {
-    if (category === NO_CATEGORY ? !!d.category : category !== "all" && d.category !== category) return false;
-    return !q || [d.title, docTitle(d.title), d.file_name, d.category ?? ""].some((s) => s.toLowerCase().includes(q));
-  });
+  const others = [
+    docs.some((d) => !d.category) && { value: NO_CATEGORY$1, label: "No category" },
+    notes.length > 0 && { value: NOTES, label: "Notes" },
+    usesAssistant && state.unreadable > 0 && { value: UNREADABLE, label: "The assistant can't read" }
+  ].filter((o) => o !== false);
+  const picked = categories.includes(asked) || others.some((o) => o.value === asked) ? asked : EVERYTHING;
+  const items = libraryItems(docs, notes);
+  const shown = items.filter((i) => isShown(i, picked, search));
   const download = useMutation({
     mutationFn: async (id) => {
       const result = await backend.policy.getDownloadUrl(id);
@@ -69470,80 +69637,111 @@ function Policies() {
   const remove = useMutation({
     mutationFn: (id) => backend.policy.deletePolicy(id),
     onSuccess: () => {
-      queryClient2.invalidateQueries({ queryKey: ["policies"] });
+      refreshLibrary(queryClient2);
       toast2({ title: "Document deleted" });
     },
     onError: (e) => toast2({ title: "Couldn't delete it", description: e instanceof Error ? e.message : "Please try again.", variant: "destructive" })
   });
   const uploadButton = canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: () => setUploading(true), children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, {}),
-    "Upload document"
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+      "Upload",
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-sm:sr-only", children: " document" })
+    ] })
   ] });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(LibraryTabs, {}),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(PageHeader, { title: "Documents", nameInTabs: true, actions: uploadButton, children: "Policies, procedures, handbooks and forms." }),
-    docs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2.5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(PageHeader, { title: "Documents", nameInTabs: true, actions: uploadButton, children: [
+      "Policies, procedures, handbooks and forms.",
+      usesAssistant && " The assistant answers from these too."
+    ] }),
+    usesAssistant && ((_b3 = switches.asked) == null ? void 0 : _b3.data) !== void 0 && !switches.flags.policies && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-muted-foreground", children: [
+      "Firefighters can't open this page yet.",
+      (user2 == null ? void 0 : user2.is_admin) && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        " ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/admin?tab=features", className: "tap font-medium text-brand hover:underline", children: "Switch it on in Admin" })
+      ] })
+    ] }),
+    ready && items.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         SearchField,
         {
           value: search,
           onChange: (e) => setSearch(e.target.value),
-          placeholder: "Search the documents",
-          "aria-label": "Search documents",
+          placeholder: notes.length ? "Search the documents and notes" : "Search the documents",
+          "aria-label": notes.length ? "Search documents and notes" : "Search documents",
           className: "min-w-[14rem] flex-1"
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: category, onValueChange: setCategory, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { "aria-label": "Category", className: "h-10 w-full sm:w-56", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: picked, onValueChange: setAsked, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { "aria-label": "Category", className: "w-full data-[size=default]:h-10 sm:w-56", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "all", children: "All categories" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: EVERYTHING, children: "All categories" }),
           categories.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: c, children: c }, c)),
-          docs.some((d) => !d.category) && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: NO_CATEGORY, children: "No category" })
+          others.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectSeparator, {}),
+          others.map((o) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: o.value, children: o.label }, o.value))
         ] })
       ] })
     ] }),
-    didntLoad(docsQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The documents", of: docsQ, variant: "card" }) : !docsQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-px overflow-hidden rounded-2xl border bg-card shadow-card", children: [...Array(6)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 px-4 py-3.5 sm:px-5", children: [
+    ready && usesAssistant && (state.waiting > 0 || state.unreadable > 0 || reading) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "status", className: "min-w-0 text-sm text-muted-foreground", children: reading ? progress ?? "The assistant is reading what's new…" : readingWords(state, notes.length) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        (state.waiting > 0 || reading) && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", disabled: reading, onClick: () => readNew({ quietly: false }), children: [
+          reading && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
+          reading ? "Reading…" : state.waiting === 1 ? "Read it now" : "Read them now"
+        ] }),
+        state.unreadable > 0 && picked !== UNREADABLE && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", onClick: () => {
+          setSearch("");
+          setAsked(UNREADABLE);
+        }, children: state.unreadable === 1 ? "Show the one it can't read" : "Show the ones it can't read" })
+      ] })
+    ] }),
+    didntLoad(docsQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The documents", of: docsQ, variant: "card" }) : !ready ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-px overflow-hidden rounded-2xl border bg-card shadow-card", children: [...Array(6)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 px-4 py-3.5 sm:px-5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-10 w-10 rounded-lg" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-1/2" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-3 w-1/3" })
       ] })
-    ] }, i)) }) : docs.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ] }, i)) }) : items.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
       {
         icon: FileText,
         title: "No documents yet",
-        description: canManage ? "Add the policies, procedures and forms the watch uses. PDF, Word and Excel files all work." : "Your Watch Commander adds the station's documents here.",
+        description: canManage ? "Add the policies, procedures and forms the watch uses, as PDF, Word or Excel files. The assistant reads them too." : "Your Watch Commander adds the station's documents here.",
         action: uploadButton || void 0
       }
     ) : shown.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
       {
         icon: SearchX,
-        title: q ? `Nothing matches "${search.trim()}"` : "Nothing in that category",
+        title: search.trim() ? `Nothing matches "${search.trim()}"` : "Nothing in that category",
         action: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", onClick: () => {
           setSearch("");
-          setCategory("all");
+          setAsked(EVERYTHING);
         }, children: "Show them all" })
       }
-    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/70 overflow-hidden rounded-2xl border bg-card shadow-card", children: shown.map((d) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/70 overflow-hidden rounded-2xl border bg-card shadow-card", children: shown.map((i) => i.kind === "note" ? /* @__PURE__ */ jsxRuntimeExports.jsx(NoteRow$1, { note: i.note }, `note-${i.note.id}`) : /* @__PURE__ */ jsxRuntimeExports.jsx(
       DocumentRow,
       {
-        doc: d,
+        doc: i.doc,
         canManage,
         isManager,
-        opening: download.isPending && download.variables === d.id,
-        onDownload: () => download.mutate(d.id),
+        usesAssistant,
+        reading,
+        opening: download.isPending && download.variables === i.doc.id,
+        onDownload: () => download.mutate(i.doc.id),
         onDelete: async () => {
-          if (await confirm({ title: "Delete this document?", body: `"${docTitle(d.title)}" is removed for everyone, along with the record of who has read it. It can't be brought back.`, yes: "Delete" })) remove.mutate(d.id);
+          if (await confirm({ title: "Delete this document?", body: `"${docTitle(i.doc.title)}" is removed for everyone, along with the record of who has read it. It can't be brought back.`, yes: "Delete" })) remove.mutate(i.doc.id);
         }
       },
-      d.id
+      i.doc.id
     )) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(PolicyUpload, { open: uploading, onOpenChange: setUploading })
+    ready && didntLoad(notesQ) && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The saved notes", of: notesQ }),
+    ready && usesAssistant && shown.length > 0 && shown.length === items.length && state.waiting === 0 && state.unreadable === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[13px] text-muted-foreground", children: readingWords(state, notes.length) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(PolicyUpload, { open: uploading, onOpenChange: setUploading, onUploaded: () => readNew({ quietly: true }) })
   ] });
 }
-function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete }) {
+function DocumentRow({ doc, canManage, isManager, usesAssistant, reading, opening, onDownload, onDelete }) {
   const [showReaders, setShowReaders] = reactExports.useState(false);
   const { confirmRead, setRequired } = usePolicyAck(doc);
   const kind = docKind(doc.file_name);
@@ -69569,24 +69767,18 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: ukDate(doc.uploaded_at) })
           ] }),
           doc.category && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-[13px] text-muted-foreground md:hidden", children: doc.category }),
-          isManager && doc.index_error && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 flex items-start gap-1.5 text-[13px] text-warning", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-3.5 w-3.5 shrink-0", "aria-hidden": "true" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-              "The assistant can't read it: ",
-              doc.index_error
-            ] })
-          ] }),
-          isManager && !doc.index_error && !doc.indexed_at && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-[13px] text-muted-foreground", children: "The assistant is still reading it." })
+          usesAssistant && doc.index_error && /* @__PURE__ */ jsxRuntimeExports.jsx(CantRead, { id: doc.id, why: doc.index_error }),
+          usesAssistant && !doc.index_error && !doc.indexed_at && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-[13px] text-muted-foreground", children: reading ? "The assistant is reading it now." : "The assistant hasn't read it yet." })
         ] }),
         (doc.is_acknowledged || mustRead) && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 shrink-0 md:mt-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(PolicyReadStatus, { doc, onConfirm: () => confirmRead.mutate(), busy: confirmRead.isPending }) }),
         doc.category && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden w-44 shrink-0 text-[13px] text-muted-foreground md:block", children: doc.category })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", className: "max-sm:w-11 max-sm:px-0", onClick: onDownload, disabled: opening, "aria-label": `Download ${name}`, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", className: "max-sm:w-11 max-sm:px-0 sm:w-29", onClick: onDownload, disabled: opening, "aria-label": `Download ${name}`, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Download, {}),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-sm:hidden", children: "Download" })
         ] }),
-        (canManage || isManager && doc.requires_ack) && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
+        canManage || isManager && doc.requires_ack ? /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", "aria-label": `More for ${name}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, {}) }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuContent, { align: "end", children: [
             doc.requires_ack && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuItem, { onSelect: () => setShowReaders((v) => !v), children: [
@@ -69605,10 +69797,35 @@ function DocumentRow({ doc, canManage, isManager, opening, onDownload, onDelete 
               ] })
             ] })
           ] })
-        ] })
+        ] }) : (
+          // Other lines have a menu here: this one's button stays under theirs.
+          usesAssistant && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-9 pointer-coarse:w-11" })
+        )
       ] })
     ] }),
     showReaders && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 sm:ml-[3.375rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(PolicyAckReceipts, { id: doc.id }) })
+  ] });
+}
+function CantRead({ id, why }) {
+  const backend = useBackend$1();
+  const { toast: toast2 } = useToast();
+  const queryClient2 = useQueryClient();
+  const again = useMutation({
+    mutationFn: () => backend.assistant.rereadDocument(id),
+    onSuccess: (r2) => {
+      refreshLibrary(queryClient2);
+      toast2(r2.error ? { title: "It still couldn't be read", description: r2.error, variant: "destructive" } : { title: "The assistant has read it", description: docTitle(r2.title) });
+    },
+    onError: (e) => toast2({ title: "Couldn't try it again", description: e.message, variant: "destructive" })
+  });
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 flex items-start gap-1.5 text-[13px] text-warning", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-3.5 w-3.5 shrink-0", "aria-hidden": "true" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+      "The assistant can't read it: ",
+      why,
+      " ",
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", disabled: again.isPending, onClick: () => again.mutate(), className: "tap font-medium underline underline-offset-2", children: again.isPending ? "Trying…" : "Try again" })
+    ] })
   ] });
 }
 const DECLINE_REASONS = {
@@ -70777,7 +70994,7 @@ function QuarterlyReportPage() {
         )) })
       ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5", children: canChange ? /* @__PURE__ */ jsxRuntimeExports.jsx(Notes$1, { saved: report2.notes ?? "", onSave: (notes) => changeReport(report2, { notes }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5", children: canChange ? /* @__PURE__ */ jsxRuntimeExports.jsx(Notes, { saved: report2.notes ?? "", onSave: (notes) => changeReport(report2, { notes }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "Notes" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 whitespace-pre-wrap text-sm text-muted-foreground", children: report2.notes || "None." })
     ] }) }),
@@ -70790,7 +71007,7 @@ function QuarterlyReportPage() {
     ] })
   ] });
 }
-function Notes$1({ saved, onSave }) {
+function Notes({ saved, onSave }) {
   const box = useSavedOnLeaving(saved, onSave);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Notes", hint: "They go at the end of the printed form.", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { ...box, rows: 4 }) });
 }
@@ -71069,7 +71286,7 @@ const KINDS$1 = {
   guide: { a: "a guide", list: "Guides" },
   handover: { a: "a handover", list: "Handovers" },
   inspection: { a: "an inspection", list: "Inspections" },
-  knowledge_note: { a: "something the assistant knows", list: "What the assistant knows" },
+  knowledge_note: { a: "a note in Documents", list: "Notes in Documents" },
   note: { a: "a note", list: "Your notes" },
   policy: { a: "a document", list: "Documents" },
   policy_query: { a: "a question", list: "Questions about documents" },
@@ -71451,7 +71668,7 @@ const PHASES = [
       { key: "guides", label: "Guides", about: "How-to guides for station processes, written for WC and CC so far. In the Library.", icon: ListChecks },
       { key: "bulletins", label: "Bulletins", about: "News and announcements.", icon: Megaphone },
       { key: "training", label: "Training", about: "Training sessions and records.", icon: GraduationCap },
-      { key: "policies", label: "Documents", about: "Policy and guidance documents. In the Library.", icon: FileText }
+      { key: "policies", label: "Documents", about: "Policies, procedures, handbooks and forms. They don't see the notes saved from the assistant. In the Library.", icon: FileText }
     ]
   },
   {
@@ -78772,7 +78989,7 @@ const KIND = {
   flexi: { label: "Flexi day", Icon: Sun },
   toil: { label: "TOIL", Icon: Clock },
   training: { label: "Training session", Icon: GraduationCap },
-  note: { label: "Knowledge base note", Icon: BookmarkPlus },
+  note: { label: "Note", Icon: BookmarkPlus },
   form: { label: "Form to fill in", Icon: FilePen }
 };
 async function carryOut(p) {
@@ -78924,199 +79141,18 @@ Source: ${note2.source}` : ""
     }
   );
 }
-const KNOWLEDGE_KEY = ["assistant-knowledge"];
-const LIST = "divide-y divide-border/60 overflow-clip rounded-xl border border-border/70";
-function KnowledgeDialog({ open, onOpenChange, focusNote }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-2xl", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: "Knowledge" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "What the assistant answers from: everything in Documents, and the notes you've saved." })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Knowledge, { focusNote: focusNote ?? null, onClose: () => onOpenChange(false) })
-  ] }) });
-}
-function Knowledge({ focusNote, onClose }) {
-  const qc = useQueryClient();
-  const { toast: toast2 } = useToast();
-  const [view, setView] = reactExports.useState(focusNote ? "notes" : "documents");
-  const [progress, setProgress] = reactExports.useState(null);
-  const knowledgeQ = useQuery({ queryKey: KNOWLEDGE_KEY, queryFn: () => backendClient.assistant.getKnowledge() });
-  const data = knowledgeQ.data;
-  const readAll = useMutation({
-    mutationFn: async () => {
-      let done = 0, problems = 0;
-      for (let i = 0; i < 40; i++) {
-        const r2 = await backendClient.assistant.readNewDocuments();
-        done += r2.read.length;
-        problems += r2.read.filter((x) => x.error).length;
-        setProgress(r2.remaining ? `${done} read, ${r2.remaining} to go…` : null);
-        qc.invalidateQueries({ queryKey: KNOWLEDGE_KEY });
-        if (!r2.remaining || !r2.read.length) break;
-      }
-      return { done, problems };
-    },
-    onSuccess: ({ done, problems }) => {
-      toast2({
-        variant: problems ? "warning" : done ? "default" : "info",
-        title: done ? `Read ${done} document${done === 1 ? "" : "s"}` : "Nothing new to read",
-        description: problems ? `${problems} couldn't be read. The list says why.` : void 0
-      });
-    },
-    onError: (e) => toast2({ title: "Couldn't read the documents", description: e.message, variant: "destructive" }),
-    onSettled: () => setProgress(null)
-  });
-  const docs = (data == null ? void 0 : data.documents) ?? [];
-  const notes = (data == null ? void 0 : data.notes) ?? [];
-  const waiting = (data == null ? void 0 : data.waiting) ?? 0;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogBody, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        Segmented,
-        {
-          label: "What to show",
-          value: view,
-          onChange: setView,
-          options: [
-            { value: "documents", label: data ? `Documents (${docs.length})` : "Documents" },
-            { value: "notes", label: data ? `Notes (${notes.length})` : "Notes" }
-          ]
-        }
-      ),
-      didntLoad(knowledgeQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "What the assistant has read", of: knowledgeQ }) : !data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: LIST, "aria-busy": "true", children: [...Array(6)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 px-4 py-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-2/3" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-3 w-1/4" })
-      ] }, i)) }) : view === "documents" ? /* @__PURE__ */ jsxRuntimeExports.jsx(Documents, { docs, waiting, progress }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Notes, { notes, focusNote })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { asChild: true, variant: "outline", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/policies", onClick: onClose, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, {}),
-        "Add documents"
-      ] }) }),
-      (waiting > 0 || readAll.isPending) && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { disabled: readAll.isPending, onClick: () => readAll.mutate(), children: [
-        readAll.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, {}),
-        readAll.isPending ? "Reading…" : waiting === 1 ? "Read the new one now" : `Read the ${waiting} new ones now`
-      ] })
-    ] })
-  ] });
-}
-function Documents({ docs, waiting, progress }) {
-  const qc = useQueryClient();
-  const { toast: toast2 } = useToast();
-  const reread = useMutation({
-    mutationFn: (id) => backendClient.assistant.rereadDocument(id),
-    onSuccess: (r2) => {
-      qc.invalidateQueries({ queryKey: KNOWLEDGE_KEY });
-      toast2({ title: r2.error ? "It still couldn't be read" : `Read "${r2.title}"`, description: r2.error, variant: r2.error ? "destructive" : void 0 });
-    },
-    onError: (e) => toast2({ title: "Couldn't read it again", description: e.message, variant: "destructive" })
-  });
-  if (!docs.length) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "rounded-xl border border-dashed border-border-strong px-4 py-6 text-center text-sm text-muted-foreground", children: "No documents yet. Add your SOPs and forms as PDF, Word or Excel files. You can pick lots at once." });
-  }
-  const problems = docs.filter((d) => d.problem).length;
-  const rank2 = (d) => d.problem ? 0 : d.read_at ? 2 : 1;
-  const sorted = [...docs].sort((a, b) => rank2(a) - rank2(b));
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: progress ?? (problems === 0 && waiting === 0 ? docs.length === 1 ? "It's been read." : `All ${docs.length} have been read.` : [
-      `${docs.filter((d) => d.read_at && !d.problem).length} of ${docs.length} read.`,
-      waiting > 0 && `${waiting} still to read, which happens within the hour.`,
-      problems > 0 && `${problems} couldn't be read.`
-    ].filter(Boolean).join(" ")) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: LIST, children: sorted.map((d) => {
-      const Icon2 = d.part_name === "sheet" ? FileSpreadsheet : FileText;
-      const about2 = [d.category, d.pages ? `${d.pages} ${d.part_name || "page"}${d.pages === 1 ? "" : "s"}` : null].filter(Boolean).join(", ");
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-4 py-2.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4 shrink-0 text-muted-foreground", "aria-hidden": "true" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "break-words text-sm font-medium", children: docTitle(d.title) }),
-          about2 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: about2 }),
-          d.problem && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 flex items-start gap-1.5 text-xs text-warning", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-px h-3.5 w-3.5 shrink-0", "aria-hidden": "true" }),
-            d.problem
-          ] })
-        ] }),
-        d.problem ? /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "sm", variant: "outline", className: "shrink-0", disabled: reread.isPending, onClick: () => reread.mutate(d.id), "aria-label": `Read ${docTitle(d.title)} again`, children: "Try again" }) : !d.read_at && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-xs text-muted-foreground", children: "Not read yet" })
-      ] }, d.id);
-    }) })
-  ] });
-}
-function Notes({ notes, focusNote }) {
-  const qc = useQueryClient();
-  const { toast: toast2 } = useToast();
-  const confirm = useConfirm();
-  const [openNote, setOpenNote] = reactExports.useState(focusNote);
-  const removeNote = useMutation({
-    mutationFn: (id) => backendClient.assistant.deleteNote(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: KNOWLEDGE_KEY });
-      toast2({ title: "Note removed" });
-    },
-    onError: (e) => toast2({ title: "Couldn't remove it", description: e.message, variant: "destructive" })
-  });
-  reactExports.useEffect(() => {
-    var _a3;
-    if (focusNote) (_a3 = document.getElementById(`note-${focusNote}`)) == null ? void 0 : _a3.scrollIntoView({ block: "center" });
-  }, [focusNote]);
-  if (!notes.length) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "rounded-xl border border-dashed border-border-strong px-4 py-6 text-center text-sm text-muted-foreground", children: "No notes yet. Paste a long email into the chat, ask for the short version, then save it." });
-  }
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: LIST, children: notes.map((n) => {
-    const on = openNote === n.id;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { id: `note-${n.id}`, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "button",
-        {
-          type: "button",
-          className: "flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/50",
-          onClick: () => setOpenNote(on ? null : n.id),
-          "aria-expanded": on,
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block break-words text-sm font-medium", children: n.title }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground", children: [
-                "Saved ",
-                ukDate(n.created_at),
-                n.created_by_name && ` by ${n.created_by_name}`
-              ] })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", on && "rotate-180"), "aria-hidden": "true" })
-          ]
-        }
-      ),
-      on && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 border-t border-border/60 bg-muted/40 px-4 py-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words text-sm leading-relaxed", children: n.body }),
-        (n.source || n.tags.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: [n.source && `From: ${n.source}.`, n.tags.length > 0 && `Tags: ${n.tags.join(", ")}.`].filter(Boolean).join(" ") }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          Button,
-          {
-            size: "sm",
-            variant: "destructive-ghost",
-            className: "-ml-2.5",
-            "aria-label": `Remove the note ${n.title}`,
-            disabled: removeNote.isPending,
-            onClick: async () => {
-              if (await confirm({ title: `Remove the note “${n.title}”?`, body: "The assistant won't find it any more.", yes: "Remove" })) removeNote.mutate(n.id);
-            },
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}),
-              "Remove"
-            ]
-          }
-        )
-      ] })
-    ] }, n.id);
-  }) });
-}
 const CHATS_KEY = ["assistant-chats"];
 const MAX_IMAGES = 4;
 const MAX_SIDE = 2e3;
 const SUGGESTIONS = [
   "What's the process when someone returns to work after sickness?",
   "What BA sets do we have, and what's missing on the J4? When did it go missing, and which watch was on?",
-  "Make this email short and save it to the knowledge base:",
+  "Make this email short and save it to Documents:",
   "Put this in my calendar with a reminder the day before (add a screenshot)",
   "Fill in the overtime claim form for my shift last Saturday, ready to email"
 ];
+const NOTHING = { chat: null, text: "", images: [], docs: [] };
+let unsent = NOTHING;
 function FileKindIcon({ name, className }) {
   if (/\.(xlsx|xlsm|xls)$/i.test(name)) return /* @__PURE__ */ jsxRuntimeExports.jsx(FileSpreadsheet, { className: cn("h-4 w-4 shrink-0 text-success", className), "aria-hidden": "true" });
   return /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-info" : "text-destructive", className), "aria-hidden": "true" });
@@ -79285,15 +79321,18 @@ function AssistantPage() {
   const confirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
-  const [text2, setText] = reactExports.useState("");
   const { user: user2 } = useAuth();
+  const [left] = reactExports.useState(() => unsent.who === (user2 == null ? void 0 : user2.id) ? unsent : NOTHING);
+  reactExports.useEffect(() => {
+    if (left.chat && !chatId) setParams({ chat: String(left.chat) }, { replace: true });
+  }, []);
+  const [text2, setText] = reactExports.useState(left.text);
   const canSaveDocs = (user2 == null ? void 0 : user2.role) === "WC";
-  const [images, setImages] = reactExports.useState([]);
-  const [docs, setDocs] = reactExports.useState([]);
+  const [images, setImages] = reactExports.useState(left.images);
+  const [docs, setDocs] = reactExports.useState(left.docs);
   const [sentPreview, setSentPreview] = reactExports.useState(null);
   const [chatsOpen, setChatsOpen] = reactExports.useState(false);
-  const [knowledgeOpen, setKnowledgeOpen] = reactExports.useState(false);
-  const [focusNote, setFocusNote] = reactExports.useState(null);
+  const [noteOpen, setNoteOpen] = reactExports.useState(null);
   const fileRef = reactExports.useRef(null);
   const endRef = reactExports.useRef(null);
   const boxRef = reactExports.useRef(null);
@@ -79333,8 +79372,9 @@ function AssistantPage() {
       setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview), files: body2.docs.map((d) => d.name) });
       return { from: window.location.href };
     },
-    onSuccess: (view, _sent, { from }) => {
+    onSuccess: (view, sent, { from }) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
+      if (sent.docs.some((d) => d.save)) refreshLibrary(qc);
       if (view.chat.id !== chatId && window.location.href === from) setParams({ chat: String(view.chat.id) });
       setText("");
       setImages([]);
@@ -79342,11 +79382,16 @@ function AssistantPage() {
       setSentPreview(null);
       qc.invalidateQueries({ queryKey: CHATS_KEY });
     },
-    onError: (e) => {
+    onError: (e, notSent) => {
+      unsent = { who: user2 == null ? void 0 : user2.id, chat: chatId, ...notSent };
       setSentPreview(null);
       toast2({ title: "Couldn't send that", description: e.message, variant: "destructive" });
     }
   });
+  const waiting = !send.isPending && (text2.trim() !== "" || images.length > 0 || docs.length > 0);
+  reactExports.useEffect(() => {
+    unsent = waiting ? { who: user2 == null ? void 0 : user2.id, chat: chatId, text: text2, images, docs } : NOTHING;
+  }, [waiting, chatId, text2, images, docs, user2 == null ? void 0 : user2.id]);
   const retry = useMutation({
     mutationFn: () => backendClient.assistant.retry(chatId),
     onSuccess: (view) => qc.setQueryData(["assistant-chat", view.chat.id], view),
@@ -79422,10 +79467,6 @@ function AssistantPage() {
     }, 0);
   };
   const refreshChat = () => qc.invalidateQueries({ queryKey: ["assistant-chat", chatId] });
-  const openNote = (id) => {
-    setFocusNote(id);
-    setKnowledgeOpen(true);
-  };
   const empty = !chatId && !sentPreview;
   let body;
   if (empty) {
@@ -79473,7 +79514,7 @@ function AssistantPage() {
             ] }) : null,
             ((_a4 = it.files) == null ? void 0 : _a4.length) ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-1 flex flex-col items-start gap-1", children: it.files.map((f, j) => /* @__PURE__ */ jsxRuntimeExports.jsx(SentFile, { file: f }, j)) }) : null,
             it.text && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: it.text })
-          ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: openNote }) }, i);
+          ] }) }, i) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-full sm:pr-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AssistantMessage, { item: it, onChanged: refreshChat, onOpenNote: setNoteOpen }) }, i);
         }
       ),
       sentPreview && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand/80 px-3.5 py-2 text-sm text-brand-foreground", children: [
@@ -79506,10 +79547,10 @@ function AssistantPage() {
       {
         title: "Assistant",
         actions: /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", onClick: () => setKnowledgeOpen(true), children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(BookOpen, {}),
-            "Knowledge"
-          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { asChild: true, variant: "outline", size: "sm", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/policies", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, {}),
+            "Documents"
+          ] }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", onClick: () => setChatsOpen(true), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(History, {}),
             "Chats"
@@ -79519,7 +79560,7 @@ function AssistantPage() {
             "New chat"
           ] })
         ] }),
-        children: "For WCs and CCs. Answers from the SOPs and the hub's own records."
+        children: "For WCs and CCs. Answers from everything in Documents and the hub's own records."
       }
     ),
     ((_f2 = status.data) == null ? void 0 : _f2.switched_on) === false && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: "rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-foreground", children: [
@@ -79692,10 +79733,7 @@ function AssistantPage() {
         )
       ] }, c.id)) }) })
     ] }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(KnowledgeDialog, { open: knowledgeOpen, onOpenChange: (o) => {
-      setKnowledgeOpen(o);
-      if (!o) setFocusNote(null);
-    }, focusNote })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(NoteDialog, { id: noteOpen, onClose: () => setNoteOpen(null) })
   ] });
 }
 const LONGEST_TITLE = 160;
