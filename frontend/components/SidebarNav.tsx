@@ -102,7 +102,7 @@ export default function SidebarNav({
         {open && (
           <div className="min-w-0 animate-in fade-in-0 duration-200">
             <p className="truncate text-[13px] font-semibold leading-tight text-white">The Station Hub</p>
-            <p className="mt-0.5 truncate font-mono text-[10px] uppercase leading-tight tracking-[0.08em] text-white/40">
+            <p className="mt-0.5 truncate font-mono text-[10px] uppercase leading-tight tracking-[0.08em] text-white/60">
               B10 Springburn
             </p>
           </div>
@@ -126,7 +126,7 @@ export default function SidebarNav({
           {open && (
             <>
               <span className="flex-1 truncate text-left text-[13px]">Search</span>
-              <kbd className="rounded border border-white/10 px-1.5 py-px font-mono text-[10px] text-white/40">⌘K</kbd>
+              <kbd className="rounded border border-white/10 px-1.5 py-px font-mono text-[10px] text-white/60">⌘K</kbd>
             </>
           )}
         </button>
@@ -137,7 +137,7 @@ export default function SidebarNav({
         {groups.map((group, gi) => (
           <Fragment key={group.label}>
             {open ? (
-              <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35" aria-hidden="true">
+              <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55" aria-hidden="true">
                 {group.label}
               </div>
             ) : (
@@ -167,7 +167,7 @@ export default function SidebarNav({
           aria-label={expanded ? "Collapse the menu" : "Keep the menu open"}
           title={`${expanded ? "Collapse" : "Keep open"}  [`}
           className={cn(
-            "mb-1 flex items-center rounded-lg text-white/40 transition-colors hover:bg-white/5 hover:text-white/80",
+            "mb-1 flex items-center rounded-lg text-white/60 transition-colors hover:bg-white/5 hover:text-white/80",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright",
             open ? "h-8 w-full gap-3 px-3" : "h-9 w-12 justify-center",
           )}
@@ -182,7 +182,7 @@ export default function SidebarNav({
           {open && (
             <>
               <span className="flex-1 text-left text-[12px]">{expanded ? "Collapse" : "Keep open"}</span>
-              <kbd className="font-mono text-[10px] text-white/30">[</kbd>
+              <kbd className="font-mono text-[10px] text-white/55">[</kbd>
             </>
           )}
         </button>
@@ -231,7 +231,7 @@ function SidebarLink({ item, open, active, badge }: {
           {badge ? (
             <NavCount badge={badge} on="dark" />
           ) : item.shortcut ? (
-            <kbd /* web-design-ok: keyboard-shortcut hint, desktop sidebar only */ className="font-mono text-[10px] text-white/30 opacity-0 transition-opacity group-hover:opacity-100">
+            <kbd /* web-design-ok: keyboard-shortcut hint, desktop sidebar only */ className="font-mono text-[10px] text-white/55 opacity-0 transition-opacity group-hover:opacity-100">
               {item.shortcut}
             </kbd>
           ) : null}
@@ -272,7 +272,7 @@ function AccountMenu({ open, onOpenChange, onShowShortcuts, onChangePassword }: 
             <>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium text-white">{name}</span>
-                <span className="block truncate text-[11px] text-white/45">{role}</span>
+                <span className="block truncate text-[11px] text-white/60">{role}</span>
               </span>
               <ChevronsUpDown className="h-4 w-4 shrink-0 text-white/35" aria-hidden="true" />
             </>

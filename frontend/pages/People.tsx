@@ -583,7 +583,7 @@ export default function People() {
                     <PersonAvatar name={user.name} size="lg" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold truncate">{user.name}</span>
+                        <span className="min-w-0 break-words font-semibold">{user.name}</span>
                         <CertBadge certs={certsByUser.get(user.id)} compact />
                         {isSick && (
                           <Badge variant="outline" className="gap-1 border-red-500/30 bg-red-500/10 text-[11px] text-destructive">
@@ -594,8 +594,8 @@ export default function People() {
                           <Badge variant="outline">Not signed up yet</Badge>
                         )}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
-                        {profile?.rank && <span className="truncate">{profile.rank}</span>}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                        {profile?.rank && <span>{profile.rank}</span>}
                         {watch && <WatchBadge watch={watch} />}
                       </div>
                     </div>

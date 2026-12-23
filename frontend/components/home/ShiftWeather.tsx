@@ -81,7 +81,7 @@ export function ShiftWeather({
           <Icon className="h-7 w-7 text-white/80" />
           <span className="font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90">{temp}°</span>
         </div>
-        <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
+        <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">
           {weatherLabel(c.weather_code)} · {Math.round(c.wind_speed_10m)} mph
         </div>
         {rain !== null && (

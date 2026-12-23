@@ -431,7 +431,7 @@ function LedgerRow({
             </Field>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            <p className="mr-auto text-xs text-muted-foreground">Who approved it, and when, stays as it is.</p>
+            <p className="mr-auto text-xs text-muted-foreground max-sm:w-full">Who approved it, and when, stays as it is.</p>
             <Button size="sm" variant="outline" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
             <Button size="sm" disabled={saving} onClick={saveEdit}><Check />Save</Button>
           </div>

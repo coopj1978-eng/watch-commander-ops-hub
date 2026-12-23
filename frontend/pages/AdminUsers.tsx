@@ -144,15 +144,15 @@ export function AdminUsers() {
                 <div className="relative flex min-w-0 items-center gap-3">
                   <PersonAvatar name={u.name} tone={u.left_at ? "away" : isMe ? "you" : "person"} />
                   <div className="min-w-0">
-                    <p className="flex min-w-0 items-center gap-1.5">
-                      <Link to={`/people/${u.id}`} className="truncate rounded-sm text-sm font-medium hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1">{u.name}</Link>
+                    <p className="flex min-w-0 items-center gap-x-1.5 max-md:flex-wrap">
+                      <Link to={`/people/${u.id}`} className="min-w-0 rounded-sm max-md:break-words md:truncate text-sm font-medium hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1">{u.name}</Link>
                       {u.is_admin && !u.left_at && <Badge variant="info">Admin</Badge>}
                     </p>
                     <p className="truncate text-xs text-muted-foreground" title={u.email}>{u.email}</p>
                   </div>
                 </div>
                 {/* On a phone this pair goes under the name; on a computer it's two columns. */}
-                <div className="flex items-center gap-3 text-xs text-muted-foreground max-md:col-span-3 max-md:row-start-2 max-md:pl-12 md:contents">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground max-md:col-span-3 max-md:row-start-2 max-md:pl-11 md:contents">
                   <span className="md:text-sm">{u.watch_unit ? <WatchBadge watch={u.watch_unit} /> : "No watch"}</span>
                   <span>
                     {u.left_at

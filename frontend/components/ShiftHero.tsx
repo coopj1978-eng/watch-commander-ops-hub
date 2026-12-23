@@ -113,7 +113,7 @@ function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
           <span className="relative block h-3.5 w-3.5 rounded-full bg-white ring-4 ring-[var(--hero-accent)]/40" />
         </div>
       </div>
-      <div className="relative mt-2 h-4 font-mono text-[10px] text-white/40">
+      <div className="relative mt-2 h-4 font-mono text-[10px] text-white/60">
         {ticks.map((t, i) => (
           <span
             key={i}
@@ -161,7 +161,7 @@ function RidingBoard({
                 className={cn(
                   "text-[10px] font-medium sm:text-[11px]",
                   // web-design-ok: light status colours on the dark hero
-                  loading ? "text-white/40" : short === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300",
+                  loading ? "text-white/60" : short === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300",
                 )}
               >
                 {loading ? "…" : short === 0 ? "Crewed" : seats.length === 0 ? "Not set" : `${short} short`}
@@ -193,7 +193,7 @@ function RidingBoard({
             <ul className="mt-1.5 hidden sm:block">
               {seats.map((s, i) => (
                 <li key={i} className="flex min-h-7 items-center gap-3 text-sm">
-                  <span className="w-14 shrink-0 text-xs text-white/55">{ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
+                  <span className="w-14 shrink-0 text-xs text-white/60">{ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
                   <span className={cn("min-w-0 truncate", s.mine ? "font-semibold text-white" : "text-white/85")}>{s.name}</span>
                   {s.mine && <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-semibold text-white">You</span>}
                 </li>
@@ -205,7 +205,7 @@ function RidingBoard({
                   <span className="text-amber-300">Seat to fill</span>
                 </li>
               ))}
-              {!loading && seats.length === 0 && <li className="flex min-h-7 items-center text-sm text-white/55">Nobody's on it yet</li>}
+              {!loading && seats.length === 0 && <li className="flex min-h-7 items-center text-sm text-white/60">Nobody's on it yet</li>}
             </ul>
           </div>
         );
@@ -344,7 +344,7 @@ export function ShiftHero() {
               </span>
               {state === "on" ? "On duty" : state === "off" ? "Off now" : state === "leave" ? "On leave" : "Rest day"}
             </span>
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/50">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/60">
               {watch ? `${watch} Watch` : "No watch set"} · {dateLabel}
             </span>
           </div>
@@ -368,7 +368,7 @@ export function ShiftHero() {
               <span aria-hidden className="mt-2 h-12 w-px bg-white/10" />
               <div className="px-2 py-1 text-right">
                 <div className="font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90">{hhmm(now)}</div>
-                <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">UK time</div>
+                <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">UK time</div>
               </div>
             </div>
           </div>
@@ -404,7 +404,7 @@ export function ShiftHero() {
         {/* ── Who's riding ─────────────────────────────────────────────── */}
         <div className="min-w-0 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/50">
+            <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/60">
               {crewShift?.upcoming ? `Riding · ${crewShift.shiftType}` : "Riding now"}
             </h3>
             {/* Once who's off is in too: before that everyone would look available. */}

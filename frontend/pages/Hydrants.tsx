@@ -276,7 +276,8 @@ export default function Hydrants() {
                 </div>
                 <ReferenceHolder refNo={2} className="mt-1.5" />
               </div>
-              <span className="ml-auto"><PacePill state={p.state} /></span>
+              {/* On a phone it would sit on a line of its own, and the words under the bar say the same. */}
+              <span className="ml-auto max-sm:hidden"><PacePill state={p.state} /></span>
             </div>
             <div className="relative h-2.5 rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Hydrants inspected">
               <div
@@ -325,12 +326,12 @@ export default function Hydrants() {
               return (
                 <section key={r.route} className="rounded-2xl border border-border/70 bg-card shadow-card">
                   <button
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                    className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-3 text-left sm:flex-nowrap"
                     aria-expanded={open}
                     onClick={() => setFlipped((s) => { const n = new Set(s); if (n.has(r.route)) n.delete(r.route); else n.add(r.route); return n; })}
                   >
                     <span className="shrink-0 whitespace-nowrap font-semibold">SP {r.route}</span>
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">{[...new Set(live.map((h) => h.street))].slice(0, 3).join(", ")}{new Set(live.map((h) => h.street)).size > 3 ? "…" : ""}</span>
+                    <span className="min-w-0 text-xs text-muted-foreground max-sm:order-last max-sm:basis-full sm:truncate">{[...new Set(live.map((h) => h.street))].slice(0, 3).join(", ")}{new Set(live.map((h) => h.street)).size > 3 ? "…" : ""}</span>
                     <span className="ml-auto shrink-0 text-[13px] tabular-nums text-muted-foreground">
                       {rDone === live.length && live.length > 0
                         ? <span className="inline-flex items-center gap-1 font-medium text-success"><Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />All {live.length} done</span>

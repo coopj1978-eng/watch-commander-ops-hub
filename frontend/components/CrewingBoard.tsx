@@ -708,17 +708,18 @@ function SlotDropZone({
   const qualLabel     = qualLabelForRole(slot.role);
 
   return (
-    <div ref={setNodeRef} className="flex-1 flex items-stretch gap-2 min-w-0">
+    <div ref={setNodeRef} className="@container flex-1 flex items-stretch gap-2 min-w-0 @max-[19rem]:gap-1.5">
       {canEdit && suggestion && onQuickAssign && !isDragActive && (
         <button
           type="button"
           onClick={onQuickAssign}
           title={`Put ${suggestion.name} in ${slot.label}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20 @max-[14rem]:gap-1 @max-[14rem]:px-2"
         >
           <Plus className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate font-semibold">{suggestion.name}</span>
-          <span className="ml-auto hidden shrink-0 text-[10px] font-medium uppercase tracking-wider opacity-70 sm:inline">Suggested</span>
+          {/* The name matters more: the word goes first when the row's narrow. */}
+          <span className="ml-auto hidden shrink-0 text-[10px] font-medium uppercase tracking-wider opacity-70 @min-[22rem]:inline">Suggested</span>
         </button>
       )}
       {canEdit ? (
@@ -726,7 +727,7 @@ function SlotDropZone({
           onClick={onClick}
           aria-label={`Choose someone for ${slot.label}`}
           className={`
-            ${suggestion && !isDragActive ? "shrink-0 w-auto" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
+            ${suggestion && !isDragActive ? "shrink-0 w-auto @max-[14rem]:px-2 @max-[14rem]:[&>svg]:hidden" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
             py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10
             ${highlight && dragQualifies === false
               ? "border-red-500 bg-red-500/15 text-destructive scale-[1.02] shadow-sm"
@@ -859,15 +860,15 @@ function DraggableFilledSlot({
           ) : (
             <span className="truncate">{name}</span>
           )}
-          {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
+          {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground @max-[19rem]:hidden">You</span>}
         </p>
         {entry.is_change_of_shift && (
           <span className="text-[11px] font-medium text-warning">External / CoS</span>
         )}
         {isSick && (
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-destructive">
-            <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-            <span className="truncate">Off sick, needs replacing</span>
+          <p className="mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive">
+            <AlertTriangle className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+            <span className="min-w-0">Off sick, needs replacing</span>
           </p>
         )}
         {/* Visible qualification warning — replaces the old tooltip-only
@@ -875,19 +876,22 @@ function DraggableFilledSlot({
             Still just a warning (not a block) — acting-up assignments
             happen and the WC needs to retain override. */}
         {qualWarning && (
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-destructive">
-            <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-            <span className="min-w-0 truncate">{qualWarning}</span>
-            {openQuals && (
-              <button
-                type="button"
-                onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
-                onClick={openQuals}
-                className="ml-0.5 shrink-0 rounded px-1 py-px underline underline-offset-2 hover:bg-red-500/10 pointer-coarse:py-1"
-              >
-                Update
-              </button>
-            )}
+          <p className="mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive">
+            <AlertTriangle className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+            {/* "Update" follows the words, so a long reason takes two lines and not five. */}
+            <span className="min-w-0">
+              {qualWarning}
+              {openQuals && (
+                <button
+                  type="button"
+                  onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
+                  onClick={openQuals}
+                  className="tap ml-1.5 rounded underline underline-offset-2 hover:bg-red-500/10"
+                >
+                  Update
+                </button>
+              )}
+            </span>
           </p>
         )}
       </div>
@@ -945,12 +949,13 @@ function SlotRow({
 }) {
   const borderB = !isLast ? "border-b border-border/60" : "";
 
-  const labelCls = "w-[74px] shrink-0 self-center text-xs font-medium leading-tight text-muted-foreground sm:w-[92px]";
+  // As wide as the pumps' column can spare, so the crew's names fit beside it.
+  const labelCls = "w-[74px] shrink-0 self-center text-xs font-medium leading-tight text-muted-foreground @max-[19rem]:w-[58px] @md:w-[92px]";
 
   // ── Filled slot ──────────────────────────────────────────────────────────
   if (entry) {
     return (
-      <div className={`group mx-4 flex items-center gap-2 py-1.5 ${borderB}`}>
+      <div className={`group mx-4 flex items-center gap-2 py-1.5 @max-[19rem]:gap-1.5 ${borderB}`}>
         <span className={labelCls}>{slot.label}</span>
         <DraggableFilledSlot
           entry={entry}
@@ -967,7 +972,7 @@ function SlotRow({
   // ── Empty slot ────────────────────────────────────────────────────────────
   // (Choosing someone opens the PersonPicker dialog — see CrewingBoard.)
   return (
-    <div className={`mx-4 flex items-center gap-2 py-1.5 ${borderB} ${isActive ? "bg-muted/40" : ""}`}>
+    <div className={`mx-4 flex items-center gap-2 py-1.5 @max-[19rem]:gap-1.5 ${borderB} ${isActive ? "bg-muted/40" : ""}`}>
       <span className={labelCls}>{slot.label}</span>
       <SlotDropZone
         id={slotId}

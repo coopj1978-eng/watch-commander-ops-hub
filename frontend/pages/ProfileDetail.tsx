@@ -443,7 +443,9 @@ export default function ProfileDetail() {
       key: "h4h",
       label: "H4H",
       value: !owedToThem && !theyOwe ? "Square" : theyOwe ? `Owes ${theyOwe}` : `Owed ${owedToThem}`,
-      sub: !owedToThem && !theyOwe ? "nothing outstanding" : [theyOwe && `owes ${theyOwe}`, owedToThem && `owed ${owedToThem}`].filter(Boolean).join(", ") + (theyOwe + owedToThem === 1 ? " shift" : " shifts"),
+      sub: !owedToThem && !theyOwe ? "nothing outstanding"
+        : theyOwe && owedToThem ? `and is owed ${owedToThem}`
+        : `${theyOwe + owedToThem === 1 ? "shift" : "shifts"} to ${theyOwe ? "pay" : "get"} back`,
       ...notYet(h4hQ),
       onClick: () => { setHoursView("h4h"); openTab("hours"); },
     },

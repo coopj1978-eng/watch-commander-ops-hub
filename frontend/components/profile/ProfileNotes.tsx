@@ -371,11 +371,11 @@ function Files({ files, onRemove, removing }: { files: FileInfo[]; onRemove: (fi
         const about = (
           <>
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 truncate">{f.name}</span>
+            <span className="line-clamp-3 min-w-0 break-words">{f.name}</span>
             {!!f.size && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{fileSizeLabel(f.size)}</span>}
           </>
         );
-        const line = "flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-3 text-sm pointer-coarse:min-h-11";
+        const line = "flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-sm pointer-coarse:min-h-11";
         return (
           <li key={f.key ?? i} className={cn("flex items-center", removing === f.key && f.key && "opacity-50")}>
             {f.url ? (
