@@ -16,8 +16,9 @@ import {
   X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink, Eye, Lock,
 } from "lucide-react";
 import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
-import { autoStatusFor, canEditTaskDetails, PRIORITIES, PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, tickTime } from "@/lib/taskUi";
+import { autoStatusFor, canEditTaskDetails, PRIORITIES, PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, tickTime, useFingers } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton, LineLinkText } from "@/components/tasks/LineEditInput";
+import { LineMenu } from "@/components/tasks/LineMenu";
 import { readTypedLink } from "@/lib/lineLinks";
 import { useGrowing } from "@/lib/useGrowing";
 import { usePanelKeys } from "@/lib/usePanelKeys";
@@ -58,6 +59,7 @@ const CSS = `
 .tdd-title:hover:not(:disabled){border-bottom-color:var(--cal-line-2)}
 .tdd-title:focus{border-bottom-color:var(--cal-brand)}
 @media (min-width:640px){.tdd-title{font-size:28px}}
+@media (pointer:coarse) and (max-width:639px){.tdd-title{padding-top:14px;margin-top:-14px}} /* a one-line title is still a finger tall */
 .tdd-area{width:100%;border-radius:14px;border:1px solid var(--cal-line);background:var(--cal-surface-2);color:var(--cal-ink);font-size:14px;line-height:1.5;padding:12px 14px;resize:none;outline:none;transition:border-color .15s}
 .tdd-area:focus{border-color:var(--cal-brand)}
 .tdd-title::placeholder,.tdd-area::placeholder{color:var(--cal-muted)}
@@ -282,6 +284,18 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     onClose();
   };
   usePanelKeys(panel, !!task, close);
+  const fingers = useFingers();
+  /** With fingers, a line's options are behind one ⋯; with a mouse it has a button for each. */
+  const lineMenu = (item: ChecklistItem, idx: number) => (
+    <LineMenu
+      label={item.label}
+      url={item.url}
+      onReword={() => setEditingIdx(idx)}
+      onLink={isCheck ? undefined : () => setLinkIdx(idx)}
+      onRemove={() => handleChecklistDelete(idx)}
+      removeWord="Delete"
+    />
+  );
 
   if (!task) return null;
 
@@ -532,7 +546,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     <Select value={watchUnit || "__none__"} onValueChange={handleWatchChange} disabled={!canEdit}>
       <SelectTrigger id={id} className="tdd-field cal-focus"><SelectValue placeholder="Assign watch…" /></SelectTrigger>
       <SelectContent className="cal-menu">
-        <SelectItem value="__none__" className={ITEM_CLS}>— None —</SelectItem>
+        <SelectItem value="__none__" className={ITEM_CLS}>None</SelectItem>
         {WATCHES.map((w) => <SelectItem key={w} value={w} className={ITEM_CLS}>{w} Watch</SelectItem>)}
       </SelectContent>
     </Select>
@@ -652,7 +666,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
           )}
 
           {/* ── Body ─────────────────────────────────────────────────────── */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible flex flex-col gap-3.5 sm:gap-[18px] px-[18px] pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-7 sm:pt-5 sm:pb-[26px]">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible flex flex-col gap-3.5 sm:gap-[18px] px-[18px] pt-3.5 pb-[max(20px,var(--home-bar))] sm:px-7 sm:pt-5 sm:pb-[26px]">
 
             {/* Status row */}
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -782,7 +796,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                         <button
                           type="button"
                           className="tdd-ghost cal-focus inline-flex items-center gap-1.5"
-                          style={{ height: 36, padding: "0 10px", borderRadius: 10, color: "var(--cal-brand-text)", fontSize: 13, fontWeight: 600 }}
+                          style={{ height: fingers ? 44 : 36, padding: "0 10px", borderRadius: 10, color: "var(--cal-brand-text)", fontSize: 13, fontWeight: 600 }}
                           onClick={() => setAddingItem(true)}
                         >
                           <Plus className="h-3.5 w-3.5" strokeWidth={2.4} /> Add an item
@@ -815,7 +829,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   onCommit={(next) => handleChecklistReword(idx, next)}
                                   onCancel={() => setEditingIdx(null)}
                                   className="cal-field flex-1 min-w-0"
-                                  style={{ height: 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }}
+                                  style={{ height: fingers ? 44 : 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }}
                                 />
                               </div>
                             ) : linkIdx === idx ? (
@@ -832,7 +846,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   onCommit={(typed) => handleChecklistLink(idx, typed)}
                                   onCancel={() => setLinkIdx(null)}
                                   className="cal-field flex-1 min-w-0"
-                                  style={{ height: 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }}
+                                  style={{ height: fingers ? 44 : 36, fontSize: 14, borderRadius: 10, background: "var(--cal-surface)" }}
                                 />
                               </div>
                             ) : item.url ? (
@@ -844,7 +858,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                   aria-checked={item.done}
                                   aria-label={item.label}
                                   disabled={!canWork}
-                                  className="cal-focus grid flex-none place-items-center min-h-11 min-w-11 sm:min-h-10 sm:min-w-10"
+                                  className="cal-focus grid flex-none content-center self-start justify-items-start min-h-11 w-10 pl-1 sm:min-h-10 sm:w-[42px] sm:pl-2"
                                   style={{ border: "none", background: "transparent", borderRadius: 10, cursor: canWork ? "pointer" : "default" }}
                                   onClick={() => handleChecklistToggle(idx)}
                                 >
@@ -852,11 +866,11 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                     {item.done && <Check className="h-[13px] w-[13px]" strokeWidth={3.4} color="var(--cal-on-brand)" />}
                                   </span>
                                 </button>
-                                <span className="min-w-0 flex-1 py-2.5 sm:flex sm:items-center sm:gap-3 sm:py-2 sm:pr-1.5">
+                                <span className="-ml-1 min-w-0 flex-1 pb-2.5 pt-3 sm:flex sm:items-center sm:gap-3 sm:py-[9px] sm:pr-1.5">
                                   <LineLinkText label={item.label} url={item.url} done={item.done} className="text-[15px] sm:text-sm" />
                                   <TickedBy item={item} />
                                 </span>
-                                {canEdit && !isCheck && (
+                                {canEdit && !isCheck && (fingers ? lineMenu(item, idx) : (
                                   <>
                                     <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
                                     <button type="button" aria-label={`Reword "${item.label}"`} title="Reword" className="tdd-del tdd-edit cal-focus grid place-items-center" onClick={() => setEditingIdx(idx)}>
@@ -866,7 +880,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                       <X className="h-3.5 w-3.5" />
                                     </button>
                                   </>
-                                )}
+                                ))}
                               </div>
                             ) : (
                               <div key={idx} className="tdd-row flex items-center gap-1">
@@ -892,9 +906,9 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                     <TickedBy item={item} />
                                   </span>
                                 </button>
-                                {canEdit && !isCheck && <LineLinkButton label={item.label} onClick={() => setLinkIdx(idx)} size={28} />}
-                                {canEdit && (
+                                {canEdit && (fingers ? lineMenu(item, idx) : (
                                   <>
+                                    {!isCheck && <LineLinkButton label={item.label} onClick={() => setLinkIdx(idx)} size={28} />}
                                     <button type="button" aria-label={`Reword "${item.label}"`} title="Reword" className="tdd-del tdd-edit cal-focus grid place-items-center" onClick={() => setEditingIdx(idx)}>
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
@@ -902,7 +916,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                                       <X className="h-3.5 w-3.5" />
                                     </button>
                                   </>
-                                )}
+                                ))}
                               </div>
                             ))}
                           </div>
@@ -1120,7 +1134,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                             })}
                           </div>
                           <span style={{ fontSize: 12, lineHeight: 1.45, color: "var(--cal-muted)" }}>
-                            Or use Upload for a picture of your own — it's cropped to <span className="cal-mono">800 × 300</span>.
+                            Or use Upload for a picture of your own. It's cropped to <span className="cal-mono">800 × 300</span>.
                           </span>
                         </>
                       )}
@@ -1129,7 +1143,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                       {coverTab === "upload" && (
                         <>
                           <span style={{ fontSize: 12, lineHeight: 1.45, color: "var(--cal-muted)" }}>
-                            Upload an image — it will be cropped to <span className="cal-mono">800 × 300</span> px (Trello size).
+                            Upload a picture. It's cropped to <span className="cal-mono">800 × 300</span> pixels.
                           </span>
                           <button
                             type="button"

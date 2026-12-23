@@ -166,7 +166,7 @@ function CardMenu(props: MenuProps) {
           type="button"
           aria-label="Card actions"
           aria-haspopup="dialog"
-          className="cal-focus"
+          className="cal-focus tap"
           onClick={(e) => { e.stopPropagation(); setSheetOpen(true); }}
           onKeyDown={(e) => e.stopPropagation()}
           style={triggerStyle}
@@ -277,7 +277,7 @@ export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; c
   if (task.kind === "handover") {
     return (
       <>
-        <span style={tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)")} title="Handed over by an earlier shift — stays until someone does it">
+        <span style={tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)")} title="Handed over by an earlier shift. It stays until someone does it">
           <ArrowRightLeft className="h-3 w-3" /> Handover{task.handover_from ? ` · ${task.handover_from}` : ""}
         </span>
         {late && <span className="cal-mono" style={tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)")}>Waiting since {short(due!)}</span>}
@@ -295,7 +295,7 @@ export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; c
           <ClipboardCheck className="h-3 w-3" /> Station check · {FREQ_LABEL[task.check_freq ?? ""] ?? "Repeating"}
         </span>
         {carried ? (
-          <span style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")} title="Not done on its tour — it stays on the board until it is">
+          <span style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")} title="Not done on its tour. It stays on the board until it is">
             <Repeat className="h-3 w-3" /> Carried from {short(cameUp(task))}
           </span>
         ) : long && due && task.status !== "Done" && (
@@ -334,7 +334,7 @@ export function routineCarriedTag(task: Task & { routine_slot?: string; routine_
   return (
     <span
       style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")}
-      title={`Not done yet — it stays on this watch's board until it is${task.routine_rule === "weekly" ? ", or until their 2nd Night ends" : ""}`}
+      title={`Not done yet. It stays on this watch's board until it is${task.routine_rule === "weekly" ? ", or until their 2nd Night ends" : ""}`}
     >
       <Repeat className="h-3 w-3" /> Carried from {up.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
     </span>

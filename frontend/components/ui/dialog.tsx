@@ -98,7 +98,7 @@ function DialogContent({
           // keyboard. The bottom border is the strip beside the iPhone's home
           // bar, in the sheet's own colour: whatever padding or sticky buttons
           // a pop-up has, they end above it.
-          phoneSheet && "max-sm:top-[calc(var(--vvt,0px)+var(--vvh,100dvh))] max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-[-100%] max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-[length:env(safe-area-inset-bottom,0px)] max-sm:border-b-background max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100",
+          phoneSheet && "max-sm:top-[calc(var(--vvt,0px)+var(--vvh,100dvh))] max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-[-100%] max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-[length:var(--home-bar)] max-sm:border-b-background max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100",
           pinned && "flex flex-col gap-0 overflow-hidden p-0",
           className
         )}

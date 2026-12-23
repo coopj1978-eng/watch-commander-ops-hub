@@ -510,10 +510,10 @@ export default function UnifiedCalendar() {
   const popStyle = (anchor: CalendarAnchor | null, width: number, tall: number): React.CSSProperties => {
     const base: React.CSSProperties = {
       position: "absolute", background: "var(--cal-surface)", border: "1px solid var(--cal-line)",
-      boxShadow: "var(--cal-pop)", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", color: "var(--cal-ink)",
+      boxShadow: "var(--cal-pop)", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", color: "var(--cal-ink)", padding: 20,
     };
     if (isPhone) {
-      return { ...base, left: 0, right: 0, bottom: 0, maxHeight: "92vh", borderRadius: "24px 24px 0 0", paddingBottom: "env(safe-area-inset-bottom)" };
+      return { ...base, left: 0, right: 0, bottom: 0, maxHeight: "min(92dvh, 100dvh - 8px - env(safe-area-inset-top, 0px))", borderRadius: "24px 24px 0 0", padding: "20px 20px calc(20px + var(--home-bar))" };
     }
     if (!anchor) {
       return { ...base, left: "50%", top: "50%", transform: "translate(-50%, -50%)", width, maxHeight: "calc(100vh - 32px)", borderRadius: 22 };

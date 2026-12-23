@@ -62,7 +62,10 @@
   --gap-section:  1.5rem;     /* 24px */
   /* The bar across the top, edge line included. Anything that sticks under it uses this. */
   --topbar: calc(3.5rem + 1px + env(safe-area-inset-top));
+  /* The strip beside an iPhone's home bar. With the keyboard up it's underneath, so it's nothing. */
+  --home-bar: env(safe-area-inset-bottom, 0px);
 }
+:root[data-keyboard] { --home-bar: 0px; }
 /* Expose the brand colour to Tailwind so `bg-brand` / `text-brand` /
  * `border-brand` / `ring-brand` all resolve to the live variable value. */
 @theme inline {
@@ -776,15 +779,16 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .rp-item .rp-del { opacity: 0; }
 .rp-item:hover .rp-del, .rp-item:focus-within .rp-del { opacity: 1; }
 @media (hover: none) { .rp-item .rp-del { opacity: 1; } }
-/* The week grid's one ⋯ per line: shown while the line is pointed at or in
-   use, over the end of its first line, so the wording keeps the card's whole
-   width. On a touch screen it's always there, in its own space. */
-.rp-line-more { opacity: 0; background: transparent; }
-.rp-item:hover .rp-line-more, .rp-item:focus-within .rp-line-more, .rp-line-more[data-state="open"] { opacity: 1; }
+/* A line's one ⋯ (reword, link, move, remove). With a mouse it shows while the
+   line is pointed at or in use; to a finger it's always there. In the week
+   grid it sits over the end of the first line, so the wording keeps the
+   card's whole width. */
+.rp-line-more { background: transparent; }
 @media (hover: hover) {
-  .rp-line-more { position: absolute; top: 2px; right: 0; background: var(--cal-surface); box-shadow: -8px 0 6px -2px var(--cal-surface); }
+  .rp-item .rp-line-more { opacity: 0; }
+  .rp-item:hover .rp-line-more, .rp-item:focus-within .rp-line-more, .rp-line-more[data-state="open"] { opacity: 1; }
+  .rp-tight .rp-line-more { position: absolute; top: 2px; right: 0; background: var(--cal-surface); box-shadow: -8px 0 6px -2px var(--cal-surface); }
 }
-@media (hover: none) { .rp-line-more { opacity: 1; } }
 .cal-menu-item[data-disabled] { opacity: .4; cursor: default; }
 /* .cal-btn sets display, so Tailwind's md:hidden can't hide it — use this. */
 @media (min-width: 768px) { .cal-phone-only { display: none; } }
@@ -888,14 +892,16 @@ input:placeholder-shown { text-overflow: ellipsis; }
   .seg button { padding: 0 6px; }
 }
 /* While a phone keyboard is up (lib/visualViewport.ts sets data-keyboard),
-   no dialog is taller than the part of the screen still visible. */
+   no dialog is taller than the part of the screen still visible, below the
+   clock. A long form's heading is just its title then, to leave room to type. */
 :root[data-keyboard] [data-slot="dialog-content"] {
-  max-height: calc(var(--vvh) - 1rem) !important;
+  max-height: calc(var(--vvh) - 0.75rem - env(safe-area-inset-top, 0px)) !important;
 }
-/* The strip beside the home bar is under the keyboard then, so it isn't needed. */
 @media (width < 40rem) {
-  :root[data-keyboard] [data-slot="dialog-content"] { border-bottom-width: 0; }
+  :root[data-keyboard] [data-pinned] [data-slot="dialog-description"] { display: none; }
 }
+/* A box brought into view brings its label with it, and stands clear of the buttons below. */
+:is([data-slot="dialog-content"], .vv-fit) :is(input, textarea, select) { scroll-margin-block: 2.25rem 1rem; }
 /* A full-screen overlay (fixed, inset 0) that should cover only the part of
    the screen still visible, so a bottom sheet in it sits on top of a phone's
    keyboard rather than under it. Same as inset 0 when there's no keyboard. */
@@ -906,7 +912,7 @@ input:placeholder-shown { text-overflow: ellipsis; }
 }
 :root[data-keyboard] .vv-fit [role="dialog"],
 :root[data-keyboard] .vv-fit .cal-panel {
-  max-height: calc(var(--vvh) - 0.5rem) !important;
+  max-height: calc(var(--vvh) - 0.5rem - env(safe-area-inset-top, 0px)) !important;
 }
 
 
@@ -952,4 +958,5 @@ input:placeholder-shown { text-overflow: ellipsis; }
     --tw-exit-translate-y: 0 !important;
     --tw-exit-scale: 1 !important;
   }
+  [data-slot="dialog-content"] { transition: none !important; }
 }

@@ -275,6 +275,11 @@ export function useIsPhone(): boolean {
   return useMatches("(max-width: 767px)");
 }
 
+/** True on a phone, or on anything worked with a finger: small buttons packed side by side won't do there. */
+export function useFingers(): boolean {
+  return useMatches("(max-width: 767px), (pointer: coarse)");
+}
+
 /**
  * True when a screen is too narrow for a whole week side by side (under
  * 1100px): seven day columns there leave a line only a few letters wide, so

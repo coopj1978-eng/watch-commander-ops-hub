@@ -785,7 +785,8 @@ function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
 // The ✕ that takes someone off a seat. Always showing — a phone has no hover —
 // and a full finger-sized target on touch screens.
 const REMOVE_BTN =
-  "h-7 w-7 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 rounded-md flex items-center justify-center shrink-0 " +
+  // To a finger it's 44px tall without making the row any taller.
+  "h-7 w-7 pointer-coarse:-my-2 pointer-coarse:h-11 pointer-coarse:w-10 rounded-md flex items-center justify-center shrink-0 " +
   "text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -848,7 +849,7 @@ function DraggableFilledSlot({
               type="button"
               onClick={openQuals}
               title={`${name}: qualifications and profile`}
-              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline"
+              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3"
             >
               {name}
             </button>

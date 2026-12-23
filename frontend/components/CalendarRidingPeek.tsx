@@ -51,7 +51,7 @@ export default function CalendarRidingPeek({
   const unknown = skillsUnknownText(shift);
 
   return (
-    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`${watch} Watch ${shift.shift_type} riding`} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`${watch} Watch ${shift.shift_type} riding`} style={{ ...style, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <span style={{ width: 12, height: 12, borderRadius: 4, marginTop: 6, flex: "none", background: `var(--cal-${night ? "night" : "day"}-dot)` }} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -69,7 +69,7 @@ export default function CalendarRidingPeek({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="cal-btn"
+          className="cal-btn tap"
           style={{ width: 36, height: 36, padding: 0, borderRadius: 10, flex: "none", border: "none", background: "var(--cal-surface-2)" }}
         >
           <X className="h-4 w-4" />

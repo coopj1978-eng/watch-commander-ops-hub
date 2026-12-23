@@ -104,8 +104,8 @@ const isPrivate = (item: CalendarItem) => eventData(item)?.event_type === "remin
 function itemTooltip(item: CalendarItem): string {
   const ev = eventData(item);
   const parts = [item.title];
-  if (ev?.cancelled_at) parts.push(`Cancelled${ev.cancelled_by_name ? ` by ${ev.cancelled_by_name}` : ""}${ev.cancel_reason ? ` — ${ev.cancel_reason}` : ""}`);
-  if (ev?.rescheduled_from) parts.push(`Moved${ev.change_note ? ` — ${ev.change_note}` : ""}`);
+  if (ev?.cancelled_at) parts.push(`Cancelled${ev.cancelled_by_name ? ` by ${ev.cancelled_by_name}` : ""}${ev.cancel_reason ? `: ${ev.cancel_reason}` : ""}`);
+  if (ev?.rescheduled_from) parts.push(`Moved${ev.change_note ? `: ${ev.change_note}` : ""}`);
   if (isReadOnly(item)) parts.push("Read-only here");
   if (isPrivate(item)) parts.push("Private reminder from Notes");
   return parts.join("\n");
@@ -188,7 +188,7 @@ export function skillsUnknownText(s: crewing.ShiftStrength): string {
   return `${names.join(", ")} ${names.length === 1 ? "isn't" : "aren't"} in the app, so their skills aren't counted`;
 }
 export function ridingSummary(s: crewing.ShiftStrength): string {
-  return `${s.available} of ${s.total} available — ${ridingShortText(s)}`;
+  return `${s.available} of ${s.total} available, ${ridingShortText(s)}`;
 }
 function ridingTooltip(s: crewing.ShiftStrength): string {
   const lines = [ridingSummary(s)];
@@ -213,7 +213,7 @@ const RIDING_STYLE: Record<RidingLevel, React.CSSProperties> = {
 };
 
 /** "9/10" with a people icon. A button that opens the shift's card, or a plain label inside another button. */
-function RidingCount({ day, onBrand, label }: { day: Date; onBrand?: boolean; label?: boolean }) {
+function RidingCount({ day, onBrand, label, className = "cal-focus" }: { day: Date; onBrand?: boolean; label?: boolean; className?: string }) {
   const r = useRiding(day);
   if (!r) return null;
   const { ctx, shift, level } = r;
@@ -238,7 +238,7 @@ function RidingCount({ day, onBrand, label }: { day: Date; onBrand?: boolean; la
       title={tip}
       aria-label={`Riding: ${ridingSummary(shift)}`}
       onClick={(e) => { e.stopPropagation(); ctx.onOpen(shift, anchorOf(e)); }}
-      className="cal-focus"
+      className={className}
       style={{ ...style, cursor: "pointer" }}
     >
       {body}
@@ -335,15 +335,19 @@ function MyDayPill({ note, small }: { note?: MyDay; small?: boolean }) {
   // A booking of yours opens so you can change or delete it — an extra shift
   // on another watch has no entry of its own on this calendar to click.
   if (open && (note.bookingId != null || note.rosterId != null)) {
+    const pill: React.CSSProperties = { ...style, border: colours.border ?? "none" };
+    const button: React.CSSProperties = { cursor: "pointer", fontFamily: "inherit", textAlign: "left" };
+    // In the list it has a finger-sized area round it; a month's day has no room for one.
     return (
       <button
         type="button"
         data-event
-        title={`${words} — open to ${note.state === "maybe" ? "confirm or change" : "change or delete"}`}
+        title={`${words}. Open to ${note.state === "maybe" ? "confirm or change" : "change or delete"}`}
         onClick={(e) => { e.stopPropagation(); open(note); }}
-        style={{ ...style, border: colours.border ?? "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}
+        className={small ? "cal-focus" : "cal-focus tap"}
+        style={small ? { ...pill, ...button } : { ...button, display: "inline-flex", maxWidth: "100%", border: "none", background: "none", padding: 0, borderRadius: 999 }}
       >
-        {text}
+        {small ? text : <span style={pill}>{text}</span>}
       </button>
     );
   }
@@ -790,7 +794,7 @@ function ShiftLine({ day, shift, note, sayRest }: { day: Date; shift?: ShiftDay;
         <span className="cal-mono" style={{ color: "var(--cal-muted)", ...offShift }}>{shift.startTime}–{shift.endTime}</span>
       )}
       <MyDayPill note={note} />
-      <RidingCount day={day} />
+      <RidingCount day={day} className="cal-focus tap" />
       <RidingNote day={day} />
     </span>
   );

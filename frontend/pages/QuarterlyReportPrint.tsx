@@ -250,7 +250,7 @@ export default function QuarterlyReportPrint() {
         </table>
 
       </div>
-      <p className="no-print px-4 py-4 text-center text-xs text-muted-foreground">
+      <p className="no-print px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs text-muted-foreground">
         {metCount} of {totalCount} met. {report.status === "submitted" ? "Marked as submitted" : "Still a draft"}.
       </p>
       </div>

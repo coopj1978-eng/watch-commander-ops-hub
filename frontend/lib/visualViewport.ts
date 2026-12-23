@@ -4,8 +4,11 @@
 // its text boxes and buttons under the keyboard. This keeps two CSS variables
 // up to date — --vvh (visible height) and --vvt (how far the visible part is
 // scrolled down) — that dialogs use to stay centred in, and no taller than,
-// what's visible. It also scrolls a focused text box inside a dialog into view
-// once the keyboard has opened.
+// what's visible. It also keeps the box being typed in, inside a dialog, on
+// show once the keyboard has opened.
+
+/** A pop-up glides clear of the keyboard in 300 ms (components/ui/dialog.tsx). */
+const SETTLED = 350;
 
 export function watchVisualViewport(): void {
   const vv = window.visualViewport;
@@ -22,11 +25,19 @@ export function watchVisualViewport(): void {
   vv.addEventListener("resize", update);
   vv.addEventListener("scroll", update);
 
-  document.addEventListener("focusin", (e) => {
-    const el = e.target as HTMLElement | null;
-    if (!el?.matches?.("input, textarea, select, [contenteditable='true']")) return;
-    if (!el.closest("[role='dialog'], .vv-fit")) return;
-    // After the keyboard's slide-up has resized the visible area.
-    setTimeout(() => el.scrollIntoView({ block: "nearest" }), 350);
-  });
+  // The box being typed in stays on show. An iPhone only says the keyboard is
+  // up once it is, and the pop-up starts moving then, so this waits from
+  // whichever comes last: any sooner and the pop-up is still tall enough to
+  // hold the box, which then ends up behind its buttons (Dec 2026).
+  let later: ReturnType<typeof setTimeout> | undefined;
+  const showBox = () => {
+    clearTimeout(later);
+    later = setTimeout(() => {
+      const box = document.activeElement as HTMLElement | null;
+      if (!box?.matches("input, textarea, select, [contenteditable='true']") || !box.closest("[role='dialog'], .vv-fit")) return;
+      box.scrollIntoView({ block: "nearest" });
+    }, SETTLED);
+  };
+  document.addEventListener("focusin", showBox);
+  vv.addEventListener("resize", showBox);
 }

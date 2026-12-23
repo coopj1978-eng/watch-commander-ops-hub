@@ -1,4 +1,4 @@
-// web-design-drag-alternative: each checklist item has Move up / Move down buttons
+// web-design-drag-alternative: each checklist item has Move up / Move down (buttons, or in its ⋯ on a touch screen); dragging is mouse-only
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,14 +6,15 @@ import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
-import { PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine } from "@/lib/taskUi";
+import { PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, useFingers } from "@/lib/taskUi";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "@/components/tasks/LineEditInput";
+import { LineMenu } from "@/components/tasks/LineMenu";
 import { readTypedLink } from "@/lib/lineLinks";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import {
-  X, Plus, Trash2, Repeat, Play, ChevronDown, ChevronLeft, ChevronUp, GripVertical, Check, Minus,
+  X, Plus, Trash2, Repeat, Play, ChevronDown, ChevronLeft, ChevronUp, GripVertical, Check, Link2, Minus,
 } from "lucide-react";
 import type { TaskTemplate, TaskCategory, TaskPriority, ChecklistItem, TaskColumn } from "~backend/task/types";
 
@@ -174,6 +175,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
   const dialogRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   usePanelKeys(dialogRef, isOpen, onClose);
+  const fingers = useFingers();
 
   const { data, isLoading } = useQuery({
     queryKey: ["task-templates"],
@@ -391,7 +393,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
 
   // Portalled to <body> so it sits above the phone bottom nav (same z-index).
   return createPortal(
-    <div className="ttm-overlay cal-ui">
+    <div className="ttm-overlay vv-fit cal-ui">
       <style>{TTM_CSS}</style>
       <div
         ref={dialogRef}
@@ -568,7 +570,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                         <div
                           key={idx}
                           className="ttm-cl-item"
-                          draggable={editingIdx !== idx && linkIdx !== idx}
+                          draggable={!fingers && editingIdx !== idx && linkIdx !== idx}
                           data-dragging={dragIdx === idx ? "" : undefined}
                           data-over={overIdx === idx && dragIdx !== null && dragIdx !== idx ? "" : undefined}
                           onDragStart={(e) => {
@@ -589,7 +591,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                           }}
                           onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}
                         >
-                          <GripVertical size={14} aria-hidden="true" className="ttm-grip" />
+                          {!fingers && <GripVertical size={14} aria-hidden="true" className="ttm-grip" />}
                           {editingIdx === idx ? (
                             <LineEditInput
                               value={item.label}
@@ -613,38 +615,60 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                             <>
                               <button type="button" className="ttm-cl-label ttm-cl-btn cal-focus" title="Reword" onClick={() => setEditingIdx(idx)}>
                                 {item.label}
+                                {/* With no link button to show it has one, a small mark does. */}
+                                {fingers && item.url && (
+                                  <>
+                                    <Link2 aria-hidden="true" size={13} style={{ display: "inline", marginLeft: 5, verticalAlign: "-2px", color: "var(--cal-brand-text)" }} />
+                                    <span className="sr-only"> (has a link)</span>
+                                  </>
+                                )}
                               </button>
-                              <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
-                              {form.checklist.length > 1 && (
+                              {fingers ? (
+                                <LineMenu
+                                  label={item.label}
+                                  url={item.url}
+                                  first={idx === 0}
+                                  last={idx === form.checklist.length - 1}
+                                  onReword={() => setEditingIdx(idx)}
+                                  onLink={() => setLinkIdx(idx)}
+                                  onMove={(to) => moveChecklistItem(idx, to === "up" ? idx - 1 : idx + 1)}
+                                  onRemove={() => removeChecklistItem(idx)}
+                                />
+                              ) : (
                                 <>
+                                  <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
+                                  {form.checklist.length > 1 && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="ttm-icon-btn cal-focus disabled:opacity-30"
+                                        aria-label={`Move ${item.label} up`}
+                                        disabled={idx === 0}
+                                        onClick={() => moveChecklistItem(idx, idx - 1)}
+                                      >
+                                        <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="ttm-icon-btn cal-focus disabled:opacity-30"
+                                        aria-label={`Move ${item.label} down`}
+                                        disabled={idx === form.checklist.length - 1}
+                                        onClick={() => moveChecklistItem(idx, idx + 1)}
+                                      >
+                                        <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                                      </button>
+                                    </>
+                                  )}
                                   <button
                                     type="button"
-                                    className="ttm-icon-btn cal-focus disabled:opacity-30"
-                                    aria-label={`Move ${item.label} up`}
-                                    disabled={idx === 0}
-                                    onClick={() => moveChecklistItem(idx, idx - 1)}
+                                    className="ttm-icon-btn cal-focus"
+                                    aria-label={`Remove ${item.label}`}
+                                    onClick={() => removeChecklistItem(idx)}
                                   >
-                                    <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="ttm-icon-btn cal-focus disabled:opacity-30"
-                                    aria-label={`Move ${item.label} down`}
-                                    disabled={idx === form.checklist.length - 1}
-                                    onClick={() => moveChecklistItem(idx, idx + 1)}
-                                  >
-                                    <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                                    <X size={13} strokeWidth={2} aria-hidden="true" />
                                   </button>
                                 </>
                               )}
-                              <button
-                                type="button"
-                                className="ttm-icon-btn cal-focus"
-                                aria-label={`Remove ${item.label}`}
-                                onClick={() => removeChecklistItem(idx)}
-                              >
-                                <X size={13} strokeWidth={2} aria-hidden="true" />
-                              </button>
                             </>
                           )}
                         </div>
@@ -748,7 +772,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     {phrase ? (
                       <span className="ttm-preview">
                         Makes {cardTitle ? `a “${cardTitle}”` : "a"} station check {phrase} for whichever watch is on duty, in {generatedColName}.
-                        {["WEEKLY", "NWEEKS", "MONTHLY", "QUARTERLY"].includes(form.sched) ? " It stays on every shift until it's done." : ` If it isn't done that ${form.sched === "SHIFT" ? "shift" : "day"} it's marked missed — it doesn't carry over.`}
+                        {["WEEKLY", "NWEEKS", "MONTHLY", "QUARTERLY"].includes(form.sched) ? " It stays on every shift until it's done." : ` If it isn't done that ${form.sched === "SHIFT" ? "shift" : "day"} it's marked missed. It doesn't carry over.`}
                       </span>
                     ) : (
                       <span className="ttm-preview" style={{ color: "var(--cal-danger-fg)" }}>Pick at least one day.</span>
@@ -797,6 +821,7 @@ const TTM_CSS = `
 .ttm-eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cal-muted)}
 .ttm-h1{margin:0;font-size:26px;line-height:1.2;font-weight:600;color:var(--cal-ink)}
 .ttm-sub{font-size:13px;color:var(--cal-ink-2)}
+@media (max-width:639px){:root[data-keyboard] .ttm-sub{display:none}} /* room for the form while typing */
 .ttm-pill{flex:none;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 8px 0 18px;border-radius:999px;border:none;background:var(--cal-brand);color:var(--cal-on-brand);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 .ttm-pill-plus{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
 .ttm-pill:hover,.ttm-primary:hover:not(:disabled){filter:brightness(1.08)}
@@ -807,7 +832,7 @@ const TTM_CSS = `
 .ttm-body[data-single]{grid-template-columns:minmax(0,1fr)}
 .ttm-list{min-height:0;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:var(--cal-board);border-right:1px solid var(--cal-line)}
 .ttm-body[data-single] .ttm-list{border-right:none}
-.ttm-form{min-height:0;overflow-y:auto;padding:24px 28px 0;display:flex;flex-direction:column;gap:16px;background:var(--cal-surface)}
+.ttm-form{min-height:0;overflow-y:auto;scroll-padding-bottom:calc(80px + var(--home-bar));padding:24px 28px 0;display:flex;flex-direction:column;gap:16px;background:var(--cal-surface)}
 .ttm-listbar{display:none}
 
 .ttm-card{flex:none;background:var(--cal-surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--cal-card-shadow)}
@@ -903,8 +928,8 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
   .ttm-h1{font-size:22px}
   .ttm-head .ttm-pill{display:none}
   .ttm-list{padding:16px 16px 0}
-  .ttm-body[data-single] .ttm-list{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-  .ttm-listbar{display:block;position:sticky;bottom:0;margin:auto -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--cal-board);border-top:1px solid var(--cal-line)}
+  .ttm-body[data-single] .ttm-list{padding-bottom:calc(16px + var(--home-bar))}
+  .ttm-listbar{display:block;position:sticky;bottom:0;margin:auto -16px 0;padding:12px 16px calc(12px + var(--home-bar));background:var(--cal-board);border-top:1px solid var(--cal-line)}
   .ttm-listbar .ttm-pill{width:100%;height:48px;justify-content:space-between}
   .ttm-form{padding:16px 16px 0}
   .ttm-grid2,.ttm-cl{grid-template-columns:minmax(0,1fr)}
@@ -916,10 +941,11 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
   .ttm-icon-btn{width:36px;height:36px}
   .ttm-cl-item{min-height:46px}
   .ttm-add,.ttm-add-row{height:46px}
-  .ttm-foot{margin:auto -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--cal-line)}
+  .ttm-foot{margin:auto -16px 0;padding:12px 16px calc(12px + var(--home-bar));border-top:1px solid var(--cal-line)}
   .ttm-foot .ttm-btn,.ttm-foot .ttm-primary{flex:1;padding:0 12px;height:48px}
   .ttm-del{height:48px;padding:0 12px;margin-right:0}
   .ttm-del-text{display:none}
 }
+@media (pointer:coarse){.ttm-back{width:44px;height:44px}.ttm-cl-edit{height:40px;margin-right:0}.ttm-cl-btn{min-height:44px}}
 @media (prefers-reduced-motion:reduce){.ttm-skel{animation:none}}
 `;

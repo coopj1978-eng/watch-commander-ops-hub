@@ -109,7 +109,7 @@ export default function Guides() {
   if (guideId) {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
-        <Link to="/guides" className="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link to="/guides" className="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
           <ArrowLeft className="h-4 w-4" />All guides
         </Link>
         {isLoading ? (

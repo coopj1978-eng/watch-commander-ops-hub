@@ -67,7 +67,7 @@ export default function CalendarEventPeek({
   const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13.5, color: "var(--cal-ink-2)" };
 
   return (
-    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <span style={{ width: 12, height: 12, borderRadius: 4, marginTop: 6, flex: "none", background: `var(--cal-${k}-dot)` }} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -88,7 +88,7 @@ export default function CalendarEventPeek({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="cal-btn"
+          className="cal-btn tap"
           style={{ width: 36, height: 36, padding: 0, borderRadius: 10, flex: "none", border: "none", background: "var(--cal-surface-2)" }}
         >
           <X className="h-4 w-4" />
@@ -109,7 +109,7 @@ export default function CalendarEventPeek({
           <span>
             Moved from {dayLabel(new Date(ev.rescheduled_from))}
             {ev.changed_by_name ? ` by ${ev.changed_by_name}` : ""}
-            {ev.change_note ? ` — ${ev.change_note}` : ""}
+            {ev.change_note ? `: ${ev.change_note}` : ""}
           </span>
         </div>
       )}

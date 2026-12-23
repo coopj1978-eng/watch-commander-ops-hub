@@ -69,12 +69,13 @@ export default function WatchRosterDays({ watch, from, to, meId, onOpen }: {
           return (
             <li
               key={d.id}
-              style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--cal-line)" }}
+              className="flex flex-wrap items-center gap-x-2.5 py-2 pointer-coarse:py-1"
+              style={{ borderTop: "1px solid var(--cal-line)" }}
             >
               <button
                 type="button"
                 onClick={() => onOpen(d)}
-                className="cal-focus"
+                className="cal-focus pointer-coarse:min-h-11"
                 style={{
                   flex: "1 1 220px", minWidth: 0, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: "none",
                   background: "transparent", padding: 0, font: "inherit", textAlign: "left", cursor: "pointer", color: "var(--cal-ink)",

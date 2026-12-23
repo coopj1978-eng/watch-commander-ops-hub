@@ -66,7 +66,7 @@ export default function CalendarDayPeek({
   };
 
   return (
-    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={label}>{date.toLocaleDateString("en-GB", { weekday: "long" })}</p>
@@ -88,7 +88,7 @@ export default function CalendarDayPeek({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="cal-btn"
+          className="cal-btn tap"
           style={{ width: 36, height: 36, padding: 0, borderRadius: 10, flex: "none", border: "none", background: "var(--cal-surface-2)" }}
         >
           <X className="h-4 w-4" />

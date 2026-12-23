@@ -98,7 +98,7 @@ export default function ShiftProgress({ shift, stats, carriedOnly, onToggleCarri
               type="button"
               aria-pressed={carriedOnly}
               onClick={onToggleCarried}
-              className="cal-focus"
+              className="cal-focus tap"
               title={carriedOnly ? "Show everything" : "Show only what's carried over"}
               style={{
                 display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 9px", borderRadius: 8, font: "inherit", fontSize: 12, fontWeight: 600, cursor: "pointer",

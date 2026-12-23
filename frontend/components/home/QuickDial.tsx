@@ -25,7 +25,7 @@ export function QuickDial() {
     <section aria-label="Contacts" className="rounded-2xl border border-border/70 bg-card shadow-card p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Contacts</h2>
-        <Link to="/contacts" className="text-xs text-muted-foreground hover:text-foreground">
+        <Link to="/contacts" className="tap text-xs text-muted-foreground hover:text-foreground">
           {data ? `All ${data.length} →` : "All →"}
         </Link>
       </div>
@@ -46,7 +46,7 @@ export function QuickDial() {
             // The number to show: one a phone can call if there is one, else the first.
             const n = numbers.find((x) => x.tel) ?? numbers[0];
             return (
-              <li key={line.id} className="flex items-center justify-between gap-3 py-1.5">
+              <li key={line.id} className="flex items-center justify-between gap-3 py-1.5 pointer-coarse:py-1">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{line.name}</span>
                   {line.detail && <span className="block truncate text-xs text-muted-foreground">{line.detail}</span>}
@@ -55,13 +55,14 @@ export function QuickDial() {
                   <a
                     href={`tel:${n.tel}`}
                     aria-label={`Call ${line.name} on ${n.text}`}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/5 px-2.5 text-xs font-semibold tabular-nums text-brand transition-colors hover:bg-brand/10"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-soft px-2.5 text-xs font-semibold tabular-nums text-brand-strong transition-colors hover:bg-brand hover:text-brand-foreground pointer-coarse:min-h-11"
                   >
                     <Phone className="h-3 w-3 shrink-0" />
                     {n.text}
                   </a>
                 ) : n ? (
-                  <span className="shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums">{n.text}</span>
+                  // Plain, so it doesn't look like something to press: a phone can't ring a desk extension.
+                  <span title="A desk extension or local number" className="shrink-0 px-2.5 py-1.5 text-xs font-medium tabular-nums">{n.text}</span>
                 ) : null}
               </li>
             );

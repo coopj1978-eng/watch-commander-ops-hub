@@ -76,7 +76,7 @@ export default function QuickAddCard({ columnStatusKey, onAdd, isLoading, open: 
           if (e.key === "Escape") handleCancel();
         }}
         onBlur={() => { if (!title.trim()) handleCancel(); }}
-        style={{ border: "none", background: "transparent", font: "inherit", fontSize: 14, color: "var(--cal-ink)", outline: "none", padding: 4 }}
+        style={{ border: "none", background: "transparent", font: "inherit", fontSize: 14, color: "var(--cal-ink)", outline: "none", padding: 4, minHeight: isPhone ? 40 : undefined }}
       />
       {isPhone ? (
         <div className="flex gap-2">

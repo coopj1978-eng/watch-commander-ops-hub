@@ -61,10 +61,10 @@ export function ComingUp() {
                   <div className="text-sm font-semibold">{d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</div>
                   <div className="text-[11px] text-muted-foreground">{s?.isWorking ? s.shiftType : s?.isLeave ? "Leave" : "Off"}</div>
                 </div>
-                <ul className="min-w-0 flex-1 space-y-1">
+                <ul className="min-w-0 flex-1 space-y-1 pointer-coarse:-my-1 pointer-coarse:space-y-0">
                   {events.slice(0, 4).map((e) => (
                     <li key={e.id}>
-                      <Link to={e.link || "/calendar"} className="flex items-baseline gap-2 text-sm hover:text-primary">
+                      <Link to={e.link || "/calendar"} className="flex items-baseline gap-2 text-sm hover:text-primary pointer-coarse:min-h-11 pointer-coarse:items-center">
                         <span className="w-10 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                           {new Date(e.when).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                         </span>

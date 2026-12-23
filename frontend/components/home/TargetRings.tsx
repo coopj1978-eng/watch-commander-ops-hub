@@ -80,7 +80,7 @@ export function TargetRings() {
     <section aria-label="Targets" className="@container rounded-2xl border border-border/70 bg-card shadow-card p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Targets</h2>
-        <Link to="/targets" className="text-xs text-muted-foreground hover:text-foreground">
+        <Link to="/targets" className="tap text-xs text-muted-foreground hover:text-foreground">
           {fq.label} · day {t.dayOf} of {t.totalDays} →
         </Link>
       </div>

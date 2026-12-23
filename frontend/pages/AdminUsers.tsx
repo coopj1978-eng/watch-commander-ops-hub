@@ -139,11 +139,12 @@ export function AdminUsers() {
                 key={u.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 gap-y-1.5 py-2.5 pl-4 pr-2 sm:pl-5 sm:pr-3 md:grid-cols-[minmax(0,1fr)_6rem_11rem_5.5rem_2.25rem] md:gap-x-4"
               >
-                <div className="flex min-w-0 items-center gap-3">
+                {/* To a finger, the picture, name and email are all the link. (With a mouse the email can still be copied.) */}
+                <div className="relative flex min-w-0 items-center gap-3">
                   <PersonAvatar name={u.name} tone={u.left_at ? "away" : isMe ? "you" : "person"} />
                   <div className="min-w-0">
                     <p className="flex min-w-0 items-center gap-1.5">
-                      <Link to={`/people/${u.id}`} className="truncate rounded-sm text-sm font-medium hover:underline">{u.name}</Link>
+                      <Link to={`/people/${u.id}`} className="truncate rounded-sm text-sm font-medium hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1">{u.name}</Link>
                       {u.is_admin && !u.left_at && <Badge variant="info">Admin</Badge>}
                     </p>
                     <p className="truncate text-xs text-muted-foreground" title={u.email}>{u.email}</p>

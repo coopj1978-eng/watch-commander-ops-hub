@@ -94,6 +94,7 @@ const AlertDialogAction = React.forwardRef<
 >(({ className, variant, ...props }, ref) => (
   <AlertDialogPrimitive.Action
     ref={ref}
+    data-slot="button" // finger-sized on a touch screen, like every other button
     className={cn(buttonVariants({ variant }), className)}
     {...props}
   />
@@ -106,6 +107,7 @@ const AlertDialogCancel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Cancel
     ref={ref}
+    data-slot="button"
     className={cn(buttonVariants({ variant: "outline" }), className)}
     {...props}
   />

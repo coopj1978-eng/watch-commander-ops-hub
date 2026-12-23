@@ -219,7 +219,7 @@ export default function Contacts() {
                           <span
                             key={i}
                             title="A desk extension or local number"
-                            className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium tabular-nums sm:min-h-9"
+                            className="inline-flex min-h-11 items-center px-3 text-sm font-medium tabular-nums sm:min-h-9"
                           >
                             {n.text}
                           </span>

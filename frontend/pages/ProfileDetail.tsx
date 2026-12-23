@@ -755,7 +755,7 @@ export default function ProfileDetail() {
               <DetailLine label="Email">
                 {user?.email ? (
                   <span className="inline-flex max-w-full items-center gap-1">
-                    <a href={`mailto:${user.email}`} className="min-w-0 hover:underline">{user.email}</a>
+                    <a href={`mailto:${user.email}`} className="tap min-w-0 hover:underline">{user.email}</a>
                     <button
                       type="button"
                       aria-label="Copy email"
