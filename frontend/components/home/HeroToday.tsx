@@ -17,8 +17,8 @@ import { fitToday, shiftToday, todayLeft, type TodayItem, type TodayKind } from 
 // line opens. Shares its queries with the Tasks page.
 
 const ICON: Record<TodayKind, LucideIcon> = { check: ClipboardCheck, event: CalendarClock, jobs: KanbanSquare, handover: NotebookPen, booking: UserRound, canteen: ChefHat };
-/** More than this and the rest fold into "+N more". */
-const MAX_ROWS = 7;
+/** More than this and the rest fold into "+N more". An ordinary shift fits: its reference, three check cards, a couple of visits, the board and canteen. */
+const MAX_ROWS = 9;
 
 function Row({ item, accent, timed, canOpen }: { item: TodayItem; accent: string; timed: boolean; canOpen: (to: string) => boolean }) {
   const Icon = ICON[item.kind];

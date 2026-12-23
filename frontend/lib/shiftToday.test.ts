@@ -156,6 +156,16 @@ describe("a busy shift, with more lines than fit", () => {
     expect(keys(fitToday(busy, 7))).toEqual(["reference", "drill", "visit", "jobs", "evan", "canteen"]);
     expect(keys(fitToday(busy, 9))).toEqual(["reference", "crew", "drill", "visit", "jobs", "evan", "joe", "canteen"]);
   });
+  it("keeps the timed things when the rest has to give way", () => {
+    const day = [
+      line("reference"), line("office"), line("crew"), line("weekly"), line("appraisal", { kind: "event", time: "09:00" }),
+      line("visit", { kind: "event", time: "10:30" }), line("jobs", { kind: "jobs" }), line("canteen", { kind: "canteen" }),
+    ];
+    expect(keys(fitToday(day, 7))).toEqual(["reference", "office", "crew", "appraisal", "visit", "canteen"]);
+    expect(keys(fitToday(day, 3))).toEqual(["appraisal", "canteen"]);
+    // a visit that's done has had its turn
+    expect(keys(fitToday(day.map((i) => (i.key === "visit" ? { ...i, done: true } : i)), 7))).toEqual(["reference", "office", "crew", "weekly", "appraisal", "canteen"]);
+  });
   it("leaves a list that fits alone", () => {
     expect(fitToday(busy, 10)).toBe(busy);
     expect(keys(fitToday(busy.slice(0, 3), 7))).toEqual(["reference", "crew", "weekly"]);

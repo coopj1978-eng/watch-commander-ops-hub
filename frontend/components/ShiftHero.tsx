@@ -402,7 +402,7 @@ export function ShiftHero() {
         </div>
 
         {/* ── Who's riding ─────────────────────────────────────────────── */}
-        <div className="min-w-0 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5">
+        <div className="flex min-w-0 flex-col rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/60">
               {crewShift?.upcoming ? `Riding · ${crewShift.shiftType}` : "Riding now"}
@@ -421,7 +421,7 @@ export function ShiftHero() {
 
           {crewShift ? (
             <>
-              <div className="mt-4">
+              <div className="mt-4 flex-1">
                 {noCrewing
                   ? <DidntLoad what="Who's riding" of={crewingQ} onDark />
                   : <RidingBoard entries={entries} myId={user?.id} loading={crewingQ.isLoading} />}

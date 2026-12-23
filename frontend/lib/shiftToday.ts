@@ -190,13 +190,14 @@ export function todayLeft(items: TodayItem[]): number {
 
 /**
  * The lines that fit when there are more than `max`, leaving one row to say how
- * many more. What's finished gives way first, then whatever comes last, so a
- * busy shift never hides a job behind three ticks. Canteen always stays.
+ * many more. What's finished gives way first, then whatever comes last without
+ * a time, and only then something with one: a busy shift never hides a job
+ * behind three ticks, or a visit at 10:30 behind a count. Canteen always stays.
  */
 export function fitToday(items: TodayItem[], max: number): TodayItem[] {
   if (items.length <= max) return items;
-  const lastFirst = [...items].reverse();
-  const giveWay = [...lastFirst.filter((i) => i.done), ...lastFirst.filter((i) => !i.done && i.kind !== "canteen")];
+  const stays = (i: TodayItem) => (i.done ? 0 : i.time ? 2 : 1);
+  const giveWay = items.filter((i) => i.kind !== "canteen").reverse().sort((a, b) => stays(a) - stays(b));
   const folded = new Set(giveWay.slice(0, items.length - max + 1));
   return items.filter((i) => !folded.has(i));
 }
