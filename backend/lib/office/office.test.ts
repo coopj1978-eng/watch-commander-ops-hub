@@ -92,19 +92,19 @@ describe("a Word form made of tables, lines and ☐s", () => {
   it("fills only the boxes asked for, and leaves every other part of the file as it was", () => {
     const original = fixture("rtw-form.docx");
     const { file, values } = fillDocx(original, [
-      { box: "b1", value: "John Cooper" }, { box: "b3", value: "2026-12-04" }, { box: "b4", value: "yes" },
+      { box: "b1", value: "Evan Shaw" }, { box: "b3", value: "2026-12-04" }, { box: "b4", value: "yes" },
       { box: "b8", value: "Chest infection" }, { box: "b15", value: "✓" },
-      { box: "b19", value: "Fit to return.\nNo phased return." }, { box: "b20", value: "J Cooper" }, { box: "b22", value: "J Cooper" },
+      { box: "b19", value: "Fit to return.\nNo phased return." }, { box: "b20", value: "E Shaw" }, { box: "b22", value: "E Shaw" },
     ]);
     expect(values.find((v) => v.box === "b3")?.value).toBe("04/12/2026");
     const text = readDocx(file).join("\n");
-    expect(text).toContain("Name: | John Cooper");
+    expect(text).toContain("Name: | Evan Shaw");
     expect(text).toContain("Fit for duty? ☒ Yes ☐ No");
     expect(text).toContain("Chest infection");
     expect(text).toContain("Fit note received | ✓");
     expect(text).toContain("Manager comments: Fit to return.\nNo phased return.");
-    expect(text).toContain("Signed: J Cooper Date: ____");
-    expect(text).toContain("Employee signature: J Cooper | Manager signature: ____");
+    expect(text).toContain("Signed: E Shaw Date: ____");
+    expect(text).toContain("Employee signature: E Shaw | Manager signature: ____");
     const before = parts(original), after = parts(file);
     expect(Object.keys(after)).toEqual(Object.keys(before));
     for (const name of Object.keys(before)) if (name !== "word/document.xml") expect(after[name]).toEqual(before[name]);
@@ -142,13 +142,13 @@ describe("a Word form with content controls and old form fields", () => {
 
   it("fills them so Word shows the new values, and they read back the same", () => {
     const { file } = fillDocx(fixture("loan-form.docx"), [
-      { box: "b1", value: "John Cooper" }, { box: "b2", value: "blue" }, { box: "b3", value: "4/12/2026" }, { box: "b4", value: "yes" },
+      { box: "b1", value: "Evan Shaw" }, { box: "b2", value: "blue" }, { box: "b3", value: "4/12/2026" }, { box: "b4", value: "yes" },
       { box: "b5", value: "Thermal imaging camera" }, { box: "b6", value: "2026-12-11" }, { box: "b7", value: "yes" },
       { box: "b8", value: "B10P2" }, { box: "b9", value: "yes" }, { box: "b11", value: "Training at Cowcaddens" },
     ]);
     const again = scanDocx(file);
     expect(again.boxes.map((b) => b.value)).toEqual([
-      "John Cooper", "Blue", "4 December 2026", "yes", "Thermal imaging camera", "11/12/2026", "yes", "B10P2", "yes", "no", "Training at Cowcaddens",
+      "Evan Shaw", "Blue", "4 December 2026", "yes", "Thermal imaging camera", "11/12/2026", "yes", "B10P2", "yes", "no", "Training at Cowcaddens",
     ]);
     const xml = new TextDecoder().decode(parts(file)["word/document.xml"]);
     expect(xml).toContain('w:fullDate="2026-12-04T00:00:00Z"');
@@ -186,24 +186,24 @@ describe("an Excel form", () => {
   it("writes text, numbers and real dates, keeps leading zeros, and recalculates on open", () => {
     const original = fixture("overtime-claim.xlsx");
     const { file, values } = fillXlsx(original, [
-      { box: "Claim!B3", value: "John Cooper" }, { box: "claim!b4", value: "012345" }, { box: "Claim!C6", value: "night" },
+      { box: "Claim!B3", value: "Evan Shaw" }, { box: "claim!b4", value: "012345" }, { box: "Claim!C6", value: "night" },
       { box: "Claim!B7", value: "28/11/2026" }, { box: "Claim!B8", value: "12" }, { box: "Claim!B13", value: "INC-4471" },
       { box: "Claim!E8", value: "Overnight at RTC" },
     ]);
     expect(values.map((v) => `${v.box}=${v.value}`)).toEqual([
-      "Claim!B3=John Cooper", "Claim!B4=012345", "Claim!B6=Night", "Claim!B7=2026-11-28", "Claim!B8=12", "Claim!B13=INC-4471", "Claim!E8=Overnight at RTC",
+      "Claim!B3=Evan Shaw", "Claim!B4=012345", "Claim!B6=Night", "Claim!B7=2026-11-28", "Claim!B8=12", "Claim!B13=INC-4471", "Claim!E8=Overnight at RTC",
     ]);
     expect(values[3].shown).toBe("Sat 28 Nov 2026");
     const p = parts(file);
     const sheet = new TextDecoder().decode(p["xl/worksheets/sheet1.xml"]);
-    expect(sheet).toMatch(/<c r="B3"[^>]*t="inlineStr"><is><t>John Cooper<\/t><\/is><\/c>/);
+    expect(sheet).toMatch(/<c r="B3"[^>]*t="inlineStr"><is><t>Evan Shaw<\/t><\/is><\/c>/);
     expect(sheet).toMatch(/<c r="B4"[^>]*t="inlineStr"><is><t>012345<\/t>/);
     expect(sheet).toMatch(/<c r="B7"[^>]*><v>46354<\/v><\/c>/);
     expect(sheet).toMatch(/<c r="B8"[^>]*><v>12<\/v><\/c>/);
     expect(sheet).toMatch(/<c r="E8" t="inlineStr">/);
     expect(new TextDecoder().decode(p["xl/workbook.xml"])).toContain('fullCalcOnLoad="1"');
     const back = readXlsx(file)[0];
-    expect(back).toContain("Name: | John Cooper");
+    expect(back).toContain("Name: | Evan Shaw");
     expect(back).toContain("Date worked: | 28/11/2026");
     const before = parts(original);
     for (const name of Object.keys(before)) if (!["xl/worksheets/sheet1.xml", "xl/workbook.xml"].includes(name)) expect(p[name]).toEqual(before[name]);

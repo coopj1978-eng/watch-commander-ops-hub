@@ -16,7 +16,7 @@ import { NavCount } from "./NavBadge";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // ⌘K — one box to get anywhere (Nov 2026). Type a page, a person's name or
-// something to add: "jor" finds Jordan's profile, "hand" the handover note,
+// something to add: "eva" finds Evan's profile, "hand" the handover note,
 // "dark" switches the theme. Arrow keys and Enter, or tap. Empty, it shows
 // where you've been lately and the things people add most.
 // Opens with ⌘K / Ctrl+K or "/" anywhere, the sidebar's Search, or the

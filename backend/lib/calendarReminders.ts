@@ -58,7 +58,7 @@ export function reminderIsDue(entry: EntryTimes & { reminder: string | null; rem
 const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const dayName = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
 
-/** The bell alert: "Today: WC Cooper Appraisal" / "09:00–10:00 · Springburn Community Fire Station". */
+/** The bell alert: "Today: WC Shaw Appraisal" / "09:00–10:00 · Springburn Community Fire Station". */
 export function reminderNote(
   entry: EntryTimes & { title: string; location?: string | null },
   now: Date,

@@ -95,8 +95,8 @@ describe("what's on this shift, one line each", () => {
   });
 
   it("says who's on canteen, or that nobody's been put down yet", () => {
-    expect(shiftToday({ ...base, canteen: ["Andy James", "Chris Wilson"] }).at(-1))
-      .toMatchObject({ kind: "canteen", label: "Canteen · Andy J & Chris W", to: CANTEEN_LINK });
+    expect(shiftToday({ ...base, canteen: ["Amy Reid", "Tom Weir"] }).at(-1))
+      .toMatchObject({ kind: "canteen", label: "Canteen · Amy R & Tom W", to: CANTEEN_LINK });
     expect(shiftToday(base).at(-1)).toMatchObject({ kind: "canteen", label: "Canteen", note: "not set yet", empty: true });
   });
 
@@ -129,7 +129,7 @@ describe("what's on this shift, one line each", () => {
         { id: 1, title: "Monday weekly", kind: "check", status: "InProgress" },
         { id: 2, title: "Start of shift", kind: "check", status: "Done" },
       ],
-      canteen: ["Andy James"],
+      canteen: ["Amy Reid"],
     });
     expect(todayLeft(r)).toBe(1);
   });
@@ -137,7 +137,7 @@ describe("what's on this shift, one line each", () => {
 
 describe("a name short enough for one line", () => {
   it("keeps the first name and the surname's initial", () => {
-    expect(shortName("Andy James")).toBe("Andy J");
+    expect(shortName("Amy Reid")).toBe("Amy R");
     expect(shortName("  Mary Anne   McDonald ")).toBe("Mary M");
     expect(shortName("Cher")).toBe("Cher");
   });

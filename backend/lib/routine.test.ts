@@ -23,7 +23,7 @@ describe("cleanRoutineItems", () => {
 });
 
 describe("mergeChecklist", () => {
-  const ticked = { label: "J4", done: true, done_by: "u1", done_by_name: "Andy", done_at: "2026-11-02T09:00:00Z" };
+  const ticked = { label: "J4", done: true, done_by: "u1", done_by_name: "Amy", done_at: "2026-11-02T09:00:00Z" };
   it("keeps ticks by label and adds new items unticked", () => {
     const out = mergeChecklist([ticked, { label: "Trauma", done: false }], [{ label: "J4", done: false }, { label: "Trauma", done: false }, { label: "BA", done: false }]);
     expect(out).toEqual([ticked, { label: "Trauma", done: false }, { label: "BA", done: false }]);
@@ -35,17 +35,17 @@ describe("mergeChecklist", () => {
 });
 
 describe("stampChecklist", () => {
-  const who = { id: "u2", name: "Iain" };
+  const who = { id: "u2", name: "Neil" };
   const now = new Date("2026-11-02T10:00:00Z");
   it("stamps newly ticked items with who and when", () => {
     const out = stampChecklist([{ label: "J4", done: false }], [{ label: "J4", done: true }], who, now);
-    expect(out[0]).toEqual({ label: "J4", done: true, done_by: "u2", done_by_name: "Iain", done_at: now.toISOString() });
+    expect(out[0]).toEqual({ label: "J4", done: true, done_by: "u2", done_by_name: "Neil", done_at: now.toISOString() });
   });
   it("keeps the server's stamp, never the client's", () => {
-    const before = [{ label: "J4", done: true, done_by: "u1", done_by_name: "Andy", done_at: "2026-11-02T09:00:00Z" }];
+    const before = [{ label: "J4", done: true, done_by: "u1", done_by_name: "Amy", done_at: "2026-11-02T09:00:00Z" }];
     const out = stampChecklist(before, [{ label: "J4", done: true, done_by: "fake", done_by_name: "Someone else" }], who, now);
     expect(out[0].done_by).toBe("u1");
-    expect(out[0].done_by_name).toBe("Andy");
+    expect(out[0].done_by_name).toBe("Amy");
   });
   it("clears the stamp when unticked, and won't take a client's stamp on a new tick", () => {
     expect(stampChecklist([{ label: "J4", done: true, done_by: "u1" }], [{ label: "J4", done: false, done_by: "u1" }], who, now)[0]).toEqual({ label: "J4", done: false });
@@ -54,29 +54,29 @@ describe("stampChecklist", () => {
 });
 
 describe("a line reworded in place", () => {
-  const who = { id: "u2", name: "Iain" };
+  const who = { id: "u2", name: "Neil" };
   const now = new Date("2026-11-17T10:00:00Z");
-  const andy = { done: true, done_by: "u1", done_by_name: "Andy", done_at: "2026-11-17T09:00:00Z" };
+  const amy = { done: true, done_by: "u1", done_by_name: "Amy", done_at: "2026-11-17T09:00:00Z" };
   it("keeps who ticked it, under the new wording", () => {
-    const before = [{ label: "Pump test", done: false }, { label: "BA sets", ...andy }];
+    const before = [{ label: "Pump test", done: false }, { label: "BA sets", ...amy }];
     const out = stampChecklist(before, [{ label: "Pump test", done: false }, { label: "BA sets 1029 and 1032", done: true }], who, now);
-    expect(out[1]).toEqual({ label: "BA sets 1029 and 1032", ...andy });
+    expect(out[1]).toEqual({ label: "BA sets 1029 and 1032", ...amy });
   });
   it("a new line added ticked is still stamped with whoever added it", () => {
-    const before = [{ label: "BA sets", ...andy }];
+    const before = [{ label: "BA sets", ...amy }];
     const out = stampChecklist(before, [{ label: "BA sets", done: true }, { label: "Radios", done: true }], who, now);
     expect(out[1].done_by).toBe("u2");
   });
   it("a line swapped for one that was already there is not a rewording", () => {
-    const before = [{ label: "A", ...andy }, { label: "B", done: false }];
-    // A removed, B now first and ticked, C added: B's tick is new, not Andy's.
+    const before = [{ label: "A", ...amy }, { label: "B", done: false }];
+    // A removed, B now first and ticked, C added: B's tick is new, not Amy's.
     const out = stampChecklist(before, [{ label: "B", done: true }, { label: "C", done: false }], who, now);
     expect(out[0].done_by).toBe("u2");
   });
   it("reaches a routine card on the board without losing or doubling the tick", () => {
-    const card = [{ label: "J4 check - pump 1", ...andy }, { label: "Hydrants", done: false }];
+    const card = [{ label: "J4 check - pump 1", ...amy }, { label: "Hydrants", done: false }];
     const out = mergeChecklist(card, [{ label: "J4 check - B10P1", done: false }, { label: "Hydrants", done: false }]);
-    expect(out).toEqual([{ label: "J4 check - B10P1", ...andy }, { label: "Hydrants", done: false }]);
+    expect(out).toEqual([{ label: "J4 check - B10P1", ...amy }, { label: "Hydrants", done: false }]);
   });
 });
 

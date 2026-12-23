@@ -85,7 +85,7 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 /** The UK calendar day an instant falls on, as YYYY-MM-DD. */
 const ukDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 
-/** "Andy James" → "Andy J" — enough to know who, short enough for one line. */
+/** "Amy Reid" → "Amy R" — enough to know who, short enough for one line. */
 export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length < 2) return parts[0] ?? "";

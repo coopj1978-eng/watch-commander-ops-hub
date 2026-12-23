@@ -48,8 +48,8 @@ describe("my next shifts", () => {
   });
 
   it("covering someone's H4H is an extra shift on their watch's shift", () => {
-    const s = run({ adjustments: [adj({ type: "h4h", user_id: "andy", user_name: "Andy J", watch_unit: "Red", start: "2026-11-12", end: "2026-11-12", covering_user_id: "me" })] });
-    expect(s.find((x) => x.state === "extra")).toMatchObject({ date: "2026-11-12", shift_type: "1st Day", watch: "Red", why: "H4H cover", with_name: "Andy J" });
+    const s = run({ adjustments: [adj({ type: "h4h", user_id: "amy", user_name: "Amy R", watch_unit: "Red", start: "2026-11-12", end: "2026-11-12", covering_user_id: "me" })] });
+    expect(s.find((x) => x.state === "extra")).toMatchObject({ date: "2026-11-12", shift_type: "1st Day", watch: "Red", why: "H4H cover", with_name: "Amy R" });
   });
 
   it("an Orange day on another watch is an extra shift", () => {

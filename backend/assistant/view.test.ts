@@ -5,7 +5,7 @@ import { PROPOSAL_TOOLS, SYSTEM_PROMPT, TOOLS, contextLine } from "./prompt";
 describe("what the page shows of a chat", () => {
   const messages = [
     { role: "user", content: [
-      { type: "text", text: "[Context] Thu 3 Dec 2026, 14:05 (UK). Asking: John Cooper (WC, Blue Watch). On duty now: Red (2nd Day)." },
+      { type: "text", text: "[Context] Thu 3 Dec 2026, 14:05 (UK). Asking: Evan Shaw (WC, Blue Watch). On duty now: Red (2nd Day)." },
       { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } },
       { type: "text", text: "What's the RTW process? And add this appraisal." },
     ] },
@@ -82,7 +82,7 @@ describe("the tools it's given", () => {
   });
   it("the standing instructions don't change from message to message", () => {
     expect(SYSTEM_PROMPT).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    expect(contextLine({ name: "John Cooper", role: "WC", watch: "Blue", nowLabel: "Thu 3 Dec 2026, 14:05", onDuty: "Red (2nd Day)" }))
-      .toBe("[Context] Thu 3 Dec 2026, 14:05 (UK). Asking: John Cooper (WC, Blue Watch). On duty now: Red (2nd Day).");
+    expect(contextLine({ name: "Evan Shaw", role: "WC", watch: "Blue", nowLabel: "Thu 3 Dec 2026, 14:05", onDuty: "Red (2nd Day)" }))
+      .toBe("[Context] Thu 3 Dec 2026, 14:05 (UK). Asking: Evan Shaw (WC, Blue Watch). On duty now: Red (2nd Day).");
   });
 });

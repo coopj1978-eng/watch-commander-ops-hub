@@ -52,8 +52,8 @@ describe("reminderIsDue", () => {
 
 describe("reminderNote", () => {
   it("says when, the time and where", () => {
-    const note = reminderNote({ ...appraisal, title: "WC Cooper Appraisal", location: "Springburn Community Fire Station" }, new Date("2026-12-23T07:00:00Z"));
-    expect(note).toEqual({ title: "Today: WC Cooper Appraisal", message: "Today, 09:00–10:00 · Springburn Community Fire Station" });
+    const note = reminderNote({ ...appraisal, title: "WC Shaw Appraisal", location: "Springburn Community Fire Station" }, new Date("2026-12-23T07:00:00Z"));
+    expect(note).toEqual({ title: "Today: WC Shaw Appraisal", message: "Today, 09:00–10:00 · Springburn Community Fire Station" });
     expect(reminderNote({ ...appraisal, title: "Appraisal" }, new Date("2026-12-22T07:00:00Z")).title).toBe("Tomorrow: Appraisal");
   });
 });

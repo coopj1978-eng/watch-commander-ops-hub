@@ -60,7 +60,7 @@ describe("boardProgress", () => {
 
 describe("shortName", () => {
   it("first name and surname initial", () => {
-    expect(shortName("Jordan Horner")).toBe("Jordan H");
+    expect(shortName("Evan Shaw")).toBe("Evan S");
     expect(shortName("  Mary Anne  Smith ")).toBe("Mary S");
     expect(shortName("Tony")).toBe("Tony");
   });
@@ -89,8 +89,8 @@ describe("coming shifts", () => {
   });
   it("says who's away and why, two names at most", () => {
     expect(awayText([])).toBe("");
-    expect(awayText([{ name: "Andy James", why: "Flexi" }])).toBe("Andy J flexi");
-    expect(awayText([{ name: "Andy James", why: "Flexi" }, { name: "Jordan Horner", why: "Sick" }, { name: "Chris Wilson", why: "Leave" }])).toBe("Andy J flexi, Jordan H sick +1");
+    expect(awayText([{ name: "Amy Reid", why: "Flexi" }])).toBe("Amy R flexi");
+    expect(awayText([{ name: "Amy Reid", why: "Flexi" }, { name: "Evan Shaw", why: "Sick" }, { name: "Tom Weir", why: "Leave" }])).toBe("Amy R flexi, Evan S sick +1");
     expect(awayText([{ why: "Leave" }, { why: "Leave" }])).toBe("2 away");
   });
   it("counts days since someone was last out", () => {

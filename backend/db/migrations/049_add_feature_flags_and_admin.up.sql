@@ -17,5 +17,4 @@ ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS feature_flags JSONB NOT NUL
 -- Add is_admin flag to users
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
 
--- Set coopj1978@gmail.com as admin
-UPDATE users SET is_admin = true WHERE email = 'coopj1978@gmail.com';
+-- The first admin was set here too when this ran on live. Since then it's done on the Admin page.

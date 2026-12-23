@@ -472,7 +472,7 @@ export default function UnifiedCalendar() {
     return visibleCalendars.has(cal);
   });
   // A booking (TOIL, H4H, flexi…) is written twice — "Flexi Day" on your own
-  // calendar and "John Cooper – Flexi Day" on the watch's. When you can see
+  // calendar and "Evan Shaw – Flexi Day" on the watch's. When you can see
   // your own copy, the watch's copy of the same booking would just repeat it.
   const mineBooked = new Set(
     layered

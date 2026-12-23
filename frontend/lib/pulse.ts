@@ -69,7 +69,7 @@ export function boardProgress(tasks: { status: string }[]): BoardProgress {
   return { total, done, started, share: total ? done / total : 0 };
 }
 
-/** First name and the initial of the surname: "Jordan H". */
+/** First name and the initial of the surname: "Evan S". */
 export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length < 2) return parts[0] ?? "";
@@ -106,7 +106,7 @@ export function tightestShift<T extends { available: number; pumps: number }>(sh
   );
 }
 
-/** "Andy J flexi, Jordan H sick +1" — who's away and why, two names at most. */
+/** "Amy R flexi, Evan S sick +1" — who's away and why, two names at most. */
 export function awayText(away: { name?: string; why: string }[]): string {
   const named = away.filter((a) => a.name);
   if (named.length === 0) return away.length ? `${away.length} away` : "";

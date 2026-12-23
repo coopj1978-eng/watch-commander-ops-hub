@@ -144,8 +144,8 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
     // ── TOIL Ledger — deduct hours ──────────────────────────────────────────────
     // Manual two-row transaction: the shift_adjustment row is already
     // committed at this point. If the spent ledger INSERT fails for any
-    // reason, we MUST clean up the adjustment too — otherwise Sam ends up
-    // with a phantom shift_adjustment that never debited his balance,
+    // reason, we MUST clean up the adjustment too — otherwise they end up
+    // with a phantom shift_adjustment that never debited their balance,
     // which is exactly the broken state we've been chasing all evening.
     if (req.type === "toil" && req.toil_hours) {
       const fy = new Date(req.start_date).getMonth() >= 3
@@ -257,8 +257,8 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
         : "an unknown cover";
 
       // Notification reads:
-      //   "Sam Degg (White Watch) has logged a TOIL for 25/04/2026 · Night
-      //    Shift. 16hrs TOIL used. Covered by Daniel Hazlett (Amber Watch)."
+      //   "Amy Reid (White Watch) has logged a TOIL for 25/04/2026 · Night
+      //    Shift. 16hrs TOIL used. Covered by Tom Weir (Amber Watch)."
       let message = `${userInfo.name} (${userInfo.watch_unit} Watch) has logged a ${typeLabel} for ${dateRange}${shiftLabel}.`;
       if (req.type === "toil") {
         message += ` ${req.toil_hours}hrs TOIL used. ${hasCover ? `Covered by ${coverLabel}` : "No cover"}.`;

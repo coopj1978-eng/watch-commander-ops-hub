@@ -17,9 +17,9 @@ describe("your seat on the crewing board", () => {
   it("riding on an extra shift says so", () => {
     const l = mySeatLine({
       seat: { kind: "pump", appliance: "b10p2", label: "Driver" }, boardSet: true, ownWatch: false,
-      mine: shift({ state: "extra", watch: "Red", why: "H4H cover", with_name: "Andy J" }),
+      mine: shift({ state: "extra", watch: "Red", why: "H4H cover", with_name: "Amy R" }),
     });
-    expect(l).toMatchObject({ title: "You're on B10P2 · Driver", detail: "Extra shift · H4H cover · covering Andy J" });
+    expect(l).toMatchObject({ title: "You're on B10P2 · Driver", detail: "Extra shift · H4H cover · covering Amy R" });
   });
 
   it("detached: where, when it's known", () => {

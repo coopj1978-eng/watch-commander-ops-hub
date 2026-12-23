@@ -24,11 +24,11 @@ describe("cleanKeyEntry", () => {
   const now = new Date("2026-12-03T15:00:00Z");
   it("takes an appraisal from a screenshot", () => {
     expect(cleanKeyEntry({
-      title: "  WC Cooper   Appraisal ", start_time: "2026-12-23T09:00:00Z", end_time: "2026-12-23T10:00:00Z",
-      location: "Springburn Community Fire Station", description: "With Craig Rider", reminder: "day",
+      title: "  WC Shaw   Appraisal ", start_time: "2026-12-23T09:00:00Z", end_time: "2026-12-23T10:00:00Z",
+      location: "Springburn Community Fire Station", description: "With Tom Weir", reminder: "day",
     }, now)).toEqual({
-      title: "WC Cooper Appraisal", start_time: new Date("2026-12-23T09:00:00Z"), end_time: new Date("2026-12-23T10:00:00Z"),
-      all_day: false, location: "Springburn Community Fire Station", description: "With Craig Rider", reminder: "day",
+      title: "WC Shaw Appraisal", start_time: new Date("2026-12-23T09:00:00Z"), end_time: new Date("2026-12-23T10:00:00Z"),
+      all_day: false, location: "Springburn Community Fire Station", description: "With Tom Weir", reminder: "day",
     });
   });
   it("ends when it starts if no end is given, with no reminder unless asked", () => {
