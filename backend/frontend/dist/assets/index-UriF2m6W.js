@@ -44896,6 +44896,7 @@ const isDriver$1 = (p) => !!p.driver_lgv && !!p.driver_erd;
 function drivingShort(p) {
   return isDriver$1(p) ? "Driver" : null;
 }
+const stillOn = (pathname) => window.location.pathname === pathname;
 const WATCH_OPTIONS = ["Green", "Red", "White", "Blue", "Amber"];
 const RANK_OPTIONS = ["Watch Commander", "Crew Commander", "Leading Firefighter", "Firefighter"];
 const RANK_ORDER = {
@@ -44915,6 +44916,7 @@ function People() {
   const queryClient2 = useQueryClient();
   const { toast: toast2 } = useToast();
   const confirm = useConfirm();
+  const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user: authUser } = useAuth();
   const [link] = reactExports.useState(() => filtersFromUrl(searchParams));
@@ -44967,7 +44969,7 @@ function People() {
   const sortDirection = isPhone ? "asc" : filters.sortDir;
   const change = (to) => keptFilters.keep({ ...filters, ...to });
   reactExports.useEffect(() => {
-    if (!keptFilters.ready) return;
+    if (!keptFilters.ready || !stillOn(pathname)) return;
     const params = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (statusFilter !== "all") params.status = statusFilter;
@@ -44980,7 +44982,7 @@ function People() {
     if (filters.sortDir !== "asc") params.sortDir = filters.sortDir;
     if (certFilter) params.certs = certFilter;
     setSearchParams(params, { replace: true });
-  }, [keptFilters.ready, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, filters.sortBy, filters.sortDir, certFilter, setSearchParams]);
+  }, [keptFilters.ready, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, filters.sortBy, filters.sortDir, certFilter, pathname, setSearchParams]);
   const { data: skillsData } = useQuery({
     queryKey: ["dictionaries", "skills"],
     queryFn: async () => backend.dictionary.list({ type: "skill" })
@@ -64599,7 +64601,7 @@ function Tasks() {
     navigateTo(location.pathname + location.search, { replace: true, state: null });
   }, [location.state]);
   reactExports.useEffect(() => {
-    if (searchParams.get("new") !== "1" || !boardIn) return;
+    if (searchParams.get("new") !== "1" || !boardIn || !stillOn(location.pathname)) return;
     setSearchParams((p) => {
       p.delete("new");
       return p;
@@ -64608,7 +64610,7 @@ function Tasks() {
   }, [searchParams, boardIn]);
   const linkedTask = Number(searchParams.get("task")) || null;
   reactExports.useEffect(() => {
-    if (!linkedTask) return;
+    if (!linkedTask || !stillOn(location.pathname)) return;
     const found2 = filteredTasks.find((t) => t.id === linkedTask);
     if (!found2 && !(tasksQ.data && shiftQ.data)) return;
     setSearchParams((p) => {
@@ -79327,10 +79329,13 @@ function AssistantPage() {
         files: body2.docs.map((d) => ({ name: d.name, data: d.data, save: canSaveDocs && d.save, ...d.save && d.category ? { category: d.category } : {} }))
       } : {}
     }),
-    onMutate: (body2) => setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview), files: body2.docs.map((d) => d.name) }),
-    onSuccess: (view) => {
+    onMutate: (body2) => {
+      setSentPreview({ text: body2.text, images: body2.images.map((i) => i.preview), files: body2.docs.map((d) => d.name) });
+      return { from: window.location.href };
+    },
+    onSuccess: (view, _sent, { from }) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
-      if (view.chat.id !== chatId) setParams({ chat: String(view.chat.id) });
+      if (view.chat.id !== chatId && window.location.href === from) setParams({ chat: String(view.chat.id) });
       setText("");
       setImages([]);
       setDocs([]);
@@ -79351,7 +79356,7 @@ function AssistantPage() {
     mutationFn: (id) => backendClient.assistant.deleteChat(id),
     onSuccess: (_r, id) => {
       qc.invalidateQueries({ queryKey: CHATS_KEY });
-      if (id === chatId) setParams({});
+      if (new URLSearchParams(window.location.search).get("chat") === String(id)) setParams({});
     }
   });
   const addPictures = async (list2) => {

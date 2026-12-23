@@ -252,6 +252,11 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — A page never pulls you back: the router keeps the page you're leaving until the next
+  one is drawn, and People, Tasks and the Assistant could change their own address in that moment,
+  which brought you back to them. A page that changes its own address later than the press, as
+  filters settle or a list comes in, asks `lib/stillOn.ts` first. A first message sent in the
+  Assistant no longer takes you to its chat if you've gone to another page or chat meanwhile.
 - 23 Dec 2026 — People opens as you left it (John: "it should auto save to your preference"):
   watch, filters, order and columns are kept as they're changed, with nothing to press, on the
   device and on the person's account, so another computer or phone opens the same. Decisions:

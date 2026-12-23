@@ -4,7 +4,7 @@ import { keepUntilClosed, settingsKey, untilClosed } from "@/lib/pageSettings";
 import { usePageSettings } from "@/lib/usePageSettings";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useBackend, useCanViewPeople, useCanCreatePerson, useIsCrewCommander } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
@@ -49,6 +49,7 @@ import { useIsPhone } from "@/lib/taskUi";
 import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { didntLoad } from "@/lib/loads";
+import { stillOn } from "@/lib/stillOn";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
 /** "?certs=expired" / "?certs=due": just the people with a certification in that state (from the Home alerts). */
@@ -74,6 +75,7 @@ export default function People() {
   const { toast } = useToast();
   const confirm = useConfirm();
 
+  const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user: authUser } = useAuth();
 
@@ -148,7 +150,7 @@ export default function People() {
   const change = (to: Partial<PeopleFilters>) => keptFilters.keep({ ...filters, ...to });
 
   useEffect(() => {
-    if (!keptFilters.ready) return;
+    if (!keptFilters.ready || !stillOn(pathname)) return;
     const params: Record<string, string> = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (statusFilter !== "all") params.status = statusFilter;
@@ -163,7 +165,7 @@ export default function People() {
     if (certFilter) params.certs = certFilter;
 
     setSearchParams(params, { replace: true });
-  }, [keptFilters.ready, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, filters.sortBy, filters.sortDir, certFilter, setSearchParams]);
+  }, [keptFilters.ready, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, filters.sortBy, filters.sortDir, certFilter, pathname, setSearchParams]);
 
   const { data: skillsData } = useQuery({
     queryKey: ["dictionaries", "skills"],

@@ -332,10 +332,14 @@ export default function AssistantPage() {
           files: body.docs.map((d) => ({ name: d.name, data: d.data, save: canSaveDocs && d.save, ...(d.save && d.category ? { category: d.category } : {}) })),
         } : {}),
       }),
-    onMutate: (body) => setSentPreview({ text: body.text, images: body.images.map((i) => i.preview), files: body.docs.map((d) => d.name) }),
-    onSuccess: (view) => {
+    onMutate: (body) => {
+      setSentPreview({ text: body.text, images: body.images.map((i) => i.preview), files: body.docs.map((d) => d.name) });
+      return { from: window.location.href };
+    },
+    onSuccess: (view, _sent, { from }) => {
       qc.setQueryData(["assistant-chat", view.chat.id], view);
-      if (view.chat.id !== chatId) setParams({ chat: String(view.chat.id) });
+      // Unless they've gone to another page or chat while it was on its way.
+      if (view.chat.id !== chatId && window.location.href === from) setParams({ chat: String(view.chat.id) });
       setText("");
       setImages([]);
       setDocs([]);
@@ -356,7 +360,7 @@ export default function AssistantPage() {
     mutationFn: (id: number) => backend.assistant.deleteChat(id),
     onSuccess: (_r, id) => {
       qc.invalidateQueries({ queryKey: CHATS_KEY });
-      if (id === chatId) setParams({});
+      if (new URLSearchParams(window.location.search).get("chat") === String(id)) setParams({});
     },
   });
 
