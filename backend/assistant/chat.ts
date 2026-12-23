@@ -10,6 +10,7 @@ import { makeFilledForm } from "./forms";
 import { documentText, keepInDocuments, saveNote } from "./knowledge";
 import type { FormPayload } from "../lib/formProposal";
 import { contextLine } from "./prompt";
+import { offerShortcuts } from "./shortcuts";
 import { onDutyAt } from "./tools";
 import { assistantSwitchedOn, assistantTurns } from "./turn";
 import { chatItems, type ChatItem, type ProposalView } from "./view";
@@ -90,7 +91,7 @@ async function loadView(chatId: number, userId: string): Promise<ChatView> {
     chatId
   );
   const { messages, ...chat } = row;
-  return { chat, items: chatItems(messages, proposals) };
+  return { chat, items: await offerShortcuts(chatItems(messages, proposals)) };
 }
 
 /** One chat, as the page shows it. */
@@ -336,7 +337,9 @@ export const decideProposal = api<DecideRequest, ProposalView>(
       id, status, note
     );
     if (status === "done") {
-      await logActivity({ user_id: auth.userID, action: "assistant_card_confirmed", entity_type: "assistant_proposal", entity_id: String(id), details: { kind: p.kind, summary: p.summary } });
+      // One for their own calendar is only theirs in the log too (lib/logPrivacy.ts).
+      const personal = p.kind === "calendar" && (p.payload as { calendar_visibility?: string }).calendar_visibility === "personal";
+      await logActivity({ user_id: auth.userID, action: "assistant_card_confirmed", entity_type: "assistant_proposal", entity_id: String(id), details: { kind: p.kind, summary: p.summary, ...(personal && { personal }) } });
     }
     return row!;
   }

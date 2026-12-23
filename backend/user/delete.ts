@@ -39,6 +39,8 @@ export const deleteUser = api<DeleteUserRequest, void>(
     await db.exec`UPDATE calendar_events SET created_by = ${auth.userID} WHERE created_by = ${id}`;
     await db.exec`DELETE FROM notes WHERE created_by_user_id = ${id}`;
     await db.exec`UPDATE notes SET reminder_recipient_user_id = NULL WHERE reminder_recipient_user_id = ${id}`;
+    // The notes they saved from the assistant were only theirs to read.
+    await db.exec`DELETE FROM knowledge_notes WHERE created_by = ${id}`;
     await db.exec`DELETE FROM shift_adjustments WHERE user_id = ${id}`;
     await db.exec`UPDATE shift_adjustments SET covering_user_id = NULL WHERE covering_user_id = ${id}`;
     await db.exec`UPDATE shift_adjustments SET created_by_user_id = ${auth.userID} WHERE created_by_user_id = ${id}`;

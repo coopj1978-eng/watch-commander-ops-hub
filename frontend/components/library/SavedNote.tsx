@@ -5,6 +5,7 @@ import type { assistant } from "@/client";
 import backend from "@/lib/backend";
 import { parseInline } from "@/lib/guideMarkup";
 import { didntLoad } from "@/lib/loads";
+import { OnlyYouTag } from "@/lib/taskUi";
 import { ukDate } from "@/lib/ukDate";
 import { useKept } from "@/lib/useKept";
 import { refreshLibrary, useSavedNotes } from "@/lib/useLibrary";
@@ -19,14 +20,12 @@ import { useToast } from "@/components/ui/use-toast";
 
 // A note saved from one of the Station Assistant's chats: a line in Library →
 // Documents that opens where it is, and a small box when the assistant quotes
-// one in a chat. WCs, CCs and admins see them; the hub won't give them to
-// anyone else.
+// one in a chat. Only whoever saved it sees it (John, 23 Dec 2026): neither the
+// hub nor the assistant gives it to anyone else.
 
 type Note = assistant.KnowledgeNote;
 
-const NOTE_FOR = "WCs and CCs only";
-
-/** What it says, word for word, with its web addresses ready to press; then who saved it and where it's from. */
+/** What it says, word for word, with its web addresses ready to press; then when it was saved and where it's from. */
 function NoteText({ note }: { note: Note }) {
   return (
     <div className="max-w-3xl space-y-3">
@@ -38,7 +37,7 @@ function NoteText({ note }: { note: Note }) {
       </p>
       <p className="text-[13px] text-muted-foreground">
         {[
-          `Saved ${ukDate(note.created_at)}${note.created_by_name ? ` by ${note.created_by_name}` : ""}.`,
+          `Saved ${ukDate(note.created_at)}.`,
           note.source && `From: ${note.source}.`,
           note.tags.length > 0 && `Tags: ${note.tags.join(", ")}.`,
         ].filter(Boolean).join(" ")}
@@ -72,9 +71,8 @@ export function NoteRow({ note }: { note: Note }) {
           <div className="min-w-0 flex-1">
             <p className="break-words text-[15px] font-medium leading-snug">{note.title}</p>
             <p className="mt-0.5 text-[13px] text-muted-foreground">Note, <span className="max-sm:hidden">saved </span><span className="whitespace-nowrap">{ukDate(note.created_at)}</span></p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground md:hidden">{NOTE_FOR}</p>
           </div>
-          <span className="hidden w-44 shrink-0 text-[13px] text-muted-foreground md:block">{NOTE_FOR}</span>
+          <div className="mt-1.5 flex shrink-0 md:mt-0 md:w-44"><OnlyYouTag what="note" /></div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -94,7 +92,7 @@ export function NoteRow({ note }: { note: Note }) {
               <DropdownMenuItem
                 variant="destructive" disabled={remove.isPending}
                 onSelect={async () => {
-                  if (await confirm({ title: "Delete this note?", body: `"${note.title}" goes for everyone, and the assistant won't find it any more. It can't be brought back.`, yes: "Delete" })) remove.mutate();
+                  if (await confirm({ title: "Delete this note?", body: `"${note.title}" goes for good, and the assistant won't find it any more.`, yes: "Delete" })) remove.mutate();
                 }}
               >
                 <Trash2 />Delete
@@ -120,13 +118,14 @@ export function NoteDialog({ id, onClose }: { id: number | null; onClose: () => 
       <DialogContent pinned className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{note?.title ?? "Saved note"}</DialogTitle>
-          <DialogDescription>A note in Documents, for {NOTE_FOR}.</DialogDescription>
+          <DialogDescription>A note in Documents, private to whoever saved it.</DialogDescription>
         </DialogHeader>
         <DialogBody>
           {note ? <NoteText note={note} />
             : didntLoad(notes) ? <DidntLoad what="The note" of={notes} />
             : notes.isFetching ? <div className="space-y-2" aria-busy="true"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-5/6" /><Skeleton className="h-4 w-1/2" /></div>
-            : <p className="text-sm text-muted-foreground">This note has been deleted since.</p>}
+            // An older chat may quote one from when WCs and CCs saw each other's.
+            : <p className="text-sm text-muted-foreground">It's been deleted, or somebody else saved it.</p>}
         </DialogBody>
       </DialogContent>
     </Dialog>

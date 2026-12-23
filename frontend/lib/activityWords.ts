@@ -11,6 +11,7 @@ const KINDS: Record<string, { a: string; list: string }> = {
   api: { a: "something", list: "Helper keys" },
   appliance: { a: "an appliance", list: "Appliances" },
   assistant_proposal: { a: "an assistant card", list: "Assistant cards" },
+  assistant_shortcut: { a: "an assistant shortcut", list: "Assistant shortcuts" },
   auth: { a: "a sign-in", list: "Signing in" },
   bulletin: { a: "a bulletin", list: "Bulletins" },
   calendar_event: { a: "a calendar entry", list: "Calendar" },

@@ -17,7 +17,9 @@ import { OfficeError, kindOf } from "../lib/office/zip";
 // Policies is read into text page by page, so a question finds the right
 // page and the answer can name it; Word files are read a few paragraphs (a
 // "section") at a time and Excel files a sheet at a time. Notes saved from
-// the chat (a long email made short) are searched the same way.
+// the chat (a long email made short) are searched the same way, but only for
+// whoever saved them: a note is theirs alone, the admin included (John, 23 Dec
+// 2026: "should only be seen by the person that wrote those").
 
 // ─── Reading the documents ───────────────────────────────────────────────────
 
@@ -242,11 +244,19 @@ export interface KnowledgeNote {
   source?: string | null;
   tags: string[];
   created_at: Date;
-  created_by_name?: string | null;
+}
+
+/** The notes this person has saved, newest first. */
+export async function savedNotes(userId: string): Promise<KnowledgeNote[]> {
+  return db.rawQueryAll<KnowledgeNote>(
+    `SELECT id::int AS id, title, body, source, tags, created_at FROM knowledge_notes WHERE created_by = $1 ORDER BY created_at DESC`,
+    userId
+  );
 }
 
 interface KnowledgeResponse {
   documents: KnowledgeDocument[];
+  /** Your own: nobody else's are given. */
   notes: KnowledgeNote[];
   /** Documents not read yet. */
   waiting: number;
@@ -256,27 +266,22 @@ interface KnowledgeResponse {
 export const getKnowledge = api<void, KnowledgeResponse>(
   { auth: true, expose: true, method: "GET", path: "/assistant/knowledge" },
   async () => {
-    requireAssistant();
+    const auth = requireAssistant();
     const rows = await db.rawQueryAll<Omit<KnowledgeDocument, "part_name"> & { file_name: string }>(
       `SELECT id::int AS id, title, category, file_name, COALESCE(index_pages, total_pages) AS pages, indexed_at AS read_at, index_error AS problem
        FROM policy_docs ORDER BY lower(title)`
     );
     const documents = rows.map(({ file_name, ...d }) => ({ ...d, part_name: partName(file_name) }));
-    const notes = await db.rawQueryAll<KnowledgeNote>(
-      `SELECT n.id::int AS id, n.title, n.body, n.source, n.tags, n.created_at, u.name AS created_by_name
-       FROM knowledge_notes n LEFT JOIN users u ON u.id = n.created_by
-       ORDER BY n.created_at DESC`
-    );
-    return { documents, notes, waiting: await waitingCount() };
+    return { documents, notes: await savedNotes(auth.userID), waiting: await waitingCount() };
   }
 );
 
-/** Removes a saved note. WC/CC. */
+/** Removes a note you saved. WC/CC. */
 export const deleteNote = api<{ id: number }, { deleted: boolean }>(
   { auth: true, expose: true, method: "DELETE", path: "/assistant/knowledge/notes/:id" },
   async ({ id }) => {
     const auth = requireAssistant();
-    const row = await db.rawQueryRow<{ title: string }>(`DELETE FROM knowledge_notes WHERE id = $1 RETURNING title`, id);
+    const row = await db.rawQueryRow<{ title: string }>(`DELETE FROM knowledge_notes WHERE id = $1 AND created_by = $2 RETURNING title`, id, auth.userID);
     if (!row) throw APIError.notFound("That note isn't there.");
     await logActivity({ user_id: auth.userID, action: "knowledge_note_deleted", entity_type: "knowledge_note", entity_id: String(id), details: { title: row.title } });
     return { deleted: true };
@@ -298,23 +303,32 @@ export interface Passage {
 const PASSAGE_COLS = `policy_id::int AS policy_id, note_id::int AS note_id, title, page, text,
   (SELECT file_name FROM policy_docs pd WHERE pd.id = knowledge_chunks.policy_id) AS file_name`;
 
+/** SQL: what this person may be given: any file, and the notes they saved. `me` is the placeholder holding their id. */
+const forThem = (me: string) => `(note_id IS NULL OR note_id IN (SELECT id FROM knowledge_notes WHERE created_by = ${me}))`;
+
 /** The best passages for a question: all the words first, then any of them. */
-export async function searchPassages(query: string, limit: number): Promise<Passage[]> {
+export async function searchPassages(query: string, limit: number, userId: string): Promise<Passage[]> {
   const strict = await db.rawQueryAll<Passage & { id: number }>(
     `SELECT id::int AS id, ${PASSAGE_COLS} FROM knowledge_chunks, websearch_to_tsquery('english', $1) q
-     WHERE tsv @@ q ORDER BY ts_rank_cd(tsv, q, 32) DESC, id LIMIT $2`,
-    query, limit
+     WHERE tsv @@ q AND ${forThem("$3")} ORDER BY ts_rank_cd(tsv, q, 32) DESC, id LIMIT $2`,
+    query, limit, userId
   );
   if (strict.length >= limit) return strict;
   const loose = anyWordQuery(query);
   if (!loose) return strict;
   const more = await db.rawQueryAll<Passage & { id: number }>(
     `SELECT id::int AS id, ${PASSAGE_COLS} FROM knowledge_chunks, to_tsquery('english', $1) q
-     WHERE tsv @@ q AND NOT (id = ANY($3::bigint[]))
+     WHERE tsv @@ q AND NOT (id = ANY($3::bigint[])) AND ${forThem("$4")}
      ORDER BY ts_rank_cd(tsv, q, 32) DESC, id LIMIT $2`,
-    loose, limit - strict.length, strict.map((p) => p.id)
+    loose, limit - strict.length, strict.map((p) => p.id), userId
   );
   return [...strict, ...more];
+}
+
+/** Is there anything at all to search, for this person? */
+export async function anyPassages(userId: string): Promise<boolean> {
+  const row = await db.rawQueryRow<{ there: boolean }>(`SELECT EXISTS (SELECT 1 FROM knowledge_chunks WHERE ${forThem("$1")}) AS there`, userId);
+  return row?.there ?? false;
 }
 
 /** Whole pages of one document. */
@@ -328,12 +342,12 @@ export async function readPages(policyId: number, from: number, to: number): Pro
   );
 }
 
-/** A note in full. */
-export async function readNote(noteId: number): Promise<Passage | null> {
+/** One of this person's notes in full. */
+export async function readNote(noteId: number, userId: string): Promise<Passage | null> {
   return db.rawQueryRow<Passage>(
     `SELECT NULL::int AS policy_id, id::int AS note_id, title, NULL::int AS page,
             body || CASE WHEN source IS NULL THEN '' ELSE E'\n\nSource: ' || source END AS text
-     FROM knowledge_notes WHERE id = $1`,
-    noteId
+     FROM knowledge_notes WHERE id = $1 AND created_by = $2`,
+    noteId, userId
   );
 }

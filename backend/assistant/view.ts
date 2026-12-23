@@ -35,6 +35,8 @@ export interface ChatItem {
   images?: number;
   /** Files added to the message, with where they're kept in Documents. */
   files?: AttachedFileView[];
+  /** A person's question put in a general form, for the box that saves it as a shortcut to start with. Only when there's one worth keeping that isn't there already. */
+  shortcut?: string;
   sources?: SourceView[];
   activity?: string[];
   proposals?: ProposalView[];

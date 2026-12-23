@@ -252,6 +252,30 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — Shortcuts on the Assistant's new-chat screen (John: nobody else should "see the exact
+  messages", but "a similar question can be saved … and used as a short cut"). "Save as a shortcut",
+  under a question of your own, opens a box that starts with it in general terms: only what's asked,
+  with [name], [date], [email] or [phone] where it says one (`backend/lib/shortcutRules.ts`). You put
+  it as you like, and it's a button for every WC, CC and admin, first on the screen so a phone needs
+  no scroll; what the assistant's for and the examples come after. Only the words in the box are kept.
+  Nothing records the message or chat they came from, the page doesn't say who saved it (the activity
+  log does, as for anything shared), and a full name from the station is turned down. Pressing one
+  puts it in the message box with its first blank picked out; nothing's sent. Whoever saved it, or the
+  admin, can change it or take it off.
+- 23 Dec 2026 — A note saved from the assistant is only for whoever saved it (John: "the notes
+  should only be seen by the person that wrote those"), other WCs, CCs and admins included, as
+  notes on a person's page already were. It replaces "notes stay with WCs, CCs and admins" in "One
+  place for documents" below. In Documents your own say "Only you" where a file has its category,
+  the filter is "Your notes", and the card in a chat says "Only you will see it" before you save.
+  The assistant answers you from your own notes and nobody else from them; the activity log and its
+  download show your note lines to you alone; your notes go when your account does. What everyone
+  needs goes into Documents as a file.
+- 23 Dec 2026 — Personal calendar entries stay out of the activity log for everyone but the person
+  they belong to (John: "hide the personal entries"), in Admin and in the download from Reports, as
+  private notes and private tasks already did: added by hand, by a calendar key or from one of the
+  assistant's cards, and once deleted too. It goes by whose calendar the entry is on now. Deleting
+  one records whether it was personal; for entries deleted before that nothing says, so their lines
+  are kept to whoever made them. One rule for both: `backend/lib/logPrivacy.ts`.
 - 23 Dec 2026 — A page never pulls you back: the router keeps the page you're leaving until the next
   one is drawn, and People, Tasks and the Assistant could change their own address in that moment,
   which brought you back to them. A page that changes its own address later than the press, as

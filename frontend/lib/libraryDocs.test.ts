@@ -13,7 +13,7 @@ const file = (title: string, more: Partial<Doc> = {}): Doc => ({
   indexed_at: "2026-12-04T09:01:00.000Z", index_error: null, ...more,
 });
 const note = (title: string, more: Partial<Note> = {}): Note => ({
-  id: ++id, title, body: "Send the form to the mailbox.", source: null, tags: [], created_at: "2026-12-14T17:00:00.000Z", created_by_name: "Evan Shaw", ...more,
+  id: ++id, title, body: "Send the form to the mailbox.", source: null, tags: [], created_at: "2026-12-14T17:00:00.000Z", ...more,
 });
 const names = (items: Item[]) => items.map((i) => (i.kind === "file" ? i.doc.title : i.note.title));
 

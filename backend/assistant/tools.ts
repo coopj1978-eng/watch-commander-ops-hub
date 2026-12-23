@@ -21,7 +21,7 @@ import { checkFormProposal } from "../lib/formProposal";
 import { PEOPLE_QUALIFICATIONS, skillDue, type PeopleQualification } from "../lib/peopleQualifications";
 import { OfficeError } from "../lib/office/zip";
 import { describeForm, openForm, scanForm } from "./forms";
-import { readNote, readPages, searchPassages, type Passage } from "./knowledge";
+import { anyPassages, readNote, readPages, savedNotes, searchPassages, type Passage } from "./knowledge";
 
 export interface Viewer {
   id: string;
@@ -86,25 +86,24 @@ export function asSearchResults(passages: Passage[]): SearchResultBlock[] {
   });
 }
 
-async function searchKnowledge(input: Record<string, unknown>): Promise<ToolOutcome> {
+async function searchKnowledge(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
   const query = str(input.query);
   if (!query) throw new ToolInputError("Say what to search for.");
-  const found = await searchPassages(query.slice(0, 300), int(input.limit, 6, 1, 10));
+  const found = await searchPassages(query.slice(0, 300), int(input.limit, 6, 1, 10), viewer.id);
   if (!found.length) {
-    const n = await db.rawQueryRow<{ n: number }>(`SELECT COUNT(*)::int AS n FROM knowledge_chunks`);
     return {
-      content: n?.n
+      content: (await anyPassages(viewer.id))
         ? `Nothing in Documents matched "${query}". Try other words, or list_documents to see what's there.`
-        : "Documents is empty: no SOPs have been uploaded (or read) yet, and no notes saved. Say so, and that a WC can upload the SOPs in Library → Documents.",
+        : "Documents is empty: no SOPs have been uploaded (or read) yet, and this person has saved no notes. Say so, and that a WC can upload the SOPs in Library → Documents.",
     };
   }
   return { content: asSearchResults(found) };
 }
 
-async function readDocument(input: Record<string, unknown>): Promise<ToolOutcome> {
+async function readDocument(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
   if (input.note_id != null) {
-    const note = await readNote(int(input.note_id, 0, 0, Number.MAX_SAFE_INTEGER));
-    if (!note) throw new ToolInputError("There's no note with that id.");
+    const note = await readNote(int(input.note_id, 0, 0, Number.MAX_SAFE_INTEGER), viewer.id);
+    if (!note) throw new ToolInputError("This person has no saved note with that id.");
     return { content: asSearchResults([note]) };
   }
   const id = int(input.document_id, 0, 0, Number.MAX_SAFE_INTEGER);
@@ -121,16 +120,14 @@ async function readDocument(input: Record<string, unknown>): Promise<ToolOutcome
   return { content: asSearchResults(pages) };
 }
 
-async function listDocuments(): Promise<ToolOutcome> {
+async function listDocuments(viewer: Viewer): Promise<ToolOutcome> {
   const docs = await db.rawQueryAll<{ id: number; title: string; file_name: string; category: string | null; pages: number | null; read: boolean; problem: string | null; version: string | null }>(
     `SELECT id::int AS id, title, file_name, category, version, COALESCE(index_pages, total_pages) AS pages, indexed_at IS NOT NULL AS read, index_error AS problem
      FROM policy_docs ORDER BY lower(title)`
   );
   const fileKind = (name: string) => /\.(docx|docm)$/i.test(name) ? "Word (can be filled in)" : /\.(xlsx|xlsm)$/i.test(name) ? "Excel (can be filled in)"
     : /\.doc$/i.test(name) ? "old Word .doc" : /\.xls$/i.test(name) ? "old Excel .xls" : "PDF";
-  const notes = await db.rawQueryAll<{ id: number; title: string; source: string | null; created_at: Date }>(
-    `SELECT id::int AS id, title, source, created_at FROM knowledge_notes ORDER BY created_at DESC LIMIT 200`
-  );
+  const notes = (await savedNotes(viewer.id)).slice(0, 200);
   return {
     content: json({
       documents: docs.map((d) => ({
@@ -765,9 +762,9 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
   const input = rawInput && typeof rawInput === "object" && !Array.isArray(rawInput) ? (rawInput as Record<string, unknown>) : {};
   try {
     switch (name) {
-      case "search_knowledge": return await searchKnowledge(input);
-      case "read_document": return await readDocument(input);
-      case "list_documents": return await listDocuments();
+      case "search_knowledge": return await searchKnowledge(input, ctx.viewer);
+      case "read_document": return await readDocument(input, ctx.viewer);
+      case "list_documents": return await listDocuments(ctx.viewer);
       case "equipment_report": return await equipmentReport(input);
       case "find_people": return await findPeople(input);
       case "absence_record": return await absenceRecord(input, ctx.viewer);

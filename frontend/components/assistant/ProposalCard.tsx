@@ -140,6 +140,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{meta.label}</p>
           <p className="mt-0.5 break-words font-medium text-foreground">{p.summary}</p>
+          {note && p.status !== "skipped" && <p className="mt-0.5 text-xs text-muted-foreground">Only you will see it.</p>}
           {note && (
             <button type="button" className="tap mt-1 text-xs text-brand hover:underline" onClick={() => setShowNote((v) => !v)}>
               {showNote ? "Hide the note" : "Show the note"}

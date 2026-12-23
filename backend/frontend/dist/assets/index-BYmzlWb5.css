@@ -1050,6 +1050,10 @@
     margin-bottom: calc(var(--spacing) * 4);
   }
 
+  .mb-10 {
+    margin-bottom: calc(var(--spacing) * 10);
+  }
+
   .-ml-1 {
     margin-left: calc(var(--spacing) * -1);
   }
@@ -8073,6 +8077,10 @@
       }
     }
 
+    :where([data-pinned]) .sm\:in-data-pinned\:pt-3 {
+      padding-top: calc(var(--spacing) * 3);
+    }
+
     .data-\[state\=open\]\:sm\:slide-in-from-bottom-full[data-state="open"] {
       --tw-enter-translate-y: calc(1 * 100%);
     }
@@ -8213,6 +8221,10 @@
 
     .md\:min-h-10 {
       min-height: calc(var(--spacing) * 10);
+    }
+
+    .md\:w-44 {
+      width: calc(var(--spacing) * 44);
     }
 
     .md\:w-\[25\.5rem\] {

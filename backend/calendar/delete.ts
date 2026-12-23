@@ -2,6 +2,7 @@ import { api } from "encore.dev/api";
 import db from "../db";
 import { logActivity } from "../logging/logger";
 import { assertCanModifyEvent } from "./permissions";
+import { isPrivateEntry } from "./visibility";
 import { cascadeDeleteAdjustment, loadAdjustment } from "../shift-adjustments/events";
 
 interface DeleteEventRequest {
@@ -28,8 +29,10 @@ export const deleteEvent = api<DeleteEventRequest, void>(
       source_type: string | null;
       source_id: number | null;
       shift_adjustment_id: number | null;
+      calendar_visibility: string;
+      event_type: string;
     }>(
-      `SELECT source_type, source_id, shift_adjustment_id
+      `SELECT source_type, source_id, shift_adjustment_id, calendar_visibility, event_type
        FROM calendar_events WHERE id = $1`,
       id
     );
@@ -73,7 +76,8 @@ export const deleteEvent = api<DeleteEventRequest, void>(
       action: "delete_calendar_event",
       entity_type: "calendar_event",
       entity_id: id.toString(),
-      details: {},
+      // Once it's gone, this is all that says who may see its lines in the log.
+      details: { personal: !event || isPrivateEntry(event) },
     });
   }
 );
