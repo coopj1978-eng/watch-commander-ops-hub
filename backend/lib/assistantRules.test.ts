@@ -97,23 +97,23 @@ describe("calendar cards", () => {
 });
 
 describe("booking cards", () => {
-  const john = { id: "u-john", name: "John Cooper" };
+  const evan = { id: "u-evan", name: "Evan Shaw" };
   const amy = { id: "u-amy", name: "Amy Reid" };
   it("a Head for Head for someone else, covered by someone in the hub", () => {
-    const p = checkBookingProposal("h4h", { date: "2026-12-20", payback_date: "2027-01-04" }, { userId: john.id, person: amy, cover: john, now: NOW });
-    expect(p.payload).toEqual({ type: "h4h", shift_date: "2026-12-20", for_user_id: "u-amy", cover_user_id: "u-john", cover_name: undefined, payback_date: "2027-01-04", notes: undefined });
-    expect(p.summary).toBe("Head for Head: John Cooper works Amy Reid's shift on Sun 20 Dec 2026, paid back Mon 4 Jan 2027");
+    const p = checkBookingProposal("h4h", { date: "2026-12-20", payback_date: "2027-01-04" }, { userId: evan.id, person: amy, cover: evan, now: NOW });
+    expect(p.payload).toEqual({ type: "h4h", shift_date: "2026-12-20", for_user_id: "u-amy", cover_user_id: "u-evan", cover_name: undefined, payback_date: "2027-01-04", notes: undefined });
+    expect(p.summary).toBe("Head for Head: Evan Shaw works Amy Reid's shift on Sun 20 Dec 2026, paid back Mon 4 Jan 2027");
   });
   it("cover from another station by name; my own shift has no for_user_id", () => {
-    const p = checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: john.id, person: john, cover: null, coverName: "Sam Kerr (B12)", now: NOW });
+    const p = checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: evan.id, person: evan, cover: null, coverName: "Sam Kerr (B12)", now: NOW });
     expect(p.payload).toMatchObject({ for_user_id: undefined, cover_user_id: undefined, cover_name: "Sam Kerr (B12)" });
   });
   it("needs a cover, and not the same person", () => {
-    expect(() => checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: john.id, person: john, now: NOW })).toThrow(/covering/);
-    expect(() => checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: john.id, person: john, cover: john, now: NOW })).toThrow(/own shift/);
+    expect(() => checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: evan.id, person: evan, now: NOW })).toThrow(/covering/);
+    expect(() => checkBookingProposal("h4h", { date: "2026-12-20" }, { userId: evan.id, person: evan, cover: evan, now: NOW })).toThrow(/own shift/);
   });
   it("a flexi day", () => {
-    const p = checkBookingProposal("flexi", { date: "2026-12-21", notes: "Kids' nativity" }, { userId: john.id, person: amy, now: NOW });
+    const p = checkBookingProposal("flexi", { date: "2026-12-21", notes: "Kids' nativity" }, { userId: evan.id, person: amy, now: NOW });
     expect(p.payload).toEqual({ type: "flexi", shift_date: "2026-12-21", for_user_id: "u-amy", notes: "Kids' nativity" });
   });
 });

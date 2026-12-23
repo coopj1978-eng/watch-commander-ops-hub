@@ -12,11 +12,11 @@ const p = (id: string, q: Partial<Candidate> = {}): Candidate =>
 
 // A Blue-like watch: WC + CC with OIC, two LGV drivers, the rest BA.
 const blue: Candidate[] = [
-  p("Brian (WC)", { system_role: "WC", oic: true }),
-  p("Colin (CC)", { system_role: "CC", oic: true }),
-  p("John (WC)", { system_role: "WC", oic: true, driver_lgv: true, driver_erd: true }),
-  p("Iain Lowson", { driver_lgv: true, driver_erd: true }),
-  p("Chris"), p("Ewan"), p("Iain Wilson"), p("Andy", { ba: false }), p("Iain Lawson", { ba: false }),
+  p("Evan (WC)", { system_role: "WC", oic: true }),
+  p("Joe (CC)", { system_role: "CC", oic: true }),
+  p("Tom (WC)", { system_role: "WC", oic: true, driver_lgv: true, driver_erd: true }),
+  p("Neil Lawson", { driver_lgv: true, driver_erd: true }),
+  p("Alex"), p("Amy"), p("Neil Weir"), p("Pat", { ba: false }), p("Neil Larson", { ba: false }),
 ];
 
 describe("auto-crew", () => {
@@ -46,7 +46,7 @@ describe("auto-crew", () => {
     const { picks } = suggestCrew([...P1, ...P2], blue);
     const drivers = picks.filter((x) => x.seat.role === "driver").map((x) => x.member.id);
     expect(drivers).toHaveLength(2);
-    expect(drivers).toContain("Iain Lowson");
+    expect(drivers).toContain("Neil Lawson");
   });
 
   it("reports seats nobody qualified is left for instead of filling them", () => {
@@ -64,15 +64,15 @@ describe("auto-crew", () => {
 
   it("a WC or CC can take charge even without the OIC box ticked", () => {
     const real = [
-      p("Brian (WC)", { system_role: "WC" }),
-      p("Colin (CC)", { system_role: "CC" }),
-      p("John (WC)", { system_role: "WC", oic: true, driver_lgv: true, driver_erd: true }),
-      p("Iain Lowson", { driver_lgv: true, driver_erd: true }),
-      p("Chris"), p("Ewan"), p("Iain Wilson"),
+      p("Evan (WC)", { system_role: "WC" }),
+      p("Joe (CC)", { system_role: "CC" }),
+      p("Tom (WC)", { system_role: "WC", oic: true, driver_lgv: true, driver_erd: true }),
+      p("Neil Lawson", { driver_lgv: true, driver_erd: true }),
+      p("Alex"), p("Amy"), p("Neil Weir"),
     ];
     const { picks } = suggestCrew([...P1, ...P2], real);
     const oics = picks.filter((x) => x.seat.role === "oic").map((x) => x.member.id).sort();
-    expect(oics).toEqual(["Brian (WC)", "Colin (CC)"]);
+    expect(oics).toEqual(["Evan (WC)", "Joe (CC)"]);
     // and nobody officer-level is used as BA while an OIC seat needed them
     expect(picks.filter((x) => x.seat.role === "ba").every((x) => x.member.system_role === "FF")).toBe(true);
   });

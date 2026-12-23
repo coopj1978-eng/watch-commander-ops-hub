@@ -133,7 +133,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
     queryFn: () => backend.crewing.canteenHistory({ watch, limit: 60 }),
     enabled: !!watch && subTab === "canteen",
   });
-  // Group the history by shift: "Sun 1 Nov · 2nd Night — Andy James, Chris Wilson".
+  // Group the history by shift: "Sun 1 Nov · 2nd Night — Amy Reid, Tom Weir".
   const canteenShifts = (() => {
     const out: { key: string; date: string; type: string; names: string[] }[] = [];
     for (const d of canteenHistQuery.data?.duties ?? []) {

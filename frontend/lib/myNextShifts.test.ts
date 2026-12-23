@@ -35,8 +35,8 @@ describe("my next shifts wording", () => {
   });
 
   it("an extra shift names the watch and who you cover", () => {
-    const l = shiftLine(shift({ state: "extra", watch: "Red", shift_type: "1st Day", why: "H4H cover", with_name: "Andy J" }), now);
-    expect(l).toMatchObject({ shift: "Red · 1st Day", tag: "Extra · H4H", detail: "Covering Andy J" });
+    const l = shiftLine(shift({ state: "extra", watch: "Red", shift_type: "1st Day", why: "H4H cover", with_name: "Amy R" }), now);
+    expect(l).toMatchObject({ shift: "Red · 1st Day", tag: "Extra · H4H", detail: "Covering Amy R" });
   });
 
   it("detached says where", () => {

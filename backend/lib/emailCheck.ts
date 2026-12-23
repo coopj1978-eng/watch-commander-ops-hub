@@ -1,6 +1,6 @@
 // Email addresses as the hub keeps them, and catching the typos that lock
-// people out (John, Dec 2026: Mark Thompson was set up as
-// "…@firescotland.gov.yk", so the right address never signed him in).
+// people out (Dec 2026: a firefighter was set up as "…@firescotland.gov.yk",
+// so the right address never signed them in).
 // Pure — the profile page and the sign-up form use it too.
 
 /** How the hub stores an email: no spaces round it, lower case. */

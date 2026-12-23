@@ -3,14 +3,14 @@ import { editDistance, emailTypoHint, looksLikeEmail, nearestEmail, normaliseEma
 
 describe("email checks", () => {
   it("tidies an email the way the hub keeps it", () => {
-    expect(normaliseEmail("  Mark.Thompson@FireScotland.gov.uk ")).toBe("mark.thompson@firescotland.gov.uk");
+    expect(normaliseEmail("  Neil.Lawson@FireScotland.gov.uk ")).toBe("neil.lawson@firescotland.gov.uk");
   });
 
   it("spots something that isn't an email", () => {
-    expect(looksLikeEmail("mark.thompson@firescotland.gov.uk")).toBe(true);
-    expect(looksLikeEmail("mark thompson@firescotland.gov.uk")).toBe(false);
-    expect(looksLikeEmail("mark.thompson")).toBe(false);
-    expect(looksLikeEmail("mark@firescotland")).toBe(false);
+    expect(looksLikeEmail("neil.lawson@firescotland.gov.uk")).toBe(true);
+    expect(looksLikeEmail("neil lawson@firescotland.gov.uk")).toBe(false);
+    expect(looksLikeEmail("neil.lawson")).toBe(false);
+    expect(looksLikeEmail("neil@firescotland")).toBe(false);
   });
 
   it("counts letters out", () => {
@@ -20,23 +20,23 @@ describe("email checks", () => {
   });
 
   it("suggests the right domain for a typo", () => {
-    expect(emailTypoHint("mark.thompson@firescotland.gov.yk")).toBe("mark.thompson@firescotland.gov.uk");
+    expect(emailTypoHint("neil.lawson@firescotland.gov.yk")).toBe("neil.lawson@firescotland.gov.uk");
     expect(emailTypoHint("a.b@firescotlnd.gov.uk")).toBe("a.b@firescotland.gov.uk");
     expect(emailTypoHint("someone@gmial.com")).toBe("someone@gmail.com");
     expect(emailTypoHint("someone@hotmail.con")).toBe("someone@hotmail.com");
   });
 
   it("leaves right and unfamiliar addresses alone", () => {
-    expect(emailTypoHint("mark.thompson@firescotland.gov.uk")).toBeNull();
-    expect(emailTypoHint("me@coopersweddingcars.co.uk")).toBeNull();
+    expect(emailTypoHint("neil.lawson@firescotland.gov.uk")).toBeNull();
+    expect(emailTypoHint("me@flowershop.example")).toBeNull();
     expect(emailTypoHint("not-an-email")).toBeNull();
   });
 
   it("finds the saved email a typed one is a slip away from", () => {
-    const saved = ["mark.thompson@firescotland.gov.yk", "bryan.thomson@firescotland.gov.uk"];
-    expect(nearestEmail("mark.thompson@firescotland.gov.uk", saved)).toBe("mark.thompson@firescotland.gov.yk");
-    expect(nearestEmail("Bryan.Thomson@firescotland.gov.uk", saved)).toBe("bryan.thomson@firescotland.gov.uk");
-    expect(nearestEmail("john.smith@firescotland.gov.uk", saved)).toBeNull();
+    const saved = ["neil.lawson@firescotland.gov.yk", "evan.shaw@firescotland.gov.uk"];
+    expect(nearestEmail("neil.lawson@firescotland.gov.uk", saved)).toBe("neil.lawson@firescotland.gov.yk");
+    expect(nearestEmail("Evan.Shaw@firescotland.gov.uk", saved)).toBe("evan.shaw@firescotland.gov.uk");
+    expect(nearestEmail("joe.barr@firescotland.gov.uk", saved)).toBeNull();
     // Two equally close: don't guess.
     expect(nearestEmail("a.b@x.com", ["a.c@x.com", "a.d@x.com"])).toBeNull();
   });

@@ -245,7 +245,7 @@ export function autoStatusFor(
   return null;
 }
 
-/** "AJ" from "Andy James" — for who-ticked tags. */
+/** "AR" from "Amy Reid" — for who-ticked tags. */
 export const initialsOf = (name?: string | null) =>
   (name ?? "").split(/\s+/).filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?";
 

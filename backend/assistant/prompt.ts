@@ -158,7 +158,7 @@ export const TOOLS: ToolDef[] = [
       },
       email_to: { type: "array", items: { type: "string" }, description: "Email addresses it gets sent to, if known." },
       email_cc: { type: "array", items: { type: "string" }, description: "Addresses to copy in, if any." },
-      email_subject: s("Subject line for the email, e.g. 'Overtime claim — J Cooper, 28 Nov'."),
+      email_subject: s("Subject line for the email, e.g. 'Overtime claim — E Shaw, 28 Nov'."),
       email_message: s("A short covering message, signed with the person's name."),
       file_name: s("A name for the filled copy, if the form or SOP says how to name it."),
     }, ["document_id", "values"]),
