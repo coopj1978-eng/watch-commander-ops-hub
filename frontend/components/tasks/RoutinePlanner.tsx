@@ -5,8 +5,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
 import backend from "@/lib/backend";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { didntLoad } from "@/lib/loads";
 import { rewordLine, useFingers, useIsNarrowForWeek, useIsPhone } from "@/lib/taskUi";
 import { CARD_COVERS } from "@/lib/taskLabels";
 import { formatTaskLink, taskLinks, tidyUrl } from "@/lib/taskLinks";
@@ -111,12 +113,12 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   const dialogRef = useRef<HTMLDivElement>(null);
   usePanelKeys(dialogRef, open, onClose);
 
-  const { data, isLoading } = useQuery({
+  const templatesQ = useQuery({
     queryKey: ["task-templates"],
     queryFn: async () => (await backend.task.listTemplates()).templates as unknown as TaskTemplate[],
     enabled: open,
   });
-  const templates = data ?? [];
+  const templates = templatesQ.data ?? [];
   const serverSlots = useMemo(() => {
     const m = new Map<string, PlanCard[]>();
     const sorted = [...templates].filter((t) => t.routine_slot)
@@ -342,7 +344,10 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
         </header>
 
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: isPhone ? "14px 14px calc(14px + var(--home-bar))" : "18px 28px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-          {isLoading ? (
+          {/* Saving a day replaces the cards it had, so it can't be changed until they're here. */}
+          {didntLoad(templatesQ) ? (
+            <DidntLoad what="The routine" of={templatesQ} variant="plain" />
+          ) : !templatesQ.data ? (
             <p style={{ fontSize: 14, color: "var(--cal-muted)" }}>Loading the routine…</p>
           ) : (
             <>

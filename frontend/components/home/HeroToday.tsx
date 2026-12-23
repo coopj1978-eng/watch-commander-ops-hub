@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { CalendarClock, Check, ChefHat, ChevronRight, ClipboardCheck, KanbanSquare, NotebookPen, type LucideIcon } from "lucide-react";
 import backend from "@/lib/backend";
 import type { crewing, task } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { useCanOpen } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { shiftToday, todayLeft, type TodayItem, type TodayKind } from "@/lib/shiftToday";
@@ -122,6 +124,12 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
         handoverToRead,
       })
     : [];
+  // Parts of the list that didn't arrive: nothing is "not set" or "all done" without them.
+  const parts = [templatesQ, eventsQ, canteenQ, notesQ];
+  const partial = didntLoad(...parts);
+  const canteen = items.at(-1); // always the last line
+  if (didntLoad(canteenQ)) items.pop();
+  else if (canteen && !canteenQ.data) canteen.note = "…";
   const left = todayLeft(items);
   const shown = items.length > MAX_ROWS ? items.slice(0, MAX_ROWS - 1) : items;
   const more = items.length - shown.length;
@@ -134,11 +142,13 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
         <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/50">{heading}</h3>
         {shift && (
           <span className="text-xs text-white/60">
-            {left > 0 ? <><span className="font-mono font-semibold text-white">{left}</span> to do</> : items.length > 1 ? "All done" : null}
+            {left > 0 ? <><span className="font-mono font-semibold text-white">{left}</span> to do</> : items.length > 1 && !partial ? "All done" : null}
           </span>
         )}
       </div>
-      {boardQ.isLoading ? (
+      {didntLoad(boardQ) ? (
+        <DidntLoad what="What's on this shift" of={boardQ} onDark className="px-3.5 pb-3.5 pt-1" />
+      ) : boardQ.isLoading ? (
         <div className="space-y-1.5 px-3.5 pb-3.5 pt-1" aria-hidden>
           {/* web-design-ok: loading placeholder */}
           {[0, 1, 2].map((i) => <div key={i} className="h-8 animate-pulse rounded-md bg-white/[0.06]" />)}
@@ -162,6 +172,7 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
           )}
         </ul>
       )}
+      {shift && partial && <DidntLoad what="Some of this list" of={parts} onDark className="border-t border-white/[0.06] px-3.5 py-3" />}
     </div>
   );
 }

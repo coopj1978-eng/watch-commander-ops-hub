@@ -7,8 +7,10 @@ import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
 import { PATHWAY_STAGES, pathwayGroup, pathwayLabel } from "@/lib/driverPathway";
 import { drivingSkill } from "@/lib/qualifications";
+import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
 import { Chip } from "@/components/ui/chip";
+import { DidntLoad } from "@/components/DidntLoad";
 import { PageHeader } from "@/components/PageHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,11 +56,12 @@ export default function DriverPathwayPage() {
   const [pick, setPick] = useState<{ watch: string | null; stage: string | null }>({ watch: null, stage: null });
 
   // The same list (and cache) as People on "Current".
-  const { data, isLoading } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people", "active"],
     queryFn: () => backend.profile.listWithUsers({ limit: 500, status: "active" }),
     enabled: canView,
   });
+  const data = peopleQ.data;
   // ERD refreshers expired or due within 30 days (the same cache as the Home alerts).
   const { data: expiring } = useQuery({
     queryKey: ["wc-skills-expiring"],
@@ -164,17 +167,18 @@ export default function DriverPathwayPage() {
           </Select>
         )}
       >
-        {!isLoading && <>{drivers} {drivers === 1 ? "driver" : "drivers"} (passed ERD) and {onPathway} on the pathway. </>}
+        {data && <>{drivers} {drivers === 1 ? "driver" : "drivers"} (passed ERD) and {onPathway} on the pathway. </>}
         Change a stage on the person's profile.
       </PageHeader>
 
+      {didntLoad(peopleQ) ? <DidntLoad what="The driver pathway" of={peopleQ} variant="card" /> : <>
       {/* ── Every watch at a glance ─────────────────────────────────────── */}
       <Card>
         <CardHeader>
           <CardTitle>By watch</CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {!data ? (
             <Skeleton className="h-40 w-full" />
           ) : (
             <>
@@ -252,7 +256,7 @@ export default function DriverPathwayPage() {
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          {isLoading ? (
+          {!data ? (
             <Skeleton className="h-40 w-full" />
           ) : groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nobody here.</p>
@@ -292,6 +296,7 @@ export default function DriverPathwayPage() {
           )}
         </CardContent>
       </Card>
+      </>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelRightOpen, Plus, Search, X as XIcon } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NotesToRead } from "@/components/handover/NotesToRead";
@@ -22,6 +23,7 @@ import ShiftProgress from "@/components/tasks/ShiftProgress";
 import ShiftStrip from "@/components/tasks/ShiftStrip";
 import ShiftPlanView from "@/components/tasks/ShiftPlanView";
 import type { CardDoes } from "@/components/tasks/ShiftCard";
+import { didntLoad } from "@/lib/loads";
 import { carriedOver, patchPlanItems } from "@/lib/shiftPlan";
 import { neighbourShift, nextShiftOf, sameWatch, shiftAt, shiftFromKey, shiftWhen as shiftTime, shiftsToShow, type StripShift } from "@/lib/shiftStrip";
 import { autoStatusFor, canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
@@ -30,6 +32,8 @@ import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
 import type { task } from "~backend/client";
 import type { Task, ChecklistItem, TaskTemplate, TaskColumn } from "~backend/task/types";
+
+const NO_TASKS: Task[] = [];
 
 export default function Tasks() {
   const { user } = useAuth();
@@ -67,11 +71,12 @@ export default function Tasks() {
   const canEditStatus = ["WC", "CC", "FF"].includes(userRole);
   const watchName = user?.watch_unit ?? "Watch";
 
-  const { data: tasks = [] as unknown as Task[], isLoading } = useQuery({
+  const tasksQ = useQuery({
     queryKey: ["tasks", user?.watch_unit],
     queryFn: async () => (await backend.task.list({ watch_unit: user?.watch_unit, limit: 1000 })).tasks as unknown as Task[],
     enabled: !!user,
   });
+  const tasks = tasksQ.data ?? NO_TASKS;
 
   // ── The shift board ─────────────────────────────────────────────────────
   // "duty": the watch on duty now — everyone working this shift (head-for-heads
@@ -83,12 +88,13 @@ export default function Tasks() {
   // day … the same for all accounts"). Someone with no watch gets the watch
   // on duty, as there's nothing else to show.
   const [boardView, setBoardView] = useState<"duty" | "mine">("mine");
-  const { data: shiftData, isLoading: shiftLoading } = useQuery({
+  const shiftQ = useQuery({
     queryKey: ["tasks", "shift", boardView, user?.watch_unit],
     queryFn: () => backend.task.shiftBoard({ watch: boardView === "mine" ? user?.watch_unit : undefined }),
     enabled: !!user,
     refetchInterval: 60_000, // rolls over at 08:00 and 18:00
   });
+  const shiftData = shiftQ.data;
   const shift = shiftData?.shift;
   const shiftTasks = useMemo(() => (shiftData?.tasks ?? []) as unknown as Task[], [shiftData]);
   const boardWatch = shift?.watch ?? user?.watch_unit;
@@ -138,11 +144,11 @@ export default function Tasks() {
     backToBoard();
   };
 
-  const { data: columnsData } = useQuery({
+  const columnsQ = useQuery({
     queryKey: ["task-columns"],
     queryFn: async () => (await backend.task.listColumns()).columns,
   });
-  const columns = (columnsData ?? []) as unknown as TaskColumn[];
+  const columns = (columnsQ.data ?? []) as unknown as TaskColumn[];
 
   // ── People (names → initials for cards and the "filter by person" row) ─
   const { data: peopleData } = useQuery({
@@ -262,11 +268,11 @@ export default function Tasks() {
   useEffect(() => {
     if (!linkedTask) return;
     const found = filteredTasks.find((t) => t.id === linkedTask);
-    if (!found && (isLoading || shiftLoading)) return;
+    if (!found && !(tasksQ.data && shiftQ.data)) return;
     setSearchParams((p) => { p.delete("task"); return p; }, { replace: true });
     if (found) { setIsNewTask(false); setSelectedTask(found); }
     else toast({ variant: "info", title: "That task isn't on your board", description: "It may have been finished or removed." });
-  }, [linkedTask, filteredTasks, isLoading, shiftLoading]);
+  }, [linkedTask, filteredTasks, tasksQ.data, shiftQ.data]);
 
   const handleTitleEdit = (taskId: number, newTitle: string) => {
     updateTaskMutation.mutate({ id: taskId, title: newTitle });
@@ -492,7 +498,7 @@ export default function Tasks() {
                   ? { past: "Looking back", now: "On now", ahead: "Looking ahead" }[planWhen ?? "ahead"]
                   : viewMode === "board" && shift
                   ? <>{boardWatch} Watch · {shiftWhen}</>
-                  : <>{watchName} Watch · {tasks.length}{isPhone ? "" : " total"}</>}
+                  : <>{watchName} Watch{viewMode === "list" && tasksQ.data && <> · {tasks.length}{isPhone ? "" : " total"}</>}</>}
               </span>
               <h1 style={{ margin: 0, fontSize: isPhone ? 28 : 36, lineHeight: 1.05, fontWeight: 600, letterSpacing: "-.02em", color: "var(--cal-ink)" }}>
                 {viewMode === "board" ? "Shift board" : "All tasks"}
@@ -625,7 +631,7 @@ export default function Tasks() {
 
           {/* ── Phone: Upcoming and missed checks (tap to open) ──────────────── */}
           {isPhone && watchName !== "Watch" && !planShift && (
-            <TaskUpcomingCard watch={watchName} tasks={tasks} onOpenTask={setSelectedTask} />
+            <TaskUpcomingCard watch={watchName} tasksQ={tasksQ} onOpenTask={setSelectedTask} />
           )}
 
           {/* ── Search + filters (desktop board) ─────────────────────────────── */}
@@ -682,7 +688,9 @@ export default function Tasks() {
           )}
 
           {/* ── Board / List ─────────────────────────────────────────────────── */}
-          {viewMode === "board" ? (planShift ? null : (
+          {viewMode === "board" ? (planShift ? null : didntLoad(shiftQ, columnsQ) ? (
+            <DidntLoad what="The board" of={[shiftQ, columnsQ]} variant="card" />
+          ) : (
             <section
               aria-label="Board"
               style={isPhone ? undefined : {
@@ -692,7 +700,7 @@ export default function Tasks() {
             >
               <TaskBoard
                 tasks={shiftTasks}
-                isLoading={shiftLoading}
+                isLoading={!shiftQ.data || !columnsQ.data}
                 shiftStart={shift?.start}
                 onTaskClick={setSelectedTask}
                 onChecklistToggle={handleChecklistToggle}
@@ -705,10 +713,12 @@ export default function Tasks() {
                 userMap={userMap}
               />
             </section>
-          )) : (
+          )) : didntLoad(tasksQ) ? (
+            <DidntLoad what="The watch's tasks" of={tasksQ} variant="card" />
+          ) : (
             <TaskList
               tasks={tasks}
-              isLoading={isLoading}
+              isLoading={!tasksQ.data}
               onTaskClick={setSelectedTask}
             />
           )}
@@ -717,7 +727,7 @@ export default function Tasks() {
         {/* ═══════════ Missed checks + Upcoming (desktop, folds away) ═══════════ */}
         {showCalPanel && (
           <div style={{ flex: "1 1 300px", maxWidth: 330, minWidth: 0 }}>
-            <TaskSidePanel watch={watchName} tasks={tasks} onOpenTask={setSelectedTask} />
+            <TaskSidePanel watch={watchName} tasksQ={tasksQ} onOpenTask={setSelectedTask} />
           </div>
         )}
       </div>

@@ -6,7 +6,9 @@ import type { appliance } from "@/client";
 import backend from "@/lib/backend";
 import { problemSummary, type Problem } from "@/lib/j4Board";
 import { kitSections, whereKept } from "@/lib/kitList";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { ProblemTag } from "@/components/J4Board";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +29,7 @@ export default function CheckHistory({ appliances }: { appliances: { id: number;
   const filtering = applianceId !== "all" || shift !== "all";
   const callSign = (id: number) => appliances.find((a) => a.id === id)?.call_sign ?? "An appliance no longer here";
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const checksQ = useQuery({
     queryKey: ["checks", "history", applianceId, shift],
     queryFn: () => backend.appliance.listChecks({
       limit: MOST,
@@ -36,6 +38,7 @@ export default function CheckHistory({ appliances }: { appliances: { id: number;
     }),
     placeholderData: (prev) => prev,
   });
+  const data = checksQ.data;
   const months: { name: string; checks: Check[] }[] = [];
   for (const c of data?.checks ?? []) {
     const name = format(new Date(c.started_at), "MMMM yyyy");
@@ -49,7 +52,7 @@ export default function CheckHistory({ appliances }: { appliances: { id: number;
         <div>
           <h2 className="text-sm font-semibold">Checks done, newest first</h2>
           <p className="mt-0.5 text-xs text-muted-foreground" aria-live="polite">
-            {!data ? "Loading…" : data.total > MOST ? `The last ${MOST} of ${data.total}` : `${data.total} ${data.total === 1 ? "check" : "checks"}`}
+            {didntLoad(checksQ) ? "" : !data ? "Loading…" : data.total > MOST ? `The last ${MOST} of ${data.total}` : `${data.total} ${data.total === 1 ? "check" : "checks"}`}
           </p>
         </div>
         <div className="flex items-center gap-2 max-sm:w-full">
@@ -64,12 +67,10 @@ export default function CheckHistory({ appliances }: { appliances: { id: number;
         </div>
       </header>
 
-      {isLoading ? (
+      {didntLoad(checksQ) ? (
+        <DidntLoad what="The checks" of={checksQ} variant="plain" className="border-t border-border/60" />
+      ) : !data ? (
         <div className="space-y-2 border-t border-border/60 p-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
-      ) : isError ? (
-        <p className="border-t border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          The checks didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
-        </p>
       ) : months.length === 0 ? (
         <EmptyState
           variant="plain"
@@ -79,7 +80,7 @@ export default function CheckHistory({ appliances }: { appliances: { id: number;
           className="border-t border-border/60"
         />
       ) : (
-        <div className={cn("transition-opacity", isFetching && "opacity-60")}>
+        <div className={cn("transition-opacity", checksQ.isFetching && "opacity-60")}>
           {months.map((month) => (
             <div key={month.name}>
               <h3 className="border-y border-border/60 bg-muted/50 px-4 py-1.5 text-xs font-medium text-muted-foreground sm:px-5">{month.name}</h3>
@@ -120,10 +121,11 @@ export default function CheckHistory({ appliances }: { appliances: { id: number;
 /** What one check found: anything wrong first, the rest behind a tap. */
 function CheckFound({ check, callSign }: { check: Check; callSign: string }) {
   const [showOk, setShowOk] = useState(false);
-  const { data, isError, refetch } = useQuery({
+  const checkQ = useQuery({
     queryKey: ["check-detail", check.id],
     queryFn: () => backend.appliance.getCheck(check.id),
   });
+  const data = checkQ.data;
   const items = data?.items ?? [];
   const wrong = items.filter((i) => i.status !== "OK");
   // In the kit list's own order, as the server sends it.
@@ -141,10 +143,8 @@ function CheckFound({ check, callSign }: { check: Check; callSign: string }) {
         </DialogDescription>
       </DialogHeader>
       <DialogBody>
-        {isError ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            The check didn't load. <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => refetch()}>Try again</button>
-          </p>
+        {didntLoad(checkQ) ? (
+          <DidntLoad what="The check" of={checkQ} variant="plain" />
         ) : !data ? (
           <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
         ) : (

@@ -101,9 +101,10 @@ function ShiftStatus() {
     queryKey: ["wc-profiles", watch],
     queryFn: async () => backend.profile.list({ watch: watch || undefined, limit: 200 }),
     enabled: !!watch,
+    meta: { extra: true },
   });
 
-  const absencesQ = useTodaysAbsences(!!watch);
+  const absencesQ = useTodaysAbsences(!!watch, true);
 
   const total = profilesQ.data?.total ?? 0;
   const absences = [...latestAbsencePerPerson(absencesQ.data?.absences ?? []).values()];
@@ -129,10 +130,13 @@ function ShiftStatus() {
           {shift.sub && <span className="font-mono text-xs text-muted-foreground">{shift.sub}</span>}
         </span>
       )}
-      <span className="hidden items-baseline gap-1 text-muted-foreground xl:flex">
-        <span className="font-mono text-xs font-medium text-foreground">{on}</span> on,
-        <span className="font-mono text-xs font-medium text-foreground">{off}</span> off
-      </span>
+      {/* Only once both are in: "0 on, 0 off" isn't true while they load. */}
+      {profilesQ.data && absencesQ.data && (
+        <span className="hidden items-baseline gap-1 text-muted-foreground xl:flex">
+          <span className="font-mono text-xs font-medium text-foreground">{on}</span> on,
+          <span className="font-mono text-xs font-medium text-foreground">{off}</span> off
+        </span>
+      )}
     </div>
   );
 }
@@ -152,6 +156,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
     queryFn: () => backend.notification.list(),
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
+    meta: { extra: true },
   });
 
   useQuery({
@@ -166,6 +171,7 @@ export default function TopBar({ onSearch }: TopBarProps) {
     refetchInterval: 5 * 60_000,
     refetchOnWindowFocus: true,
     staleTime: 4 * 60_000,
+    meta: { extra: true },
   });
 
   const markReadMutation = useMutation({

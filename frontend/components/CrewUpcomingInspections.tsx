@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { differenceInCalendarDays, format } from "date-fns";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { useMyCrew } from "@/lib/myCrew";
 import { INSPECTION_TYPE } from "@/components/tasks/ShiftEvents";
 import { Badge } from "@/components/ui/badge";
@@ -26,10 +28,10 @@ export function CrewUpcomingInspections() {
   return (
     <section aria-label="Coming inspections" className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
       <h2 className="text-sm font-semibold">Coming inspections</h2>
-      {crew.isLoading || q.isLoading ? (
+      {didntLoad(crew, q) ? (
+        <DidntLoad what="The inspections" of={[crew, q]} className="mt-3" />
+      ) : crew.isLoading || q.isLoading ? (
         <Skeleton className="mt-3 h-24 w-full" />
-      ) : crew.isError || q.isError ? (
-        <p className="mt-3 text-sm text-muted-foreground">Couldn't load them. Pull down to try again.</p>
       ) : !q.data?.length ? (
         <p className="mt-3 text-sm text-muted-foreground">None booked for your crew.</p>
       ) : (

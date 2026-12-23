@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Phone } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
 import { groupContacts, splitNumbers, type ContactLine } from "@/lib/contacts";
+import { didntLoad } from "@/lib/loads";
 
 // The top of the station's Contacts page, on Home (Nov 2026). It replaces the
 // old "Duty contacts" card, which kept its own list in the browser and was
@@ -12,12 +14,11 @@ import { groupContacts, splitNumbers, type ContactLine } from "@/lib/contacts";
 const SHOWN = 6;
 
 export function QuickDial() {
-  const { data, isLoading, isError } = useQuery({
+  const q = useQuery({
     queryKey: ["contacts"],
     queryFn: async () => (await backend.contacts.list()).contacts as ContactLine[],
-    retry: false,
   });
-  if (isError) return null;
+  const { data, isLoading } = q;
 
   const lines = groupContacts(data ?? []).flatMap((s) => s.lines).slice(0, SHOWN);
 
@@ -30,7 +31,9 @@ export function QuickDial() {
         </Link>
       </div>
 
-      {isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="The numbers" of={q} className="mt-3" />
+      ) : isLoading ? (
         <ul className="mt-3 space-y-2" aria-hidden>
           {/* web-design-ok: loading placeholder */}
           {[...Array(4)].map((_, i) => <li key={i} className="h-9 animate-pulse rounded-lg bg-muted" />)}

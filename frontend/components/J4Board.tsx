@@ -9,9 +9,11 @@ import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { KitItemDialog } from "@/components/KitItemDialog";
 import { WatchDot } from "@/components/WatchBadge";
+import { didntLoad } from "@/lib/loads";
 import { useIsCrewCommander } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { cn } from "@/lib/utils";
@@ -56,11 +58,13 @@ export default function J4Board() {
   // The line being tied to an item on its appliance's kit list.
   const [linking, setLinking] = useState<BoardLine | null>(null);
 
-  const { data: appliancesData, isLoading: loadingAppliances } = useQuery({
+  const appliancesQ = useQuery({
     queryKey: ["appliances"],
     queryFn: () => backend.appliance.listAppliances({}),
   });
-  const { data: defects = [], isLoading: loadingDefects } = useBoardDefects();
+  const appliancesData = appliancesQ.data;
+  const boardQ = useBoardDefects();
+  const defects = boardQ.data ?? [];
 
   const onBoard = defects.filter(outstanding);
   const cleared = defects.filter((d) => !outstanding(d));
@@ -91,7 +95,8 @@ export default function J4Board() {
     onError: (e: any) => toast({ title: "Couldn't update the board", description: e?.message, variant: "destructive" }),
   });
 
-  if (loadingAppliances || loadingDefects) {
+  if (didntLoad(appliancesQ, boardQ)) return <DidntLoad what="The J4 board" of={[appliancesQ, boardQ]} variant="card" />;
+  if (!appliancesData || !boardQ.data) {
     return (
       <div className="space-y-3">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-xl" />)}

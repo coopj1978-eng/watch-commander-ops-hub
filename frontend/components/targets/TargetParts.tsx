@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReferenceHolder } from "@/components/references/ReferenceHolder";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { PACE_LABEL, type Pace, type PaceState } from "@/lib/quarters";
 
 // Shared pieces for the Targets page cards: the progress ring with a pace
@@ -121,6 +122,16 @@ export function TargetRing({
         )}
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  );
+}
+
+/** The count in the middle of a card's ring. Until it's in there's a dash or "…", never a 0 that's only missing. */
+export function RingCount({ of: q, done, target }: { of: Asked; done: number; target: number }) {
+  return (
+    <div>
+      <div className="font-mono text-3xl font-semibold tabular-nums leading-none">{q.data !== undefined ? done : didntLoad(q) ? "–" : "…"}</div>
+      {target > 0 && <div className="mt-1 text-xs text-muted-foreground">of {target}</div>}
     </div>
   );
 }

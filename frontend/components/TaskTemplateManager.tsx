@@ -4,8 +4,10 @@ import { createPortal } from "react-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { didntLoad } from "@/lib/loads";
 import { PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, useFingers } from "@/lib/taskUi";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
@@ -177,13 +179,13 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
   usePanelKeys(dialogRef, isOpen, onClose);
   const fingers = useFingers();
 
-  const { data, isLoading } = useQuery({
+  const templatesQ = useQuery({
     queryKey: ["task-templates"],
     queryFn: async () => (await backend.task.listTemplates()).templates,
     enabled: isOpen,
   });
   // Weekly-routine slots are edited in the Routines planner, not here.
-  const templates = ((data ?? []) as unknown as TaskTemplate[]).filter((t) => !t.routine_slot && t.reference_no == null);
+  const templates = ((templatesQ.data ?? []) as unknown as TaskTemplate[]).filter((t) => !t.routine_slot && t.reference_no == null);
 
   // Same query (and cache) as the Tasks page — only used for column names in the copy.
   const { data: columnsData } = useQuery({
@@ -389,7 +391,8 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
   const intervalUnit = form.freq === "DAILY" ? "days" : form.freq === "MONTHLY" ? "months" : "weeks";
   const watch = user?.watch_unit;
   // Nothing set up yet: one message with one button, not a list and a form side by side.
-  const none = !isLoading && templates.length === 0;
+  const failed = didntLoad(templatesQ);
+  const none = failed || (!!templatesQ.data && templates.length === 0);
 
   // Portalled to <body> so it sits above the phone bottom nav (same z-index).
   return createPortal(
@@ -431,7 +434,9 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
         <div className="ttm-body" data-view={inForm ? "form" : "list"} data-single={canManage && !none ? undefined : ""}>
           {/* ── List ─────────────────────────────────────────────────────── */}
           {!(none && inForm) && <div className="ttm-list">
-            {isLoading ? (
+            {failed ? (
+              <DidntLoad what="The checks" of={templatesQ} variant="plain" />
+            ) : !templatesQ.data ? (
               [0, 1, 2].map((i) => <div key={i} className="ttm-skel" aria-hidden="true" />)
             ) : none ? (
               <div className="ttm-empty">
@@ -495,7 +500,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                 );
               })
             )}
-            {!isLoading && templates.length > 0 && (
+            {templates.length > 0 && (
               <span className="ttm-note">“Add now” puts a card in {firstColName} straight away. The check still comes round when it's due.</span>
             )}
             {canManage && !none && (

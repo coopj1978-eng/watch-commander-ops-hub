@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { useToast } from "@/components/ui/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -50,11 +52,12 @@ export default function FFSickLineUpload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["my-absences", user?.id],
     queryFn: () => backend.absence.list({ user_id: user!.id, limit: 20 }),
     enabled: !!user?.id,
   });
+  const { data, isLoading } = q;
 
   // Only sickness rows — AbsenceRequest handles everything else.
   const absences = ((data?.absences ?? []) as SickAbsence[]).filter(
@@ -85,7 +88,9 @@ export default function FFSickLineUpload() {
           Your Watch or Crew Commander books you sick. Add a photo of your sick line here and it goes straight to them.
         </p>
 
-        {isLoading ? (
+        {didntLoad(q) ? (
+          <DidntLoad what="Your sick days" of={q} />
+        ) : isLoading ? (
           <div className="space-y-2">
             {[...Array(3)].map((_, i) => (
               <Skeleton key={i} className="h-16 w-full rounded-lg" />

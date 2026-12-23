@@ -7,10 +7,12 @@ import type { training } from "@/client";
 import backend from "@/lib/backend";
 import { localTodayIso } from "@/lib/absences";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { useUserRole } from "@/lib/rbac";
 import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { LogTrainingDialog } from "@/components/LogTrainingDialog";
 import { PageHeader } from "@/components/PageHeader";
@@ -65,6 +67,8 @@ export default function Training() {
         limit: upcomingLimit,
         offset: 0,
       }),
+    // "Show more" adds to what's there; another watch starts again.
+    placeholderData: (was, before) => (before?.queryKey[2] === watchFilter ? was : undefined),
   });
 
   const historyQuery = useQuery({
@@ -75,6 +79,7 @@ export default function Training() {
         limit: historyLimit,
         offset: 0,
       }),
+    placeholderData: (was, before) => (before?.queryKey[2] === watchFilter ? was : undefined),
     // The list only filters by one status, so the planned ones come out here.
     // "more" is about what's still on the server, planned or not.
     select: (data) => ({
@@ -153,8 +158,7 @@ export default function Training() {
           records={upcoming}
           mixed={!watchFilter}
           total={upcomingTotal}
-          isLoading={upcomingQuery.isLoading}
-          isFetching={upcomingQuery.isFetching}
+          asked={upcomingQuery}
           canEdit={canEdit}
           onLog={setLogging}
           onCancel={handleCancel}
@@ -167,8 +171,7 @@ export default function Training() {
         <HistoryPanel
           records={history}
           mixed={!watchFilter}
-          isLoading={historyQuery.isLoading}
-          isFetching={historyQuery.isFetching}
+          asked={historyQuery}
           expandedId={expandedId}
           onToggleExpand={(id) => setExpandedId(expandedId === id ? null : id)}
           hasMore={moreHistory}
@@ -245,12 +248,13 @@ function LoadMore({ left, busy, onClick }: { left?: number; busy: boolean; onCli
   );
 }
 
-function UpcomingPanel({ records, mixed, total, isLoading, isFetching, canEdit, onLog, onCancel, hasMore, onLoadMore }: {
-  records: TrainingRecord[]; mixed: boolean; total: number; isLoading: boolean; isFetching: boolean;
+function UpcomingPanel({ records, mixed, total, asked, canEdit, onLog, onCancel, hasMore, onLoadMore }: {
+  records: TrainingRecord[]; mixed: boolean; total: number; asked: Asked;
   canEdit: boolean; onLog: (r: TrainingRecord) => void; onCancel: (r: TrainingRecord, late: boolean) => void;
   hasMore: boolean; onLoadMore: () => void;
 }) {
-  if (isLoading) return <ListSkeleton />;
+  if (didntLoad(asked)) return <DidntLoad what="What's coming up" of={asked} variant="card" />;
+  if (!asked.data) return <ListSkeleton />;
 
   // A planned session whose date has gone isn't "coming up": it's waiting to be
   // logged, or called off if it didn't happen. Only a WC or CC can do either, so
@@ -296,17 +300,18 @@ function UpcomingPanel({ records, mixed, total, isLoading, isFetching, canEdit, 
           description={canEdit ? "Plan a session with the button above." : "Sessions show here once they're planned."}
         />
       )}
-      {hasMore && <LoadMore left={total - records.length} busy={isFetching} onClick={onLoadMore} />}
+      {hasMore && <LoadMore left={total - records.length} busy={asked.isFetching} onClick={onLoadMore} />}
     </div>
   );
 }
 
-function HistoryPanel({ records, mixed, isLoading, isFetching, expandedId, onToggleExpand, hasMore, onLoadMore }: {
-  records: TrainingRecord[]; mixed: boolean; isLoading: boolean; isFetching: boolean;
+function HistoryPanel({ records, mixed, asked, expandedId, onToggleExpand, hasMore, onLoadMore }: {
+  records: TrainingRecord[]; mixed: boolean; asked: Asked;
   expandedId: number | null; onToggleExpand: (id: number) => void;
   hasMore: boolean; onLoadMore: () => void;
 }) {
-  if (isLoading) return <ListSkeleton />;
+  if (didntLoad(asked)) return <DidntLoad what="The sessions" of={asked} variant="card" />;
+  if (!asked.data) return <ListSkeleton />;
 
   return (
     <div className="space-y-4">
@@ -320,7 +325,7 @@ function HistoryPanel({ records, mixed, isLoading, isFetching, expandedId, onTog
       ) : (
         <EmptyState icon={CheckCircle2} title="Nothing logged yet" description="Sessions show here once they've been logged." />
       )}
-      {hasMore && <LoadMore busy={isFetching} onClick={onLoadMore} />}
+      {hasMore && <LoadMore busy={asked.isFetching} onClick={onLoadMore} />}
     </div>
   );
 }
@@ -352,10 +357,10 @@ function DoneSession({ record: r, mixed, open, onToggle }: { record: TrainingRec
       </button>
       {open && (
         <div id={id} className="space-y-4 border-t border-border/60 bg-muted/30 px-4 py-4 sm:px-5">
-          {detail.isLoading ? (
+          {didntLoad(detail) ? (
+            <DidntLoad what="Who was there" of={detail} />
+          ) : !detail.data ? (
             <div className="space-y-2" aria-busy="true">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}</div>
-          ) : detail.isError ? (
-            <p className="text-sm text-muted-foreground">It didn't load. Check your connection, then close it and open it again.</p>
           ) : (
             <>
               <div>

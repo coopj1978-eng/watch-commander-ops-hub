@@ -11,9 +11,11 @@ import {
   foundLabel, foundLineIds, type Answer, type BoardEntry,
 } from "@/lib/j4Check";
 import { kitSections } from "@/lib/kitList";
+import { didntLoad } from "@/lib/loads";
 import { currentDayNight } from "@/lib/shiftRota";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { ProblemTag, useBoardDefects } from "@/components/J4Board";
 import { KitLocker, KitLockers, KitShelf } from "@/components/KitLocker";
@@ -122,20 +124,18 @@ function Check(props: CheckProps) {
   // The kit and the board are both needed before the first answer is set.
   if (kit.data && kit.data.items.length > 0 && board.data) return <WalkRound {...props} kit={kit.data.items} board={board.data} />;
 
-  const failed = kit.isError || board.isError;
+  const failed = didntLoad(kit, board);
   return (
     <>
       <DialogHeader>
         <DialogTitle>{props.callSign} J4 check</DialogTitle>
-        <DialogDescription className={cn(!failed && !kit.data && "sr-only")}>
-          {failed ? "The kit list didn't load." : kit.data ? "There's nothing to check on it yet." : "Loading the kit list"}
+        <DialogDescription className={cn((failed || !kit.data) && "sr-only")}>
+          {failed ? "The kit list didn't load" : kit.data ? "There's nothing to check on it yet." : "Loading the kit list"}
         </DialogDescription>
       </DialogHeader>
       <DialogBody>
         {failed ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Check your connection, then <button type="button" className="tap font-medium text-brand hover:underline" onClick={() => { kit.refetch(); board.refetch(); }}>try again</button>.
-          </p>
+          <DidntLoad what="The kit list" of={[kit, board]} variant="plain" />
         ) : kit.data && kit.data.items.length === 0 ? (
           <EmptyState icon={Package} variant="plain" title="No kit on its list" description="A Watch or Crew Commander adds it with the button beside Start J4 check." />
         ) : (

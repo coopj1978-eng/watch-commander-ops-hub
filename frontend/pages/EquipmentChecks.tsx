@@ -23,7 +23,9 @@ import { boardGroups, boardSummary, outstanding } from "@/lib/j4Board";
 import EquipmentManager from "@/components/EquipmentManager";
 import AddApplianceModal from "@/components/AddApplianceModal";
 import ReportDefectDialog from "@/components/ReportDefectDialog";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { didntLoad } from "@/lib/loads";
 
 type Tab = "appliances" | "board" | "history";
 
@@ -40,7 +42,7 @@ export default function EquipmentChecks() {
   const [addApplianceOpen, setAddApplianceOpen] = useState(false);
   const [reportDefectOpen, setReportDefectOpen] = useState(false);
 
-  const { data: appliancesData, isLoading } = useQuery({
+  const appliancesQ = useQuery({
     queryKey: ["appliances"],
     queryFn: async () => {
       const result = await backend.appliance.listAppliances({});
@@ -48,11 +50,11 @@ export default function EquipmentChecks() {
     },
   });
 
-  const { data: boardDefects = [], isLoading: loadingBoard } = useBoardDefects();
+  const boardQ = useBoardDefects();
 
-  const appliances = appliancesData?.appliances || [];
+  const appliances = appliancesQ.data?.appliances || [];
   // On the board = not cleared (outstanding or ordered).
-  const onBoard = boardDefects.filter(outstanding);
+  const onBoard = (boardQ.data ?? []).filter(outstanding);
   const overdueDefects = onBoard.filter((d) => d.overdue);
   const summary = boardSummary(boardGroups(appliances, onBoard));
 
@@ -108,13 +110,15 @@ export default function EquipmentChecks() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">
-                {loadingBoard
+                {didntLoad(boardQ)
+                  ? "The J4 board didn't load"
+                  : !boardQ.data
                   ? "J4 board"
                   : onBoard.length === 0
                     ? "J4 board: nothing missing or defective"
                     : `J4 board: ${onBoard.length} ${onBoard.length === 1 ? "item" : "items"} missing or defective`}
               </span>
-              {summary && (
+              {boardQ.data && summary && (
                 <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   <span>{summary}</span>
                   {overdueDefects.length > 0 && (
@@ -126,7 +130,9 @@ export default function EquipmentChecks() {
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           </button>
 
-          {isLoading ? (
+          {didntLoad(appliancesQ) ? (
+            <DidntLoad what="The appliances" of={appliancesQ} variant="card" />
+          ) : !appliancesQ.data ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 w-full rounded-2xl" />)}
             </div>

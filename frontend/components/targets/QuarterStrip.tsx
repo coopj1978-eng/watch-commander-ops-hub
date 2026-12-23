@@ -3,6 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import backend from "@/lib/backend";
 import type { activity, inspection_plans } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q } from "@/lib/targets";
 import { currentFyQuarter, fyLabel, fyQuarter, multiStoryPeriod, pace, quarterTime, type QuarterNo } from "@/lib/quarters";
@@ -78,15 +79,16 @@ export function QuarterStrip({
         {QS.map((q, i) => {
           const fq = fyQuarter(fy, q);
           const time = quarterTime(fq);
-          const hf = results[i * 3].data as activity.ListActivitiesResponse | undefined;
-          const cm = results[i * 3 + 1].data as activity.ListActivitiesResponse | undefined;
-          const ms = results[i * 3 + 2].data as inspection_plans.ListAssignmentsResponse | undefined;
+          const [hfQ, cmQ, msQ] = results.slice(i * 3, i * 3 + 3);
+          const hf = hfQ.data as activity.ListActivitiesResponse | undefined;
+          const cm = cmQ.data as activity.ListActivitiesResponse | undefined;
+          const ms = msQ.data as inspection_plans.ListAssignmentsResponse | undefined;
           const msDone = ms?.totals?.complete ?? 0;
           const msTotal = msDone + (ms?.totals?.pending ?? 0);
           const rows = [
-            { k: "HFSV", done: hf?.total_completed ?? 0, target: HFSV_TARGET_Q, extra: true },
-            { k: "Community", done: cm?.total_completed ?? 0, target: COMMUNITY_TARGET_Q, extra: (cm?.total_tap_completed ?? 0) >= COMMUNITY_TAP_MIN },
-            { k: "Multi-storey", done: msDone, target: msTotal, extra: true },
+            { k: "HFSV", q: hfQ, done: hf?.total_completed ?? 0, target: HFSV_TARGET_Q, extra: true },
+            { k: "Community", q: cmQ, done: cm?.total_completed ?? 0, target: COMMUNITY_TARGET_Q, extra: (cm?.total_tap_completed ?? 0) >= COMMUNITY_TAP_MIN },
+            { k: "Multi-storey", q: msQ, done: msDone, target: msTotal, extra: true },
           ];
           const isNow = fy === now.fy && q === now.q;
           const isSel = q === selected;
@@ -116,14 +118,17 @@ export function QuarterStrip({
               </div>
               <div className="mt-3 space-y-2">
                 {rows.map((r) => {
-                  const p = pace(r.done, r.target, time.elapsed, time.phase, r.extra);
+                  const known = r.q.data !== undefined;
+                  const p = pace(r.done, known ? r.target : 0, time.elapsed, time.phase, r.extra);
                   const pct = r.target > 0 ? Math.min(100, (r.done / r.target) * 100) : 0;
                   return (
                     <div key={r.k}>
                       <div className="flex items-baseline justify-between text-[11px]">
                         <span className="text-muted-foreground">{r.k}</span>
                         <span className="font-mono tabular-nums">
-                          {r.target === 0 ? <span className="text-muted-foreground">—</span> : `${r.done}/${r.target}`}
+                          {didntLoad(r.q) ? <span className="font-sans text-muted-foreground">Didn't load</span>
+                            : !known ? <span className="text-muted-foreground">…</span>
+                              : r.target === 0 ? <span className="text-muted-foreground">—</span> : `${r.done}/${r.target}`}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">

@@ -17,7 +17,9 @@ import { RequestCard } from "@/components/requests/RequestCard";
 import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
 import { REQUEST_LABEL, STATUS_LABEL, dayText, requestsCsv, signedAs } from "@/lib/shiftRequests";
 import type { shift_adjustments } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { didntLoad } from "@/lib/loads";
 
 // Flexi Day and Head for Head requests (Nov 2026), with no paper: asking, the
 // WC's review, and the record kept for audit. Everything else about a shift
@@ -77,12 +79,13 @@ const flagsOf = (r: Req) => (r.checks ?? []).filter((c) => c.state === "fail" ||
 // What your watch has booked (since 9 Nov 2026 they go straight on, so this
 // is the paper trail: flagged ones first), plus anything older still waiting.
 function ReviewTab({ onOpen }: { onOpen: (id: number) => void }) {
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["shift-requests", "review"],
     queryFn: () => backend.shift_adjustments.listRequests({ scope: "review" }),
   });
-  if (isLoading) return <Loading />;
-  const rows = data?.requests ?? [];
+  if (didntLoad(q)) return <DidntLoad what="Your watch's bookings" of={q} variant="card" />;
+  if (!q.data) return <Loading />;
+  const rows = q.data.requests;
   const booked = rows.filter((r) => r.status === "approved" && r.payback_status !== "with_wc");
   const flagged = booked.filter((r) => flagsOf(r).length > 0);
   const toSign = rows.filter((r) => r.status === "with_wc" || r.payback_status === "with_wc");
@@ -103,12 +106,13 @@ function ReviewTab({ onOpen }: { onOpen: (id: number) => void }) {
 
 function MineTab({ onOpen }: { onOpen: (id: number) => void }) {
   const { user } = useAuth();
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["shift-requests", "mine"],
     queryFn: () => backend.shift_adjustments.listRequests({ scope: "mine" }),
   });
-  if (isLoading) return <Loading />;
-  const rows = data?.requests ?? [];
+  if (didntLoad(q)) return <DidntLoad what="Your bookings" of={q} variant="card" />;
+  if (!q.data) return <Loading />;
+  const rows = q.data.requests;
   const needsMe = (r: Req) =>
     (r.status === "with_cover" && r.cover_user_id === user?.id) ||
     ((r.status === "authorised" || r.status === "referred") && r.user_id === user?.id);
@@ -126,10 +130,11 @@ function RecordsTab({ onOpen }: { onOpen: (id: number) => void }) {
   const [year, setYear] = useState(thisYear);
   const [type, setType] = useState("all");
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useQuery({
+  const recordsQ = useQuery({
     queryKey: ["shift-requests", "records", year],
     queryFn: () => backend.shift_adjustments.listRequests({ scope: "records", year }),
   });
+  const data = recordsQ.data;
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (data?.requests ?? []).filter((r) =>
@@ -164,7 +169,9 @@ function RecordsTab({ onOpen }: { onOpen: (id: number) => void }) {
         <Button variant="outline" disabled={rows.length === 0} onClick={download}><Download className="mr-2 h-4 w-4" />Download</Button>
       </div>
       <p className="text-xs text-muted-foreground">Kept for good, including anything declined, withdrawn or cancelled. Your watch's, and any you signed.</p>
-      {isLoading ? <Loading /> : rows.length === 0 ? (
+      {didntLoad(recordsQ) ? (
+        <DidntLoad what="The records" of={recordsQ} variant="card" />
+      ) : !data ? <Loading /> : rows.length === 0 ? (
         <Empty title={`No records for ${year}`} body="Each one is saved here once it's booked." />
       ) : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
@@ -245,10 +252,11 @@ function BalancesTab() {
   const thisYear = new Date().getFullYear();
   const [watch, setWatch] = useState(user?.watch_unit ?? "Blue");
   const [year, setYear] = useState(thisYear);
-  const { data, isLoading } = useQuery({
+  const balancesQ = useQuery({
     queryKey: ["shift-requests", "balances", watch, year],
     queryFn: () => backend.shift_adjustments.flexiBalances({ watch, year }),
   });
+  const data = balancesQ.data;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -264,7 +272,9 @@ function BalancesTab() {
       <p className="text-xs text-muted-foreground">
         Enter how many flexi days each person had already used this year. The app adds the ones booked here on top.
       </p>
-      {isLoading || !data ? <Loading /> : (
+      {didntLoad(balancesQ) ? (
+        <DidntLoad what="The balances" of={balancesQ} variant="card" />
+      ) : !data ? <Loading /> : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
           <li className="grid grid-cols-[minmax(0,1fr)_64px_44px_64px] items-center gap-2 px-3 py-2 text-xs text-muted-foreground sm:px-4">
             <span>Person</span><span className="text-center">Before</span><span className="text-center">App</span><span className="text-right">Total</span>

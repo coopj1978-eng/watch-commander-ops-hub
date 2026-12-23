@@ -4,8 +4,10 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { ChefHat, Plus, X } from "lucide-react";
 import backend from "@/lib/backend";
 import type { crewing } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
+import { DidntLoad } from "@/components/DidntLoad";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -66,7 +68,7 @@ export function useCanteen(watch: string, shiftDate: string, shiftType: ShiftTyp
     }
     add.mutate(userId);
   };
-  return { duties, byUser, rota: rotaQ.data?.members ?? [], add, remove, toggle, busy: add.isPending || remove.isPending };
+  return { duties, byUser, rota: rotaQ.data?.members ?? [], dutiesQ, rotaQ, add, remove, toggle, busy: add.isPending || remove.isPending };
 }
 
 /** Lets each crewed name on the board show / toggle its chef's hat. */
@@ -112,7 +114,7 @@ export function CanteenCard({
   canEdit: boolean;
 }) {
   const [picking, setPicking] = useState(false);
-  const { duties, rota, add, remove, busy } = canteen;
+  const { duties, rota, dutiesQ, rotaQ, add, remove, busy } = canteen;
   const lastOf = new Map(rota.map((m) => [m.user_id, m.last_date]));
   const free = rota.filter((m) => !offDuty.has(m.user_id) && !canteen.byUser.has(m.user_id));
   const next = free[0];
@@ -131,7 +133,7 @@ export function CanteenCard({
               Rota &amp; history →
             </button>
           )}
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">{duties.length}/{MAX}</span>
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">{dutiesQ.data ? duties.length : "–"}/{MAX}</span>
         </div>
       </header>
       {/* Phones: the note gets its own line, so the heading isn't squeezed. */}
@@ -155,7 +157,8 @@ export function CanteenCard({
           </span>
         ))}
 
-        {canEdit && duties.length < MAX && (
+        {didntLoad(dutiesQ) && <DidntLoad what="Who's on canteen" of={dutiesQ} />}
+        {canEdit && dutiesQ.data && duties.length < MAX && (
           <>
             {next && (
               <button
@@ -179,7 +182,7 @@ export function CanteenCard({
             </button>
           </>
         )}
-        {!duties.length && !canEdit && <span className="text-sm text-muted-foreground">Nobody on canteen yet.</span>}
+        {dutiesQ.data && !duties.length && !canEdit && <span className="text-sm text-muted-foreground">Nobody on canteen yet.</span>}
       </div>
 
       <Dialog open={picking} onOpenChange={setPicking}>
@@ -189,6 +192,7 @@ export function CanteenCard({
             <DialogDescription>Whoever has gone longest without it is at the top. Tap a name to put them on.</DialogDescription>
           </DialogHeader>
           <DialogBody className="p-0">
+            {didntLoad(rotaQ) && <DidntLoad what="The watch" of={rotaQ} variant="plain" />}
             <ul className="divide-y divide-border/60">
               {rota.map((m) => {
                 const reason = canteen.byUser.has(m.user_id) ? "On canteen" : offDuty.get(m.user_id);

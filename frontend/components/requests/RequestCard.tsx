@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -12,6 +13,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { REQUEST_LABEL, STATUS_LABEL, dayText, deadlineText, signedAs, stampText } from "@/lib/shiftRequests";
 import type { shift_adjustments } from "@/client";
 import { CheckList } from "./CheckList";
@@ -244,12 +246,15 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
   const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
   useEffect(() => setConfirmingWithdraw(false), [id]);
 
-  const { data: d, isLoading, error } = useQuery({
+  const bookingQ = useQuery({
     queryKey: ["shift-request", id],
     queryFn: () => backend.shift_adjustments.getRequest(id!),
     enabled: id !== null,
     retry: false,
   });
+  const d = bookingQ.data;
+  const failed = didntLoad(bookingQ);
+  const refusal = useRefusal(bookingQ);
 
   const mutation = useMutation({
     mutationFn: ({ run }: { run: () => Promise<Detail>; done?: string }) => run(),
@@ -275,7 +280,7 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
         <DialogHeader>
           <DialogTitle>{r ? `${REQUEST_LABEL[r.type]}: ${r.user_name}` : "Request"}</DialogTitle>
           <DialogDescription>
-            {r ? `${dayText(r.shift_date)}, ${r.shift_type}, ${r.watch} Watch` : "Loading…"}
+            {r ? `${dayText(r.shift_date)}, ${r.shift_type}, ${r.watch} Watch` : failed ? "" : "Loading…"}
           </DialogDescription>
           {r && (
             <p className="text-sm font-medium text-foreground">
@@ -287,8 +292,12 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
         </DialogHeader>
 
         <DialogBody>
-          {isLoading && <Skeleton className="h-48 w-full" />}
-          {error && <p className="text-sm text-muted-foreground">{(error as Error).message}</p>}
+          {/* The hub said no (it's gone, or it isn't theirs to see), or it didn't answer. */}
+          {failed ? (
+            refusal
+              ? <p className="text-sm text-muted-foreground">{refusal.message}</p>
+              : <DidntLoad what="The booking" of={bookingQ} variant="plain" />
+          ) : !d && <Skeleton className="h-48 w-full" />}
           {d && r && (
             <>
               {d.can.confirm_cover && <CoverAnswer d={d} act={act} busy={busy} />}

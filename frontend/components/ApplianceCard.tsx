@@ -8,6 +8,7 @@ import backend from "@/lib/backend";
 import { format, isToday, isYesterday } from "date-fns";
 import { useBoardDefects } from "@/components/J4Board";
 import { outstanding } from "@/lib/j4Board";
+import { didntLoad, type Asked } from "@/lib/loads";
 
 interface ApplianceCardProps {
   appliance: {
@@ -39,7 +40,7 @@ export default function ApplianceCard({
   onManageEquipment,
   canManage,
 }: ApplianceCardProps) {
-  const { data: equipmentData, isPending: equipmentPending } = useQuery({
+  const kitQ = useQuery({
     queryKey: ["equipment", appliance.id],
     queryFn: async () => {
       const result = await backend.appliance.listEquipment({
@@ -49,7 +50,7 @@ export default function ApplianceCard({
     },
   });
 
-  const { data: checksData, isPending: checksPending } = useQuery({
+  const checksQ = useQuery({
     queryKey: ["checks", appliance.id, "latest"],
     queryFn: async () => {
       const result = await backend.appliance.listChecks({
@@ -61,10 +62,11 @@ export default function ApplianceCard({
   });
 
   // On the J4 board for this appliance: everything not yet cleared.
-  const { data: boardDefects = [], isPending: boardPending } = useBoardDefects();
+  const boardQ = useBoardDefects();
 
-  const latestCheck = checksData?.checks?.[0];
-  const openDefects = boardDefects.filter((d) => d.appliance_id === appliance.id && outstanding(d)).length;
+  const latestCheck = checksQ.data?.checks?.[0];
+  const kitCount = kitQ.data?.items?.length ?? 0;
+  const openDefects = (boardQ.data ?? []).filter((d) => d.appliance_id === appliance.id && outstanding(d)).length;
   const TypeIcon = appliance.type === "Decon" ? Shield : Truck;
 
   return (
@@ -80,7 +82,7 @@ export default function ApplianceCard({
       </div>
 
       <dl className="flex-1 divide-y divide-border/70 px-[var(--card-x)] text-sm">
-        <Line label="Last J4 check" loading={checksPending}>
+        <Line label="Last J4 check" of={checksQ}>
           {latestCheck ? (
             <>
               <span className="block font-medium tabular-nums">{whenChecked(latestCheck.started_at)}</span>
@@ -90,10 +92,10 @@ export default function ApplianceCard({
             <span className="font-medium text-warning">Not checked yet</span>
           )}
         </Line>
-        <Line label="Kit on the list" loading={equipmentPending}>
-          <span className="font-medium tabular-nums">{equipmentData?.items?.length ?? 0} {equipmentData?.items?.length === 1 ? "item" : "items"}</span>
+        <Line label="Kit on the list" of={kitQ}>
+          <span className="font-medium tabular-nums">{kitCount} {kitCount === 1 ? "item" : "items"}</span>
         </Line>
-        <Line label="On the J4 board" loading={boardPending}>
+        <Line label="On the J4 board" of={boardQ}>
           {openDefects > 0 ? (
             <span className="inline-flex rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-destructive">
               {openDefects} {openDefects === 1 ? "item" : "items"}
@@ -116,11 +118,13 @@ export default function ApplianceCard({
   );
 }
 
-function Line({ label, loading, children }: { label: string; loading: boolean; children: ReactNode }) {
+function Line({ label, of: q, children }: { label: string; of: Asked; children: ReactNode }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-4 py-2">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right">{loading ? <Skeleton className="h-4 w-24" /> : children}</dd>
+      <dd className="min-w-0 text-right">
+        {didntLoad(q) ? <span className="text-muted-foreground">Didn't load</span> : q.data === undefined ? <Skeleton className="h-4 w-24" /> : children}
+      </dd>
     </div>
   );
 }

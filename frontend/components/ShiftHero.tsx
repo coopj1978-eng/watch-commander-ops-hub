@@ -7,6 +7,8 @@ import { useCanOpen } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { crewingBoardShiftFor, crewingShiftFor, getWatchShiftStatus, type ShiftDay } from "@/lib/shiftRota";
 import { latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { ShiftWeather } from "@/components/home/ShiftWeather";
 import { HeroToday } from "@/components/home/HeroToday";
 import { useMyShifts } from "@/components/home/MyNextShifts";
@@ -251,8 +253,8 @@ export function ShiftHero() {
     queryFn: () =>
       backend.crewing.list({ watch, shift_date: crewShift!.shiftDate, shift_type: crewShift!.shiftType }),
     enabled: !!watch && !!crewShift,
-    retry: false,
   });
+  const noCrewing = didntLoad(crewingQ);
 
   const statsQ = useQuery({
     queryKey: ["wc-crew-stats"],
@@ -405,7 +407,8 @@ export function ShiftHero() {
             <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/50">
               {crewShift?.upcoming ? `Riding · ${crewShift.shiftType}` : "Riding now"}
             </h3>
-            {isManager && !!total && (
+            {/* Once who's off is in too: before that everyone would look available. */}
+            {isManager && !!total && absencesQ.data && (
               <Link to="/people" className="tap text-xs text-white/60 hover:text-white">
                 <span className="font-mono font-semibold text-white">{available}</span>/{total} available
                 {/* web-design-ok: light status colours on the dark hero */}
@@ -419,7 +422,9 @@ export function ShiftHero() {
           {crewShift ? (
             <>
               <div className="mt-4">
-                <RidingBoard entries={entries} myId={user?.id} loading={crewingQ.isLoading} />
+                {noCrewing
+                  ? <DidntLoad what="Who's riding" of={crewingQ} onDark />
+                  : <RidingBoard entries={entries} myId={user?.id} loading={crewingQ.isLoading} />}
               </div>
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm">
                 <span className="truncate text-white/70">
@@ -427,6 +432,8 @@ export function ShiftHero() {
                     ? <>You: <span className="font-semibold text-white">{mine.appliance.toUpperCase()} · {ROLE_LABEL[mine.crew_role] ?? mine.crew_role}</span></>
                     : myBooking
                     ? <>You: <span className="font-semibold text-white">{myBooking}</span></>
+                    : !crewingQ.data
+                    ? null
                     : entries.length === 0
                     ? "Crewing not set for this shift"
                     : `${entries.length} crew assigned`}
@@ -437,7 +444,7 @@ export function ShiftHero() {
                     to={crewShift ? `/handover?tab=crewing&date=${crewShift.shiftDate}&shift=${encodeURIComponent(crewShift.shiftType)}` : "/handover"}
                     className="tap shrink-0 font-medium text-white hover:underline"
                   >
-                    {isManager ? (entries.length ? "Edit crewing →" : "Set crewing →") : "Crewing →"}
+                    {isManager && crewingQ.data ? (entries.length ? "Edit crewing →" : "Set crewing →") : "Crewing →"}
                   </Link>
                 )}
               </div>

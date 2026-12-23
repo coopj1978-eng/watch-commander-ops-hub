@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, KeyRound, Trash2 } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,8 +45,8 @@ export function CalendarKeySettings() {
   const [copied, setCopied] = useState(false);
   /** The key whose access is being changed, and the ticks being made. */
   const [changing, setChanging] = useState<{ id: number; scopes: string[] } | null>(null);
-  const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await backend.calendar.listKeys()).keys });
-  const keys = data ?? [];
+  const keysQ = useQuery({ queryKey: KEY, queryFn: async () => (await backend.calendar.listKeys()).keys });
+  const keys = keysQ.data ?? [];
 
   const make = useMutation({
     mutationFn: () => backend.calendar.createKey({ name: name.trim() || "Claude", scopes, days }),
@@ -114,6 +116,7 @@ export function CalendarKeySettings() {
           </div>
         )}
 
+        {didntLoad(keysQ) && <DidntLoad what="The keys you have" of={keysQ} />}
         {keys.length > 0 && (
           <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
             {keys.map((k) => changing?.id === k.id ? (

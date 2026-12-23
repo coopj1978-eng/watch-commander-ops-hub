@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeftRight, MapPin, Moon, Palmtree, Sun } from "lucide-react";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useCanOpen } from "@/lib/navigation";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
@@ -110,13 +112,13 @@ export function MyNextShifts() {
         )}
       </div>
 
-      {q.isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="Your shifts" of={q} className="mt-3" />
+      ) : q.isLoading ? (
         <div className="mt-3 space-y-2">
           {/* web-design-ok: loading placeholder */}
           {[0, 1, 2].map((i) => <div key={i} className="h-11 animate-pulse rounded-lg bg-muted/60" />)}
         </div>
-      ) : q.isError ? (
-        <p className="mt-3 text-sm text-muted-foreground">Couldn't load your shifts. Pull down to try again.</p>
       ) : !q.data?.watch && shifts.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           Your watch isn't set on your profile yet, so there's no rota to show. Ask your Watch Commander to set it.

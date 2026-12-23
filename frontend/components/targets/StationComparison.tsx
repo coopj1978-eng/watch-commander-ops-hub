@@ -2,9 +2,11 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import backend from "@/lib/backend";
 import type { activity, inspection_plans } from "@/client";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q } from "@/lib/targets";
 import { multiStoryPeriod, pace, quarterTime, type FyQuarter, type Pace } from "@/lib/quarters";
+import { DidntLoad } from "@/components/DidntLoad";
 import { WatchDot } from "@/components/WatchBadge";
 import { BAR_COLOUR, PACE_TEXT } from "./TargetParts";
 
@@ -15,9 +17,23 @@ import { BAR_COLOUR, PACE_TEXT } from "./TargetParts";
 
 export const STATION_WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 
-interface Cell { done: number; target: number; p: Pace; extra?: string }
+interface Cell {
+  done: number; target: number; p: Pace; extra?: string;
+  /** What it's counted from. Until that's in there's no number: a 0 would read as nothing done. */
+  of: Asked[];
+}
 
 function MetricCell({ cell, label }: { cell: Cell; label: string }) {
+  if (!cell.of.every((q) => q.data !== undefined)) {
+    return (
+      <div className="min-w-0">
+        <div className="text-xs text-muted-foreground sm:hidden">{label}</div>
+        <div className="font-mono text-sm text-muted-foreground">{didntLoad(...cell.of) ? "–" : "…"}</div>
+        <div className="mt-1.5 h-1.5 rounded-full bg-muted" />
+        <div className="mt-1 h-4 text-[11px] text-muted-foreground">{didntLoad(...cell.of) && "Didn't load"}</div>
+      </div>
+    );
+  }
   const pct = cell.target > 0 ? Math.min(100, (cell.done / cell.target) * 100) : 0;
   const behind = cell.p.state === "behind" || cell.p.state === "late" || cell.p.state === "missed";
   return (
@@ -69,16 +85,18 @@ export function StationComparison({
       },
     ]),
   });
-  const { data: hydrantYear } = useQuery({
+  const hydrantsQ = useQuery({
     queryKey: ["hydrants", "summary", year],
     queryFn: () => backend.hydrants.getHydrantSummary({ year }),
   });
+  const asked: Asked[] = [...results, hydrantsQ];
 
-  const rows = STATION_WATCHES.map((w, i) => {
-    const hf = results[i * 3].data as activity.ListActivitiesResponse | undefined;
-    const cm = results[i * 3 + 1].data as activity.ListActivitiesResponse | undefined;
-    const ms = results[i * 3 + 2].data as inspection_plans.ListAssignmentsResponse | undefined;
-    const hy = hydrantYear?.watches.find((x) => x.watch === w);
+  const rows = STATION_WATCHES.map((w, i): { watch: string; hfsv: Cell; community: Cell; multistory: Cell; hydrant: Cell } => {
+    const [hfQ, cmQ, msQ] = results.slice(i * 3, i * 3 + 3);
+    const hf = hfQ.data as activity.ListActivitiesResponse | undefined;
+    const cm = cmQ.data as activity.ListActivitiesResponse | undefined;
+    const ms = msQ.data as inspection_plans.ListAssignmentsResponse | undefined;
+    const hy = hydrantsQ.data?.watches.find((x) => x.watch === w);
     const hfDone = hf?.total_completed ?? 0;
     const cmDone = cm?.total_completed ?? 0;
     const tap = cm?.total_tap_completed ?? 0;
@@ -88,19 +106,20 @@ export function StationComparison({
     const hyTotal = hy?.total ?? 0;
     return {
       watch: w,
-      hfsv: { done: hfDone, target: HFSV_TARGET_Q, p: pace(hfDone, HFSV_TARGET_Q, time.elapsed, time.phase) },
+      hfsv: { of: [hfQ], done: hfDone, target: HFSV_TARGET_Q, p: pace(hfDone, HFSV_TARGET_Q, time.elapsed, time.phase) },
       community: {
-        done: cmDone, target: COMMUNITY_TARGET_Q, extra: `TAP ${tap}/${COMMUNITY_TAP_MIN}`,
+        of: [cmQ], done: cmDone, target: COMMUNITY_TARGET_Q, extra: `TAP ${tap}/${COMMUNITY_TAP_MIN}`,
         p: pace(cmDone, COMMUNITY_TARGET_Q, time.elapsed, time.phase, tap >= COMMUNITY_TAP_MIN),
       },
-      multistory: { done: msDone, target: msTotal, p: pace(msDone, msTotal, time.elapsed, time.phase) },
-      hydrant: { done: hyDone, target: hyTotal, p: pace(hyDone, hyTotal, yElapsed, yPhase) },
+      multistory: { of: [msQ], done: msDone, target: msTotal, p: pace(msDone, msTotal, time.elapsed, time.phase) },
+      hydrant: { of: [hydrantsQ], done: hyDone, target: hyTotal, p: pace(hyDone, hyTotal, yElapsed, yPhase) },
     };
   });
 
   // Station totals add up each watch's own position, so the station is only
   // "behind" by what the watches are behind — not by rounding the sum.
-  const sum = (k: "hfsv" | "community" | "multistory" | "hydrant") => {
+  const sum = (k: "hfsv" | "community" | "multistory" | "hydrant"): Cell => {
+    const of = rows.flatMap((r) => r[k].of);
     const done = rows.reduce((n, r) => n + r[k].done, 0);
     const target = rows.reduce((n, r) => n + r[k].target, 0);
     const el = k === "hydrant" ? yElapsed : time.elapsed;
@@ -110,11 +129,10 @@ export function StationComparison({
     const expected = rows.reduce((n, r) => n + r[k].p.expected, 0);
     if (p.state === "behind" || p.state === "late" || p.state === "on" || p.state === "ahead") {
       const state = behindBy === 0 ? (done > expected ? "ahead" : "on") : el > 0.75 ? "late" : "behind";
-      return { done, target, p: { ...p, state, behindBy, expected } } as Cell;
+      return { of, done, target, p: { ...p, state, behindBy, expected } };
     }
-    return { done, target, p } as Cell;
+    return { of, done, target, p };
   };
-  const loading = results.some((r) => r.isLoading);
   const COLS = "sm:grid sm:grid-cols-[minmax(120px,1fr)_repeat(4,minmax(0,1.3fr))_20px] sm:items-center sm:gap-5";
 
   return (
@@ -124,7 +142,9 @@ export function StationComparison({
           <h2 className="text-[15px] font-semibold">The whole station, {fq.months}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Every watch against an even pace through the quarter. Hydrants are the {year} route.</p>
         </div>
-        {loading && <span className="text-xs text-muted-foreground">Loading…</span>}
+        {didntLoad(...asked)
+          ? <DidntLoad what={asked.some((q) => q.data !== undefined) ? "Some of these" : "The station's numbers"} of={asked} />
+          : asked.some((q) => q.data === undefined) && <span className="text-xs text-muted-foreground">Loading…</span>}
       </header>
 
       {/* Column heads (desktop) */}

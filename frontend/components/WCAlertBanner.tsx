@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertTriangle,
@@ -22,6 +23,7 @@ import {
 import { isBefore, parseISO, startOfDay } from "date-fns";
 import { crewingShiftFor } from "@/lib/shiftRota";
 import { useSickOn } from "@/lib/absences";
+import { didntLoad } from "@/lib/loads";
 
 
 
@@ -98,57 +100,57 @@ export function WCAlertBanner() {
   // Re-use same queryKeys as the individual widgets → React Query returns cached
   // data instantly; no extra network requests are made.
   // Back to work interviews still to do for this WC/CC's watch.
-  const { data: btwData } = useQuery({
+  const btwQ = useQuery({
     queryKey: ["back-to-work", "due"],
     queryFn: () => backend.absence.listBackToWork({}),
     staleTime: 60_000,
   });
   // Flexi Day and Head for Head requests waiting on a signature.
-  const { data: requestsData } = useQuery({
+  const requestsQ = useQuery({
     queryKey: ["shift-requests", "needs-me"],
     queryFn: () => backend.shift_adjustments.requestsNeedingMe(),
     staleTime: 30_000,
   });
   // Hydrant faults found on this watch's route and not yet emailed away.
   const hydrantYear = new Date().getFullYear();
-  const { data: hydrantData } = useQuery({
+  const hydrantQ = useQuery({
     queryKey: ["hydrants", "route", watch, hydrantYear],
     queryFn: () => backend.hydrants.getHydrantRoute({ watch: watch || undefined, year: hydrantYear }),
     enabled: !!watch,
     staleTime: 5 * 60_000,
   });
-  const { data: missedData } = useQuery({
+  const missedQ = useQuery({
     queryKey: ["missed-checks"],
     queryFn: () => backend.task.missedChecks({ days: 7 }),
     staleTime: 5 * 60_000,
   });
-  const { data: inspectionsData } = useQuery({
+  const inspectionsQ = useQuery({
     queryKey: ["wc-inspections"],
     queryFn: () => backend.inspection.list({ limit: 200 }),
   });
 
   // Names for alerts about people (same cache as the Tasks page).
-  const { data: peopleData } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backend.profile.listWithUsers({ limit: 500 })).people ?? [],
     staleTime: 5 * 60 * 1000,
   });
   const nameOf = (id: string) => {
-    const p = (peopleData ?? []).find((x) => x.user.id === id);
+    const p = (peopleQ.data ?? []).find((x) => x.user.id === id);
     return p?.user.name || p?.user.email?.split("@")[0] || "Unknown";
   };
 
-  const { data: profilesData } = useQuery({
+  const profilesQ = useQuery({
     queryKey: ["wc-sickness-triggers"],
     queryFn: () => backend.profile.list({ limit: 200 }),
   });
 
-  const { data: crewStats } = useQuery({
+  const statsQ = useQuery({
     queryKey: ["wc-crew-stats"],
     queryFn: () => backend.crew.getStats(),
   });
 
-  const { data: skillsData } = useQuery({
+  const skillsQ = useQuery({
     queryKey: ["wc-skills-expiring"],
     queryFn: () => backend.skill.listExpiring(),
     refetchInterval: 5 * 60 * 1000,
@@ -156,14 +158,18 @@ export function WCAlertBanner() {
 
   // Who is off sick on that shift's date (station-wide, so a Head for Head
   // from another watch counts too)?
-  const { data: sickOn } = useSickOn(shiftDate, !!crewShift);
+  const sickOnQ = useSickOn(shiftDate, !!crewShift);
 
   // That shift's crewing for this watch (same key as WCShiftWidget → cache hit)
-  const { data: crewingData } = useQuery({
+  const crewingQ = useQuery({
     queryKey: ["wc-shift-crewing", watch, shiftDate, shiftType],
     queryFn: () => backend.crewing.list({ watch, shift_date: shiftDate, shift_type: shiftType! }),
     enabled: !!watch && !!crewShift,
   });
+
+  // Everything the list is made from (the names only label it).
+  const asked = [btwQ, requestsQ, hydrantQ, missedQ, inspectionsQ, profilesQ, statsQ, skillsQ, sickOnQ, crewingQ];
+  const failed = didntLoad(...asked);
 
   // ── Derive alert items ─────────────────────────────────────────────────────
 
@@ -171,7 +177,7 @@ export function WCAlertBanner() {
   const now = startOfDay(new Date());
 
   // CRITICAL: Overdue inspections
-  const overdueCount = (inspectionsData?.inspections ?? []).filter((i) => {
+  const overdueCount = (inspectionsQ.data?.inspections ?? []).filter((i) => {
     if (i.status === "Complete") return false;
     if (!i.scheduled_for) return false;
     return isBefore(parseISO(i.scheduled_for), now);
@@ -189,9 +195,9 @@ export function WCAlertBanner() {
 
   // CRITICAL: Expired certifications — say whose, and open their Skills tab
   // (one person) or People showing just those who have one (several).
-  const expiredSkills = skillsData?.expired_count ?? 0;
+  const expiredSkills = skillsQ.data?.expired_count ?? 0;
   if (expiredSkills > 0) {
-    const who = certPeople((skillsData?.skills ?? []).filter((s) => s.status === "expired"));
+    const who = certPeople((skillsQ.data?.skills ?? []).filter((s) => s.status === "expired"));
     alerts.push({
       id:    "expired-skills",
       severity: "critical",
@@ -207,7 +213,7 @@ export function WCAlertBanner() {
   // Absence triggers: the app only flags that someone has reached them —
   // the stage is a note the Station Commander puts on their attendance
   // file. Names link to the profile (one person: straight there).
-  const profiles = profilesData?.profiles ?? [];
+  const profiles = profilesQ.data?.profiles ?? [];
   const triggered = profiles
     .filter((p) => p.trigger_stage && p.trigger_stage !== "None")
     .map((p) => ({ id: p.user_id, name: nameOf(p.user_id) }));
@@ -219,13 +225,13 @@ export function WCAlertBanner() {
       label: triggered.length === 1 ? "Absence trigger hit" : "Absence triggers hit",
       count: triggered.length,
       href:  triggered.length === 1 ? `/people/${triggered[0].id}` : "/people",
-      people: triggered,
+      people: peopleQ.data && triggered, // named once the names are in
     });
   }
 
   // CRITICAL: Sick staff assigned to today's crewing slots → gap alert
-  const sickUserIds  = sickOn?.ids ?? new Set<string>();
-  const crewEntries  = crewingData?.entries ?? [];
+  const sickUserIds  = sickOnQ.data?.ids ?? new Set<string>();
+  const crewEntries  = crewingQ.data?.entries ?? [];
   const sickOnCrew   = crewEntries.filter((e) => e.user_id && sickUserIds.has(e.user_id));
 
   if (sickOnCrew.length > 0) {
@@ -255,7 +261,7 @@ export function WCAlertBanner() {
   }
 
   // WARNING: Back to work interviews due (first shift back after sickness)
-  const btw = btwData?.interviews ?? [];
+  const btw = btwQ.data?.interviews ?? [];
   if (btw.length > 0) {
     alerts.push({
       id:    "back-to-work",
@@ -270,7 +276,7 @@ export function WCAlertBanner() {
 
   // WARNING: Station checks missed in the last 7 days — on this watch's shifts,
   // plus weekly-and-longer ones (the station's, whoever was on).
-  const missedMine = (missedData?.checks ?? []).filter(
+  const missedMine = (missedQ.data?.checks ?? []).filter(
     (c) => c.watches.length === 0 || c.watches.some((w) => w.toLowerCase() === watch.toLowerCase())
   ).length;
   if (missedMine > 0) {
@@ -285,7 +291,7 @@ export function WCAlertBanner() {
   }
 
   // WARNING: Hydrant faults not yet sent in a fault report
-  const hydrantFaults = hydrantData?.to_report ?? 0;
+  const hydrantFaults = hydrantQ.data?.to_report ?? 0;
   if (hydrantFaults > 0) {
     alerts.push({
       id:    "hydrant-faults",
@@ -298,7 +304,7 @@ export function WCAlertBanner() {
   }
 
   // WARNING: Overdue tasks
-  const overdueTasks = crewStats?.overdue_tasks ?? 0;
+  const overdueTasks = statsQ.data?.overdue_tasks ?? 0;
   if (overdueTasks > 0) {
     alerts.push({
       id:    "overdue-tasks",
@@ -313,7 +319,7 @@ export function WCAlertBanner() {
 
 
   // WARNING: Requests to sign (Kronos needs them in time)
-  const requestsToReview = requestsData?.to_review ?? 0;
+  const requestsToReview = requestsQ.data?.to_review ?? 0;
   if (requestsToReview > 0) {
     alerts.push({
       id:    "shift-requests",
@@ -326,9 +332,9 @@ export function WCAlertBanner() {
   }
 
   // WARNING: Certifications expiring soon
-  const expiringSoon = skillsData?.warning_count ?? 0;
+  const expiringSoon = skillsQ.data?.warning_count ?? 0;
   if (expiringSoon > 0) {
-    const who = certPeople((skillsData?.skills ?? []).filter((s) => s.status === "warning"));
+    const who = certPeople((skillsQ.data?.skills ?? []).filter((s) => s.status === "warning"));
     alerts.push({
       id:    "expiring-skills",
       severity: "warning",
@@ -343,13 +349,19 @@ export function WCAlertBanner() {
 
 
 
-  // Nothing to surface — say so, so a WC/CC knows the list is live and empty
-  // rather than wondering whether it loaded.
-  // Only say "all caught up" once everything has loaded — never on a blank
-  // first render.
-  const loaded = [btwData, missedData, inspectionsData, profilesData, crewStats, skillsData].every((d) => d !== undefined);
+  // Nothing to surface: say so, so a WC/CC knows the list is live and empty.
+  // Only once all of it has loaded, never on a blank first render and never
+  // because something didn't arrive.
   if (alerts.length === 0) {
-    if (!loaded) return null;
+    if (failed) {
+      return (
+        <section aria-label="Needs you" className="rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-card">
+          <h2 className="text-sm font-semibold">Needs you</h2>
+          <DidntLoad what="What needs you" of={asked} className="mt-1" />
+        </section>
+      );
+    }
+    if (asked.some((q) => q.isLoading)) return null;
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm shadow-card animate-in fade-in-0 duration-300">
         <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500/10 text-success">
@@ -444,6 +456,7 @@ export function WCAlertBanner() {
           })}
         </ul>
       )}
+      {failed && <DidntLoad what="Some of this" of={asked} className="border-t border-border/60 px-4 py-3" />}
     </section>
   );
 }

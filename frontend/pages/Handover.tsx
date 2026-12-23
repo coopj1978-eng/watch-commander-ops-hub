@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { ChefHat, ClipboardList, Users, Plus, ChevronDown, Trash2, Printer, MapPin } from "lucide-react";
+import { ChefHat, ClipboardList, Users, Plus, Trash2, Printer, MapPin } from "lucide-react";
 import { parseISO, format, differenceInCalendarDays } from "date-fns";
 import { useUserRole } from "@/lib/rbac";
 import { glide } from "@/lib/glide";
@@ -22,7 +22,9 @@ import CrewingBoard from "@/components/CrewingBoard";
 import { useConfirm } from "@/components/ConfirmBox";
 import { HandoverDialog, type Writing } from "@/components/handover/HandoverDialog";
 import { HandoverNotes } from "@/components/handover/HandoverNotes";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { didntLoad } from "@/lib/loads";
 
 type Tab = "crewing" | "handover" | "detachments";
 
@@ -86,7 +88,7 @@ const ROTA_LIST = "divide-y overflow-hidden rounded-2xl border bg-card shadow-ca
 
 function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; initialSub?: "rota" | "canteen" | "history" }) {
   const [subTab, setSubTab] = useState<"rota" | "canteen" | "history">(initialSub);
-  const [historyPage, setHistoryPage] = useState(0);
+  const [historyLimit, setHistoryLimit] = useState(DET_PAGE_SIZE);
 
   // A WC or CC can take a detachment off the record — one put on by mistake
   // stays in the history and counts on the rota otherwise.
@@ -112,13 +114,11 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
   });
 
   const historyQuery = useQuery({
-    queryKey: ["detachments-history", watch, historyPage],
-    queryFn: () => backend.detachments.list({
-      watch: watch || undefined,
-      limit: DET_PAGE_SIZE,
-      offset: historyPage * DET_PAGE_SIZE,
-    }),
+    queryKey: ["detachments-history", watch, historyLimit],
+    queryFn: () => backend.detachments.list({ watch: watch || undefined, limit: historyLimit, offset: 0 }),
     enabled: !!watch,
+    // "Show more" adds to what's there; another watch starts again.
+    placeholderData: (was, before) => (before?.queryKey[1] === watch ? was : undefined),
   });
 
   // Canteen fairness rota (Nov 2026) — same idea: longest since canteen first.
@@ -148,7 +148,6 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
   const members = rotaQuery.data?.members ?? [];
   const records = historyQuery.data?.detachments ?? [];
   const total   = historyQuery.data?.total ?? 0;
-  const hasMore = (historyPage + 1) * DET_PAGE_SIZE < total;
 
   if (!watch) {
     return <EmptyState icon={Users} title="Pick a watch to see its rotas" />;
@@ -165,7 +164,9 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
             Whoever has waited longest is at the top. Firefighters only: Watch and Crew Commanders arrange their own.
           </p>
 
-          {rotaQuery.isLoading ? (
+          {didntLoad(rotaQuery) ? (
+            <DidntLoad what="The detachment rota" of={rotaQuery} variant="card" />
+          ) : rotaQuery.isLoading ? (
             <Skeleton className="h-96 w-full rounded-2xl" />
           ) : members.length === 0 ? (
             <EmptyState icon={Users} title={`Nobody on ${watch} Watch yet`} />
@@ -197,7 +198,9 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
           <p className="text-sm text-muted-foreground">
             Whoever has waited longest is at the top. Pick them on the crewing board. Firefighters only: Watch and Crew Commanders don't do canteen.
           </p>
-          {canteenQuery.isLoading ? (
+          {didntLoad(canteenQuery) ? (
+            <DidntLoad what="The canteen rota" of={canteenQuery} variant="card" />
+          ) : canteenQuery.isLoading ? (
             <Skeleton className="h-96 w-full rounded-2xl" />
           ) : canteenMembers.length === 0 ? (
             <EmptyState icon={Users} title={`Nobody on ${watch} Watch yet`} />
@@ -220,7 +223,9 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
           {/* Canteen history — who did it, shift by shift */}
           <section className="pt-3">
             <h2 className="mb-2 text-base font-semibold">Canteen history</h2>
-            {canteenHistQuery.isLoading ? (
+            {didntLoad(canteenHistQuery) ? (
+              <DidntLoad what="The canteen history" of={canteenHistQuery} variant="card" />
+            ) : canteenHistQuery.isLoading ? (
               <Skeleton className="h-24 w-full rounded-2xl" />
             ) : canteenShifts.length === 0 ? (
               <EmptyState icon={ChefHat} title="Nobody has been put on canteen yet" description="Pick them on the crewing board and they'll show here." />
@@ -243,9 +248,11 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
       {/* ── History ── */}
       {subTab === "history" && (
         <div className="space-y-3">
-          {historyQuery.isLoading && historyPage === 0 ? (
+          {didntLoad(historyQuery) ? (
+            <DidntLoad what="The detachments" of={historyQuery} variant="card" />
+          ) : historyQuery.isLoading ? (
             <Skeleton className="h-96 w-full rounded-2xl" />
-          ) : records.length === 0 && !historyQuery.isLoading ? (
+          ) : records.length === 0 ? (
             <EmptyState
               icon={MapPin}
               title={`No detachments on ${watch} Watch yet`}
@@ -285,12 +292,12 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }: { watch: string; in
                   </li>
                 ))}
               </ul>
-              {hasMore && (
-                <Button variant="outline" size="sm" className="w-full gap-1.5"
-                  onClick={() => setHistoryPage(p => p + 1)} disabled={historyQuery.isLoading}>
-                  <ChevronDown className="h-3.5 w-3.5" />
-                  Load more ({total - (historyPage + 1) * DET_PAGE_SIZE} remaining)
-                </Button>
+              {records.length < total && (
+                <div className="text-center">
+                  <Button variant="outline" disabled={historyQuery.isFetching} onClick={() => setHistoryLimit((n) => n + DET_PAGE_SIZE)}>
+                    {historyQuery.isFetching ? "Loading…" : `Show more (${total - records.length} older)`}
+                  </Button>
+                </div>
               )}
             </>
           )}

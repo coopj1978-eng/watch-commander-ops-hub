@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -12,16 +14,18 @@ import { Link } from "react-router-dom";
 
 export function H4HSummary() {
   const { user } = useAuth();
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["h4h-balance", user?.id],
     queryFn: () => backend.h4h.list({ user_id: user!.id, status: "pending" }),
     enabled: !!user?.id,
   });
+  const { data } = q;
 
   const owedToMe = data?.owed_to_me ?? [];
   const iOwe = data?.i_owe ?? [];
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (didntLoad(q)) return <DidntLoad what="Your swaps" of={q} />;
+  if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   if (owedToMe.length + iOwe.length === 0) {
     return (

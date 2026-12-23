@@ -4,10 +4,12 @@ import { Link } from "react-router-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { hoursText, monthName, monthRange, monthShift, thisMonth, watchOvertime, watchOvertimeCsv } from "@/lib/overtime";
 
@@ -50,8 +52,8 @@ export default function Overtime() {
     enabled: !!watch,
   });
 
-  const loading = roster.isLoading || bookings.isLoading;
-  const failed = roster.isError || bookings.isError;
+  const failed = didntLoad(roster, bookings);
+  const loading = !roster.data || !bookings.data;
   const data = watchOvertime(roster.data?.members ?? [], bookings.data?.adjustments ?? [], month);
 
   const download = () => {
@@ -120,9 +122,7 @@ export default function Overtime() {
 
           {/* ── Everyone on the watch ─────────────────────────────────────── */}
           {failed ? (
-            <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-foreground">
-              Couldn't load the overtime. Check your signal and try again.
-            </p>
+            <DidntLoad what="The overtime" of={[roster, bookings]} variant="card" />
           ) : loading ? (
             <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
           ) : data.people.length === 0 ? (

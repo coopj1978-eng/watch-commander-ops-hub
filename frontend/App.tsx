@@ -48,6 +48,11 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 1000 * 60 * 5,
       retry: 1,
+      // With no signal, ask and be refused rather than wait: a page that's
+      // waiting can't be told from one with nothing on it (lib/loads.ts).
+      // What had loaded stays, and it's asked for again once there's signal.
+      networkMode: "always",
+      refetchOnReconnect: true,
     },
   },
 });

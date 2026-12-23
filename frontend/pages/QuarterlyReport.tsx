@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, CheckCircle2, ClipboardList, Clock, Loader2, Plus, Printer, Trash2 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { quarterly_report } from "@/client";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { useIsCrewCommander } from "@/lib/rbac";
 import { fyQuarter, type QuarterNo } from "@/lib/quarters";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -216,16 +218,17 @@ export default function QuarterlyReportPage() {
   const [added, setAdded] = useState<number | null>(null);
 
   const key = ["quarterly-report", reportId];
-  const { data, isLoading, refetch, isRefetching } = useQuery({
+  const reportQ = useQuery({
     queryKey: key,
     queryFn: async () => backend.quarterly_report.get(reportId),
     enabled: !!reportId,
   });
-  const report = data?.report;
+  const gone = !!useRefusal(reportQ) || !reportId;
+  const report = reportQ.data?.report;
 
   // A change shows at once and is sent behind it, one after another. If it
   // doesn't save, the page says so and puts that one thing back.
-  const put = (to: (r: Report) => Report) => queryClient.setQueryData<typeof data>(key, (was) => was && { ...was, report: to(was.report) });
+  const put = (to: (r: Report) => Report) => queryClient.setQueryData<typeof reportQ.data>(key, (was) => was && { ...was, report: to(was.report) });
   const listChanged = () => queryClient.invalidateQueries({ queryKey: ["quarterly-reports"] });
   const change = useMutation({
     scope: { id: `quarterly-report-${reportId}` },
@@ -284,26 +287,23 @@ export default function QuarterlyReportPage() {
     remove.mutate(item.id);
   };
 
-  if (isLoading) {
+  if (gone || didntLoad(reportQ)) {
     return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading the report">
-        <Skeleton className="h-16 w-full max-w-md" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
+      <div className="space-y-6">
+        <PageHeader title="Quarterly report" back={{ to: "/reports", label: "Reports" }} />
+        {gone
+          ? <EmptyState icon={ClipboardList} title="There's no report here" description="It may have been deleted." />
+          : <DidntLoad what="The report" of={reportQ} variant="card" />}
       </div>
     );
   }
 
   if (!report) {
     return (
-      <div className="space-y-6">
-        <PageHeader title="Quarterly report" back={{ to: "/reports", label: "Reports" }} />
-        <EmptyState
-          icon={ClipboardList}
-          title="The report didn't load"
-          description="It may have been deleted, or the connection dropped."
-          action={<Button onClick={() => refetch()} disabled={isRefetching}>{isRefetching && <Loader2 className="animate-spin" />}Try again</Button>}
-        />
+      <div className="space-y-6" aria-busy="true" aria-label="Loading the report">
+        <Skeleton className="h-16 w-full max-w-md" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );
   }

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { useAuth } from "@/App";
 import { getShiftForDate } from "@/lib/shiftRota";
 
@@ -45,7 +47,9 @@ export function ComingUp() {
         <h2 className="text-sm font-semibold">Coming up · next 7 days</h2>
         <Link to="/calendar" className="tap text-xs text-muted-foreground hover:text-foreground">Calendar →</Link>
       </div>
-      {q.isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="The week ahead" of={q} className="mt-3" />
+      ) : q.isLoading ? (
         /* web-design-ok: loading placeholder */
         <div className="mt-3 space-y-2">{[0, 1].map((i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-muted/60" />)}</div>
       ) : days.length === 0 ? (

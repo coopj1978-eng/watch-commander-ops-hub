@@ -629,7 +629,7 @@ export default function AssistantPage() {
             maxLength={30000}
             placeholder={working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot or file"}
             aria-label="Message"
-            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
+            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent dark:bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
           />
           <Button type="submit" size="icon" className="shrink-0" disabled={!canSend} aria-label="Send">
             {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

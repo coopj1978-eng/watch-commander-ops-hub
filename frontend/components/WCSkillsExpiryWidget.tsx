@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { useBackend } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,13 +12,15 @@ import { AlertTriangle, CheckCircle2, XCircle, ChevronRight } from "lucide-react
 export function WCSkillsExpiryWidget() {
   const backend = useBackend();
 
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["wc-skills-expiring"],
     queryFn: async () => backend.skill.listExpiring(),
     refetchInterval: 5 * 60 * 1000, // refresh every 5 minutes
   });
+  const { data } = q;
+  const failed = didntLoad(q);
 
-  if (isLoading) {
+  if (!data && !failed) {
     return (
       <Card className="col-span-full">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -71,7 +75,9 @@ export function WCSkillsExpiryWidget() {
       </CardHeader>
 
       <CardContent>
-        {allClear ? (
+        {failed ? (
+          <DidntLoad what="The skills" of={q} />
+        ) : allClear ? (
           <div className="flex items-center gap-2 text-sm">
             <CheckCircle2 className="h-4 w-4 text-success" />
             Everything is in date

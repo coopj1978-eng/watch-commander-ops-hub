@@ -23,7 +23,9 @@ import { useIsWC } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import type { inspection_plans } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { didntLoad } from "@/lib/loads";
 
 type WatchName = "Red" | "White" | "Green" | "Blue" | "Amber";
 type PlanType = "multistory" | "care_home" | "hydrant" | "operational";
@@ -142,6 +144,7 @@ function SectionCard({
                       {canComplete && (
                         <td className="py-2 pr-2">
                           <Checkbox
+                            aria-label={`${item.label}, ${item.watch} Watch: done`}
                             checked={item.status === "complete"}
                             disabled={isToggling === item.id}
                             onCheckedChange={() => onToggle(item.id, item.status)}
@@ -231,7 +234,9 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
     queryKey: ["inspection-assignments", "annual", year, effectiveWatch],
     queryFn: () => backend.inspection_plans.listAssignments({ year, quarter: 0, watch: watchParam }),
   });
-  const isLoading = (!annualOnly && msQ.isLoading) || annualQ.isLoading;
+  const asked = annualOnly ? [annualQ] : [msQ, annualQ];
+  const failed = didntLoad(...asked);
+  const isLoading = asked.some((q) => q.data === undefined);
   const data = { items: [...(msQ.data?.items ?? []), ...(annualQ.data?.items ?? [])] };
 
   const generateMutation = useMutation({
@@ -308,7 +313,7 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
         <div className="flex flex-wrap items-center gap-2">
           {canManage && (
             <Select value={watchFilter} onValueChange={setWatchFilter}>
-              <SelectTrigger className="w-36">
+              <SelectTrigger aria-label="Whose inspections" className="w-36">
                 <SelectValue placeholder="Select watch" />
               </SelectTrigger>
               <SelectContent>
@@ -359,8 +364,8 @@ export default function InspectionAssignments({ year, quarter, exclude = [] }: P
         </Card>
       )}
 
-      {/* Loading state */}
-      {isLoading && (
+      {failed && <DidntLoad what="The annual inspections" of={asked} variant="card" />}
+      {isLoading && !failed && (
         <Skeleton className="h-40 w-full rounded-2xl" />
       )}
 

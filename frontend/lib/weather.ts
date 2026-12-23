@@ -39,6 +39,7 @@ export interface StationWeather {
 export function useStationWeather() {
   return useQuery<StationWeather>({
     queryKey: ["weather-v3", STATION_LAT, STATION_LON],
+    meta: { extra: true }, // left out when it doesn't come; the page is whole without it
     queryFn: async () => {
       const url = new URL("https://api.open-meteo.com/v1/forecast");
       url.searchParams.set("latitude", String(STATION_LAT));

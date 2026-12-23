@@ -18,6 +18,7 @@
 
 import {
   useState, useMemo, useEffect, useRef, createContext, useContext,
+  type ReactNode,
 } from "react";
 import {
   DndContext,
@@ -43,6 +44,8 @@ import { useSickOn } from "@/lib/absences";
 import { getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
 import { isDriver } from "@/lib/qualifications";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { initialsOf } from "@/lib/taskUi";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
@@ -1267,6 +1270,7 @@ function RosterPanel({
   adjustmentByUserId,
   h4hCovers,
   inboundCovers,
+  problem,
   isLoading,
   watch,
   canEdit,
@@ -1286,6 +1290,8 @@ function RosterPanel({
   adjustmentByUserId: Map<string, ShiftAdjType>;
   h4hCovers: { name: string; userId?: string; kind: CoverKind }[];
   inboundCovers: { name: string; userId: string; type: "flexi_payback" | "orange_day" | "overtime"; shiftDayNight?: "Day" | "Night"; watchUnit: string }[];
+  /** Said above the list when it, or who's off, didn't load. */
+  problem?: ReactNode;
   isLoading: boolean;
   watch: string;
   canEdit: boolean;
@@ -1331,11 +1337,12 @@ function RosterPanel({
       </CardHeader>
 
       <CardContent className="px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+        {problem}
         {isLoading ? (
           <div className={ROSTER_LIST}>
             {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-11 w-full rounded-lg" />)}
           </div>
-        ) : roster.length === 0 ? (
+        ) : roster.length === 0 ? problem ? null : (
           <div className="text-center py-4">
             <Users className="h-7 w-7 text-muted-foreground/30 mx-auto mb-2" />
             <p className="text-xs text-muted-foreground">No {watch} Watch members found</p>
@@ -1616,36 +1623,44 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const crewingKey = ["crewing", watch, shiftDate, shiftType];
 
   // ── Queries ───────────────────────────────────────────────────────────────
-  const { data: crewingData, isLoading: crewingLoading } = useQuery({
+  const crewingQ = useQuery({
     queryKey: crewingKey,
     queryFn: () => backend.crewing.list({ watch, shift_date: shiftDate, shift_type: shiftType }),
     enabled: !!watch,
   });
 
-  const { data: rosterData, isLoading: rosterLoading } = useQuery({
+  const rosterQ = useQuery({
     queryKey: ["crewing-roster", watch],
     queryFn: () => backend.crewing.roster({ watch }),
     enabled: !!watch,
   });
 
-  const { data: absenceData } = useQuery({
+  const absenceQ = useQuery({
     queryKey: ["absences-date", shiftDate],
     queryFn: () => backend.absence.list({ status: "approved" as any, start_date: shiftDate, end_date: shiftDate, limit: 200 }),
     retry: false,
   });
 
-  const { data: shiftAdjData } = useQuery({
+  const adjQ = useQuery({
     queryKey: ["shift-adjustments", watch, shiftDate],
     queryFn: () => backend.shift_adjustments.list({ watch_unit: watch, start_date: shiftDate, end_date: shiftDate }),
     retry: false,
   });
 
-  const { data: inboundAdjData } = useQuery({
+  const inboundQ = useQuery({
     queryKey: ["shift-adjustments-inbound", watch, shiftDate],
     queryFn: () => backend.shift_adjustments.list({ covering_watch: watch, start_date: shiftDate, end_date: shiftDate }),
     enabled: !!watch,
     retry: false,
   });
+  const sickOnQ = useSickOn(shiftDate);
+
+  // On a bad signal the board isn't empty, it's unknown: no seats are drawn,
+  // nothing is offered to fill them, and until who's off is in too nobody is
+  // put forward as free.
+  const boardIn = !!crewingQ.data;
+  const offs = [absenceQ, adjQ, inboundQ, sickOnQ];
+  const known = boardIn && !!rosterQ.data && offs.every(q => q.data);
 
   // A firefighter's own shifts — why they're off, where they're detached to,
   // an extra they're in for — for the "your seat" line. Same cache as Home.
@@ -1773,8 +1788,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   });
 
   // ── Derived data ──────────────────────────────────────────────────────────
-  const entries  = crewingData?.entries ?? [];
-  const roster   = rosterData?.members  ?? [];
+  const entries  = crewingQ.data?.entries ?? [];
+  const roster   = rosterQ.data?.members  ?? [];
 
   const b10p1    = entries.filter(e => e.appliance === "b10p1");
   const b10p2    = entries.filter(e => e.appliance === "b10p2");
@@ -1810,7 +1825,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // "Your seat" — read-only viewers (firefighters) only; managers are
   // building the board, not reading it.
   const seatLine = useMemo(() => {
-    if (canEdit || !me || crewingLoading) return null;
+    if (canEdit || !me || !boardIn) return null;
     let seat: BoardSeat = null;
     for (const appl of ["b10p1", "b10p2"] as const) {
       const slots = APPLIANCE_SLOTS[appl];
@@ -1828,18 +1843,17 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       // Days start at 08:00, nights at 18:00.
       started: Date.now() >= new Date(`${shiftDate}T${shiftType.includes("Night") ? "18" : "08"}:00:00`).getTime(),
     });
-  }, [canEdit, me, crewingLoading, entries, myShifts.data, shiftDate, shiftType, watch, user?.watch_unit]);
+  }, [canEdit, me, boardIn, entries, myShifts.data, shiftDate, shiftType, watch, user?.watch_unit]);
 
-  const { data: sickOn } = useSickOn(shiftDate);
-  const sickIds = sickOn?.ids;
+  const sickIds = sickOnQ.data?.ids;
 
   const absentIds = useMemo(() => {
     const ids = new Set<string>(sickIds ?? []);
-    (absenceData?.absences ?? []).forEach((a: any) => {
+    (absenceQ.data?.absences ?? []).forEach((a: any) => {
       if (a.status === "approved") ids.add(a.firefighter_id ?? a.user_id ?? "");
     });
     return ids;
-  }, [absenceData, sickIds]);
+  }, [absenceQ.data, sickIds]);
 
   // Day vs Night for the currently-displayed shift. shiftType is one of
   // "1st Day" / "2nd Day" / "1st Night" / "2nd Night" — we only care
@@ -1857,7 +1871,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   const adjustmentByUserId = useMemo(() => {
     const map = new Map<string, ShiftAdjType>();
-    (shiftAdjData?.adjustments ?? [])
+    (adjQ.data?.adjustments ?? [])
       .filter(adjMatchesShift)
       .forEach((a: any) => {
         // Only outbound types (flexi, training, h4h, toil) remove the
@@ -1870,7 +1884,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         }
       });
     return map;
-  }, [shiftAdjData, currentShiftDN]);
+  }, [adjQ.data, currentShiftDN]);
 
   // Cover people for THIS watch — H4H + TOIL share this section because
   // they're conceptually identical (someone off this watch, someone else
@@ -1886,7 +1900,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const h4hCovers = useMemo(() => {
     const seen = new Set<string>();
     const result: { name: string; userId?: string; kind: CoverKind }[] = [];
-    for (const a of (shiftAdjData?.adjustments ?? []) as any[]) {
+    for (const a of (adjQ.data?.adjustments ?? []) as any[]) {
       if (!adjMatchesShift(a)) continue;
       if (a.type !== "h4h" && a.type !== "toil") continue;
       if (!a.covering_name && !a.covering_user_id) continue;
@@ -1900,7 +1914,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       });
     }
     return result;
-  }, [shiftAdjData, currentShiftDN]);
+  }, [adjQ.data, currentShiftDN]);
 
   // Inbound covers (flexi_payback / orange_day) — people covering this
   // watch from another watch. Deduped by user_id for the same reason.
@@ -1913,7 +1927,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       shiftDayNight: "Day" | "Night" | undefined;
       watchUnit: string;
     }[] = [];
-    for (const a of (inboundAdjData?.adjustments ?? []) as any[]) {
+    for (const a of (inboundQ.data?.adjustments ?? []) as any[]) {
       if (!adjMatchesShift(a)) continue;
       if (!a.user_id) continue;
       // Overtime with your own watch: you're on its roster already.
@@ -1929,7 +1943,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       });
     }
     return result;
-  }, [inboundAdjData, currentShiftDN]);
+  }, [inboundQ.data, currentShiftDN]);
 
   // ── People on this board who aren't on the watch's roster ───────────────
   // Someone added from another watch, an H4H / TOIL cover, extra cover.
@@ -2009,7 +2023,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         }
       });
     });
-    const free = boardMembers.filter(m => !unavailable.has(m.id));
+    const free = known ? boardMembers.filter(m => !unavailable.has(m.id)) : [];
     const p = suggestCrew(seats, free);
     const bySlot = new Map<string, RosterMember>();
     p.picks.forEach(({ seat, member }) => {
@@ -2017,7 +2031,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       if (m) bySlot.set(seat.key, m);
     });
     return { plan: p, planBySlot: bySlot };
-  }, [boardMembers, memberById, unavailable, slotEntryMap]);
+  }, [known, boardMembers, memberById, unavailable, slotEntryMap]);
 
   const applyAutoCrew = async () => {
     setAutoBusy(true);
@@ -2337,6 +2351,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           isNow={(() => { const d = getNowShift(watch); return d.shiftDate === shiftDate && d.shiftType === shiftType; })()}
           onNow={() => { const d = getNowShift(watch); setShiftDate(d.shiftDate); setShiftType(d.shiftType); setTapSelectedId(null); }}
           canEdit={canEdit}
+          ready={boardIn}
           onCopy={async () => {
             const n = entries.length;
             if (n === 0 || (await confirm({ title: "Replace this board?", body: `This takes off the ${n === 1 ? "1 person" : `${n} people`} on it and puts in the crew from the last ${shiftType} shift.`, yes: "Replace it" }))) copyMut.mutate();
@@ -2388,7 +2403,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         {seatLine && <MySeatStrip line={seatLine} />}
 
         {/* ── Ready to ride? ───────────────────────────────────────────────── */}
-        {!crewingLoading && (() => {
+        {boardIn && (() => {
           const pumps = (["b10p1", "b10p2"] as const).map(a => {
             const slots = APPLIANCE_SLOTS[a];
             const req = slots.filter(sl => sl.required).length;
@@ -2410,7 +2425,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                   <span className="font-medium">{toFill} {toFill === 1 ? "seat" : "seats"} to fill</span>
                   <span className="text-muted-foreground">
                     {pumps.filter(p => p.filled < p.req).map(p => `${p.req - p.filled} on ${p.a.toUpperCase()}`).join(", ")}
-                    {canEdit && plan.unfilled.some(u => u.required) && ". Not enough qualified crew are free, so use External / CoS."}
+                    {canEdit && known && plan.unfilled.some(u => u.required) && ". Not enough qualified crew are free, so use External / CoS."}
                   </span>
                 </span>
               )}
@@ -2423,8 +2438,10 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           );
         })()}
 
-        {/* ── Loading ───────────────────────────────────────────────────────── */}
-        {crewingLoading ? (
+        {/* ── Loading, or didn't ────────────────────────────────────────────── */}
+        {didntLoad(crewingQ) ? (
+          <DidntLoad what="This board" of={crewingQ} variant="card" />
+        ) : !boardIn ? (
           <div className="grid gap-4 md:grid-cols-2">
             {[...Array(2)].map((_, i) => (
               <Card key={i} className="gap-0 py-0">
@@ -2495,7 +2512,12 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 adjustmentByUserId={adjustmentByUserId}
                 h4hCovers={h4hCovers}
                 inboundCovers={inboundCovers}
-                isLoading={rosterLoading}
+                problem={
+                  didntLoad(rosterQ) ? <DidntLoad what={`${watch} Watch`} of={rosterQ} />
+                    : didntLoad(...offs) ? <DidntLoad what="Who's off" so="so someone here may not be free" of={offs} />
+                      : null
+                }
+                isLoading={rosterQ.isLoading || offs.some(q => q.isLoading && !didntLoad(q))}
                 watch={watch}
                 canEdit={canEdit}
                 pendingExternal={pendingExternal}

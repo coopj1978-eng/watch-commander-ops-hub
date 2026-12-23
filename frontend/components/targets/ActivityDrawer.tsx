@@ -4,11 +4,13 @@ import { Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import type { activity } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q, needsName } from "@/lib/targets";
 import { fyLabel } from "@/lib/quarters";
 import { ukDate } from "@/lib/ukDate";
 import { cn } from "@/lib/utils";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useConfirm } from "@/components/ConfirmBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,11 +47,12 @@ export function ActivityDrawer({ type, watch, financial_year, quarter, open, onC
   const { user } = useAuth();
   const manager = user?.role === "WC" || user?.role === "CC";
   const mayEdit = type === "hfsv" ? canEdit ?? manager : manager;
-  const { data, isLoading, isError } = useQuery({
+  const listQ = useQuery({
     queryKey: ["activities", type, watch, financial_year, quarter],
     queryFn: () => backend.activity.list({ type, watch: watch || undefined, financial_year, quarter }),
     enabled: open,
   });
+  const data = listQ.data;
   const items = data?.items ?? [];
   const done = items.filter((i) => i.completed).length;
   const tap = items.filter((i) => i.completed && i.is_tap).length;
@@ -84,9 +87,9 @@ export function ActivityDrawer({ type, watch, financial_year, quarter, open, onC
               {data && <Progress value={(done / needed) * 100} className="-mr-7 mt-1.5 h-1.5 w-auto" aria-label={`${done} of ${needed} done`} />}
             </DialogHeader>
             <DialogBody className="p-0">
-              {isError ? (
-                <p role="alert" className="px-5 py-5 text-sm text-destructive">This didn't load. Close it and try again in a minute.</p>
-              ) : isLoading ? (
+              {didntLoad(listQ) ? (
+                <DidntLoad what={type === "hfsv" ? "The visits" : "The engagements"} of={listQ} variant="plain" />
+              ) : !data ? (
                 <div className="divide-y divide-border/60" aria-busy="true">
                   {[...Array(6)].map((_, i) => <div key={i} className="flex items-center gap-3 px-5 py-3.5"><Skeleton className="h-4 w-4" /><Skeleton className="h-4 flex-1" /></div>)}
                 </div>

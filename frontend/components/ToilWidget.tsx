@@ -4,12 +4,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Plus, X } from "lucide-react";
 import { useAuth } from "@/App";
 import { H4HSummary } from "@/components/FFH4HBalanceWidget";
+import { DidntLoad } from "@/components/DidntLoad";
 import { LogToilDialog } from "@/components/LogToilDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { useUserRole } from "@/lib/rbac";
 import { toilNumber } from "@/lib/toil";
 import { cn } from "@/lib/utils";
@@ -33,36 +35,38 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
   const year = new Date().getFullYear();
   const [adding, setAdding] = useState(false);
 
-  const { data: balanceData } = useQuery({
+  const balanceQ = useQuery({
     queryKey: ["toil-balance", user?.id, year],
     queryFn: () => backend.toil.balance({ user_id: user!.id, year }),
     enabled: !!user?.id,
   });
-  const myBalance = balanceData?.balances?.[0];
+  const myBalance = balanceQ.data?.balances?.[0];
   // Below zero: TOIL taken before its hours were added to the hub.
   const myHours = myBalance?.balance ?? 0;
 
-  const { data: entriesData } = useQuery({
+  const entriesQ = useQuery({
     queryKey: ["toil-entries", user?.id],
     queryFn: () => backend.toil.list({ user_id: user!.id }),
     enabled: !!user?.id,
   });
-  const recentEntries = (entriesData?.entries ?? []).slice(0, 3);
+  const recentEntries = (entriesQ.data?.entries ?? []).slice(0, 3);
 
   // What's waiting for a WC or CC, for the whole watch.
-  const { data: pendingData } = useQuery({
+  const pendingQ = useQuery({
     queryKey: ["toil-pending", user?.watch_unit],
     queryFn: () => backend.toil.list({ watch_unit: user!.watch_unit!, status: "pending" }),
     enabled: !!user?.watch_unit && isManager,
   });
-  const pending = pendingData?.entries ?? [];
+  const pending = pendingQ.data?.entries ?? [];
 
-  const { data: watchBalanceData } = useQuery({
+  const watchQ = useQuery({
     queryKey: ["toil-watch-balance", user?.watch_unit, year],
     queryFn: () => backend.toil.balance({ watch_unit: user!.watch_unit!, year }),
     enabled: !!user?.watch_unit && isManager,
   });
-  const watchBalances = watchBalanceData?.balances ?? [];
+  const watchBalances = watchQ.data?.balances ?? [];
+  // The rest of the card: the last few, what's waiting, and the watch's hours.
+  const parts = [entriesQ, pendingQ, watchQ];
 
   const approveMutation = useMutation({
     mutationFn: ({ id, action }: { id: number; action: "approved" | "rejected" }) =>
@@ -94,13 +98,19 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
           <div className={cn(withH4H && "grid gap-4 @[22rem]:grid-cols-2 @[22rem]:gap-0 @[22rem]:divide-x @[22rem]:divide-border/60")}>
             <div className={cn(withH4H && "@[22rem]:pr-4")}>
               {withH4H && <p className="mb-1 text-xs font-medium text-muted-foreground">TOIL</p>}
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className={cn("text-2xl font-semibold tabular-nums tracking-tight", myHours < 0 && "text-warning")}>{toilNumber(myHours)}</span>
-                <span className="text-sm text-muted-foreground">{myHours < 0 ? "hours" : myHours === 1 ? "hour to take" : "hours to take"}</span>
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {toilNumber(myBalance?.total_earned ?? 0)} earned and {toilNumber(myBalance?.total_spent ?? 0)} used in {year}
-              </p>
+              {didntLoad(balanceQ) ? <DidntLoad what="Your hours" of={balanceQ} />
+                : !balanceQ.data ? <p className="text-sm text-muted-foreground">Loading…</p>
+                : (
+                  <>
+                    <p className="flex flex-wrap items-baseline gap-x-2">
+                      <span className={cn("text-2xl font-semibold tabular-nums tracking-tight", myHours < 0 && "text-warning")}>{toilNumber(myHours)}</span>
+                      <span className="text-sm text-muted-foreground">{myHours < 0 ? "hours" : myHours === 1 ? "hour to take" : "hours to take"}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {toilNumber(myBalance?.total_earned ?? 0)} earned and {toilNumber(myBalance?.total_spent ?? 0)} used in {year}
+                    </p>
+                  </>
+                )}
               {(myBalance?.pending_earned ?? 0) > 0 && (
                 <p className="mt-0.5 text-xs font-medium text-warning">{hoursWord(myBalance!.pending_earned)} waiting for approval</p>
               )}
@@ -177,11 +187,13 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                 ))}
               </ul>
             </div>
-          ) : !myBalance && (
+          ) : balanceQ.data && entriesQ.data && !myBalance && (
             <p className="border-t border-border/60 pt-3 text-sm text-muted-foreground">
               Hours you earn by being held on, or at an incident past your finish, go here.
             </p>
           )}
+
+          {didntLoad(...parts) && <DidntLoad what={isManager ? "Some of the watch's TOIL" : "Some of your TOIL"} of={parts} className="border-t border-border/60 pt-3" />}
 
           <div className="flex justify-end border-t border-border/60 pt-3">
             <Link to="/profile?tab=hours" className="tap text-xs text-muted-foreground hover:text-foreground">

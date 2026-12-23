@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/App";
 import { useIsCrewCommander } from "@/lib/rbac";
 import backend from "@/lib/backend";
+import { DidntLoad } from "@/components/DidntLoad";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { HeartPulse, Stethoscope } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { fitQuestion, invalidateAbsenceViews, latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
+import { didntLoad } from "@/lib/loads";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // CrewOnWatchTable: the watch's crew on a WC's Home. Who's off comes first, one
@@ -100,6 +102,8 @@ export function CrewOnWatchTable() {
 
   const absencesQ = useTodaysAbsences();
 
+  // Without who's off, everyone would look on duty. (Without the profiles only the trigger marks go.)
+  const failed = didntLoad(rosterQ, absencesQ);
   const isLoading = rosterQ.isLoading || profilesQ.isLoading || absencesQ.isLoading;
 
   // ── Join and derive ───────────────────────────────────────────────────────
@@ -157,10 +161,12 @@ export function CrewOnWatchTable() {
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">{watch} Watch crew</h2>
         <Link to="/people" className="tap text-xs text-muted-foreground hover:text-foreground">
-          {isLoading ? "…" : <><span className="font-medium tabular-nums text-foreground">{onDutyCount} of {rows.length}</span> available →</>}
+          {failed ? "People →" : isLoading ? "…" : <><span className="font-medium tabular-nums text-foreground">{onDutyCount} of {rows.length}</span> available →</>}
         </Link>
       </div>
-      {isLoading ? (
+      {failed ? (
+        <DidntLoad what="The crew" of={[rosterQ, absencesQ]} className="mt-3" />
+      ) : isLoading ? (
         <div className="mt-3 space-y-1.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
       ) : rows.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">No crew on {watch || "this"} watch.</p>

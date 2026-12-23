@@ -82,13 +82,14 @@ export function useSickOn(date: string, enabled = true) {
   });
 }
 
-/** Approved absences covering today (open sicknesses included). Shared by every dashboard widget so they agree. */
-export function useTodaysAbsences(enabled = true) {
+/** Approved absences covering today (open sicknesses included). Shared by every dashboard widget so they agree. `extra`: the page is whole without it (lib/loads.ts). */
+export function useTodaysAbsences(enabled = true, extra = false) {
   const today = localTodayIso();
   return useQuery({
     queryKey: ["wc-absences-today", today],
     queryFn: async () =>
       backend.absence.list({ status: "approved", start_date: today, end_date: today, limit: 500 }),
     enabled,
+    meta: { extra },
   });
 }

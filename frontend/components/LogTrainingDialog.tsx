@@ -3,10 +3,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Loader2, Plus, X } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import type { training } from "@/client";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { useWatchRoster } from "@/components/WatchPerson";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Chip } from "@/components/ui/chip";
@@ -107,12 +109,12 @@ function LogForm({ session, onClose }: { session: training.TrainingRecord; onClo
       <DialogBody>
         <Field label="Who was there" group>
           <div className="overflow-clip rounded-xl border border-border/70">
-            {roster.isLoading ? (
+            {didntLoad(roster) ? (
+              <DidntLoad what={`${session.watch} Watch`} of={roster} className="px-4 py-5" />
+            ) : !roster.data ? (
               <div className="space-y-3 p-4" aria-busy="true">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-5 w-full" />)}</div>
             ) : crew.length === 0 ? (
-              <p className="px-4 py-5 text-sm text-muted-foreground">
-                {roster.isError ? "The watch didn't load. Close this and try again in a minute." : `Nobody is on ${session.watch} Watch in the hub.`}
-              </p>
+              <p className="px-4 py-5 text-sm text-muted-foreground">Nobody is on {session.watch} Watch in the hub.</p>
             ) : (
               <>
                 <label className="flex min-h-10 cursor-pointer items-center gap-3 border-b border-border/60 bg-muted/50 px-4 text-sm font-medium pointer-coarse:min-h-11">

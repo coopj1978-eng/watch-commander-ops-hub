@@ -42,7 +42,7 @@ export function rotaTypeFor(watch: string, date: string): ShiftType | null {
 
 export function ShiftNavigator({
   watch, onWatch, canChangeWatch, date, type, onChange, isNow, onNow,
-  canEdit, onCopy, copyPending, onAutoCrew, openSeats,
+  canEdit, ready, onCopy, copyPending, onAutoCrew, openSeats,
 }: {
   watch: string;
   onWatch: (w: string) => void;
@@ -53,6 +53,8 @@ export function ShiftNavigator({
   isNow: boolean;
   onNow: () => void;
   canEdit: boolean;
+  /** The board is in, so "Copy last" knows whether there's anyone on it to replace. */
+  ready: boolean;
   onCopy: () => void;
   copyPending: boolean;
   onAutoCrew: () => void;
@@ -118,7 +120,7 @@ export function ShiftNavigator({
 
       {canEdit && (
         <div className="flex items-center gap-2 sm:ml-auto">
-          <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={onCopy} disabled={copyPending}>
+          <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={onCopy} disabled={copyPending || !ready}>
             {copyPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}
             Copy last {type}
           </Button>

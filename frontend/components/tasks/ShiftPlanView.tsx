@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock, Moon, RotateCcw, Sun, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock, Moon, Sun, XCircle } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
 import { SectionJumps } from "@/components/SectionJumps";
 import { tagStyle } from "@/components/TaskCard";
 import ShiftCard, { type CardDoes } from "@/components/tasks/ShiftCard";
@@ -11,6 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import backend from "@/lib/backend";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import { useIsFeatureEnabled } from "@/lib/feature-flags";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { comingCard, planParts, shiftEvents } from "@/lib/shiftPlan";
 import { chipDay, dateOnShift, sameWatch, shiftWhen, type StripShift } from "@/lib/shiftStrip";
 import { useIsPhone } from "@/lib/taskUi";
@@ -122,8 +124,9 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
 
   // Entries and their tasks are paired up, so both are waited for: a card that
   // showed under Tasks and then jumped to the calendar would look like one gone.
-  const waiting = plan.isPending || calendar.isPending;
-  const failed = plan.isError && !plan.data;
+  const coming = (q: Asked) => !q.data && !didntLoad(q);
+  const waiting = coming(plan) || coming(calendar);
+  const failed = didntLoad(plan);
   const visits = inspections.data ?? [];
 
   // ── Cards ────────────────────────────────────────────────────────────────
@@ -166,9 +169,9 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
 
   // The calendar holds the shift's entries and its inspections, which come
   // separately. It's only counted, or called empty, once both are in.
-  const reading = waiting || inspections.isPending;
-  const noEntries = calendar.isError && !calendar.data;
-  const noVisits = inspections.isError && !inspections.data;
+  const reading = waiting || coming(inspections);
+  const noEntries = didntLoad(calendar);
+  const noVisits = didntLoad(inspections);
   const onCalendar = entries.length + visits.length;
   const calendarCount = reading || noEntries || noVisits ? undefined : onCalendar;
   const calendarPart = (
@@ -181,10 +184,7 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
             {entries.map(entry)}
             {visits.map((i) => <InspectionCard key={`i${i.id}`} record={i} />)}
             {noEntries || noVisits ? (
-              <Failed
-                what={noEntries ? "the calendar" : "the inspections"}
-                onRetry={() => { if (noEntries) void calendar.refetch(); if (noVisits) void inspections.refetch(); }}
-              />
+              <DidntLoad what={noEntries ? "The calendar" : "The inspections"} of={[calendar, inspections]} className={SAYS} />
             ) : onCalendar === 0 && (
               <Nothing>{watchCalendar ? "Nothing on the calendar for this shift." : "Nothing on the station's calendar for this shift."}</Nothing>
             )}
@@ -192,8 +192,8 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
     </Part>
   );
 
-  const planning = waiting || training.isPending;
-  const noTraining = training.isError && !training.data;
+  const planning = waiting || coming(training);
+  const noTraining = didntLoad(training);
   const inTraining = (training.data?.length ?? 0) + drills.length;
   const trainingCount = planning || noTraining ? undefined : inTraining;
   const trainingPart = hasTraining && (
@@ -202,7 +202,7 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
       link={{ to: "/training", text: isManager ? "Plan training" : "Open training" }}
     >
       {planning ? <Waiting heights={[92]} />
-        : noTraining ? <Failed what="the training" onRetry={training.refetch} />
+        : noTraining ? <DidntLoad what="The training" of={training} className={SAYS} />
         : inTraining === 0 ? <Nothing>{past ? "No training was logged for this shift." : "No training planned for this shift yet."}</Nothing>
         : <>{(training.data ?? []).map((r) => <TrainingCard key={`r${r.id}`} record={r} />)}{drills.map(entry)}</>}
     </Part>
@@ -212,7 +212,7 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
   const tasksPart = (
     <Part id="shift-tasks" title={past ? "Tasks finished" : "Tasks"} lane={lane} busy={waiting} count={waiting || failed ? undefined : inTasks}>
       {waiting ? <Waiting heights={[104, 104, 104]} />
-        : failed ? <Failed what="this shift's tasks and checks" onRetry={plan.refetch} />
+        : failed ? <DidntLoad what="This shift's tasks and checks" of={plan} className={SAYS} />
         : inTasks === 0 ? <Nothing>{past ? "No tasks were finished on this shift." : `Nothing due for ${watchName} on this shift.${watchCalendar ? " Create Task adds one." : ""}`}</Nothing>
         : <>
             {due.dated.map(card)}
@@ -225,8 +225,8 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
   );
 
   const checksPart = !failed && (
-    <Part id="shift-checks" title="Checks and routine" lane={lane} busy={plan.isPending} count={plan.isPending ? undefined : checks.length}>
-      {plan.isPending ? <Waiting heights={[260, 320]} />
+    <Part id="shift-checks" title="Checks and routine" lane={lane} busy={!plan.data} count={plan.data && checks.length}>
+      {!plan.data ? <Waiting heights={[260, 320]} />
         : checks.length === 0 ? <Nothing>{past ? "No checks were on this shift." : "No station checks on this shift."}</Nothing>
         : <>
             {opens && !past && (
@@ -249,7 +249,7 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
     { id: "shift-calendar", label: "Calendar", count: calendarCount },
     ...(hasTraining ? [{ id: "shift-training", label: "Training", count: trainingCount }] : []),
     { id: "shift-tasks", label: "Tasks", count: waiting || failed ? undefined : inTasks },
-    ...(failed ? [] : [{ id: "shift-checks", label: "Checks", count: plan.isPending ? undefined : checks.length }]),
+    ...(failed ? [] : [{ id: "shift-checks", label: "Checks", count: plan.data && checks.length }]),
     ...(beforePart ? [{ id: "shift-before", label: "From before", count: before.length }] : []),
   ];
 
@@ -406,21 +406,12 @@ const Nothing = ({ children }: { children: React.ReactNode }) => (
   <p style={{ margin: 0, padding: "0 4px 6px", fontSize: 14, lineHeight: 1.45, color: "var(--cal-ink-2)" }}>{children}</p>
 );
 
+/** Where a part says it didn't load. */
+const SAYS = "px-1 pb-1.5";
+
 const Waiting = ({ heights }: { heights: number[] }) => (
   <>{heights.map((height, i) => <Skeleton key={i} style={{ height, borderRadius: 16 }} />)}</>
 );
-
-function Failed({ what, onRetry }: { what: string; onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-col items-start gap-2.5 px-1 pb-1.5">
-      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45 }}>Couldn't load {what}. Check your connection and try again.</p>
-      <button type="button" onClick={() => onRetry()} className="cal-btn h-9 px-3 text-sm pointer-coarse:min-h-11">
-        <RotateCcw aria-hidden="true" className="h-4 w-4" />
-        Try again
-      </button>
-    </div>
-  );
-}
 
 const FREQ: Record<string, string> = {
   shift: "Every shift", daily: "Daily", weekly: "Weekly", fortnightly: "Fortnightly", monthly: "Monthly",

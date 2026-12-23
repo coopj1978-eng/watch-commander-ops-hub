@@ -43,7 +43,9 @@ import { ukDate } from "@/lib/ukDate";
 import { drivingSkill } from "@/lib/qualifications";
 import { PATHWAY_FILTERS, isDriverSearch, matchesPathwayFilter, pathwayLabel } from "@/lib/driverPathway";
 import { useIsPhone } from "@/lib/taskUi";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { didntLoad } from "@/lib/loads";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
 /** "?certs=expired" / "?certs=due": just the people with a certification in that state (from the Home alerts). */
@@ -161,12 +163,13 @@ export default function People() {
     } catch { /* private window: it just won't be remembered */ }
   }, [filtersKey, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, sortField, sortDirection, certFilter, setSearchParams]);
 
-  const { data: peopleData, isLoading } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people", statusFilter],
     queryFn: async () => {
       return await backend.profile.listWithUsers({ limit: 500, status: statusFilter });
     },
   });
+  const peopleData = peopleQ.data;
 
   const { data: skillsData } = useQuery({
     queryKey: ["dictionaries", "skills"],
@@ -398,13 +401,17 @@ export default function People() {
           </>
         }
       >
-        {filteredAndSortedPeople.length} {filteredAndSortedPeople.length === 1 ? "person" : "people"}
-        {activeFiltersCount > 0 && (
+        {didntLoad(peopleQ) ? null : !peopleData ? "Loading…" : (
           <>
-            , {activeFiltersCount} {activeFiltersCount === 1 ? "filter" : "filters"} on
-            <button type="button" onClick={clearFilters} className="tap ml-2 rounded-sm font-medium text-brand underline-offset-4 hover:underline">
-              Clear {activeFiltersCount === 1 ? "it" : "them"}
-            </button>
+            {filteredAndSortedPeople.length} {filteredAndSortedPeople.length === 1 ? "person" : "people"}
+            {activeFiltersCount > 0 && (
+              <>
+                , {activeFiltersCount} {activeFiltersCount === 1 ? "filter" : "filters"} on
+                <button type="button" onClick={clearFilters} className="tap ml-2 rounded-sm font-medium text-brand underline-offset-4 hover:underline">
+                  Clear {activeFiltersCount === 1 ? "it" : "them"}
+                </button>
+              </>
+            )}
           </>
         )}
       </PageHeader>
@@ -550,7 +557,9 @@ export default function People() {
         </div>
       )}
 
-      {isLoading ? (
+      {didntLoad(peopleQ) ? (
+        <DidntLoad what="The people list" of={peopleQ} variant="card" />
+      ) : !peopleData ? (
         <div className="space-y-2">
           {[...Array(5)].map((_, i) => (
             <Skeleton key={i} className="h-16 w-full" />
@@ -884,7 +893,7 @@ export default function People() {
         </>
       )}
 
-      {filteredAndSortedPeople.length === 0 && !isLoading && (
+      {peopleData && filteredAndSortedPeople.length === 0 && (
         activeFiltersCount > 0 || searchTerm.trim() || certFilter ? (
           <EmptyState
             icon={SearchX}

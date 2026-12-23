@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Loader2, Printer } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -27,7 +29,7 @@ export default function QuarterlyReportPrint() {
   const { id } = useParams<{ id: string }>();
   const reportId = Number(id);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const reportQ = useQuery({
     queryKey: ["quarterly-report", reportId], // the report page's own copy, so a change made there prints
     queryFn: async () => backend.quarterly_report.get(reportId),
     enabled: !!reportId,
@@ -39,23 +41,22 @@ export default function QuarterlyReportPrint() {
     </Button>
   );
 
-  if (isLoading || isError || !data?.report) {
+  const report = reportQ.data?.report;
+  if (!report) {
     return (
       <div className="grid min-h-dvh place-items-center bg-page p-4 text-sm text-muted-foreground">
-        {isLoading ? (
-          <p className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Loading the report…</p>
-        ) : (
+        {didntLoad(reportQ) || !reportId ? (
           <div className="flex flex-col items-center gap-3">
-            <p>The report didn't load.</p>
-            <Button onClick={() => refetch()}>Try again</Button>
+            <DidntLoad what="The report" of={reportQ} variant="plain" />
             {back}
           </div>
+        ) : (
+          <p className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Loading the report…</p>
         )}
       </div>
     );
   }
 
-  const report = data.report;
   const metCount = report.items.filter((i) => i.met).length +
     report.custom_items.filter((i) => i.met).length;
   const totalCount = report.items.length + report.custom_items.length;

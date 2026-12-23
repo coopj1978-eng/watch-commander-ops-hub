@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Check } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { tagLabel } from "@/lib/handoverLines";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -32,13 +34,7 @@ export function NotesToRead({ watch }: { watch: string }) {
   });
   const notes = q.data?.notes ?? [];
 
-  if (q.isError && !q.data) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        The handover notes didn't load. <Button variant="link" className="h-auto p-0" onClick={() => q.refetch()}>Try again</Button>
-      </p>
-    );
-  }
+  if (didntLoad(q)) return <DidntLoad what="The handover notes" of={q} />;
   if (notes.length === 0) return null;
   return (
     <section aria-label="Handover notes" className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">

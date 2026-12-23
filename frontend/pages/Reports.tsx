@@ -5,7 +5,9 @@ import { CheckCircle2, ChevronRight, ClipboardList, Clock, Download, FileSpreads
 import { useAuth } from "@/App";
 import type { quarterly_report } from "@/client";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { currentFyQuarter, fyQuarter, type FyQuarter, type QuarterNo } from "@/lib/quarters";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
@@ -189,12 +191,12 @@ export default function Reports() {
   const isWcOrCc = user?.role === "WC" || user?.role === "CC";
   const userWatch: string = (user as unknown as { watch_unit?: string })?.watch_unit ?? "";
 
-  const { data: reportsData, isLoading: reportsLoading } = useQuery({
+  const reportsQ = useQuery({
     queryKey: ["quarterly-reports"],
     queryFn: async () => backend.quarterly_report.list({}),
   });
 
-  const allReports = reportsData?.reports ?? [];
+  const allReports = reportsQ.data?.reports ?? [];
   const isOwn = (r: Summary) => !!userWatch && r.watch.toLowerCase() === userWatch.toLowerCase();
   const myReports = allReports.filter(isOwn);
   const otherReports = allReports.filter((r) => !isOwn(r));
@@ -268,7 +270,9 @@ export default function Reports() {
             )}
           </div>
 
-          {reportsLoading ? (
+          {didntLoad(reportsQ) ? (
+            <DidntLoad what="The reports" of={reportsQ} variant="card" />
+          ) : !reportsQ.data ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-16 w-full rounded-2xl" />
