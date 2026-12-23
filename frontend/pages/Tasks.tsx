@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
-import { ArrowRightLeft, CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelRightOpen, Plus, Search, X as XIcon } from "lucide-react";
+import { CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelRightOpen, Plus, Search, X as XIcon } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NotesToRead } from "@/components/handover/NotesToRead";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { SearchField } from "@/components/SearchField";
 import { useUserRole } from "@/lib/rbac";
 import TaskBoard from "@/components/TaskBoard";
 import TaskList from "@/components/TaskList";
@@ -17,11 +22,18 @@ import RoutinePlanner from "@/components/tasks/RoutinePlanner";
 import ShiftProgress from "@/components/tasks/ShiftProgress";
 import ShiftStrip from "@/components/tasks/ShiftStrip";
 import ShiftPlanView from "@/components/tasks/ShiftPlanView";
-import { shiftAt, stripShifts, type StripShift } from "@/lib/shiftStrip";
-import { autoStatusFor, personTint, useIsPhone } from "@/lib/taskUi";
+import type { CardDoes } from "@/components/tasks/ShiftCard";
+import { didntLoad } from "@/lib/loads";
+import { carriedOver, patchPlanItems } from "@/lib/shiftPlan";
+import { neighbourShift, nextShiftOf, sameWatch, shiftAt, shiftFromKey, shiftWhen as shiftTime, shiftsToShow, type StripShift } from "@/lib/shiftStrip";
+import { autoStatusFor, canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
+import { SHIFT_PLAN_KEY, useShiftPlan } from "@/lib/useShiftPlan";
 import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
+import type { task } from "~backend/client";
 import type { Task, ChecklistItem, TaskTemplate, TaskColumn } from "~backend/task/types";
+
+const NO_TASKS: Task[] = [];
 
 export default function Tasks() {
   const { user } = useAuth();
@@ -59,11 +71,12 @@ export default function Tasks() {
   const canEditStatus = ["WC", "CC", "FF"].includes(userRole);
   const watchName = user?.watch_unit ?? "Watch";
 
-  const { data: tasks = [] as unknown as Task[], isLoading } = useQuery({
+  const tasksQ = useQuery({
     queryKey: ["tasks", user?.watch_unit],
     queryFn: async () => (await backend.task.list({ watch_unit: user?.watch_unit, limit: 1000 })).tasks as unknown as Task[],
     enabled: !!user,
   });
+  const tasks = tasksQ.data ?? NO_TASKS;
 
   // ── The shift board ─────────────────────────────────────────────────────
   // "duty": the watch on duty now — everyone working this shift (head-for-heads
@@ -75,55 +88,67 @@ export default function Tasks() {
   // day … the same for all accounts"). Someone with no watch gets the watch
   // on duty, as there's nothing else to show.
   const [boardView, setBoardView] = useState<"duty" | "mine">("mine");
-  const { data: shiftData, isLoading: shiftLoading } = useQuery({
+  const shiftQ = useQuery({
     queryKey: ["tasks", "shift", boardView, user?.watch_unit],
     queryFn: () => backend.task.shiftBoard({ watch: boardView === "mine" ? user?.watch_unit : undefined }),
     enabled: !!user,
     refetchInterval: 60_000, // rolls over at 08:00 and 18:00
   });
+  const shiftData = shiftQ.data;
   const shift = shiftData?.shift;
   const shiftTasks = useMemo(() => (shiftData?.tasks ?? []) as unknown as Task[], [shiftData]);
   const boardWatch = shift?.watch ?? user?.watch_unit;
   const myWatchOnDuty = !shiftData || (shiftData.on_duty_watch ?? "").toLowerCase() === (user?.watch_unit ?? "").toLowerCase();
 
   // ── Every shift to scroll through (John, Dec 2026) ─────────────────────
-  // The board's own shift opens the live board; any other shift shows its
-  // plan — what was done, what's on, or what's coming up.
-  const [planShift, setPlanShift] = useState<StripShift | null>(null);
+  // The shift that's on now is the live board. Any other opens in full, with
+  // everything it has on the one page: "click on the tomorrow button or next
+  // shift and it should bring everything up in full". It's in the page's
+  // address (?shift=2026-12-23-day), so the phone's Back goes to the board.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigateTo = useNavigate();
+  const shiftKey = searchParams.get("shift");
+  const planShift = useMemo(() => shiftFromKey(shiftKey, new Date()), [shiftKey]);
+  const planWhen = planShift && shiftTime(planShift, new Date());
+  const plan = useShiftPlan(planShift);
+  const planTasks = useMemo(() => (plan.data?.items ?? []).flatMap((i) => (i.task ? [i.task as unknown as Task] : [])), [plan.data]);
+
+  // The row can be kept to your own watch's shifts (remembered per device).
+  const [onlyMine, setOnlyMine] = useState(() => { try { return localStorage.getItem("tasks-strip-mine") === "yes"; } catch { return false; } });
+  const keepToMine = (on: boolean) => {
+    try { localStorage.setItem("tasks-strip-mine", on ? "yes" : "no"); } catch { /* private mode */ }
+    setOnlyMine(on);
+  };
   const nowShift = shiftAt(new Date());
-  const strip = useMemo(() => stripShifts(new Date()), [nowShift.key]);
+  const strip = useMemo(() => shiftsToShow(new Date(), user?.watch_unit, onlyMine), [nowShift.key, user?.watch_unit, onlyMine]);
+  const myNext = useMemo(() => nextShiftOf(user?.watch_unit, new Date()), [nowShift.key, user?.watch_unit]);
   const liveKey = shift ? `${shift.date}-${shift.type}` : nowShift.key;
+
+  const cameFromBoard = !!(location.state as { fromBoard?: boolean } | null)?.fromBoard;
+  const backToBoard = () => {
+    if (!searchParams.get("shift")) return;
+    // Back out of it when it was opened from here, so Back doesn't open it again.
+    if (cameFromBoard) navigateTo(-1);
+    else setSearchParams((p) => { p.delete("shift"); return p; }, { replace: true });
+  };
+  const openShift = (s: StripShift) => {
+    if (s.key === planShift?.key) return;
+    window.scrollTo({ top: 0 });
+    // From one shift to the next takes its place, so Back is always the board.
+    setSearchParams((p) => { p.set("shift", s.key); return p; }, { replace: !!planShift, state: { fromBoard: planShift ? cameFromBoard : true } });
+  };
   const pickShift = (s: StripShift) => {
-    if (s.key === liveKey) { setPlanShift(null); return; }
-    // The shift on now, or your watch's next one, is a live board of its own.
-    const mineNext = strip.find((x) => x.end > new Date() && !!user?.watch_unit && (x.watch ?? "").toLowerCase() === user.watch_unit.toLowerCase());
-    if (s.key === nowShift.key) { setBoardView("duty"); setPlanShift(null); return; }
-    if (mineNext && s.key === mineNext.key) { setBoardView("mine"); setPlanShift(null); return; }
-    setPlanShift(s);
+    if (s.key !== nowShift.key) { openShift(s); return; }
+    setBoardView(sameWatch(s.watch, user?.watch_unit) ? "mine" : "duty");
+    backToBoard();
   };
 
-  // "For info" handover lines for the watch on this board: from the last
-  // shift until they're marked read, plus anything kept on until a date.
-  const { data: notesData } = useQuery({
-    queryKey: ["handover-notes", boardWatch],
-    queryFn: () => backend.handover.boardNotes({ watch: boardWatch! }),
-    enabled: !!boardWatch,
-    refetchInterval: 60_000,
-  });
-  const handoverNotes = notesData?.notes ?? [];
-  const markReadMutation = useMutation({
-    mutationFn: (id: number) => backend.handover.markRead(id, { watch: boardWatch! }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["handover-notes"] });
-      queryClient.invalidateQueries({ queryKey: ["handovers"] });
-    },
-  });
-
-  const { data: columnsData } = useQuery({
+  const columnsQ = useQuery({
     queryKey: ["task-columns"],
     queryFn: async () => (await backend.task.listColumns()).columns,
   });
-  const columns = (columnsData ?? []) as unknown as TaskColumn[];
+  const columns = (columnsQ.data ?? []) as unknown as TaskColumn[];
 
   // ── People (names → initials for cards and the "filter by person" row) ─
   const { data: peopleData } = useQuery({
@@ -154,21 +179,24 @@ export default function Tasks() {
       .sort((a, b) => (a.id === user?.id ? -1 : b.id === user?.id ? 1 : a.name.localeCompare(b.name)));
   }, [peopleData, user?.id, user?.watch_unit]);
 
-  // Board actions look tasks up here: the shift board's cards plus the watch's list.
+  // Which watch each person is on: a task given to someone is their watch's to tick as well.
+  const watchOf = useMemo(() => new Map((peopleData ?? []).map((p) => [p.user.id, p.user.watch_unit])), [peopleData]);
+
+  // Board actions look tasks up here: the shift board's cards, the open
+  // shift's, and the watch's list.
   const filteredTasks = useMemo(() => {
     const byId = new Map<number, Task>();
-    for (const t of [...tasks, ...shiftTasks]) byId.set(t.id, t);
+    for (const t of [...planTasks, ...tasks, ...shiftTasks]) byId.set(t.id, t);
     return [...byId.values()];
-  }, [tasks, shiftTasks]);
+  }, [planTasks, tasks, shiftTasks]);
 
   const shiftStats = useMemo(() => {
-    const start = shift ? new Date(shift.start) : null;
     let todo = 0, checks = 0, carried = 0, done = 0;
     for (const t of shiftTasks as (Task & { kind?: string })[]) {
       if (t.status === "Done") { done++; continue; }
       todo++;
       if (t.kind === "check") checks++;
-      else if (start && t.due_at && new Date(t.due_at) < start) carried++;
+      else if (carriedOver(t.due_at, shift?.start)) carried++;
     }
     return { todo, checks, carried, done };
   }, [shiftTasks, shift]);
@@ -176,21 +204,33 @@ export default function Tasks() {
   // ── Mutations ────────────────────────────────────────────────────────────
   const createTaskMutation = useMutation({
     mutationFn: async (data: any) => backend.task.create({ ...data, assigned_by: user?.id || "" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: () => toast({ title: "Error", description: "Failed to create task", variant: "destructive" }),
+    // Not waited for: a new card opens as soon as it's made, not once the whole board has come again.
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tasks"] }); },
+    onError: (err: Error) => toast({ title: "The task wasn't added", description: err.message || "Check your connection and try again.", variant: "destructive" }),
   });
 
   const updateTaskMutation = useMutation({
     mutationFn: async (params: { id: number } & any) => { const { id, ...rest } = params; return backend.task.update(id, rest); },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: () => toast({ title: "Error", description: "Failed to update task", variant: "destructive" }),
+    onError: (err: Error) => {
+      // A tick shows before it's saved, so one that's refused is put back.
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      toast({ title: "That change wasn't saved", description: err.message || "Check your connection and try again.", variant: "destructive" });
+    },
   });
 
   // ── Handlers ─────────────────────────────────────────────────────────────
+  // A new task goes on the shift that's open, if it's one of your watch's (any
+  // watch's for a WC/CC) and isn't over; otherwise on the board's shift.
+  const onOpenShift = viewMode === "board" && planShift?.watch && planWhen !== "past" && (canAssignTasks || sameWatch(planShift.watch, user?.watch_unit));
+  const goesOn = onOpenShift
+    ? { watch_unit: planShift.watch ?? undefined, due_date: planShift.start }
+    : { watch_unit: boardWatch, due_date: shift ? new Date(shift.start) : undefined };
+
   const handleTaskCreate = (title: string, statusKey: string) => {
     const colTasks = filteredTasks.filter((t) => t.status === statusKey);
     const maxPos = colTasks.reduce((max, t) => Math.max(max, t.position ?? 0), 0);
-    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, watch_unit: boardWatch, due_date: shift ? new Date(shift.start) : undefined });
+    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, ...goesOn });
   };
 
   const handleNewTask = () => {
@@ -201,18 +241,24 @@ export default function Tasks() {
       priority: "Med",
       status: firstCol?.status_key ?? "NotStarted",
       position: 0,
-      watch_unit: boardWatch,
-      due_date: shift ? new Date(shift.start) : undefined,
+      ...goesOn,
     }).then((newTask) => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
       setIsNewTask(true);
       setSelectedTask(newTask as unknown as Task);
     }).catch(() => {});
   };
 
+  // Which shift a new card goes on isn't known until the board's in, so one
+  // asked for sooner waits for it ("?new=1", below) rather than go on with no date.
+  const boardIn = columns.length > 0 && !!(onOpenShift || shift);
+  const startNewTask = () => {
+    if (boardIn) handleNewTask();
+    else setSearchParams((p) => { p.set("new", "1"); return p; }, { replace: true });
+  };
+  // And there's nothing to add one to when what's open didn't load.
+  const notIn = viewMode !== "board" ? didntLoad(tasksQ) : planShift ? didntLoad(plan) : didntLoad(shiftQ, columnsQ);
+
   // A task opened from the calendar's event card arrives in router state.
-  const location = useLocation();
-  const navigateTo = useNavigate();
   useEffect(() => {
     const handed = (location.state as { openTask?: Task } | null)?.openTask;
     if (!handed) return;
@@ -221,23 +267,22 @@ export default function Tasks() {
   }, [location.state]);
 
   // "?new=1" (the quick-add button) opens a new card once the board has loaded.
-  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
-    if (searchParams.get("new") !== "1" || columns.length === 0 || !shift) return;
+    if (searchParams.get("new") !== "1" || !boardIn) return;
     setSearchParams((p) => { p.delete("new"); return p; }, { replace: true });
     handleNewTask();
-  }, [searchParams, columns.length, shift]);
+  }, [searchParams, boardIn]);
 
   // "?task=12" (a "Task for you" notification) opens that card once it's loaded.
   const linkedTask = Number(searchParams.get("task")) || null;
   useEffect(() => {
     if (!linkedTask) return;
     const found = filteredTasks.find((t) => t.id === linkedTask);
-    if (!found && (isLoading || shiftLoading)) return;
+    if (!found && !(tasksQ.data && shiftQ.data)) return;
     setSearchParams((p) => { p.delete("task"); return p; }, { replace: true });
     if (found) { setIsNewTask(false); setSelectedTask(found); }
-    else toast({ title: "That task isn't on your board", description: "It may have been finished or removed." });
-  }, [linkedTask, filteredTasks, isLoading, shiftLoading]);
+    else toast({ variant: "info", title: "That task isn't on your board", description: "It may have been finished or removed." });
+  }, [linkedTask, filteredTasks, tasksQ.data, shiftQ.data]);
 
   const handleTitleEdit = (taskId: number, newTitle: string) => {
     updateTaskMutation.mutate({ id: taskId, title: newTitle });
@@ -252,6 +297,10 @@ export default function Tasks() {
       if (old && typeof old === "object" && Array.isArray((old as { tasks?: unknown }).tasks)) {
         return { ...(old as object), tasks: (old as { tasks: Task[] }).tasks.map(apply) };
       }
+      if (old && typeof old === "object" && Array.isArray((old as { items?: unknown }).items)) {
+        const open = old as unknown as task.ShiftPlanResponse;
+        return { ...open, items: patchPlanItems(open.items, id, patch as unknown as Partial<task.ShiftTask>) };
+      }
       return old;
     });
   };
@@ -263,17 +312,24 @@ export default function Tasks() {
     const updatedChecklist = task.checklist.map((item) => item.label === itemLabel ? { ...item, done } : item);
     const next = autoStatusFor(task.status, updatedChecklist, columns.map((c) => c.status_key));
     const patch = { checklist: updatedChecklist, ...(next ? { status: next } : {}) };
+    // Shown at once with who ticked it; the server puts its own name and time on what it keeps.
+    const ticked = done ? { done_at: new Date().toISOString(), done_by: user?.id, done_by_name: user?.name } : { done_at: undefined, done_by: undefined, done_by_name: undefined };
+    const shown = {
+      ...patch,
+      checklist: updatedChecklist.map((item) => (item.label === itemLabel ? { ...item, ...ticked } : item)),
+      ...(next ? { completed_by_name: next === "Done" ? user?.name : undefined } : {}),
+    };
     queryClient.cancelQueries({ queryKey: ["tasks"] });
-    patchCachedTask(taskId, patch as Partial<Task>);
+    patchCachedTask(taskId, shown as Partial<Task>);
     updateTaskMutation.mutate({ id: taskId, ...patch });
     if (next === "Done") {
       const back = { checklist: task.checklist, status: task.status };
       toast({
         duration: 10_000, // long enough to reach Undo
-        title: "All ticked — moved to Done",
+        title: "All ticked, so it's in Done",
         description: task.title,
         action: (
-          <ToastAction altText="Undo" onClick={() => { patchCachedTask(taskId, back as Partial<Task>); updateTaskMutation.mutate({ id: taskId, ...back }); }}>
+          <ToastAction altText="Undo" onClick={() => { patchCachedTask(taskId, { ...back, completed_by_name: undefined } as Partial<Task>); updateTaskMutation.mutate({ id: taskId, ...back }); }}>
             Undo
           </ToastAction>
         ),
@@ -287,20 +343,52 @@ export default function Tasks() {
     updateTaskMutation.mutate({ id: taskId, status: newStatus });
   };
 
+  // ── Cards on a shift opened in full ──────────────────────────────────────
+  const mayTick = (t: Task) =>
+    canTickTask(t, user, userRole, { dutyWatch: nowShift.watch, assigneeWatch: watchOf.get(t.assigned_to_user_id ?? "") });
+
+  /** The one box on a card with no lines. The card stays there, done, so it can be unticked. */
+  const handleCardTick = (taskId: number, done: boolean) => {
+    const patch = { status: done ? "Done" : "NotStarted" };
+    queryClient.cancelQueries({ queryKey: ["tasks"] });
+    patchCachedTask(taskId, { ...patch, completed_by_name: done ? user?.name : undefined } as Partial<Task>);
+    updateTaskMutation.mutate({ id: taskId, ...patch });
+  };
+
+  const cardDoes = (card: task.ShiftTask): CardDoes => {
+    const t = card as unknown as Task;
+    return {
+      mayTick: mayTick(t),
+      onTickLine: (label, done) => handleChecklistToggle(t.id, label, done),
+      onTickCard: (done) => handleCardTick(t.id, done),
+      onShut: () => toast(userRole === "RO"
+        ? { title: "You can look at this but not tick it", description: "Someone on the watch can tick it off." }
+        : { title: `This is ${card.watch_unit} Watch's to tick`, description: `They can tick it any time. You can too while ${card.watch_unit} Watch is on duty.` }),
+      onOpen: () => { setIsNewTask(false); setSelectedTask(t); },
+    };
+  };
+
+  /** A card that's been deleted goes from any shift that's kept it as done. */
+  const dropFromShifts = (taskId: number) =>
+    queryClient.setQueriesData<task.ShiftPlanResponse>({ queryKey: SHIFT_PLAN_KEY }, (old) =>
+      old && { ...old, items: old.items.filter((i) => Number(i.task?.id) !== Number(taskId)) });
+
   const handleUseTemplate = (template: TaskTemplate) => {
+    if (!boardIn) {
+      toast({ variant: "info", title: "The board hasn't loaded yet", description: "Try again once it has, so the check goes on the right shift." });
+      return;
+    }
     const firstCol = columns[0];
     const checklist: ChecklistItem[] = (template.checklist ?? []).map((item) => ({ ...item, done: false }));
-    createTaskMutation.mutate({
+    createTaskMutation.mutateAsync({
       title: template.title_template,
       description: template.task_description ?? undefined,
       category: template.category,
       priority: template.priority,
       checklist,
       status: firstCol?.status_key ?? "NotStarted",
-      watch_unit: boardWatch,
-      due_date: shift ? new Date(shift.start) : undefined,
-    });
-    toast({ title: "Task created", description: `"${template.title_template}" added to board` });
+      ...goesOn,
+    }).then(() => toast({ title: `“${template.title_template}” is on ${onOpenShift ? "this shift" : "the board"}` })).catch(() => {});
   };
 
   const syncedSelectedTask = selectedTask ? (filteredTasks.find((t) => t.id === selectedTask.id) ?? selectedTask) : null;
@@ -338,7 +426,7 @@ export default function Tasks() {
 
   // Your watch isn't on: switch between the shift on duty and your own watch's next shift.
   const viewSwitch = !myWatchOnDuty && shiftData?.on_duty_watch && user?.watch_unit ? (
-    <div role="group" aria-label="Which board" style={{ display: "inline-flex", alignSelf: "flex-start", padding: 4, borderRadius: 12, background: "var(--cal-surface-3)", gap: 2 }}>
+    <div role="group" aria-label="Which board" style={{ display: "inline-flex", alignSelf: "flex-start", padding: 4, borderRadius: 12, background: "var(--track)", gap: 2 }}>
       {([["mine", `My watch · ${user.watch_unit}`], ["duty", `On duty now · ${shiftData.on_duty_watch}`]] as const).map(([v, label]) => (
         <button
           key={v}
@@ -349,7 +437,7 @@ export default function Tasks() {
           style={{
             height: 34, padding: "0 12px", borderRadius: 9, border: "none", font: "inherit", fontSize: 13, cursor: "pointer",
             ...(boardView === v
-              ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+              ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
               : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
           }}
         >
@@ -391,20 +479,10 @@ export default function Tasks() {
           );
         })}
       </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: big ? 48 : 40 }}>
-        <span style={{ fontSize: big ? 15 : 14, fontWeight: 500 }}>Overdue and carried over only</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={filterOverdue}
-          aria-label="Overdue and carried over only"
-          onClick={() => setFilterOverdue(!filterOverdue)}
-          className="cal-focus"
-          style={{ width: 52, height: 32, borderRadius: 999, border: "none", position: "relative", padding: 0, cursor: "pointer", flex: "none", background: filterOverdue ? "var(--cal-brand)" : "var(--cal-surface-3)", transition: "background .15s" }}
-        >
-          <span style={{ position: "absolute", top: 3, left: 3, transform: `translateX(${filterOverdue ? 20 : 0}px)`, width: 26, height: 26, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" }} />
-        </button>
-      </div>
+      <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-sm font-medium pointer-coarse:min-h-12">
+        Overdue and carried over only
+        <Switch checked={filterOverdue} onCheckedChange={setFilterOverdue} />
+      </label>
     </>
   );
 
@@ -415,7 +493,9 @@ export default function Tasks() {
     ...(filterOverdue ? [{ key: "o", label: "Overdue / carried over", clear: () => setFilterOverdue(false) }] : []),
   ];
 
-  const showCalPanel = !isPhone && watchName !== "Watch" && calOpen;
+  /** A shift is open in full, in the board's place. */
+  const inShift = viewMode === "board" && !!planShift;
+  const showCalPanel = !isPhone && watchName !== "Watch" && calOpen && !inShift;
 
   return (
     <div
@@ -423,14 +503,16 @@ export default function Tasks() {
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
         {/* ════════════════ Main ════════════════ */}
-        <main style={{ flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: isPhone ? 72 : 0 }}>
+        <div style={{ flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: isPhone ? 72 : 0 }}>
           {/* ── Header ─────────────────────────────────────────────────────── */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="cal-mono" style={{ fontSize: isPhone ? 11 : 12, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
-                {viewMode === "board" && shift
+                {inShift
+                  ? { past: "Looking back", now: "On now", ahead: "Looking ahead" }[planWhen ?? "ahead"]
+                  : viewMode === "board" && shift
                   ? <>{boardWatch} Watch · {shiftWhen}</>
-                  : <>{watchName} Watch · {tasks.length}{isPhone ? "" : " total"}</>}
+                  : <>{watchName} Watch{viewMode === "list" && tasksQ.data && <> · {tasks.length}{isPhone ? "" : " total"}</>}</>}
               </span>
               <h1 style={{ margin: 0, fontSize: isPhone ? 28 : 36, lineHeight: 1.05, fontWeight: 600, letterSpacing: "-.02em", color: "var(--cal-ink)" }}>
                 {viewMode === "board" ? "Shift board" : "All tasks"}
@@ -439,14 +521,16 @@ export default function Tasks() {
 
             {isPhone ? (
               <div style={{ display: "flex", gap: 6, position: "relative" }}>
-                <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`} className="cal-btn" style={iconBtn}>
-                  <Filter className="h-[18px] w-[18px]" />
-                  {activeFilterCount > 0 && (
-                    <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
+                {!inShift && (
+                  <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`} className="cal-btn" style={iconBtn}>
+                    <Filter className="h-[18px] w-[18px]" />
+                    {activeFilterCount > 0 && (
+                      <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
+                )}
                 <button type="button" onClick={() => setViewMode(viewMode === "board" ? "list" : "board")} aria-label={viewMode === "board" ? "Switch to list" : "Switch to board"} className="cal-btn" style={iconBtn}>
                   {viewMode === "board" ? <List className="h-[18px] w-[18px]" /> : <LayoutGrid className="h-[18px] w-[18px]" />}
                 </button>
@@ -457,7 +541,7 @@ export default function Tasks() {
             ) : (
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
                 {/* Board / List */}
-                <div role="group" aria-label="View" style={{ display: "inline-flex", padding: 4, borderRadius: 14, background: "var(--cal-surface-3)", gap: 2 }}>
+                <div role="group" aria-label="View" style={{ display: "inline-flex", padding: 4, borderRadius: 14, background: "var(--track)", gap: 2 }}>
                   {([["board", "Shift board", LayoutGrid], ["list", "All tasks", List]] as const).map(([mode, label, Icon]) => (
                     <button
                       key={mode}
@@ -469,7 +553,7 @@ export default function Tasks() {
                         height: 36, padding: "0 14px", borderRadius: 10, border: "none", font: "inherit", fontSize: 14, cursor: "pointer",
                         display: "inline-flex", alignItems: "center", gap: 6,
                         ...(viewMode === mode
-                          ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+                          ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
                           : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
                       }}
                     >
@@ -484,7 +568,7 @@ export default function Tasks() {
                   Weekly routine
                 </button>
 
-                {watchName !== "Watch" && (
+                {watchName !== "Watch" && !inShift && (
                   <button
                     type="button"
                     onClick={toggleCal}
@@ -500,11 +584,12 @@ export default function Tasks() {
 
                 <button
                   type="button"
-                  onClick={handleNewTask}
-                  className="cal-focus"
+                  onClick={startNewTask}
+                  disabled={notIn}
+                  className="cal-focus cursor-pointer disabled:cursor-default disabled:opacity-50"
                   style={{
                     height: 46, padding: "0 8px 0 20px", borderRadius: 999, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)",
-                    font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
+                    font: "inherit", fontSize: 14, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 10,
                     boxShadow: "0 8px 20px rgba(67,56,202,.32)",
                   }}
                 >
@@ -520,62 +605,37 @@ export default function Tasks() {
 
           {/* ── Every shift: scroll back and ahead ──────────────────────────── */}
           {viewMode === "board" && (
-            <ShiftStrip shifts={strip} selectedKey={planShift?.key ?? liveKey} nowKey={nowShift.key} myWatch={user?.watch_unit} onSelect={pickShift} compact={isPhone} />
-          )}
-
-          {viewMode === "board" && planShift && (
-            <ShiftPlanView
-              shift={planShift}
+            <ShiftStrip
+              shifts={strip}
+              selectedKey={planShift?.key ?? liveKey}
+              nowKey={nowShift.key}
               myWatch={user?.watch_unit}
-              isManager={canAssignTasks}
-              onOpenTask={(t) => setSelectedTask(t as unknown as Task)}
-              onBack={() => setPlanShift(null)}
+              myNext={myNext}
+              onlyMine={onlyMine}
+              onOnlyMine={keepToMine}
+              onSelect={pickShift}
               compact={isPhone}
             />
           )}
 
-          {/* ── Handover notes for this watch ───────────────────────────────── */}
-          {viewMode === "board" && !planShift && handoverNotes.length > 0 && (
-            <section aria-label="Handover notes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {handoverNotes.map((n) => {
-                const when = new Date(`${n.shift_date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-                return (
-                  <div key={n.handover_id} style={{ background: "var(--cal-watch-bg)", color: "var(--cal-watch-fg)", borderRadius: 16, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <ArrowRightLeft className="h-4 w-4" />
-                      <span style={{ fontSize: 13, fontWeight: 700 }}>
-                        Handover from {n.from_watch} Watch · {n.shift_type} {when}
-                      </span>
-                      {n.written_by_name && <span style={{ fontSize: 12, opacity: 0.8 }}>{n.written_by_name}</span>}
-                      {n.unread && (
-                        <button
-                          type="button"
-                          onClick={() => markReadMutation.mutate(n.handover_id)}
-                          disabled={markReadMutation.isPending}
-                          className="cal-focus"
-                          style={{ marginLeft: "auto", height: 32, padding: "0 12px", borderRadius: 10, border: "none", background: "var(--cal-surface)", color: "var(--cal-ink)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
-                        >
-                          <Check className="h-4 w-4" /> Mark read
-                        </button>
-                      )}
-                    </div>
-                    <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 2, fontSize: 14, color: "var(--cal-ink)" }}>
-                      {n.items.map((it) => (
-                        <li key={it.id}>
-                          {it.text}
-                          {it.show_until && (
-                            <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>
-                              {" "}· until {new Date(`${it.show_until}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </section>
+          {viewMode === "board" && planShift && (
+            <ShiftPlanView
+              key={planShift.key}
+              shift={planShift}
+              plan={plan}
+              me={user?.id}
+              myWatch={user?.watch_unit}
+              isManager={canAssignTasks}
+              cardDoes={cardDoes}
+              prev={neighbourShift(strip, planShift, -1)}
+              next={neighbourShift(strip, planShift, 1)}
+              onGo={pickShift}
+              onBack={backToBoard}
+            />
           )}
+
+          {/* ── Handover notes for this watch ───────────────────────────────── */}
+          {viewMode === "board" && !planShift && boardWatch && <NotesToRead watch={boardWatch} />}
 
           {isPhone && viewMode === "board" && !planShift && viewSwitch}
 
@@ -586,7 +646,7 @@ export default function Tasks() {
 
           {/* ── Phone: Upcoming and missed checks (tap to open) ──────────────── */}
           {isPhone && watchName !== "Watch" && !planShift && (
-            <TaskUpcomingCard watch={watchName} tasks={tasks} onOpenTask={setSelectedTask} />
+            <TaskUpcomingCard watch={watchName} tasksQ={tasksQ} onOpenTask={setSelectedTask} />
           )}
 
           {/* ── Search + filters (desktop board) ─────────────────────────────── */}
@@ -643,7 +703,9 @@ export default function Tasks() {
           )}
 
           {/* ── Board / List ─────────────────────────────────────────────────── */}
-          {viewMode === "board" ? (planShift ? null : (
+          {viewMode === "board" ? (planShift ? null : didntLoad(shiftQ, columnsQ) ? (
+            <DidntLoad what="The board" of={[shiftQ, columnsQ]} variant="card" />
+          ) : (
             <section
               aria-label="Board"
               style={isPhone ? undefined : {
@@ -653,7 +715,7 @@ export default function Tasks() {
             >
               <TaskBoard
                 tasks={shiftTasks}
-                isLoading={shiftLoading}
+                isLoading={!shiftQ.data || !columnsQ.data}
                 shiftStart={shift?.start}
                 onTaskClick={setSelectedTask}
                 onChecklistToggle={handleChecklistToggle}
@@ -666,28 +728,30 @@ export default function Tasks() {
                 userMap={userMap}
               />
             </section>
-          )) : (
+          )) : didntLoad(tasksQ) ? (
+            <DidntLoad what="The watch's tasks" of={tasksQ} variant="card" />
+          ) : (
             <TaskList
               tasks={tasks}
-              isLoading={isLoading}
+              isLoading={!tasksQ.data}
               onTaskClick={setSelectedTask}
             />
           )}
-        </main>
+        </div>
 
         {/* ═══════════ Missed checks + Upcoming (desktop, folds away) ═══════════ */}
         {showCalPanel && (
           <div style={{ flex: "1 1 300px", maxWidth: 330, minWidth: 0 }}>
-            <TaskSidePanel watch={watchName} tasks={tasks} onOpenTask={setSelectedTask} />
+            <TaskSidePanel watch={watchName} tasksQ={tasksQ} onOpenTask={setSelectedTask} />
           </div>
         )}
       </div>
 
       {/* ── Phone: Create Task button above the bottom bar ─────────────────── */}
-      {isPhone && (
+      {isPhone && !notIn && (
         <button
           type="button"
-          onClick={handleNewTask}
+          onClick={startNewTask}
           className={`cal-focus transition-[transform,opacity] duration-200 ${tuckedAway ? TUCKED_AWAY : ""}`}
           style={{
             position: "fixed", right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))", zIndex: 40,
@@ -704,29 +768,27 @@ export default function Tasks() {
       )}
 
       {/* ── Phone: filter sheet ────────────────────────────────────────────── */}
-      {isPhone && showFilterSheet && (
-        <FilterSheet onClose={() => setShowFilterSheet(false)} onClear={clearFilters}>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, height: 48, padding: "0 14px", borderRadius: 14, background: "var(--cal-surface-2)", color: "var(--cal-muted)" }}>
-            <Search className="h-[18px] w-[18px]" />
-            <input
-              aria-label="Search tasks"
-              placeholder="Search tasks…"
-              value={filterSearch}
-              onChange={(e) => setFilterSearch(e.target.value)}
-              style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", font: "inherit", fontSize: 16, color: "var(--cal-ink)", outline: "none" }}
-            />
-          </label>
-          {filterBody(true)}
-        </FilterSheet>
-      )}
+      <Dialog open={isPhone && showFilterSheet} onOpenChange={setShowFilterSheet}>
+        <DialogContent pinned aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Filters</DialogTitle></DialogHeader>
+          <DialogBody className="cal-ui flex flex-col gap-3.5 space-y-0">
+            <SearchField aria-label="Search tasks" placeholder="Search tasks…" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} />
+            {filterBody(true)}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={clearFilters}>Clear</Button>
+            <Button type="button" onClick={() => setShowFilterSheet(false)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Task Detail Drawer ──────────────────────────────────────────────── */}
       <TaskDetailDrawer
         task={syncedSelectedTask}
         columns={columns}
         onClose={() => { setSelectedTask(null); setIsNewTask(false); }}
-        onDelete={() => { setSelectedTask(null); setIsNewTask(false); }}
-        canEdit={canEditStatus}
+        onDelete={(id) => { dropFromShifts(id); setSelectedTask(null); setIsNewTask(false); }}
+        canEdit={canEditStatus && (isNewTask || !syncedSelectedTask || mayTick(syncedSelectedTask))}
         isNewTask={isNewTask}
         onOpenRoutine={() => { setSelectedTask(null); setIsNewTask(false); setShowRoutines(true); }}
       />
@@ -750,51 +812,15 @@ export default function Tasks() {
 
 const sheetCaption: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "var(--cal-muted)", letterSpacing: ".06em", textTransform: "uppercase" };
 
-/** Phone bottom sheet holding the board filters. */
-function FilterSheet({ onClose, onClear, children }: { onClose: () => void; onClear: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return createPortal(
-    <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 50 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label="Filters"
-        style={{
-          position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90vh", overflowY: "auto", background: "var(--cal-surface)",
-          borderRadius: "28px 28px 0 0", padding: "10px 18px calc(20px + env(safe-area-inset-bottom))",
-          display: "flex", flexDirection: "column", gap: 14, boxShadow: "var(--cal-pop)",
-        }}
-      >
-        <span aria-hidden style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, background: "var(--cal-line-2)" }} />
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Filters</h2>
-          <button type="button" onClick={onClear} className="cal-focus" style={{ height: 40, padding: "0 10px", border: "none", background: "transparent", color: "var(--cal-brand-text)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
-            Clear
-          </button>
-        </div>
-        {children}
-        <button
-          type="button"
-          onClick={onClose}
-          className="cal-focus"
-          style={{ height: 52, borderRadius: 14, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 16, fontWeight: 600, marginTop: 4, cursor: "pointer" }}
-        >
-          Done
-        </button>
-      </section>
-    </div>,
-    document.body
-  );
-}
-
 /** A small panel under its button; closes on Escape or a click elsewhere. */
 function Popover({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // It opens level with its button, and slides left when that would run off the screen (a tablet).
+  const [left, setLeft] = useState(0);
+  useLayoutEffect(() => {
+    const over = (ref.current?.getBoundingClientRect().right ?? 0) - (document.documentElement.clientWidth - 16);
+    if (over > 0) setLeft(-over);
+  }, []);
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const el = ref.current;
@@ -812,7 +838,7 @@ function Popover({ onClose, children }: { onClose: () => void; children: React.R
       role="dialog"
       aria-label="Filter the board"
       className="cal-card"
-      style={{ position: "absolute", left: 0, top: 48, zIndex: 40, width: 380, maxWidth: "calc(100vw - 32px)", padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "var(--cal-pop)" }}
+      style={{ position: "absolute", left, top: 48, zIndex: 40, width: 380, maxWidth: "calc(100vw - 32px)", padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "var(--cal-pop)" }}
     >
       {children}
     </div>

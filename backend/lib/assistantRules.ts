@@ -345,21 +345,25 @@ export function timeOffIn(title: string, names: string[]): { who: string; tool: 
   return { who: one?.name ?? those[0].name.trim().split(/\s+/).pop()!, tool: hit[1] };
 }
 
+/** Kinds of training, worded as on the Training page (frontend/lib/trainingTypes.ts). */
 export const TRAINING_TYPES: Record<string, string> = {
-  ba_drill: "BA Drill",
-  rtc: "RTC / Extrication",
-  ladder: "Ladder Drill",
-  water: "Water / Rescue",
+  ba_drill: "BA drill",
+  rtc: "RTC and extrication",
+  ladder: "Ladder drill",
+  water: "Water rescue",
   hazmat: "HAZMAT",
-  first_aid: "First Aid",
-  driver: "Driver Training",
+  first_aid: "First aid",
+  driver: "Driver training",
   debrief: "Debrief",
-  physical: "Physical Training",
-  station_drill: "Station Drill",
-  lecture: "Lecture / Theory",
+  physical: "Physical training",
+  station_drill: "Station drill",
+  lecture: "Lecture or theory",
   assessment: "Assessment",
   other: "Other",
 };
+/** What a session is called on the calendar and on Home: "Ladder drill: pitching the 135". */
+export const trainingTitle = (type: string, topic: string) =>
+  type !== "other" && TRAINING_TYPES[type] ? `${TRAINING_TYPES[type]}: ${topic}` : topic;
 export const SHIFTS = ["1st Day", "2nd Day", "1st Night", "2nd Night"] as const;
 export const WATCH_NAMES = ["Red", "White", "Blue", "Amber", "Green"] as const;
 

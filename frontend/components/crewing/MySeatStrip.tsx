@@ -7,7 +7,7 @@ import type { MySeatLine } from "@/lib/mySeat";
 
 const TONE: Record<MySeatLine["tone"], { box: string; icon: string; Icon: typeof Truck }> = {
   riding:   { box: "border-brand/30 bg-brand/5",                       icon: "bg-brand/15 text-brand dark:text-brand-bright", Icon: Truck },
-  detached: { box: "border-sky-300/70 bg-sky-500/5 dark:border-sky-800", icon: "bg-sky-500/15 text-sky-700 dark:text-sky-300", Icon: MapPin },
+  detached: { box: "border-sky-500/30 bg-sky-500/5", icon: "bg-sky-500/15 text-sky-700 dark:text-sky-300", Icon: MapPin },
   off:      { box: "border-border bg-muted/40",                        icon: "bg-muted text-muted-foreground",                 Icon: CalendarOff },
   not:      { box: "border-border bg-card",                            icon: "bg-muted text-muted-foreground",                 Icon: Truck },
   unset:    { box: "border-dashed border-border bg-card",              icon: "bg-muted text-muted-foreground",                 Icon: Clock3 },

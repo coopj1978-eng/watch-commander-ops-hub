@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
+/** Where the count is `t` of the way (0 to 1) from `a` to `target`: whole numbers on the way, the exact figure at the end (12.5 hours, not 13). */
+export function countAt(a: number, target: number, t: number): number {
+  return t >= 1 ? target : Math.round(a + (target - a) * (1 - Math.pow(1 - t, 4)));
+}
+
 /**
  * A number that counts to its value when it arrives or changes (Home tiles,
  * Nov 2026). Starts from what's showing, eases out, and takes ~0.6s. With
@@ -23,8 +28,7 @@ export function useCountUp(target: number, ms = 650): number {
     let raf = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / ms);
-      const eased = 1 - Math.pow(1 - t, 4);
-      const value = Math.round(a + (target - a) * eased);
+      const value = countAt(a, target, t);
       // Interrupted part-way (the value changed again): carry on from here.
       from.current = value;
       setShown(value);

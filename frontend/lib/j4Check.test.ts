@@ -6,6 +6,7 @@ import {
   changedDefects,
   changedLabel,
   changesProblem,
+  countFor,
   foundLabel,
   foundLineIds,
   isFound,
@@ -92,6 +93,32 @@ describe("answersFor", () => {
       { value: "Missing", label: "Still missing" },
     ]);
     expect(answersFor("Defective").map((a) => a.label)).toEqual(["OK", "Still defective", "Missing"]);
+  });
+});
+
+describe("countFor", () => {
+  const item = (o: Partial<Parameters<typeof countFor>[0]> = {}) => ({ status: "OK" as const, expected_quantity: 4, quantity_checked: 4, ...o });
+
+  it("none are there once it's missing, and all of them again once it's back", () => {
+    expect(countFor(item(), "Missing")).toBe(0);
+    expect(countFor(item({ status: "Missing", quantity_checked: 0 }), "OK")).toBe(4);
+    expect(countFor(item({ status: "Missing", quantity_checked: 0 }), "Defective")).toBe(4);
+  });
+
+  it("keeps a number counted before the answer", () => {
+    expect(countFor(item({ quantity_checked: 3 }), "Missing")).toBe(3);
+    expect(countFor(item({ quantity_checked: 3 }), "Defective")).toBe(3);
+  });
+
+  it("one that was missing already goes back to what the last check counted", () => {
+    const was = { boardProblem: "Missing" as const, status: "OK" as const, quantity_checked: 4 };
+    expect(countFor(item({ ...was, lastCount: 2 }), "Missing")).toBe(2);
+    expect(countFor(item(was), "Missing")).toBe(0);
+  });
+
+  it("a single item is there or it isn't", () => {
+    expect(countFor(item({ expected_quantity: 1, quantity_checked: 1 }), "Missing")).toBe(0);
+    expect(countFor(item({ expected_quantity: 1, quantity_checked: 0, status: "Missing" }), "OK")).toBe(1);
   });
 });
 

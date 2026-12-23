@@ -50,3 +50,13 @@ export function eventVisibility(callerId: string, watch: string | null | undefin
 
   return { conditions, params, nextParam: paramIndex };
 }
+
+/**
+ * For a list of what's *yours*: your own personal entries and no one else's.
+ * `eventVisibility` also lets through one you made on somebody's calendar (a
+ * day off you booked for them), and its title names nobody ("TOIL – Off
+ * 10hrs"), so it would read as your own. An entry with nobody's name on it (a
+ * note's reminder) belongs to whoever made it. `me` is a placeholder ("$1").
+ */
+export const onYourCalendar = (me: string) =>
+  `(ce.calendar_visibility <> 'personal' OR ce.user_id = ${me} OR (ce.user_id IS NULL AND ce.created_by = ${me}))`;

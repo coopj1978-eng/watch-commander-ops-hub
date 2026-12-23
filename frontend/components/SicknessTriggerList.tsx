@@ -28,7 +28,7 @@ export function SicknessTriggerList({ profiles, max = 5 }: { profiles: { user_id
         <li key={p.user_id}>
           <Link to={`/people/${p.user_id}`} className="flex items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted/60 hover:text-primary transition-colors">
             <span className="truncate font-medium">{nameOf(p.user_id)}</span>
-            <span className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+            <span className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-amber-500/10 text-warning">
               ASM due
             </span>
           </Link>

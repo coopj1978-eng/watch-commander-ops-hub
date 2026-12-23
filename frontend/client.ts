@@ -520,7 +520,8 @@ export namespace activity {
         public async update(id: number, params: {
     title?: string
     address?: string
-    "engagement_date"?: string
+    /** null takes the date off. */
+    "engagement_date"?: string | null
     details?: string
     "is_tap"?: boolean
 }): Promise<ActivityRecord> {
@@ -598,7 +599,8 @@ export namespace admin {
         "user_id"?: string
         "entity_type"?: string
         /**
-         * Substring match on action (case-insensitive). e.g. "crewing" matches add_crewing.
+         * Words to look for in the action (case-insensitive), any of them: "crewing"
+         * finds add_crewing; "delete,remove" finds delete_task and remove_crewing.
          */
         action?: string
 
@@ -3255,7 +3257,7 @@ export namespace inspection_plans {
         /**
          * POST /inspection-plans/assignments/generate
          * WC/CC only — reads the 4 plan tables and creates assignments for the given year.
-         * Passing quarter= limits multi-story to that quarter only; omitting it generates all quarters.
+         * Passing quarter= limits multi-storey to that quarter only; omitting it generates all quarters.
          * Care homes always generate annual assignments (quarter = null) for ALL watches.
          * Hydrants + OIs generate annual assignments for their own watch field.
          * Uses ON CONFLICT DO NOTHING so it is safe to re-run.
@@ -3772,6 +3774,9 @@ export namespace policy {
         "created_at": string
         "updated_at": string
         "requires_ack": boolean
+        "indexed_at"?: string | null
+        "index_pages"?: number | null
+        "index_error"?: string | null
         "is_acknowledged"?: boolean
         "audience_count"?: number
         "acknowledged_count"?: number
@@ -4541,8 +4546,10 @@ export namespace schedule {
         type: ScheduleEventType
         when: string
         "end_when"?: string
-        /** A calendar entry for the whole day. */
+        /** On that day, at no set time. */
         "all_day"?: boolean
+        /** Someone's day off, cover or overtime: worth knowing, nothing to do. */
+        booking?: boolean
         what: string
         location?: string
         "is_critical"?: boolean
@@ -5189,6 +5196,8 @@ export namespace task {
         "source_type"?: string
         "source_id"?: number
         "calendar_event_id"?: number
+        /** A task you gave yourself: nobody else sees it. */
+        "only_me"?: boolean
         "created_at": string
         "updated_at": string
     }
@@ -5293,6 +5302,9 @@ export namespace task {
         /** A reference / all-watches card's link, e.g. the shared spreadsheet. */
         "link_url"?: string
         "completed_by_name"?: string
+        "assigned_to_name"?: string
+        /** When a station check came up on the board (made cards are put up 2 hours before their shift). */
+        "available_at"?: string
     }
 
     /** A station check nobody did before the next one came. */
@@ -5313,7 +5325,7 @@ export namespace task {
 
     /** One line of a shift's plan (task/shift.ts shiftPlan). */
     export interface PlanItem {
-        kind: "check" | "routine" | "reference" | "watch"
+        kind: "check" | "routine" | "reference" | "watch" | "handover"
         title: string
         /** A made card's status, or "Coming" for one still to come up. */
         status: string
@@ -5323,10 +5335,11 @@ export namespace task {
         watch?: string | null
         "assigned_to_name"?: string | null
         "completed_by_name"?: string | null
+        /** Still to do from before this shift: a job due before it starts, or a check that came up on an earlier one. */
         carried?: boolean
-        /** The card, for one that's been made (opens it). */
-        task?: Task | null
-        /** For a card still to come: what it will hold and when it comes up, so it can be opened before then. */
+        /** The card, for one that's been made: it can be ticked and opened. */
+        task?: ShiftTask | null
+        /** For a card still to come: what it will hold and when it comes up, so it can be seen before then. */
         preview?: PlanPreview | null
     }
 
@@ -5338,6 +5351,16 @@ export namespace task {
         checklist: PreviewLine[]
         /** The card's links: the address, or a name and the address on two lines. */
         links: string[]
+        priority?: string
+        /** For the header, as it will be on the board. */
+        "routine_slot"?: string | null
+        "routine_rule"?: string | null
+        cover?: string | null
+        "link_url"?: string | null
+        /** A reference duty card: which reference, how often, and the first day of the period it's for. */
+        "reference_no"?: number | null
+        "reference_cadence"?: string | null
+        "reference_period"?: string | null
     }
 
     export interface PreviewLine {

@@ -10,8 +10,8 @@ const LOOK = {
   ok: { Icon: Check, tone: "text-muted-foreground" },
   info: { Icon: Info, tone: "text-muted-foreground" },
   manual: { Icon: Eye, tone: "text-foreground" },
-  warn: { Icon: AlertTriangle, tone: "text-amber-600 dark:text-amber-400" },
-  fail: { Icon: XCircle, tone: "text-red-600 dark:text-red-400" },
+  warn: { Icon: AlertTriangle, tone: "text-warning" },
+  fail: { Icon: XCircle, tone: "text-destructive" },
 } as const;
 
 export function CheckList({ checks, soft = false }: { checks: shift_adjustments.RequestCheck[]; soft?: boolean }) {
@@ -25,7 +25,7 @@ export function CheckList({ checks, soft = false }: { checks: shift_adjustments.
             <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone)} aria-hidden />
             <div className="min-w-0">
               <p className="font-medium text-foreground">{c.label}</p>
-              <p className={cn("text-[13px] leading-snug", state === "fail" ? "text-red-700 dark:text-red-300" : state === "warn" ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground")}>{c.detail}</p>
+              <p className={cn("text-[13px] leading-snug", state === "fail" ? "text-destructive" : state === "warn" ? "text-warning" : "text-muted-foreground")}>{c.detail}</p>
             </div>
           </li>
         );

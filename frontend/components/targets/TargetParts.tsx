@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReferenceHolder } from "@/components/references/ReferenceHolder";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { PACE_LABEL, type Pace, type PaceState } from "@/lib/quarters";
 
 // Shared pieces for the Targets page cards: the progress ring with a pace
@@ -36,12 +37,12 @@ const TRACK_COLOUR: Record<PaceState, string> = {
 };
 
 const PILL: Record<PaceState, string> = {
-  done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
+  done: "bg-emerald-500/10 text-success",
   ahead: "bg-brand/10 text-brand dark:bg-brand/20",
   on: "bg-brand/10 text-brand dark:bg-brand/20",
-  behind: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  late: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-  missed: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+  behind: "bg-amber-500/10 text-warning",
+  late: "bg-red-500/10 text-destructive",
+  missed: "bg-red-500/10 text-destructive",
   upcoming: "bg-muted text-muted-foreground",
   none: "bg-muted text-muted-foreground",
 };
@@ -59,12 +60,12 @@ export const BAR_COLOUR: Record<PaceState, string> = {
 
 /** Text colour for a pace word: "21 behind", "On pace", "Done". */
 export const PACE_TEXT: Record<PaceState, string> = {
-  done: "text-emerald-700 dark:text-emerald-400",
+  done: "text-success",
   ahead: "text-brand",
   on: "text-brand",
-  behind: "text-amber-700 dark:text-amber-400",
-  late: "text-red-600 dark:text-red-400",
-  missed: "text-red-600 dark:text-red-400",
+  behind: "text-warning",
+  late: "text-destructive",
+  missed: "text-destructive",
   upcoming: "text-muted-foreground",
   none: "text-muted-foreground",
 };
@@ -125,6 +126,16 @@ export function TargetRing({
   );
 }
 
+/** The count in the middle of a card's ring. Until it's in there's a dash or "…", never a 0 that's only missing. */
+export function RingCount({ of: q, done, target }: { of: Asked; done: number; target: number }) {
+  return (
+    <div>
+      <div className="font-mono text-3xl font-semibold tabular-nums leading-none">{q.data !== undefined ? done : didntLoad(q) ? "–" : "…"}</div>
+      {target > 0 && <div className="mt-1 text-xs text-muted-foreground">of {target}</div>}
+    </div>
+  );
+}
+
 export function TargetCard({
   icon, title, subtitle, pill, ring, children, footer, reference, id,
 }: {
@@ -135,7 +146,7 @@ export function TargetCard({
   id?: string;
 }) {
   return (
-    <section id={id} aria-label={title} className="flex min-w-0 scroll-mt-32 flex-col rounded-2xl border border-border/70 bg-card shadow-sm">
+    <section id={id} aria-label={title} className="flex min-w-0 scroll-mt-32 flex-col rounded-2xl border border-border/70 bg-card shadow-card">
       <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground/80">{icon}</span>
@@ -231,7 +242,7 @@ export function TargetList({ finished, count, noun, children }: { finished: bool
             onClick={() => setOpen((o) => !o)}
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted/60 pointer-coarse:min-h-11"
           >
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
               <Check className="h-3.5 w-3.5" strokeWidth={3} />
             </span>
             <span className="font-medium">All {count} {noun} done</span>

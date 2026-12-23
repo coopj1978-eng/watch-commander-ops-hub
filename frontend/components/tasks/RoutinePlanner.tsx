@@ -1,19 +1,23 @@
-// web-design-drag-alternative: each check has Move up / Move down (its own buttons, or in its ⋯ in the week grid); dragging is mouse-only
+// web-design-drag-alternative: each check has Move up / Move down (its own buttons, or in its ⋯ in the week grid and on a touch screen); dragging is mouse-only
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
 import backend from "@/lib/backend";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import { rewordLine, useIsNarrowForWeek, useIsPhone } from "@/lib/taskUi";
+import { didntLoad } from "@/lib/loads";
+import { rewordLine, useFingers, useIsNarrowForWeek, useIsPhone } from "@/lib/taskUi";
 import { CARD_COVERS } from "@/lib/taskLabels";
-import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
+import { formatTaskLink, taskLinks, tidyUrl } from "@/lib/taskLinks";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { DAY_NAMES, RULE_OPTIONS, ruleLabel } from "@/lib/routineRules";
 import { RoutineHeader } from "@/components/tasks/RoutineHeader";
 import type { TaskTemplate } from "~backend/task/types";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "./LineEditInput";
+import { LineMenu } from "./LineMenu";
 import { linkOf, linksForSave, linksFromChecklist, moveLineLink, readTypedLink, setLineLink, type LineLinks } from "@/lib/lineLinks";
 
 // The weekly routine (Nov 2026). A station's routine changes every day but
@@ -107,15 +111,14 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   // Too narrow for seven readable day columns: a day at a time, with tabs.
   const oneDay = useIsNarrowForWeek();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; });
+  usePanelKeys(dialogRef, open, onClose);
 
-  const { data, isLoading } = useQuery({
+  const templatesQ = useQuery({
     queryKey: ["task-templates"],
     queryFn: async () => (await backend.task.listTemplates()).templates as unknown as TaskTemplate[],
     enabled: open,
   });
-  const templates = data ?? [];
+  const templates = templatesQ.data ?? [];
   const serverSlots = useMemo(() => {
     const m = new Map<string, PlanCard[]>();
     const sorted = [...templates].filter((t) => t.routine_slot)
@@ -201,7 +204,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     const card = cardsOf(slot).find((c) => c.key === key);
     if (!card) return;
     if (card.items.some((i) => i.toLowerCase() === label.toLowerCase())) {
-      toast({ title: "Already there", description: `"${label}" is already on this card.` });
+      toast({ variant: "info", title: "Already there", description: `"${label}" is already on this card.` });
       return;
     }
     patchCard(slot, key, { items: [...card.items, label] });
@@ -211,7 +214,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     if (!card) return;
     const res = rewordLine(card.items, idx, label);
     if ("skip" in res) {
-      if (res.skip === "duplicate") toast({ title: "Already there", description: "Another check on this card says the same." });
+      if (res.skip === "duplicate") toast({ variant: "info", title: "Already there", description: "Another check on this card says the same." });
       return;
     }
     // The line's link follows its new wording.
@@ -251,7 +254,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     const dest = cardsOf(slot).find((c) => c.key === cardKey);
     if (!dest) return;
     if (dest.items.some((i) => i.toLowerCase() === label.toLowerCase())) {
-      toast({ title: "Already there", description: `"${label}" is already on that card.` });
+      toast({ variant: "info", title: "Already there", description: `"${label}" is already on that card.` });
       return;
     }
     const items = [...dest.items];
@@ -269,15 +272,6 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
   const now = currentSlot();
   const [phoneDay, setPhoneDay] = useState<string>(now.slice(0, 2));
-
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onCloseRef.current(); };
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); opener?.focus?.({ preventScroll: true }); };
-  }, [open]);
 
   if (!open) return null;
 
@@ -311,7 +305,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   );
 
   return createPortal(
-    <div className="cal-ui" style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: isPhone ? "end stretch" : "center", padding: isPhone ? 0 : 20 }}>
+    <div className="cal-ui vv-fit" style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: isPhone ? "end stretch" : "center", padding: isPhone ? 0 : 20 }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
       <div
         ref={dialogRef}
@@ -320,7 +314,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
         aria-modal="true"
         aria-labelledby="rp-title"
         style={{
-          position: "relative", width: isPhone ? "100%" : "min(1440px, 100%)", maxHeight: isPhone ? "94vh" : "calc(100vh - 40px)",
+          position: "relative", width: isPhone ? "100%" : "min(1440px, 100%)", maxHeight: isPhone ? "min(94dvh, 100dvh - 8px - env(safe-area-inset-top, 0px))" : "calc(100dvh - 40px)",
           display: "flex", flexDirection: "column", background: "var(--cal-bg)", outline: "none",
           borderRadius: isPhone ? "28px 28px 0 0" : 28, boxShadow: "var(--cal-pop)", overflow: "hidden",
         }}
@@ -328,12 +322,12 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
         <header style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: isPhone ? "16px 16px 12px" : "22px 28px 16px", background: "var(--cal-surface)", borderBottom: "1px solid var(--cal-line)" }}>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="cal-mono" style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
-              Station routine · repeats every week{canManage ? "" : " · view only"}
+              The station's checks{canManage ? "" : ", view only"}
             </span>
             <h2 id="rp-title" style={{ margin: 0, fontSize: isPhone ? 24 : 30, fontWeight: 600, letterSpacing: "-.02em", lineHeight: 1.1 }}>Weekly routine</h2>
             {!isPhone && (
               <p style={{ margin: 0, fontSize: 14, color: "var(--cal-ink-2)", maxWidth: 820 }}>
-                Each day can have several cards — weekly, plus monthly or quarterly ones that only come round in their week. Whichever watch is on duty gets the cards due that shift, and ticks show who did each item.
+                Each day can have several cards: weekly ones, plus monthly or quarterly ones that only come round in their week. Whichever watch is on duty gets the cards due that shift, and ticks show who did each item.
               </p>
             )}
           </div>
@@ -344,13 +338,16 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           )}
-          <button type="button" aria-label="Close" onClick={onClose} className="cal-btn" style={{ width: 40, height: 40, padding: 0, flex: "none" }}>
+          <button type="button" aria-label="Close" onClick={onClose} className="cal-btn tap" style={{ width: 40, height: 40, padding: 0, flex: "none" }}>
             <X className="h-4 w-4" />
           </button>
         </header>
 
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: isPhone ? 14 : "18px 28px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-          {isLoading ? (
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: isPhone ? "14px 14px calc(14px + var(--home-bar))" : "18px 28px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Saving a day replaces the cards it had, so it can't be changed until they're here. */}
+          {didntLoad(templatesQ) ? (
+            <DidntLoad what="The routine" of={templatesQ} variant="plain" />
+          ) : !templatesQ.data ? (
             <p style={{ fontSize: 14, color: "var(--cal-muted)" }}>Loading the routine…</p>
           ) : (
             <>
@@ -366,7 +363,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
 
               {oneDay ? (
                 <>
-                  <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--cal-surface-3)" }}>
+                  <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--track)" }}>
                     {DAYS.map((d) => {
                       const on = phoneDay === d.key;
                       const n = cardsOf(`${d.key}-day`).length + cardsOf(`${d.key}-night`).length;
@@ -381,7 +378,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                           style={{
                             height: 48, borderRadius: 10, border: "none", font: "inherit", fontSize: 12, cursor: "pointer",
                             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3,
-                            ...(on ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 700, boxShadow: "var(--cal-shadow)" } : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
+                            ...(on ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" } : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
                           }}
                         >
                           {d.short}
@@ -393,7 +390,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                   {SHIFTS.map((s) => cell(`${phoneDay}-${s.key}`, { title: <ShiftTitle shift={s} />, minHeight: 100 }))}
                   {/* Wider than a phone, the header has this button already. */}
                   {isPhone && (
-                    <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, fontSize: 14 }}>
+                    <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, flexShrink: 0, fontSize: 14 }}>
                       <Repeat className="h-4 w-4" /> Other checks{otherChecks ? ` (${otherChecks})` : ""}
                     </button>
                   )}
@@ -475,7 +472,7 @@ interface CellProps {
 
 /** One day + shift (or every shift): its cards and an "Add card" button. */
 function SlotCell(p: CellProps) {
-  const isPhone = useIsPhone();
+  const fingers = useFingers();
   return (
     <section
       aria-label={p.slot === "every" ? "Every shift" : p.slot}
@@ -507,8 +504,8 @@ function SlotCell(p: CellProps) {
           onClick={p.onAddCard}
           className="cal-focus"
           style={{
-            alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, height: isPhone ? 40 : 30, padding: "0 8px", borderRadius: 9,
-            border: "1px dashed var(--cal-line-2)", background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: 12.5, fontWeight: 500, cursor: "pointer",
+            alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, height: fingers ? 44 : 30, padding: fingers ? "0 12px" : "0 8px", borderRadius: fingers ? 11 : 9,
+            border: "1px dashed var(--cal-line-2)", background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: fingers ? 14 : 12.5, fontWeight: 500, cursor: "pointer",
             marginTop: "auto",
           }}
         >
@@ -522,6 +519,12 @@ function SlotCell(p: CellProps) {
 /** A routine card: header, name, ⋯ (how often, header, copy, delete), and its items. */
 function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
   const isPhone = useIsPhone();
+  const fingers = useFingers();
+  // One ⋯ a line in place of its own link, move and remove buttons: in the
+  // week grid there's no room for them, and to a finger they're too small.
+  const oneMenu = compact || fingers;
+  /** Finger-sized, outside the week grid (which has no width to spare). */
+  const big = fingers && !compact;
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [renaming, setRenaming] = useState(false);
@@ -531,7 +534,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
   const commitLink = (label: string, typed: string) => {
     setLinkIdx(null);
     const res = readTypedLink(typed);
-    if ("bad" in res) { onUploadError("That isn't a web address — paste the full address, like https://…"); return; }
+    if ("bad" in res) { onUploadError("That isn't a web address. Paste the full address, like https://…"); return; }
     onPatch(card.key, { links: setLineLink(card.links, label, "url" in res ? res.url : null) });
   };
   // The card's own links (John, Nov 2026): on the card every time it comes
@@ -588,9 +591,9 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={commitName}
-            onKeyDown={(e) => { if (e.key === "Enter") commitName(); if (e.key === "Escape") { setName(card.name); setRenaming(false); } }}
+            onKeyDown={(e) => { if (e.key === "Enter") commitName(); if (e.key === "Escape") { e.preventDefault(); setName(card.name); setRenaming(false); } }}
             className="cal-field"
-            style={{ flex: 1, height: 30, fontSize: 13, fontWeight: 600 }}
+            style={{ flex: 1, height: big ? 44 : 30, fontSize: 13, fontWeight: 600 }}
           />
         ) : (
           <button
@@ -598,7 +601,8 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
             disabled={!canManage}
             onClick={() => setRenaming(true)}
             title={canManage ? "Rename" : undefined}
-            style={{ flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", padding: "2px 0", font: "inherit", fontSize: 13, fontWeight: 600, color: "var(--cal-ink)", cursor: canManage ? "text" : "default", overflowWrap: "anywhere" }}
+            className="cal-focus"
+            style={{ flex: 1, minWidth: 0, minHeight: big && canManage ? 44 : undefined, textAlign: "left", border: "none", background: "transparent", borderRadius: 6, padding: "2px 0", font: "inherit", fontSize: big ? 14.5 : 13, lineHeight: 1.3, fontWeight: 600, color: "var(--cal-ink)", cursor: canManage ? "text" : "default", overflowWrap: "anywhere" }}
           >
             {card.name}
           </button>
@@ -606,8 +610,8 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
         {canManage && (
           <Menu.Root>
             <Menu.Trigger asChild>
-              <button type="button" aria-label={`More for ${card.name}`} className="cal-focus" style={{ width: 28, height: 28, borderRadius: 8, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}>
-                <MoreHorizontal className="h-4 w-4" />
+              <button type="button" aria-label={`More for ${card.name}`} className="cal-focus" style={{ width: big ? 44 : 28, height: big ? 44 : 28, borderRadius: big ? 10 : 8, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}>
+                <MoreHorizontal className={big ? "h-[18px] w-[18px]" : "h-4 w-4"} />
               </button>
             </Menu.Trigger>
             <Menu.Portal>
@@ -626,18 +630,18 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                 <MenuHeading>Header</MenuHeading>
                 <Menu.Item className="cal-menu-item" onSelect={() => onPatch(card.key, { cover: null })}>
                   <span style={{ width: 16, display: "inline-grid", placeItems: "center" }}>{!card.cover && <Check className="h-3.5 w-3.5" />}</span>
-                  Automatic — {every ? "every shift" : `${dayName}, ${ruleLabel(card.rule, dayKey).toLowerCase()}`}
+                  Automatic ({every ? "every shift" : `${dayName}, ${ruleLabel(card.rule, dayKey).toLowerCase()}`})
                 </Menu.Item>
                 <Menu.Item className="cal-menu-item" onSelect={() => fileRef.current?.click()}>
                   <ImagePlus className="h-3.5 w-3.5" /> Use a picture…
                 </Menu.Item>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "6px 12px 8px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: fingers ? 8 : 6, padding: "6px 12px 8px", maxWidth: 290 }}>
                   {CARD_COVERS.filter((c) => c.id && !c.id.startsWith("grad")).map((c) => (
                     <Menu.Item
                       key={c.id}
                       onSelect={() => onPatch(card.key, { cover: c.id })}
                       aria-label={`${c.name} header`}
-                      style={{ width: 22, height: 22, borderRadius: 6, background: c.bg, cursor: "pointer", outline: card.cover === c.id ? "2px solid var(--cal-ink)" : "none", outlineOffset: 2 }}
+                      style={{ width: fingers ? 40 : 22, height: fingers ? 40 : 22, borderRadius: fingers ? 10 : 6, background: c.bg, cursor: "pointer", outline: card.cover === c.id ? "2px solid var(--cal-ink)" : "none", outlineOffset: 2 }}
                     />
                   ))}
                 </div>
@@ -653,7 +657,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                     </Menu.Portal>
                   </Menu.Sub>
                 )}
-                <Menu.Item className="cal-menu-item" onSelect={() => onRemoveCard(card.key)} style={{ color: "var(--cal-station-fg)" }}>
+                <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={() => onRemoveCard(card.key)}>
                   <Trash2 className="h-3.5 w-3.5" /> Delete card
                 </Menu.Item>
               </Menu.Content>
@@ -695,8 +699,8 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                 title={l.url}
                 className="cal-focus"
                 style={{
-                  flex: 1, minWidth: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: isPhone ? 38 : 26, padding: "0 6px",
-                  borderRadius: 8, background: "var(--cal-surface-2)", color: "var(--cal-brand-text)", fontSize: 12.5, fontWeight: 600, textDecoration: "none",
+                  flex: 1, minWidth: 0, display: "inline-flex", alignItems: "center", gap: big ? 8 : 6, minHeight: big ? 44 : 26, padding: big ? "0 10px" : "0 6px",
+                  borderRadius: big ? 10 : 8, background: "var(--cal-surface-2)", color: "var(--cal-brand-text)", fontSize: big ? 14 : 12.5, fontWeight: 600, textDecoration: "none",
                 }}
               >
                 <Link2 className="h-3.5 w-3.5" style={{ flex: "none" }} aria-hidden />
@@ -709,9 +713,9 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                   title="Change link"
                   onClick={() => setCardLinkForm(l.index)}
                   className="rp-del cal-focus"
-                  style={{ width: isPhone ? 34 : 22, height: isPhone ? 34 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+                  style={{ width: big ? 44 : 22, height: big ? 44 : 22, borderRadius: big ? 10 : 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
                 >
-                  <Pencil className="h-3 w-3" />
+                  <Pencil className={big ? "h-3.5 w-3.5" : "h-3 w-3"} />
                 </button>
               )}
             </li>
@@ -729,13 +733,13 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
           return (
             <li
               key={`${idx}-${label}`}
-              className="rp-item"
+              className={compact ? "rp-item rp-tight" : "rp-item"}
               draggable={canManage && !isPhone && editingIdx !== idx && linkIdx !== idx}
               onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDragStart(card.key, idx); }}
               onDragEnd={onDragEnd}
               onDragOver={(e) => { if (!drag) return; e.preventDefault(); e.stopPropagation(); onDragOver(card.key, idx); }}
               style={{
-                display: "flex", alignItems: compact ? "flex-start" : "center", gap: 4, borderRadius: 8, padding: compact ? "2px 0" : "0 2px 0 2px", minHeight: isPhone ? 38 : 28,
+                display: "flex", alignItems: compact ? "flex-start" : "center", gap: 4, borderRadius: 8, padding: compact ? "2px 0" : big ? "0 0 0 2px" : "0 2px 0 2px", minHeight: big ? 44 : 28,
                 opacity: dragging ? 0.4 : 1, boxShadow: before ? "0 -2px 0 var(--cal-brand)" : undefined,
                 cursor: canManage && !isPhone ? "grab" : undefined,
                 // In the week grid: no grip or bullet (the wording needs the
@@ -754,7 +758,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                   onCommit={(next) => { setEditingIdx(null); onRenameItem(card.key, idx, next); }}
                   onCancel={() => setEditingIdx(null)}
                   className="cal-field"
-                  style={{ flex: 1, minWidth: 0, height: isPhone ? 34 : 26, fontSize: 12.5 }}
+                  style={{ flex: 1, minWidth: 0, height: big ? 44 : 26, fontSize: 12.5 }}
                 />
               ) : linkIdx === idx ? (
                 <LineEditInput
@@ -766,7 +770,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                   onCommit={(typed) => commitLink(label, typed)}
                   onCancel={() => setLinkIdx(null)}
                   className="cal-field"
-                  style={{ flex: 1, minWidth: 0, height: isPhone ? 34 : 26, fontSize: 12.5 }}
+                  style={{ flex: 1, minWidth: 0, height: big ? 44 : 26, fontSize: 12.5 }}
                 />
               ) : canManage ? (
                 <button
@@ -774,11 +778,11 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                   onClick={() => setEditingIdx(idx)}
                   title="Reword"
                   className="cal-focus"
-                  style={{ flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", borderRadius: 6, font: "inherit", color: "inherit", fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0", cursor: "text" }}
+                  style={{ flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", borderRadius: 6, font: "inherit", color: "inherit", fontSize: big ? 14 : 12.5, lineHeight: big ? 1.35 : 1.3, minHeight: big ? 44 : undefined, overflowWrap: "anywhere", padding: "3px 0", cursor: "text" }}
                 >
                   {label}
-                  {/* The week grid has no link button to show a line has a link: a small mark does. */}
-                  {compact && linkOf(card.links, label) && (
+                  {/* With no link button to show a line has a link, a small mark does. */}
+                  {oneMenu && linkOf(card.links, label) && (
                     <>
                       <Link2 aria-hidden="true" style={{ display: "inline", width: 12, height: 12, marginLeft: 4, verticalAlign: "-2px", color: "var(--cal-brand-text)" }} />
                       <span className="sr-only"> (has a link)</span>
@@ -786,10 +790,11 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                   )}
                 </button>
               ) : (
-                <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, overflowWrap: "anywhere", padding: "3px 0" }}>{label}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: big ? 14 : 12.5, lineHeight: big ? 1.35 : 1.3, overflowWrap: "anywhere", padding: "3px 0" }}>{label}</span>
               )}
-              {compact && canManage && editingIdx !== idx && linkIdx !== idx && (
+              {oneMenu && canManage && editingIdx !== idx && linkIdx !== idx && (
                 <LineMenu
+                  size={big ? 44 : fingers ? 28 : 22}
                   label={label}
                   url={linkOf(card.links, label)}
                   first={idx === 0}
@@ -800,10 +805,10 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                   onRemove={() => onRemoveItem(card.key, idx)}
                 />
               )}
-              {!compact && canManage && editingIdx !== idx && linkIdx !== idx && (
-                <LineLinkButton label={label} url={linkOf(card.links, label)} onClick={() => setLinkIdx(idx)} size={isPhone ? 30 : 22} />
+              {!oneMenu && canManage && editingIdx !== idx && linkIdx !== idx && (
+                <LineLinkButton label={label} url={linkOf(card.links, label)} onClick={() => setLinkIdx(idx)} />
               )}
-              {!compact && canManage && editingIdx !== idx && linkIdx !== idx && card.items.length > 1 && (
+              {!oneMenu && canManage && editingIdx !== idx && linkIdx !== idx && card.items.length > 1 && (
                 <>
                   <button
                     type="button"
@@ -811,7 +816,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                     disabled={idx === 0}
                     onClick={() => onMoveItem(card.key, idx, idx - 1)}
                     className="rp-del cal-focus disabled:opacity-30"
-                    style={{ width: isPhone ? 30 : 22, height: isPhone ? 30 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+                    style={{ width: 22, height: 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
                   >
                     <ChevronUp className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -821,13 +826,13 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
                     disabled={idx === card.items.length - 1}
                     onClick={() => onMoveItem(card.key, idx, idx + 1)}
                     className="rp-del cal-focus disabled:opacity-30"
-                    style={{ width: isPhone ? 30 : 22, height: isPhone ? 30 : 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
+                    style={{ width: 22, height: 22, borderRadius: 6, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
                   >
                     <ChevronDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </>
               )}
-              {!compact && canManage && editingIdx !== idx && linkIdx !== idx && (
+              {!oneMenu && canManage && editingIdx !== idx && linkIdx !== idx && (
                 <button
                   type="button"
                   aria-label={`Remove "${label}"`}
@@ -842,7 +847,7 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
           );
         })}
         {card.items.length === 0 && !adding && (
-          <li style={{ fontSize: 12, color: "var(--cal-muted)", padding: "2px 6px" }}>No checks yet — the card won't go on the board until it has some.</li>
+          <li style={{ fontSize: 12, color: "var(--cal-muted)", padding: "2px 6px" }}>No checks yet. The card won't go on the board until it has some.</li>
         )}
       </ul>
 
@@ -859,15 +864,15 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
           }}
           onBlur={() => commitItem(false)}
           className="cal-field"
-          style={{ height: 32, width: "100%", fontSize: 12.5 }}
+          style={{ height: big ? 44 : 32, width: "100%", fontSize: 12.5 }}
         />
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-          <button type="button" onClick={() => setAdding(true)} className="cal-focus" style={footBtn(isPhone)}>
+          <button type="button" onClick={() => setAdding(true)} className="cal-focus" style={footBtn(big)}>
             <Plus className="h-3 w-3" /> Add check
           </button>
           {cardLinkForm === null && (
-            <button type="button" onClick={() => setCardLinkForm("new")} className="cal-focus" style={footBtn(isPhone)}>
+            <button type="button" onClick={() => setCardLinkForm("new")} className="cal-focus" style={footBtn(big)}>
               <Link2 className="h-3 w-3" /> Add link
             </button>
           )}
@@ -877,9 +882,9 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
   );
 }
 
-const footBtn = (isPhone: boolean): React.CSSProperties => ({
-  display: "inline-flex", alignItems: "center", gap: 4, height: isPhone ? 38 : 26, padding: "0 6px", borderRadius: 8, border: "none",
-  background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: 12, fontWeight: 500, cursor: "pointer",
+const footBtn = (big: boolean): React.CSSProperties => ({
+  display: "inline-flex", alignItems: "center", gap: big ? 6 : 4, height: big ? 44 : 26, padding: big ? "0 10px" : "0 6px", borderRadius: big ? 10 : 8, border: "none",
+  background: "transparent", color: "var(--cal-ink-2)", font: "inherit", fontSize: big ? 14 : 12, fontWeight: 500, cursor: "pointer",
 });
 
 /**
@@ -893,13 +898,13 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
   onRemove?: () => void;
   onCancel: () => void;
 }) {
-  const isPhone = useIsPhone();
+  const fingers = useFingers();
   const [url, setUrl] = useState(initialUrl);
   const [name, setName] = useState(initialName);
   const [problem, setProblem] = useState<string | null>(null);
   const submit = () => {
     const tidy = tidyUrl(url);
-    if (!tidy) { setProblem("That doesn't look like a link — paste the full web address, e.g. https://…"); return; }
+    if (!tidy) { setProblem("That isn't a web address. Paste the full address, like https://…"); return; }
     onSave(tidy, name.replace(/\s+/g, " ").trim());
   };
   const keys = (e: React.KeyboardEvent) => {
@@ -907,8 +912,8 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
     // Escape only closes this; it mustn't also close the routine behind.
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); }
   };
-  const btn: React.CSSProperties = { height: isPhone ? 38 : 28, padding: "0 10px", borderRadius: 9, fontSize: 12.5 };
-  const field: React.CSSProperties = { height: isPhone ? 40 : 30, width: "100%", fontSize: 12.5, background: "var(--cal-surface)" };
+  const btn: React.CSSProperties = { height: fingers ? 44 : 28, padding: fingers ? "0 14px" : "0 10px", borderRadius: fingers ? 11 : 9, fontSize: fingers ? 14 : 12.5 };
+  const field: React.CSSProperties = { height: fingers ? 44 : 30, width: "100%", fontSize: 12.5, background: "var(--cal-surface)" };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 6, borderRadius: 10, background: "var(--cal-surface-2)", border: "1px solid var(--cal-line)" }}>
       <input
@@ -954,76 +959,6 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * A line's options in the week grid (Dec 2026): seven day columns leave no
- * room for a line's own link, move and remove buttons (with them the wording
- * was a letter wide), so one ⋯ holds them all.
- */
-function LineMenu({ label, url, first, last, onReword, onLink, onMove, onRemove }: {
-  label: string;
-  url?: string;
-  first: boolean;
-  last: boolean;
-  onReword: () => void;
-  onLink: () => void;
-  onMove: (to: "up" | "down") => void;
-  onRemove: () => void;
-}) {
-  // Reword and the link open a box on the line itself: the focus stays in
-  // that box, not back on this ⋯ (which has gone by then).
-  const toBox = useRef(false);
-  const item = (onSelect: () => void, opensBox = false) => () => { toBox.current = opensBox; onSelect(); };
-  return (
-    <Menu.Root>
-      <Menu.Trigger asChild>
-        <button
-          type="button"
-          aria-label={`Options for "${label}"`}
-          title="Reword, link, move or remove"
-          className="rp-line-more cal-focus"
-          style={{ width: 22, height: 22, borderRadius: 6, border: "none", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}
-        >
-          <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content
-          align="end"
-          sideOffset={4}
-          collisionPadding={12}
-          className="cal-menu"
-          style={{ zIndex: 70, minWidth: 210 }}
-          onCloseAutoFocus={(e) => { if (toBox.current) { e.preventDefault(); toBox.current = false; } }}
-        >
-          <Menu.Item className="cal-menu-item" onSelect={item(onReword, true)}>
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Reword
-          </Menu.Item>
-          <Menu.Item className="cal-menu-item" onSelect={item(onLink, true)}>
-            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {url ? `Change link · ${linkHost(url)}` : "Add a link"}
-            </span>
-          </Menu.Item>
-          {!(first && last) && (
-            <>
-              <Menu.Item className="cal-menu-item" disabled={first} onSelect={item(() => onMove("up"))}>
-                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> Move up
-              </Menu.Item>
-              <Menu.Item className="cal-menu-item" disabled={last} onSelect={item(() => onMove("down"))}>
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> Move down
-              </Menu.Item>
-            </>
-          )}
-          <Menu.Separator className="cal-menu-sep" />
-          <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={item(onRemove)}>
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
   );
 }
 

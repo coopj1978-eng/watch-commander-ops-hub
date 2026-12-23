@@ -1,18 +1,24 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, ShieldAlert, Truck, X } from "lucide-react";
+import { AlertTriangle, ShieldAlert, X } from "lucide-react";
 import { useBackend, useCanViewPeople } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
 import { PATHWAY_STAGES, pathwayGroup, pathwayLabel } from "@/lib/driverPathway";
 import { drivingSkill } from "@/lib/qualifications";
+import { didntLoad } from "@/lib/loads";
 import { ukDate } from "@/lib/ukDate";
+import { Chip } from "@/components/ui/chip";
+import { DidntLoad } from "@/components/DidntLoad";
+import { PageHeader } from "@/components/PageHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WatchDot } from "@/components/WatchBadge";
+import { WatchBadge, WatchDot } from "@/components/WatchBadge";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // The driver pathway, every watch at a glance (John, Dec 2026): who's a
@@ -50,11 +56,12 @@ export default function DriverPathwayPage() {
   const [pick, setPick] = useState<{ watch: string | null; stage: string | null }>({ watch: null, stage: null });
 
   // The same list (and cache) as People on "Current".
-  const { data, isLoading } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people", "active"],
     queryFn: () => backend.profile.listWithUsers({ limit: 500, status: "active" }),
     enabled: canView,
   });
+  const data = peopleQ.data;
   // ERD refreshers expired or due within 30 days (the same cache as the Home alerts).
   const { data: expiring } = useQuery({
     queryKey: ["wc-skills-expiring"],
@@ -111,9 +118,9 @@ export default function DriverPathwayPage() {
   const groups = (pick.stage ? [pick.stage] : LIST_ORDER)
     .map((stage) => ({ stage, people: shown.filter((r) => r.stage === stage) }))
     .filter((g) => g.people.length > 0);
-  const pickText = [pick.watch !== null && (pick.watch || "No watch"), pick.stage && (pick.stage === "none" ? "Not on the pathway" : pathwayLabel(pick.stage))]
+  const pickText = [pick.stage && (pick.stage === "none" ? "Not on the pathway" : pathwayLabel(pick.stage)), pick.watch !== null && (pick.watch ? `${pick.watch} Watch` : "No watch")]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
   if (!canView) {
     return (
@@ -133,10 +140,10 @@ export default function DriverPathwayPage() {
       disabled={n === 0}
       aria-label={`${n} ${stage === "none" ? "not on the pathway" : pathwayLabel(stage)}${watch !== null ? ` on ${watch || "no"} watch` : ""}`}
       className={cn(
-        "tap min-w-[2.5rem] rounded-md px-2 py-1 text-sm tabular-nums transition-colors",
+        "tap min-w-[2.5rem] rounded-lg px-2 py-1 text-sm tabular-nums transition-colors",
         n === 0 ? "text-muted-foreground/40" : "hover:bg-muted",
         strong && n > 0 && "font-semibold text-foreground",
-        pick.watch === watch && pick.stage === stage && "bg-foreground text-background hover:bg-foreground"
+        pick.watch === watch && pick.stage === stage && "bg-brand-soft font-semibold text-brand-strong hover:bg-brand-soft"
       )}
     >
       {n === 0 ? "–" : n}
@@ -145,29 +152,10 @@ export default function DriverPathwayPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <Link to="/people" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> People
-          </Link>
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
-              <Truck className="h-7 w-7 shrink-0 text-brand" />
-              Driver pathway
-            </h1>
-            {!isLoading && (
-              <span className="eyebrow whitespace-nowrap">
-                {drivers} Driver{drivers === 1 ? "" : "s"}
-                <span className="crumb-sep">·</span>
-                {onPathway} on the pathway
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Someone is a Driver once they pass ERD. Change a person's stage on their profile, and it shows here straight away.
-          </p>
-        </div>
-        {stations.length > 1 && (
+      <PageHeader
+        title="Driver pathway"
+        back={{ to: "/people", label: "People" }}
+        actions={stations.length > 1 && (
           <Select value={stationShown || ALL} onValueChange={(v) => { setStation(v === ALL ? "" : v); setPick({ watch: null, stage: null }); }}>
             <SelectTrigger className="w-full sm:w-56" aria-label="Station">
               <SelectValue />
@@ -178,15 +166,19 @@ export default function DriverPathwayPage() {
             </SelectContent>
           </Select>
         )}
-      </div>
+      >
+        {data && <>{drivers} {drivers === 1 ? "driver" : "drivers"} (passed ERD) and {onPathway} on the pathway. </>}
+        Change a stage on the person's profile.
+      </PageHeader>
 
+      {didntLoad(peopleQ) ? <DidntLoad what="The driver pathway" of={peopleQ} variant="card" /> : <>
       {/* ── Every watch at a glance ─────────────────────────────────────── */}
-      <Card className="border-border/60">
-        <CardHeader className="pb-2">
-          <CardTitle className="eyebrow !text-foreground">By watch</CardTitle>
+      <Card>
+        <CardHeader>
+          <CardTitle>By watch</CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {!data ? (
             <Skeleton className="h-40 w-full" />
           ) : (
             <>
@@ -203,9 +195,9 @@ export default function DriverPathwayPage() {
                 </thead>
                 <tbody>
                   {watches.map((w) => (
-                    <tr key={w || "none"} className="border-b border-border/50">
-                      <th scope="row" className="py-1.5 pr-2 font-medium">
-                        <button type="button" onClick={() => setPick({ watch: w, stage: null })} className="tap inline-flex items-center gap-2 rounded-md px-1 py-1 hover:bg-muted">
+                    <tr key={w || "none"} className="border-b border-border/60">
+                      <th scope="row" className="py-1 pr-2 text-sm font-medium">
+                        <button type="button" onClick={() => setPick({ watch: w, stage: null })} className="tap -ml-1 inline-flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted">
                           {w && <WatchDot watch={w} size="sm" />}
                           {w || "No watch"}
                         </button>
@@ -215,7 +207,7 @@ export default function DriverPathwayPage() {
                     </tr>
                   ))}
                   <tr>
-                    <th scope="row" className="py-1.5 pr-2 text-sm font-semibold">All watches</th>
+                    <th scope="row" className="py-2 pr-2 text-sm font-semibold">All watches</th>
                     {COLUMNS.map((c) => <td key={c.key} className="text-center">{cell(null, c.key, count(null, c.key), true)}</td>)}
                     <td className="text-center">{cell(null, "none", count(null, "none"))}</td>
                   </tr>
@@ -231,22 +223,14 @@ export default function DriverPathwayPage() {
                     <li key={w || "none"} className="flex flex-col gap-2 py-3">
                       <button type="button" onClick={() => setPick({ watch: w, stage: null })} className="tap flex items-center justify-between gap-2 text-left">
                         <span className="flex items-center gap-2 font-medium">{w && <WatchDot watch={w} size="sm" />}{w || "No watch"}</span>
-                        <span className="text-sm"><span className="font-semibold">{d}</span> Driver{d === 1 ? "" : "s"}</span>
+                        <span className="text-sm"><span className="font-semibold">{d}</span> driver{d === 1 ? "" : "s"}</span>
                       </button>
                       {atStages.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                           {atStages.map((c) => (
-                            <button
-                              key={c.key}
-                              type="button"
-                              onClick={() => setPick({ watch: w, stage: c.key })}
-                              className={cn(
-                                "tap-chip rounded-full border px-2.5 py-1 text-xs",
-                                pick.watch === w && pick.stage === c.key ? "border-foreground bg-foreground text-background" : "border-border"
-                              )}
-                            >
+                            <Chip key={c.key} on={pick.watch === w && pick.stage === c.key} onClick={() => setPick({ watch: w, stage: c.key })}>
                               {c.label}: <span className="font-semibold">{c.n}</span>
-                            </button>
+                            </Chip>
                           ))}
                         </div>
                       ) : (
@@ -262,47 +246,46 @@ export default function DriverPathwayPage() {
       </Card>
 
       {/* ── Who's where ─────────────────────────────────────────────────── */}
-      <Card className="border-border/60">
-        <CardHeader className="pb-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="eyebrow !text-foreground">{pickText || "Everyone on the pathway, and the Drivers"}</CardTitle>
+      <Card>
+        <CardHeader>
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+            <CardTitle>{pickText || "On the pathway, and the drivers"}</CardTitle>
             {pickText && (
-              <button type="button" onClick={() => setPick({ watch: null, stage: null })} className="tap-chip inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted">
-                <X className="h-3.5 w-3.5" /> Show all
-              </button>
+              <Button variant="outline" size="sm" onClick={() => setPick({ watch: null, stage: null })}><X />Show everyone</Button>
             )}
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          {isLoading ? (
+          {!data ? (
             <Skeleton className="h-40 w-full" />
           ) : groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nobody here.</p>
           ) : (
             groups.map((g) => (
               <section key={g.stage}>
-                <h2 className="mb-1 text-sm font-semibold">
-                  {g.stage === "none" ? "Not on the pathway" : pathwayLabel(g.stage)}{" "}
-                  <span className="font-normal text-muted-foreground">({g.people.length})</span>
+                <h2 className="text-sm font-medium text-muted-foreground">
+                  {g.stage === "none" ? "Not on the pathway" : pathwayLabel(g.stage)}
+                  <span className="ml-1.5 font-normal tabular-nums">{g.people.length}</span>
                 </h2>
-                <ul className="divide-y rounded-lg border">
+                <ul className="-mx-2 mt-1.5 grid gap-x-3 sm:grid-cols-2 xl:grid-cols-3">
                   {g.people.map((r) => (
                     <li key={r.id}>
-                      <Link to={`/people/${r.id}`} className="flex flex-col gap-0.5 px-3 py-2.5 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-3">
-                        <span className="flex min-w-0 items-center gap-2 sm:w-64">
-                          {r.watch && <WatchDot watch={r.watch} size="sm" />}
-                          <span className="truncate font-medium">{r.name}</span>
-                        </span>
-                        <span className="text-xs text-muted-foreground sm:w-40">{[r.watch && `${r.watch} Watch`, r.rank].filter(Boolean).join(" · ")}</span>
-                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                          {r.lgv && <span>LGV {ukDate(r.lgv)}</span>}
-                          {r.erd && <span>ERD {ukDate(r.erd)}</span>}
-                          {r.erdFlag && (
-                            <span className={cn("inline-flex items-center gap-1 font-medium", r.erdFlag === "expired" ? "text-red-700 dark:text-red-400" : "text-amber-800 dark:text-amber-300")}>
-                              <AlertTriangle className="h-3 w-3" />
-                              {r.erdFlag === "expired" ? "ERD refresher overdue" : "ERD refresher due soon"}
-                            </span>
-                          )}
+                      <Link to={`/people/${r.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-muted">
+                        <PersonAvatar name={r.name} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{r.name}</span>
+                          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                            {r.watch && <WatchBadge watch={r.watch} />}
+                            {r.rank && <span>{r.rank}</span>}
+                            {r.lgv && <span>LGV {ukDate(r.lgv)}</span>}
+                            {r.erd && <span>ERD {ukDate(r.erd)}</span>}
+                            {r.erdFlag && (
+                              <span className={cn("inline-flex items-center gap-1 font-medium", r.erdFlag === "expired" ? "text-destructive" : "text-warning")}>
+                                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                                {r.erdFlag === "expired" ? "ERD refresher overdue" : "ERD refresher due soon"}
+                              </span>
+                            )}
+                          </span>
                         </span>
                       </Link>
                     </li>
@@ -313,6 +296,7 @@ export default function DriverPathwayPage() {
           )}
         </CardContent>
       </Card>
+      </>}
     </div>
   );
 }

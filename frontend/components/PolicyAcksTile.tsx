@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import backend from "@/lib/backend";
+import { docTitle } from "@/lib/docTitle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,7 @@ export function PolicyAcksTile() {
 
   if (q.isLoading) {
     return (
-      <Card className="border-t-2 border-t-brand">
+      <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <Skeleton className="h-4 w-36" />
           <Skeleton className="h-4 w-4" />
@@ -44,22 +45,20 @@ export function PolicyAcksTile() {
     ) ?? [];
 
   return (
-    <Card className="border-t-2 border-t-red-500 bg-red-50/40 dark:bg-red-950/15">
+    <Card className="border-t-2 border-t-red-500">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-destructive" />
           <CardTitle className="text-sm font-medium">
-            Policies awaiting acknowledgement
+            Documents to read and confirm
           </CardTitle>
-          <Badge className="text-[10px] bg-red-500 text-white">
-            {unackedCount}
-          </Badge>
+          <Badge variant="danger" className="tabular-nums">{unackedCount}</Badge>
         </div>
         <Link
           to="/policies"
           className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          Open Docs
+          Documents
           <ChevronRight className="h-3 w-3" />
         </Link>
       </CardHeader>
@@ -72,9 +71,9 @@ export function PolicyAcksTile() {
                 to="/policies"
                 className="flex items-center gap-2 py-2 -mx-1 px-1 rounded hover:bg-background/60 transition-colors"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-destructive shrink-0" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span className="flex-1 min-w-0 truncate text-sm font-medium">
-                  {p.title}
+                  {docTitle(p.title)}
                 </span>
                 {p.category && (
                   <span className="text-xs text-muted-foreground shrink-0">

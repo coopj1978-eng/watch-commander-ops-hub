@@ -44,7 +44,7 @@ export interface MyDay {
    * you're in (a purple shift, a course).
    */
   state: "off" | "in" | "asked" | "maybe" | "note";
-  /** "Flexi day", "H4H for Jo Bloggs · Red", "Orange day · Green"… */
+  /** "Flexi day", "H4H for Jo Bloggs (Red)", "Orange day (Green)"… */
   label: string;
   /** For an extra shift: day or night (unknown on older bookings). */
   shift?: DayNight;
@@ -68,7 +68,7 @@ export function isoDay(v: string | Date): string {
 }
 
 const covers = (b: MyBooking, day: string) => isoDay(b.start_date) <= day && isoDay(b.end_date) >= day;
-const withWatch = (label: string, watch?: string | null) => (watch ? `${label} · ${watch}` : label);
+const withWatch = (label: string, watch?: string | null) => (watch ? `${label} (${watch})` : label);
 const idOf = (b: MyBooking) => (b.id == null || Number.isNaN(Number(b.id)) ? undefined : Number(b.id));
 
 /**
@@ -101,7 +101,7 @@ export function myDays(
         // Off your own watch's shift: only when it's on, and the booking is
         // for that shift (older bookings without Day/Night count for both).
         if (!mine || (dn && dn !== mine)) continue;
-        const label = b.type === "h4h" && b.covering_name ? `H4H · ${b.covering_name} covering` : OFF_LABEL[b.type];
+        const label = b.type === "h4h" && b.covering_name ? `H4H, ${b.covering_name} covering` : OFF_LABEL[b.type];
         off ??= { state: "off", label, bookingId: idOf(b) };
       }
     }

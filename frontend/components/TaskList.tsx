@@ -3,7 +3,7 @@ import { useState } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Check, ChevronDown, Repeat, Search, ListTodo, SearchX } from "lucide-react";
-import { LabelTag, describeRRule, priorityKey, priorityLabel } from "@/lib/taskUi";
+import { LabelTag, OnlyYouTag, PRIORITIES, describeRRule, priorityKey, priorityLabel } from "@/lib/taskUi";
 import type { Task, TaskStatus, TaskPriority } from "~backend/task/types";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
@@ -24,11 +24,6 @@ const STATUS_OPTIONS = [
   { value: "InProgress", label: "In Progress" },
   { value: "Blocked", label: "Blocked" },
   { value: "Done", label: "Done" },
-];
-const PRIORITY_OPTIONS = [
-  { value: "High", label: "High" },
-  { value: "Med", label: "Medium" },
-  { value: "Low", label: "Low" },
 ];
 const DUE_OPTIONS = [
   { value: "overdue", label: "Overdue" },
@@ -245,7 +240,7 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
           />
           <FilterSelect
             id="priority-filter" label="Priority" shortLabel="Priority" allLabel="All priorities"
-            value={priorityFilter} onChange={(v) => setPriorityFilter(v as TaskPriority | "all")} options={PRIORITY_OPTIONS}
+            value={priorityFilter} onChange={(v) => setPriorityFilter(v as TaskPriority | "all")} options={PRIORITIES}
           />
           <FilterSelect
             id="due-filter" label="Due date" shortLabel="Due" allLabel="All due dates"
@@ -321,6 +316,7 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
                 <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", width: "100%" }}>
                   <Pill tone={statusTone(task.status)} size="sm">{statusLabels[task.status] ?? task.status}</Pill>
                   {due && <Pill tone={due} size="sm" mono={due.mono}>{due.text}</Pill>}
+                  {task.only_me && <OnlyYouTag />}
                   {(task.tags ?? []).slice(0, 2).map((id) => <LabelTag key={id} id={id} />)}
                   {check && (
                     <span className="cal-mono" style={{ marginLeft: "auto", fontSize: 12, color: "var(--cal-ink-2)" }}>
@@ -435,6 +431,7 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
                       </Pill>
                     </span>
                     <span role="cell" style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
+                      {task.only_me && <OnlyYouTag />}
                       {(task.tags ?? []).slice(0, 2).map((id) => <LabelTag key={id} id={id} />)}
                     </span>
                     <span role="cell">

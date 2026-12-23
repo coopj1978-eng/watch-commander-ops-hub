@@ -1,79 +1,55 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
+import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { AlertTriangle, CheckCircle2, FileImage, Heart, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarOff, CheckCircle2, FileImage, HeartPulse, Loader2, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import type { AbsenceType } from "~backend/absence/types";
-import { invalidateAbsenceViews, localTodayIso } from "@/lib/absences";
+import { invalidateAbsenceViews, localTodayIso, fitQuestion } from "@/lib/absences";
 import { HANDBOOK_TRIGGERS, checkSickness, countDays } from "~backend/lib/sicknessMath";
+import { SETTINGS_KEY } from "@/lib/feature-flags";
+import { didntLoad } from "@/lib/loads";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
 import { ukDate } from "@/lib/ukDate";
+import { useKept } from "@/lib/useKept";
 
-// ──────────────────────────────────────────────────────────────────────────────
-// AbsenceHistorySection
-//
-// Drop-in replacement for the inline Absence History card on the profile
-// page. Adds three things the original was missing:
-//
-//   1. Rolling 6-month totals computed live from the absences themselves,
-//      so it never disagrees with what's visible in the table. The
-//      profile's `rolling_sick_episodes` / `rolling_sick_days` fields are
-//      maintained by a nightly rollup and are stale until that runs —
-//      hence the "0 episodes, 0 days" the user was seeing while the
-//      table clearly listed four sickness episodes.
-//
-//   2. Per-row Edit / Mark fit / Delete actions for WC/CC. Edit reuses
-//      the existing PATCH /absences/:id/update endpoint (date corrections).
-//      Mark fit closes an open sickness via the new
-//      POST /absences/:id/book-back-fit endpoint. Delete is irreversible
-//      and gated to WC/CC only.
-//
-//   3. Visible "Open" pill on any sickness whose `returned_to_work_at`
-//      is still NULL — gives the WC an obvious cue for which row needs
-//      a back-fit action.
-// ──────────────────────────────────────────────────────────────────────────────
+// Absences on a profile: the last 6 and 12 months in one line each, then a line
+// per absence. The totals are worked out from the absences themselves, so they
+// always agree with the list (the profile's own rolling figures are only
+// refreshed overnight). A WC/CC on the person's watch can correct the dates,
+// mark someone still off as fit, or delete a record.
 
 const absenceTypeLabels: Record<AbsenceType, string> = {
   sickness: "Sickness",
-  AL: "Annual Leave",
+  AL: "Annual leave",
   TOIL: "TOIL",
   parental: "Parental",
   other: "Other",
 };
 
-const statusBadgeClass: Record<string, string> = {
-  approved: "bg-green-100 text-green-700 border-green-300 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900",
-  pending:  "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-  rejected: "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
-};
+/** "12 Nov to 15 Nov 2026", or the one date. */
+function dateRange(start: string | Date, end: string | Date): string {
+  const from = ukDate(start), to = ukDate(end);
+  if (from === to) return from;
+  const year = to.slice(-5);
+  return `${from.endsWith(year) ? from.slice(0, -5) : from} to ${to}`;
+}
 
 /** Inclusive day-count between two YYYY-MM-DD-ish dates. */
 function inclusiveDays(start: string | Date, end: string | Date): number {
@@ -81,12 +57,6 @@ function inclusiveDays(start: string | Date, end: string | Date): number {
   const b = new Date(end).getTime();
   if (Number.isNaN(a) || Number.isNaN(b) || b < a) return 0;
   return Math.round((b - a) / 86_400_000) + 1;
-}
-
-/** Today as YYYY-MM-DD (for the date-picker max attribute). */
-function todayLocalIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 /** Coerce an Absence date field to YYYY-MM-DD for date-picker binding. */
@@ -109,15 +79,16 @@ export function AbsenceHistorySection({
   watch?: string;
 }) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const absencesQ = useQuery({
     queryKey: ["absences", userId],
     queryFn: async () => backend.absence.list({ user_id: userId, limit: 200 }),
     enabled: !!userId,
   });
 
-  const absences = data?.absences ?? [];
+  const absences = absencesQ.data?.absences ?? [];
 
   // Duty days: the shifts their watch's rota had them on (as the backend counts).
   const isDutyDay = useMemo(() => {
@@ -148,7 +119,7 @@ export function AbsenceHistorySection({
   // The absence triggers in force (Admin → Absence; the Attendance
   // Management Handbook's unless changed).
   const { data: settings } = useQuery({
-    queryKey: ["system-settings"],
+    queryKey: SETTINGS_KEY,
     queryFn: () => backend.settings.get(),
     staleTime: 5 * 60 * 1000,
   });
@@ -180,20 +151,17 @@ export function AbsenceHistorySection({
   );
   const dayWord = isDutyDay ? "working day" : "day";
   const summary = (t: { episodes: number; days: number }) =>
-    `${t.episodes} sickness absence${t.episodes === 1 ? "" : "s"}, ${t.days} ${dayWord}${t.days === 1 ? "" : "s"} lost`;
+    t.episodes === 0 ? "No sickness" : `${t.episodes} sickness absence${t.episodes === 1 ? "" : "s"}, ${t.days} ${dayWord}${t.days === 1 ? "" : "s"} lost`;
 
   // ── Sick line photo ───────────────────────────────────────────────────────
   // The firefighter uploads it from their Home; this is where it's looked at.
   // Opened on request only, so it isn't left showing on a shared screen.
   const [sickLine, setSickLine] = useState<null | { src: string; label: string }>(null);
+  const sickLineShown = useKept(sickLine);
 
   // ── Edit dialog state ─────────────────────────────────────────────────────
-  const [editing, setEditing] = useState<null | {
-    id: number;
-    start_date: string;
-    end_date: string;
-    reason: string;
-  }>(null);
+  const [editing, setEditing] = useState<AbsenceDates | null>(null);
+  const editingShown = useKept(editing);
 
   const updateMutation = useMutation({
     mutationFn: async (vars: { id: number; start_date: string; end_date: string }) => {
@@ -210,7 +178,7 @@ export function AbsenceHistorySection({
     },
     onError: (err: any) => {
       toast({
-        title: "Could not update absence",
+        title: "Couldn't change the absence",
         description: err?.message ?? "Please try again.",
         variant: "destructive",
       });
@@ -225,7 +193,7 @@ export function AbsenceHistorySection({
     },
     onError: (err: any) => {
       toast({
-        title: "Could not delete absence",
+        title: "Couldn't delete the absence",
         description: err?.message ?? "Please try again.",
         variant: "destructive",
       });
@@ -244,315 +212,233 @@ export function AbsenceHistorySection({
     },
     onError: (err: any) => {
       toast({
-        title: "Could not book back fit",
+        title: "Couldn't book them back fit",
         description: err?.message ?? "Please try again.",
         variant: "destructive",
       });
     },
   });
 
-  const today = todayLocalIso();
+  const today = localTodayIso();
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Absence History</CardTitle>
-            <CardDescription>
-              Last 6 months: <strong>{summary(check.six)}</strong>
-              <br />
-              Last 12 months: <strong>{summary(check.twelve)}</strong>
-              {isDutyDay ? <span className="block text-xs">Working days are the rostered shifts they missed.</span> : null}
-            </CardDescription>
+    <>
+      {check.met.length > 0 && (
+        <section role="status" className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 sm:p-5">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden />
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold">Absence trigger reached: an Attendance Support Meeting is due</h2>
+            <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
+              {check.met.map((m) => <li key={m}>{m}</li>)}
+            </ul>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              The Attendance Management Handbook says to arrange an ASM as soon as possible. Pregnancy-related sickness
+              doesn't count towards the triggers. Any Capability stage is the manager's decision.
+            </p>
           </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {check.met.length > 0 && (
-          <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold">Absence triggers reached — Attendance Support Meeting due</h3>
-              <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
-                {check.met.map((m) => (
-                  <li key={m}>{m}</li>
-                ))}
-              </ul>
-              <p className="mt-1 text-xs text-muted-foreground">
-                The Attendance Management Handbook says to arrange an ASM as soon as possible. Pregnancy-related sickness
-                doesn't count towards the triggers. Any Capability stage is the manager's decision.
-              </p>
-            </div>
-          </div>
-        )}
-        {/* On a phone each absence is a few stacked lines (same cells, laid
-            out as a wrapping row) so nothing scrolls sideways. */}
-        <div className="overflow-x-auto">
-          <Table className="max-sm:block">
-            <TableHeader className="max-sm:hidden">
-              <TableRow>
-                <TableHead>Type</TableHead>
-                <TableHead>Start Date</TableHead>
-                <TableHead>End Date</TableHead>
-                <TableHead>{isDutyDay ? "Duty days" : "Days"}</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead>Status</TableHead>
-                {canManage && <TableHead className="text-right">Actions</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="max-sm:block">
-              {isLoading ? (
-                <TableRow className="max-sm:flex max-sm:justify-center">
-                  <TableCell colSpan={canManage ? 7 : 6} className="text-center py-8 max-sm:w-full">
-                    <Skeleton className="h-6 w-full" />
-                  </TableCell>
-                </TableRow>
-              ) : absences.length > 0 ? (
-                absences.map((absence) => {
-                  const days = countDays(toIsoDate(absence.start_date), toIsoDate(absence.end_date), isDutyDay);
-                  const interview = interviewFor(absence.id);
-                  const isOpenSickness =
-                    absence.type === "sickness" &&
-                    absence.status === "approved" &&
-                    !absence.returned_to_work_at;
-                  return (
-                    <TableRow key={absence.id} className="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-1.5 max-sm:gap-y-1 max-sm:py-3">
-                      <TableCell className="max-sm:w-full max-sm:whitespace-normal max-sm:p-0">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">{absenceTypeLabels[absence.type]}</Badge>
-                          {isOpenSickness && (
-                            <Badge className="bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900">
-                              Open
-                            </Badge>
-                          )}
-                        </div>
-                        {absence.type === "sickness" && (
-                          absence.sick_line_document ? (
-                            <button
-                              type="button"
-                              className="mt-1 flex min-h-7 items-center gap-1 rounded text-xs font-medium text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                              onClick={() =>
-                                setSickLine({
-                                  src: absence.sick_line_document!,
-                                  // Still off: the end date is only a guess, so don't quote it.
-                                  label: isOpenSickness
-                                    ? `from ${new Date(absence.start_date).toLocaleDateString("en-GB")}`
-                                    : `${new Date(absence.start_date).toLocaleDateString("en-GB")} to ${new Date(absence.end_date).toLocaleDateString("en-GB")}`,
-                                })
-                              }
-                            >
-                              <FileImage className="h-3.5 w-3.5" />
-                              View sick line
-                            </button>
-                          ) : (
-                            <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                              <FileImage className="h-3.5 w-3.5 opacity-60" />
-                              No sick line uploaded
-                            </div>
-                          )
-                        )}
-                        {interview && (
-                          interview.done_at ? (
-                            <div className="mt-1 flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
-                              <CheckCircle2 className="h-3 w-3" />
-                              Back to work interview done {new Date(interview.done_at).toLocaleDateString("en-GB")}
-                              {interview.done_by_name ? ` · ${interview.done_by_name}` : ""}
-                            </div>
-                          ) : (
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
-                              <MessageSquare className="h-3 w-3" />
-                              Back to work interview due · {interview.shift_label}
-                              {canManage && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-6 px-2 text-[11px]"
-                                  disabled={interviewDoneMutation.isPending}
-                                  onClick={() => interviewDoneMutation.mutate(absence.id)}
-                                >
-                                  Interview done
-                                </Button>
-                              )}
-                            </div>
-                          )
-                        )}
-                      </TableCell>
-                      <TableCell className="max-sm:p-0 max-sm:text-muted-foreground max-sm:after:content-['_–']">{ukDate(absence.start_date)}</TableCell>
-                      <TableCell className="max-sm:p-0 max-sm:text-muted-foreground">{ukDate(absence.end_date)}</TableCell>
-                      <TableCell className={`max-sm:p-0 max-sm:text-muted-foreground ${isDutyDay ? "max-sm:before:content-['·_Duty_days:_']" : "max-sm:before:content-['·_Days:_']"}`}>
-                        {isOpenSickness
-                          ? `${countDays(toIsoDate(absence.start_date), localTodayIso(), isDutyDay)} so far`
-                          : days}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate empty:hidden max-sm:w-full max-sm:max-w-none max-sm:whitespace-normal max-sm:p-0 max-sm:text-muted-foreground">{absence.reason}</TableCell>
-                      <TableCell className="max-sm:p-0">
-                        <Badge className={statusBadgeClass[absence.status] ?? ""}>
-                          {absence.status}
-                        </Badge>
-                      </TableCell>
-                      {canManage && (
-                        <TableCell className="text-right max-sm:ml-auto max-sm:p-0">
-                          <div className="flex items-center justify-end gap-1">
-                            {isOpenSickness && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 px-2 text-xs text-green-700 hover:text-green-800 hover:bg-green-50 dark:hover:bg-green-950/20"
-                                disabled={bookFitMutation.isPending}
-                                onClick={() => bookFitMutation.mutate(absence.id)}
-                                title="Book this firefighter back fit and close the sickness"
-                              >
-                                <Heart className="h-3 w-3 mr-1" />
-                                Mark fit
-                              </Button>
-                            )}
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0"
-                              onClick={() =>
-                                setEditing({
-                                  id: absence.id,
-                                  start_date: toIsoDate(absence.start_date),
-                                  end_date: toIsoDate(absence.end_date),
-                                  reason: absence.reason ?? "",
-                                })
-                              }
-                              title="Edit dates"
-                              aria-label="Edit absence dates"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
-                              disabled={deleteMutation.isPending}
-                              onClick={() => {
-                                if (
-                                  confirm(
-                                    `Delete this ${absenceTypeLabels[absence.type]} record? This cannot be undone.`
-                                  )
-                                ) {
-                                  deleteMutation.mutate(absence.id);
-                                }
-                              }}
-                              title="Delete this absence record"
-                              aria-label="Delete absence record"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow className="max-sm:flex max-sm:justify-center">
-                  <TableCell colSpan={canManage ? 7 : 6} className="text-center py-8 text-muted-foreground max-sm:w-full">
-                    No absences recorded
-                  </TableCell>
-                </TableRow>
+        </section>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+        <header className="px-4 py-4 sm:px-5">
+          <h2 className="text-sm font-semibold">Absences</h2>
+          {!absencesQ.data ? (
+            !didntLoad(absencesQ) && <Skeleton className="mt-2 h-10 w-64 max-w-full" />
+          ) : (
+            <>
+              <dl className="mt-1.5 grid gap-x-8 gap-y-1 text-sm sm:flex">
+                <div className="flex gap-2"><dt className="shrink-0 text-muted-foreground">Last 6 months</dt><dd className="font-medium">{summary(check.six)}</dd></div>
+                <div className="flex gap-2"><dt className="shrink-0 text-muted-foreground">Last 12 months</dt><dd className="font-medium">{summary(check.twelve)}</dd></div>
+              </dl>
+              {isDutyDay && check.twelve.episodes > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">Working days are the rostered shifts they missed.</p>
               )}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
+            </>
+          )}
+        </header>
+
+        {didntLoad(absencesQ) ? (
+          <DidntLoad what="The absences" of={absencesQ} className="border-t border-border/60 px-4 py-8 text-center" />
+        ) : !absencesQ.data ? (
+          <div className="space-y-2 border-t border-border/60 p-4" aria-label="Loading absences">
+            {[0, 1].map((i) => <Skeleton key={i} className="h-12" />)}
+          </div>
+        ) : absences.length === 0 ? (
+          <EmptyState variant="plain" icon={CalendarOff} title="No absences recorded" className="border-t border-border/60" />
+        ) : (
+          <ul className="divide-y divide-border/60 border-t border-border/60">
+            {absences.map((absence) => {
+              const interview = interviewFor(absence.id);
+              const isOpenSickness =
+                absence.type === "sickness" &&
+                absence.status === "approved" &&
+                !absence.returned_to_work_at;
+              const counted = countDays(toIsoDate(absence.start_date), isOpenSickness ? today : toIsoDate(absence.end_date), isDutyDay);
+              const dayCount = `${counted} ${dayWord}${counted === 1 ? "" : "s"}`;
+              const type = absenceTypeLabels[absence.type];
+              return (
+                <li key={absence.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 pl-4 pr-2 sm:pl-5 sm:pr-3">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+                      {type}
+                      {isOpenSickness && <Badge variant="warning">Still off</Badge>}
+                      {absence.status === "pending" && <Badge variant="warning">Waiting for approval</Badge>}
+                      {absence.status === "rejected" && <Badge variant="danger">Rejected</Badge>}
+                    </p>
+                    {/* Still off: the end date is only a guess, so it's said as one. */}
+                    <p className="text-sm text-muted-foreground">
+                      {isOpenSickness
+                        ? `From ${ukDate(absence.start_date)}, ${dayCount} so far. Expected to last until ${ukDate(absence.end_date)}.`
+                        : `${dateRange(absence.start_date, absence.end_date)}, ${dayCount}`}
+                    </p>
+                    {absence.reason && <p className="mt-0.5 text-sm text-muted-foreground">{absence.reason}</p>}
+
+                    {absence.type === "sickness" && (
+                      absence.sick_line_document ? (
+                        <button
+                          type="button"
+                          className="tap mt-1 flex items-center gap-1.5 rounded text-xs font-medium text-brand underline-offset-2 hover:underline"
+                          onClick={() => setSickLine({
+                            src: absence.sick_line_document!,
+                            label: isOpenSickness ? `from ${ukDate(absence.start_date)}` : dateRange(absence.start_date, absence.end_date),
+                          })}
+                        >
+                          <FileImage className="h-3.5 w-3.5" aria-hidden />
+                          View sick line
+                        </button>
+                      ) : (
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <FileImage className="h-3.5 w-3.5" aria-hidden />
+                          No sick line uploaded
+                        </p>
+                      )
+                    )}
+                    {interview && (interview.done_at ? (
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+                        Back to work interview done on {ukDate(interview.done_at)}{interview.done_by_name && ` by ${interview.done_by_name}`}
+                      </p>
+                    ) : (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
+                          <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          Back to work interview due on {interview.shift_label}
+                        </p>
+                        {canManage && (
+                          <Button size="sm" variant="outline" disabled={interviewDoneMutation.isPending} onClick={() => interviewDoneMutation.mutate(absence.id)}>
+                            Interview done
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {canManage && (
+                    <div className="ml-auto flex shrink-0 items-center">
+                      {isOpenSickness && (
+                        <Button
+                          size="sm" variant="outline" className="mr-1" disabled={bookFitMutation.isPending}
+                          onClick={async () => {
+                            if (await confirm(fitQuestion())) bookFitMutation.mutate(absence.id);
+                          }}
+                        >
+                          <HeartPulse />Mark fit
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost" size="icon" className="text-muted-foreground"
+                        aria-label={`Change the dates of the ${type.toLowerCase()} from ${ukDate(absence.start_date)}`}
+                        onClick={() => setEditing({
+                          id: absence.id,
+                          type,
+                          start_date: toIsoDate(absence.start_date),
+                          end_date: toIsoDate(absence.end_date),
+                        })}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost" size="icon" className="text-muted-foreground hover:bg-red-500/10 hover:text-destructive"
+                        disabled={deleteMutation.isPending}
+                        aria-label={`Delete the ${type.toLowerCase()} from ${ukDate(absence.start_date)}`}
+                        onClick={async () => {
+                          if (await confirm({
+                            title: `Delete this ${absence.type === "TOIL" ? type : type.toLowerCase()} record?`,
+                            body: "It can't be brought back.",
+                            yes: "Delete",
+                          })) deleteMutation.mutate(absence.id);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {/* Sick line photo */}
-      <Dialog open={!!sickLine} onOpenChange={(open) => !open && setSickLine(null)}>
-        <DialogContent className="sm:max-w-2xl">
+      <Dialog open={!!sickLine} onOpenChange={(open) => { if (!open) setSickLine(null); }}>
+        <DialogContent pinned className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Sick line</DialogTitle>
-            <DialogDescription>Sickness {sickLine?.label}</DialogDescription>
+            <DialogDescription>Sickness {sickLineShown?.label}</DialogDescription>
           </DialogHeader>
-          {sickLine && (
-            <div className="min-h-0 overflow-auto">
-              <img
-                src={sickLine.src}
-                alt="Sick line"
-                className="mx-auto max-h-[70vh] w-auto rounded border bg-background object-contain"
-              />
-            </div>
-          )}
+          <DialogBody className="bg-muted/40">
+            {sickLineShown && <img src={sickLineShown.src} alt="Sick line" className="mx-auto max-h-[70dvh] w-auto rounded-lg border bg-background object-contain" />}
+          </DialogBody>
         </DialogContent>
       </Dialog>
 
-      {/* Edit dialog — date-only edit. The reason field is left untouched
-          because the existing updateAbsence endpoint doesn't accept it,
-          and date corrections cover the actual "I logged the wrong day"
-          case. If notes need amending, the WC can delete + re-create. */}
-      <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit absence dates</DialogTitle>
-            <DialogDescription>
-              Adjust the start or end date if the record was logged incorrectly.
-            </DialogDescription>
-          </DialogHeader>
-          {editing && (
-            <div className="space-y-3 py-2">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="edit-absence-start">First day off</Label>
-                  <Input
-                    id="edit-absence-start"
-                    type="date"
-                    max={today}
-                    value={editing.start_date}
-                    onChange={(e) =>
-                      setEditing((prev) => prev && { ...prev, start_date: e.target.value })
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-absence-end">Last day off</Label>
-                  <Input
-                    id="edit-absence-end"
-                    type="date"
-                    min={editing.start_date}
-                    max={today}
-                    value={editing.end_date}
-                    onChange={(e) =>
-                      setEditing((prev) => prev && { ...prev, end_date: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                <strong>{inclusiveDays(editing.start_date, editing.end_date)}</strong>{" "}
-                day{inclusiveDays(editing.start_date, editing.end_date) === 1 ? "" : "s"} off
-              </p>
-            </div>
+      <Dialog open={!!editing} onOpenChange={(open) => { if (!open) setEditing(null); }}>
+        <DialogContent pinned className="sm:max-w-md">
+          {editingShown && (
+            <DatesForm start={editingShown} today={today} busy={updateMutation.isPending} onSave={(dates) => updateMutation.mutate(dates)} onClose={() => setEditing(null)} />
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                !editing ||
-                !editing.start_date ||
-                !editing.end_date ||
-                editing.end_date < editing.start_date ||
-                updateMutation.isPending
-              }
-              onClick={() =>
-                editing &&
-                updateMutation.mutate({
-                  id: editing.id,
-                  start_date: editing.start_date,
-                  end_date: editing.end_date,
-                })
-              }
-            >
-              {updateMutation.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </>
+  );
+}
+
+interface AbsenceDates { id: number; type: string; start_date: string; end_date: string }
+
+/** Only the dates can be put right here: the server takes nothing else. A wrong
+ *  note means deleting the record and logging it again. */
+function DatesForm({ start, today, busy, onSave, onClose }: {
+  start: AbsenceDates;
+  today: string;
+  busy: boolean;
+  onSave: (dates: { id: number; start_date: string; end_date: string }) => void;
+  onClose: () => void;
+}) {
+  const [from, setFrom] = useState(start.start_date);
+  const [to, setTo] = useState(start.end_date);
+  const backwards = !!from && !!to && to < from;
+  const days = inclusiveDays(from, to);
+  const valid = !!from && !!to && !backwards;
+  return (
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) onSave({ id: start.id, start_date: from, end_date: to }); }}>
+      <DialogHeader>
+        <DialogTitle>Change the dates</DialogTitle>
+        <DialogDescription>{start.type}. For when the wrong day was put in.</DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First day off"><Input type="date" max={today} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label="Last day off" error={backwards ? "It's before the first day." : undefined}>
+            <Input type="date" min={from} max={today} value={to} onChange={(e) => setTo(e.target.value)} />
+          </Field>
+        </div>
+        {valid && <p className="text-sm text-muted-foreground"><span className="font-medium text-foreground">{days} {days === 1 ? "day" : "days"} off</span>, counting both.</p>}
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={!valid || busy}>{busy && <Loader2 className="animate-spin" />}Save</Button>
+      </DialogFooter>
+    </form>
   );
 }

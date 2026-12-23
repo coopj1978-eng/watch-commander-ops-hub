@@ -5,8 +5,11 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, ChevronDown, Moon, Sun } from "lucide-react";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
+import { Skeleton } from "@/components/ui/skeleton";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { getWatchShiftStatus, hasRotaConfig } from "@/lib/shiftRota";
-import { buildUpcoming, dayKey, daysFromToday, type CalEvent, type UpcomingItem } from "@/lib/taskUpcoming";
+import { buildUpcoming, dayKey, type CalEvent, type UpcomingItem } from "@/lib/taskUpcoming";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import type { Task } from "~backend/task/types";
 
@@ -18,10 +21,10 @@ import type { Task } from "~backend/task/types";
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** Watch Calendar and Station events from today to 60 days ahead. */
-function usePanelEvents(): CalEvent[] {
+function usePanelEvents() {
   const { user } = useAuth();
   const today = startOfDay(new Date());
-  const { data = [] } = useQuery({
+  return useQuery({
     // Under the calendar's key, so adding or changing an event refreshes it.
     queryKey: [CALENDAR_EVENTS_KEY, "tasks-panel", user?.watch_unit, dayKey(today)],
     queryFn: async () => {
@@ -44,18 +47,15 @@ function usePanelEvents(): CalEvent[] {
     enabled: !!user,
     staleTime: 60_000,
   });
-  return data;
 }
 
-function useMissedChecks() {
-  // Station checks nobody did in the last 7 days (shared with the WC dashboard).
-  const { data } = useQuery({
+// Station checks nobody did in the last 7 days (shared with the WC dashboard).
+const useMissedChecks = () =>
+  useQuery({
     queryKey: ["missed-checks"],
     queryFn: () => backend.task.missedChecks({ days: 7 }),
     staleTime: 5 * 60_000,
   });
-  return data?.checks ?? [];
-}
 
 function ShiftPill({ watch }: { watch: string }) {
   const s = getWatchShiftStatus(watch);
@@ -81,16 +81,19 @@ function ShiftPill({ watch }: { watch: string }) {
 
 interface PanelProps {
   watch: string;
-  tasks: Task[];
+  /** The watch's tasks. */
+  tasksQ: Asked & { data: Task[] | undefined };
   onOpenTask: (task: Task) => void;
 }
 
 /** Desktop right-hand panel (and the phone card's contents): today + shift, missed checks, Upcoming. */
-export default function TaskSidePanel({ watch, tasks, onOpenTask, compact }: PanelProps & { compact?: boolean }) {
+export default function TaskSidePanel({ watch, tasksQ, onOpenTask, compact }: PanelProps & { compact?: boolean }) {
   const today = new Date();
-  const events = usePanelEvents();
-  const upcoming = useMemo(() => buildUpcoming(tasks, events), [tasks, events]);
-  const missed = useMissedChecks();
+  const eventsQ = usePanelEvents();
+  const upcoming = useMemo(() => buildUpcoming(tasksQ.data ?? [], eventsQ.data ?? []), [tasksQ.data, eventsQ.data]);
+  const missedQ = useMissedChecks();
+  const missed = missedQ.data?.checks ?? [];
+  const absent = [tasksQ, eventsQ].filter((q) => didntLoad(q));
 
   return (
     <aside aria-label={`${watch} Watch: missed checks and upcoming`} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -104,6 +107,7 @@ export default function TaskSidePanel({ watch, tasks, onOpenTask, compact }: Pan
         </section>
       )}
 
+      {didntLoad(missedQ) && <DidntLoad what="The missed station checks" of={missedQ} className="px-1" />}
       {missed.length > 0 && (
         <section aria-label="Missed station checks" style={{ background: "var(--cal-day-bg)", color: "var(--cal-day-fg)", borderRadius: 18, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700 }}>
@@ -130,8 +134,17 @@ export default function TaskSidePanel({ watch, tasks, onOpenTask, compact }: Pan
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Upcoming</h2>
           <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>Tasks, watch and station events</span>
         </div>
-        {upcoming.length === 0 && (
-          <span style={{ fontSize: 13, color: "var(--cal-muted)", padding: "4px" }}>Nothing due — the watch is all clear.</span>
+        {absent.length > 0 ? (
+          <DidntLoad
+            what={absent.length === 2 ? "What's coming up" : absent[0] === tasksQ ? "The watch's tasks" : "The calendar"}
+            so={upcoming.length > 0 ? "so there may be more" : undefined}
+            of={[tasksQ, eventsQ]}
+            className="px-1"
+          />
+        ) : !tasksQ.data || !eventsQ.data ? (
+          [0, 1, 2].map((i) => <Skeleton key={i} className="h-[74px] w-full" style={{ borderRadius: 18 }} />)
+        ) : upcoming.length === 0 && (
+          <span style={{ fontSize: 13, color: "var(--cal-muted)", padding: "4px" }}>Nothing due. The watch is all clear.</span>
         )}
         {upcoming.map((u) => {
           const body = (
@@ -171,9 +184,9 @@ const UPCOMING_COLOURS: Record<UpcomingItem["kind"], React.CSSProperties> = {
 };
 
 /** Phone: a tappable card with any overdue count; opens missed checks and Upcoming. */
-export function TaskUpcomingCard({ watch, tasks, onOpenTask }: PanelProps) {
+export function TaskUpcomingCard({ watch, tasksQ, onOpenTask }: PanelProps) {
   const [open, setOpen] = useState(false);
-  const overdue = tasks.filter((t) => t.status !== "Done" && isTaskOverdue(t.due_at)).length;
+  const overdue = (tasksQ.data ?? []).filter((t) => t.status !== "Done" && isTaskOverdue(t.due_at)).length;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -193,7 +206,7 @@ export function TaskUpcomingCard({ watch, tasks, onOpenTask }: PanelProps) {
         )}
         <ChevronDown className="h-4 w-4" style={{ marginLeft: "auto", color: "var(--cal-muted)", transform: open ? "rotate(180deg)" : undefined, transition: "transform .15s" }} />
       </button>
-      {open && <TaskSidePanel watch={watch} tasks={tasks} onOpenTask={onOpenTask} compact />}
+      {open && <TaskSidePanel watch={watch} tasksQ={tasksQ} onOpenTask={onOpenTask} compact />}
     </div>
   );
 }

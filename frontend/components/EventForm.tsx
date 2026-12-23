@@ -1,26 +1,18 @@
-import { useState, useEffect, useRef } from "react";
-import { X, MapPin, AlignLeft, Ban, CalendarClock, BellRing } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { format } from "date-fns";
+import { Loader2 } from "lucide-react";
 import type { CalendarEvent, CalendarVisibility } from "~backend/calendar/types";
-
-// The add/edit event panel — styled after the Claude Design quick-add
-// popover. Uses the .cal-ui tokens, so it must render inside a .cal-ui
-// element (WatchCalendar's popover/sheet wrapper).
-
-interface EventFormProps {
-  date: Date;
-  initialData?: CalendarEvent;
-  defaultCalendar?: CalendarVisibility;
-  /** The watch whose calendar is being viewed (a WC/CC can pick another). */
-  watchName?: string;
-  onSubmit: (data: EventFormData) => void;
-  onCancel: () => void;
-  onDelete?: () => void;
-  /** Strike the event through with a reason — it stays on the calendar. */
-  onStrike?: (reason: string) => void;
-  onReinstate?: () => void;
-  /** A new event's calendar was picked — remembered for the next new event. */
-  onCalendarPick?: (calendar: CalendarVisibility) => void;
-}
+import { cn } from "@/lib/utils";
+import { useKept } from "@/lib/useKept";
+import { useConfirm } from "@/components/ConfirmBox";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { DotLabel, Segmented } from "@/components/ui/segmented";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 
 export interface EventFormData {
   title: string;
@@ -38,6 +30,15 @@ export interface EventFormData {
   reminder: string;
 }
 
+/** What the form is open on: a new event at a time, or one that's there. */
+export interface EventWriting {
+  date: Date;
+  event?: CalendarEvent;
+  calendar: CalendarVisibility;
+  /** On a computer it opens beside what was clicked. */
+  beside?: CSSProperties;
+}
+
 /** "Remind me" (Dec 2026): a bell alert for whoever makes the entry. */
 export const REMINDER_OPTIONS: { value: string; label: string }[] = [
   { value: "", label: "No reminder" },
@@ -47,94 +48,126 @@ export const REMINDER_OPTIONS: { value: string; label: string }[] = [
 ];
 
 // Yours first, then the watch's, then the station's (Nov 2026).
-const CALENDAR_OPTIONS: { value: CalendarVisibility; label: string; key: string }[] = [
-  { value: "personal", label: "Personal", key: "personal" },
-  { value: "watch", label: "Watch", key: "watch" },
-  { value: "station", label: "Station", key: "station" },
+const calendars = (watch?: string): { value: CalendarVisibility; label: ReactNode }[] => [
+  { value: "personal", label: <DotLabel color="var(--cal-personal-dot)">Personal</DotLabel> },
+  { value: "watch", label: <DotLabel color="var(--cal-watch-dot)">{watch ? `${watch} Watch` : "Watch"}</DotLabel> },
+  { value: "station", label: <DotLabel color="var(--cal-station-dot)">Station</DotLabel> },
 ];
 
-function toInputDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Who it's for, in words. A new one on a shared calendar makes a card on the task board as well. */
+const whoSees = (calendar: CalendarVisibility, watch: string | undefined, isNew: boolean) =>
+  calendar === "personal" ? "Only you see it."
+  : calendar === "watch" ? `Everyone on ${watch ? `${watch} Watch` : "the watch"} sees it${isNew ? ", and it goes on their task board" : ""}.`
+  : `Everyone at the station sees it${isNew ? ", and it goes on the task board of the watch on duty then" : ""}.`;
+
+const dateOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const timeOf = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const at = (date: string, time: string) => new Date(`${date}T${time}:00`);
+const fmtDay = (d: string | Date) => format(new Date(d), "EEE d MMM yyyy");
+
+/** A new event starts on the half hour nearest where you clicked, and lasts an hour. */
+const newTimes = (date: Date) => {
+  const start = new Date(date);
+  start.setMinutes(Math.round(start.getMinutes() / 30) * 30, 0, 0);
+  return { start, end: new Date(start.getTime() + 3_600_000) };
+};
+
+interface EventFormProps {
+  /** Null while it's shut. */
+  writing: EventWriting | null;
+  /** The watch whose calendar is being viewed (a WC/CC can pick another). */
+  watchName?: string;
+  /** Something's being saved: no second tap. */
+  busy: boolean;
+  onSubmit: (data: EventFormData) => void;
+  onClose: () => void;
+  onDelete: () => void;
+  /** Strike the event through with a reason — it stays on the calendar. */
+  onStrike: (reason: string) => void;
+  onReinstate: () => void;
+  /** A new event's calendar was picked — remembered for the next new event. */
+  onCalendarPick: (calendar: CalendarVisibility) => void;
 }
-function toInputTime(d: Date): string {
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** Add an event to the calendar, or change one. */
+export default function EventForm({ writing, onClose, ...rest }: EventFormProps) {
+  const shown = useKept(writing);
+  const confirm = useConfirm();
+  const [written, setWritten] = useState(false);
+  const leave = async () => {
+    if (!written || (await confirm({ title: shown?.event ? "Leave without saving?" : "Leave this event?", body: "What you've written won't be kept.", yes: "Leave it" }))) onClose();
+  };
+  return (
+    <Dialog open={!!writing} onOpenChange={(to) => { if (!to) void leave(); }}>
+      {shown && (
+        <DialogContent pinned className="sm:max-w-md" beside={shown.beside}>
+          <Form {...rest} writing={shown} onWritten={setWritten} onLeave={leave} />
+        </DialogContent>
+      )}
+    </Dialog>
+  );
 }
-function parseDateTimeInputs(date: string, time: string): Date {
-  return new Date(`${date}T${time}:00`);
-}
-const fmtDay = (d: string | Date) =>
-  new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
-const label: React.CSSProperties = { fontSize: 12, color: "var(--cal-muted)" };
-
-export default function EventForm({
-  date,
-  initialData,
-  defaultCalendar = "station",
-  watchName,
-  onSubmit,
-  onCancel,
-  onDelete,
-  onStrike,
-  onReinstate,
-  onCalendarPick,
-}: EventFormProps) {
-  const titleRef = useRef<HTMLInputElement>(null);
-  const isEditing = !!initialData;
-
-  // Default start = date passed in (rounded to 30-min boundary), end = +1 hour
-  const defaultStart = (() => {
-    const d = new Date(date);
-    const minutes = Math.round(d.getMinutes() / 30) * 30;
-    d.setMinutes(minutes, 0, 0);
-    return d;
-  })();
-  const defaultEnd = new Date(defaultStart.getTime() + 3600000);
-
-  const [title, setTitle] = useState(initialData?.title ?? "");
-  const [startDate, setStartDate] = useState(toInputDate(initialData ? new Date(initialData.start_time) : defaultStart));
-  const [startTime, setStartTime] = useState(toInputTime(initialData ? new Date(initialData.start_time) : defaultStart));
-  const [endDate, setEndDate] = useState(toInputDate(initialData ? new Date(initialData.end_time) : defaultEnd));
-  const [endTime, setEndTime] = useState(toInputTime(initialData ? new Date(initialData.end_time) : defaultEnd));
-  const [allDay, setAllDay] = useState(initialData?.all_day ?? false);
-  const [calendar, setCalendar] = useState<CalendarVisibility>(initialData?.calendar_visibility ?? defaultCalendar);
-  const [location, setLocation] = useState(initialData?.location ?? "");
-  const [notes, setNotes] = useState(initialData?.description ?? "");
-  const [reminder, setReminder] = useState<string>((initialData as { reminder?: string | null } | undefined)?.reminder ?? "");
+function Form({ writing, watchName, busy, onSubmit, onDelete, onStrike, onReinstate, onCalendarPick, onWritten, onLeave }: Omit<EventFormProps, "writing" | "onClose"> & {
+  writing: EventWriting;
+  onWritten: (written: boolean) => void;
+  onLeave: () => void;
+}) {
+  const event = writing.event;
+  const [was] = useState(() => (event ? { start: new Date(event.start_time), end: new Date(event.end_time) } : newTimes(writing.date)));
+  const [title, setTitle] = useState(event?.title ?? "");
+  const [startDate, setStartDate] = useState(dateOf(was.start));
+  const [startTime, setStartTime] = useState(timeOf(was.start));
+  const [endDate, setEndDate] = useState(dateOf(was.end));
+  const [endTime, setEndTime] = useState(timeOf(was.end));
+  const [allDay, setAllDay] = useState(event?.all_day ?? false);
+  const [calendar, setCalendar] = useState<CalendarVisibility>(event?.calendar_visibility ?? writing.calendar);
+  const [location, setLocation] = useState(event?.location ?? "");
+  const [notes, setNotes] = useState(event?.description ?? "");
+  const [reminder, setReminder] = useState<string>((event as { reminder?: string | null } | undefined)?.reminder ?? "");
   const [changeNote, setChangeNote] = useState("");
   const [striking, setStriking] = useState(false);
-  const [strikeReason, setStrikeReason] = useState("");
-  const cancelled = !!initialData?.cancelled_at;
-  // Bookings (TOIL / H4H…) are changed from their booking form, not here.
-  const canStrike =
-    isEditing && !!onStrike && !(initialData as { shift_adjustment_id?: number | null } | undefined)?.shift_adjustment_id;
+  const [reason, setReason] = useState("");
+  const cancelled = !!event?.cancelled_at;
+  // Bookings (TOIL, H4H…) are changed from their booking form, not here.
+  const canStrike = !!event && !cancelled && !(event as { shift_adjustment_id?: number | null }).shift_adjustment_id;
 
-  useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
+  // Is there anything to lose? In a new event that's words; in an old one, any change.
+  const now = JSON.stringify([title, startDate, startTime, endDate, endTime, allDay, calendar, location, notes, reminder, changeNote]);
+  const before = useRef(now);
+  const written = event ? now !== before.current || !!reason.trim() : !!(title.trim() || location.trim() || notes.trim());
+  useEffect(() => onWritten(written), [written]);
 
   // Keep the end at least an hour after the start when the start moves past it.
-  const keepEndAfter = (newStart: Date) => {
-    if (parseDateTimeInputs(endDate, endTime) <= newStart) {
-      const adjusted = new Date(newStart.getTime() + 3600000);
-      setEndDate(toInputDate(adjusted));
-      setEndTime(toInputTime(adjusted));
+  const moveStart = (date: string, time: string) => {
+    setStartDate(date);
+    setStartTime(time);
+    const start = at(date, time);
+    if (at(endDate, endTime) <= start) {
+      const end = new Date(start.getTime() + 3_600_000);
+      setEndDate(dateOf(end));
+      setEndTime(timeOf(end));
     }
   };
+  const backwards = allDay ? endDate < startDate : at(endDate, endTime) < at(startDate, startTime);
+  // Moved to another day from what's saved? Then ask why (optional).
+  const moved = !!event && dateOf(was.start) !== startDate;
+  const ready = !!title.trim() && !!startDate && !!endDate && !backwards;
 
-  // Has the start date moved from what's saved? Then ask why (optional).
-  const moved = isEditing && !!initialData && toInputDate(new Date(initialData.start_time)) !== startDate;
-
-  const handleSubmit = (e: React.FormEvent) => {
+  // Two quick taps are one save: "busy" comes back a moment after the first.
+  const sent = useRef(false);
+  useEffect(() => { if (!busy) sent.current = false; }, [busy]);
+  const once = (send: () => void) => (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (busy || sent.current) return;
+    sent.current = true;
+    send();
+  };
 
+  const save = () => {
     // All-day events are anchored at noon UTC of the picked day (same as
     // shift adjustments). Local midnight is 23:00Z the day before in BST,
     // which made the server's rota lookup pick the wrong day's watch.
-    const start = allDay ? new Date(`${startDate}T12:00:00.000Z`) : parseDateTimeInputs(startDate, startTime);
-    const end = allDay ? new Date(`${endDate}T12:00:00.000Z`) : parseDateTimeInputs(endDate, endTime);
-
     onSubmit({
       change_note: moved && changeNote.trim() ? changeNote.trim() : undefined,
       title: title.trim(),
@@ -142,256 +175,119 @@ export default function EventForm({
       location,
       calendar_visibility: calendar,
       event_type: calendar === "watch" ? "watch" : calendar === "personal" ? "personal" : "meeting",
-      start_time: start,
-      end_time: end,
+      start_time: allDay ? new Date(`${startDate}T12:00:00.000Z`) : at(startDate, startTime),
+      end_time: allDay ? new Date(`${endDate}T12:00:00.000Z`) : at(endDate, endTime),
       all_day: allDay,
-      is_watch_event: calendar === "station" || calendar === "watch",
+      is_watch_event: calendar !== "personal",
       reminder,
     });
   };
 
+  // Struck through with a reason, like the line through it on the paper calendar.
+  if (striking) {
+    return (
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={once(() => onStrike(reason.trim()))}>
+        <DialogHeader>
+          <DialogTitle>Cancel this event</DialogTitle>
+          <DialogDescription>{event?.title}</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <Field label="Why is it cancelled?" hint="It stays on the calendar with a line through it, and your reason.">
+            <Textarea rows={3} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => { setStriking(false); setReason(""); }}>Back</Button>
+          <Button type="submit" variant="destructive" disabled={!reason.trim() || busy}>
+            {busy && <Loader2 className="animate-spin" />}Strike through
+          </Button>
+        </DialogFooter>
+      </form>
+    );
+  }
+
+  // On the smallest phones the word goes above its boxes, so a date isn't cut.
+  const row = cn("grid items-center gap-2 max-[359px]:[&>span]:col-span-full", allDay ? "grid-cols-[2.75rem_minmax(0,1fr)] max-[359px]:grid-cols-1" : "grid-cols-[2.75rem_minmax(0,1fr)_7rem] max-[359px]:grid-cols-[minmax(0,1fr)_7rem]");
+  const more = event && (
+    <>
+      <Button type="button" variant="destructive-ghost" disabled={busy} onClick={onDelete}>Delete</Button>
+      {canStrike && <Button type="button" variant="ghost" disabled={busy} onClick={() => setStriking(true)}>Cancel event…</Button>}
+    </>
+  );
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: "flex", flexDirection: "column", gap: 14, padding: 20, color: "var(--cal-ink)" }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span className="cal-mono" style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
-          {isEditing ? "Edit event" : "New event"}
-        </span>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onCancel}
-          className="cal-focus tap"
-          style={{ width: 36, height: 36, borderRadius: 10, border: "none", background: "var(--cal-surface-2)", color: "var(--cal-ink-2)", display: "grid", placeItems: "center", cursor: "pointer" }}
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <input
-        ref={titleRef}
-        aria-label="Title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Event title"
-        required
-        style={{
-          font: "inherit", fontSize: 22, fontWeight: 600, color: "var(--cal-ink)", background: "transparent", border: "none",
-          borderBottom: "2px solid var(--cal-brand)", padding: "2px 0 8px", outline: "none",
-          ...(cancelled ? { textDecoration: "line-through" } : {}),
-        }}
-      />
-
-      {/* Struck through — the line through it on the paper calendar */}
-      {cancelled && (
-        <div style={{ borderRadius: 12, background: "var(--cal-danger-bg)", color: "var(--cal-danger-fg)", padding: "10px 12px", fontSize: 12.5 }}>
-          <p style={{ margin: 0, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-            <Ban className="h-3.5 w-3.5" /> Cancelled
-            {initialData?.cancelled_by_name ? ` by ${initialData.cancelled_by_name}` : ""}
-            {initialData?.cancelled_at ? ` · ${fmtDay(initialData.cancelled_at)}` : ""}
-          </p>
-          {initialData?.cancel_reason && <p style={{ margin: "3px 0 0", color: "var(--cal-ink)" }}>{initialData.cancel_reason}</p>}
-          {onReinstate && (
-            <button
-              type="button"
-              onClick={onReinstate}
-              className="cal-focus"
-              style={{ marginTop: 8, height: 32, padding: "0 12px", borderRadius: 10, border: "none", background: "var(--cal-surface)", color: "var(--cal-brand-text)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-            >
-              Reinstate event
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Rescheduled — where it was first due and why */}
-      {isEditing && initialData?.rescheduled_from && (
-        <div style={{ borderRadius: 12, background: "var(--cal-day-bg)", color: "var(--cal-day-fg)", padding: "10px 12px", fontSize: 12.5 }}>
-          <p style={{ margin: 0, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-            <CalendarClock className="h-3.5 w-3.5" /> Moved from {fmtDay(initialData.rescheduled_from)}
-            {initialData.changed_by_name ? ` by ${initialData.changed_by_name}` : ""}
-          </p>
-          {initialData.change_note && <p style={{ margin: "3px 0 0", color: "var(--cal-ink)" }}>{initialData.change_note}</p>}
-        </div>
-      )}
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 13, color: "var(--cal-ink-2)" }}>All-day</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={allDay}
-          aria-label="All-day"
-          onClick={() => setAllDay((v) => !v)}
-          className="cal-focus tap"
-          style={{ width: 44, height: 26, borderRadius: 999, border: "none", background: allDay ? "var(--cal-brand)" : "var(--cal-surface-3)", position: "relative", cursor: "pointer", padding: 0, transition: "background .15s" }}
-        >
-          <span style={{ position: "absolute", left: 3, transform: `translateX(${allDay ? 18 : 0}px)`, top: 3, width: 20, height: 20, borderRadius: "50%", background: "var(--cal-on-brand)", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "transform .15s" }} />
-        </button>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: allDay ? "48px minmax(0,1fr)" : "48px minmax(0,1fr) 112px", gap: 8, alignItems: "center" }}>
-        <span style={label}>Starts</span>
-        <input
-          type="date"
-          aria-label="Start date"
-          value={startDate}
-          onChange={(e) => { setStartDate(e.target.value); keepEndAfter(parseDateTimeInputs(e.target.value, startTime)); }}
-          className="cal-field"
-        />
-        {!allDay && (
-          <input
-            type="time"
-            aria-label="Start time"
-            value={startTime}
-            onChange={(e) => { setStartTime(e.target.value); keepEndAfter(parseDateTimeInputs(startDate, e.target.value)); }}
-            className="cal-field cal-mono"
-          />
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={once(save)}>
+      <DialogHeader>
+        <DialogTitle>{event ? "Change event" : "New event"}</DialogTitle>
+        <DialogDescription className="sr-only">What it is, when, and whose calendar it goes on.</DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        {cancelled && (
+          <Said className="border-red-500/30 bg-red-500/10" title={`Cancelled${event?.cancelled_by_name ? ` by ${event.cancelled_by_name}` : ""}${event?.cancelled_at ? ` on ${fmtDay(event.cancelled_at)}` : ""}`} why={event?.cancel_reason}>
+            <Button type="button" size="sm" variant="outline" className="mt-2.5" disabled={busy} onClick={onReinstate}>Reinstate event</Button>
+          </Said>
         )}
-        <span style={label}>Ends</span>
-        <input type="date" aria-label="End date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="cal-field" />
-        {!allDay && (
-          <input type="time" aria-label="End time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="cal-field cal-mono" />
+        {event?.rescheduled_from && (
+          <Said className="border-amber-500/30 bg-amber-500/10" title={`Moved from ${fmtDay(event.rescheduled_from)}${event.changed_by_name ? ` by ${event.changed_by_name}` : ""}`} why={event.change_note} />
         )}
-      </div>
 
-      {moved && (
-        <input
-          type="text"
-          value={changeNote}
-          onChange={(e) => setChangeNote(e.target.value)}
-          placeholder="Reason for moving it (shown on the event)"
-          aria-label="Reason for moving the event"
-          className="cal-field"
-          style={{ background: "var(--cal-day-bg)", borderColor: "transparent" }}
-        />
-      )}
+        <Field label="Title">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Station open day" className={cn(cancelled && "line-through")} />
+        </Field>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={label}>Calendar</span>
-        <div role="radiogroup" aria-label="Calendar" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
-          {CALENDAR_OPTIONS.map((opt) => {
-            const on = calendar === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => {
-                  setCalendar(opt.value);
-                  if (!isEditing) onCalendarPick?.(opt.value);
-                }}
-                className="cal-focus"
-                style={{
-                  height: 40, borderRadius: 10, font: "inherit", fontSize: 12.5, cursor: "pointer",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 0, padding: "0 6px",
-                  ...(on
-                    ? { border: `2px solid var(--cal-${opt.key}-dot)`, background: `var(--cal-${opt.key}-bg)`, color: `var(--cal-${opt.key}-fg)`, fontWeight: 600 }
-                    : { border: "1px solid var(--cal-line-2)", background: "var(--cal-surface)", color: "var(--cal-ink-2)", fontWeight: 500 }),
-                }}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: `var(--cal-${opt.key}-dot)`, flex: "none" }} />
-                <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {opt.value === "watch" && watchName ? `Watch · ${watchName}` : opt.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <label style={{ display: "flex", alignItems: "center", gap: 10, height: 40, padding: "0 10px", borderRadius: 10, background: "var(--cal-surface-2)", color: "var(--cal-muted)" }}>
-        <MapPin className="h-4 w-4 shrink-0" />
-        <input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Add location"
-          aria-label="Location"
-          style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", font: "inherit", fontSize: 13, color: "var(--cal-ink)", outline: "none" }}
-        />
-      </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 10, height: 40, padding: "0 10px", borderRadius: 10, background: "var(--cal-surface-2)", color: reminder ? "var(--cal-brand-text)" : "var(--cal-muted)" }}>
-        <BellRing className="h-4 w-4 shrink-0" />
-        <select
-          value={reminder}
-          onChange={(e) => setReminder(e.target.value)}
-          aria-label="Remind me"
-          style={{ flex: 1, minWidth: 0, height: "100%", border: "none", background: "transparent", font: "inherit", fontSize: 13, color: reminder ? "var(--cal-ink)" : "var(--cal-muted)", outline: "none", cursor: "pointer" }}
-        >
-          {REMINDER_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.value ? `Remind me: ${o.label.toLowerCase()}` : o.label}</option>)}
-        </select>
-      </label>
-      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 10, borderRadius: 10, background: "var(--cal-surface-2)", color: "var(--cal-muted)" }}>
-        <AlignLeft className="h-4 w-4 shrink-0" style={{ marginTop: 2 }} />
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Add notes"
-          aria-label="Notes"
-          rows={2}
-          style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", font: "inherit", fontSize: 13, color: "var(--cal-ink)", outline: "none", resize: "none" }}
-        />
-      </label>
-
-      {/* Strike through with a reason */}
-      {striking && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <textarea
-            value={strikeReason}
-            onChange={(e) => setStrikeReason(e.target.value)}
-            placeholder="Why is it cancelled? (shown on the event)"
-            aria-label="Reason for cancelling"
-            rows={2}
-            autoFocus
-            style={{ font: "inherit", fontSize: 13, borderRadius: 10, padding: 10, border: "1px solid var(--cal-danger-dot)", background: "var(--cal-danger-bg)", color: "var(--cal-ink)", outline: "none", resize: "none" }}
-          />
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            <button type="button" className="cal-btn" style={{ height: 36, padding: "0 14px", fontSize: 13 }} onClick={() => { setStriking(false); setStrikeReason(""); }}>
-              Back
-            </button>
-            <button
-              type="button"
-              disabled={!strikeReason.trim()}
-              onClick={() => onStrike?.(strikeReason.trim())}
-              className="cal-focus"
-              style={{ height: 36, padding: "0 14px", borderRadius: 12, border: "none", background: "var(--cal-danger-solid)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: strikeReason.trim() ? 1 : 0.5 }}
-            >
-              Strike through
-            </button>
+        <Field label="When" group error={backwards && "It ends before it starts."}>
+          <div className={row}>
+            <span className="text-sm text-muted-foreground">Starts</span>
+            <Input type="date" aria-label="Start date" required value={startDate} onChange={(e) => moveStart(e.target.value, startTime)} />
+            {!allDay && <Input type="time" aria-label="Start time" required value={startTime} onChange={(e) => moveStart(startDate, e.target.value)} />}
           </div>
-        </div>
-      )}
+          <div className={row}>
+            <span className="text-sm text-muted-foreground">Ends</span>
+            <Input type="date" aria-label="End date" required value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+            {!allDay && <Input type="time" aria-label="End time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} />}
+          </div>
+          <label className="flex min-h-9 cursor-pointer items-center justify-between text-sm pointer-coarse:min-h-11">
+            All day
+            <Switch checked={allDay} onCheckedChange={setAllDay} />
+          </label>
+        </Field>
+        {moved && (
+          <Field label="Why it's moving" optional hint="Shown on the event.">
+            <Input value={changeNote} onChange={(e) => setChangeNote(e.target.value)} />
+          </Field>
+        )}
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {canStrike && !cancelled && !striking && (
-            <button type="button" onClick={() => setStriking(true)} className="cal-focus" style={{ border: "none", background: "transparent", color: "var(--cal-day-dot)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-              Cancel event…
-            </button>
-          )}
-          {isEditing && onDelete && (
-            <button type="button" onClick={onDelete} className="cal-focus" style={{ border: "none", background: "transparent", color: "var(--cal-danger-dot)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-              Delete
-            </button>
-          )}
-        </div>
-        <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
-          <button type="button" onClick={onCancel} className="cal-btn" style={{ height: 44, padding: "0 18px", fontSize: 14 }}>
-            Close
-          </button>
-          <button
-            type="submit"
-            disabled={!title.trim()}
-            className="cal-focus"
-            style={{ height: 44, padding: "0 20px", borderRadius: 12, border: "none", background: "var(--cal-brand)", color: "var(--cal-on-brand)", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", opacity: title.trim() ? 1 : 0.5 }}
-          >
-            {isEditing ? "Save" : "Add Event"}
-          </button>
-        </div>
-      </div>
+        <Field label="Whose calendar" group hint={whoSees(calendar, watchName, !event)}>
+          <Segmented value={calendar} onChange={(c) => { setCalendar(c); if (!event) onCalendarPick(c); }} options={calendars(watchName)} />
+        </Field>
+
+        <Field label="Where" optional><Input value={location} onChange={(e) => setLocation(e.target.value)} /></Field>
+        <Field label="Remind me">
+          <Select value={reminder || "none"} onValueChange={(v) => setReminder(v === "none" ? "" : v)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{REMINDER_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value || "none"}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+        <Field label="Notes" optional><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        {/* At the end on a phone, so Close and Save are all that's pinned under it. */}
+        {more && <div className="flex gap-2 border-t border-border/60 pt-3 sm:hidden [&>*]:flex-1">{more}</div>}
+      </DialogBody>
+      <DialogFooter>
+        {more && <div className="-ml-2 mr-auto flex gap-1 max-sm:hidden">{more}</div>}
+        {/* Not "Cancel" beside "Cancel event…", which strikes it through. */}
+        <Button type="button" variant="outline" onClick={onLeave}>{event ? "Close" : "Cancel"}</Button>
+        <Button type="submit" disabled={!ready || busy}>
+          {busy && <Loader2 className="animate-spin" />}{event ? "Save" : "Add event"}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }
+
+/** What's happened to the event since it was put on. */
+const Said = ({ title, why, className, children }: { title: string; why?: string | null; className: string; children?: ReactNode }) => (
+  <div className={cn("rounded-xl border px-3.5 py-3 text-sm", className)}>
+    <p className="font-medium">{title}</p>
+    {why && <p className="mt-0.5 text-muted-foreground">{why}</p>}
+    {children}
+  </div>
+);

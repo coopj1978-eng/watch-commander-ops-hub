@@ -17,7 +17,7 @@ export interface NavBadge {
   hint: string;
 }
 
-const quiet = { staleTime: 60_000, retry: false, refetchOnWindowFocus: true } as const;
+const quiet = { staleTime: 60_000, retry: false, refetchOnWindowFocus: true, meta: { extra: true } } as const;
 
 export function useNavBadges(): Partial<Record<NavBadgeKey, NavBadge>> {
   const { user } = useAuth();

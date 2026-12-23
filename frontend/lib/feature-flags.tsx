@@ -1,9 +1,11 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import backend from "@/lib/backend";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { useAuth } from "@/App";
 
 // Which pages firefighters (FF and RO) can open — one switch per page, set by
-// the admin in Admin → Feature management. WC and CC always see everything.
+// the admin in Admin → What firefighters see. WC and CC always see everything.
 // (dashboard / resources / inspections are kept for older settings rows.)
 export interface FeatureFlags {
   dashboard: boolean;
@@ -54,45 +56,50 @@ const DEFAULT_FLAGS: FeatureFlags = {
 /** A switch missing from the saved settings (added after they were saved) is off. */
 const ALL_OFF = Object.fromEntries(Object.keys(DEFAULT_FLAGS).map((k) => [k, false])) as unknown as FeatureFlags;
 
+/** The station's settings, one copy for everything that reads them. */
+export const SETTINGS_KEY = ["system-settings"] as const;
+
+// The switches as this phone last had them. They stand in until this time's are
+// in, and when they don't load, so a page that isn't on yet doesn't turn up in
+// a firefighter's menu because the signal dropped.
+const LAST_KEY = "page-switches";
+function lastKnown(): Partial<FeatureFlags> | null {
+  try { return JSON.parse(localStorage.getItem(LAST_KEY) ?? "null"); } catch { return null; }
+}
+
 interface FeatureFlagContextType {
+  /** What's switched on: as saved, or as last known here, or (on a new phone) everything. */
   flags: FeatureFlags;
   isLoaded: boolean;
-  refetch: () => void;
+  /** Where they come from: the switches themselves aren't shown until they're in. */
+  asked: Asked | null;
 }
 
 const FeatureFlagContext = createContext<FeatureFlagContextType>({
   flags: DEFAULT_FLAGS,
   isLoaded: false,
-  refetch: () => {},
+  asked: null,
 });
 
 export function FeatureFlagProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [flags, setFlags] = useState<FeatureFlags>(DEFAULT_FLAGS);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  const fetchFlags = async () => {
-    try {
-      const settings = await backend.settings.get();
-      if (settings.feature_flags) {
-        setFlags({ ...ALL_OFF, ...(settings.feature_flags as Partial<FeatureFlags>) });
-      }
-    } catch (err) {
-      console.error("Failed to load feature flags:", err);
-      // Default all to true if settings fail
-    } finally {
-      setIsLoaded(true);
-    }
-  };
-
+  const asked = useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: () => backend.settings.get(),
+    enabled: !!user,
+    meta: { extra: true },
+  });
+  const saved = asked.data?.feature_flags as Partial<FeatureFlags> | undefined;
+  const flags = useMemo(() => {
+    const on = saved ?? lastKnown();
+    return on ? { ...ALL_OFF, ...on } : DEFAULT_FLAGS;
+  }, [saved]);
   useEffect(() => {
-    if (user) {
-      fetchFlags();
-    }
-  }, [user?.id]);
+    try { if (saved) localStorage.setItem(LAST_KEY, JSON.stringify(saved)); } catch { /* private browsing: nothing kept */ }
+  }, [saved]);
 
   return (
-    <FeatureFlagContext.Provider value={{ flags, isLoaded, refetch: fetchFlags }}>
+    <FeatureFlagContext.Provider value={{ flags, isLoaded: !!asked.data || didntLoad(asked), asked }}>
       {children}
     </FeatureFlagContext.Provider>
   );

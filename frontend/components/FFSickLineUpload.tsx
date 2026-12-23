@@ -2,14 +2,16 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { useToast } from "@/components/ui/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Camera, FileImage, Loader2, Thermometer, X, Info,
+  Camera, FileImage, Loader2, Thermometer, X,
 } from "lucide-react";
 import { compressImage } from "@/lib/imageCompress";
 import { invalidateAbsenceViews } from "@/lib/absences";
@@ -50,11 +52,12 @@ export default function FFSickLineUpload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["my-absences", user?.id],
     queryFn: () => backend.absence.list({ user_id: user!.id, limit: 20 }),
     enabled: !!user?.id,
   });
+  const { data, isLoading } = q;
 
   // Only sickness rows — AbsenceRequest handles everything else.
   const absences = ((data?.absences ?? []) as SickAbsence[]).filter(
@@ -72,34 +75,29 @@ export default function FFSickLineUpload() {
     .slice(0, 10);
 
   return (
-    <Card className="border-t-2 border-t-brand">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-        <div className="flex items-center gap-2">
-          <Thermometer className="h-4 w-4 text-brand" />
-          <CardTitle className="text-sm font-medium">Sick Line Uploads</CardTitle>
-        </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+          <Thermometer className="h-4 w-4 text-muted-foreground" />
+          Sick lines
+        </CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-3">
-        <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-          <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-          <p className="leading-snug">
-            Sick bookings are recorded by your Watch Commander or Crew Commander.
-            Use this page to attach a sick line to an existing absence — it goes
-            straight to your WC for review.
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Your Watch or Crew Commander books you sick. Add a photo of your sick line here and it goes straight to them.
+        </p>
 
-        {isLoading ? (
+        {didntLoad(q) ? (
+          <DidntLoad what="Your sick days" of={q} />
+        ) : isLoading ? (
           <div className="space-y-2">
             {[...Array(3)].map((_, i) => (
               <Skeleton key={i} className="h-16 w-full rounded-lg" />
             ))}
           </div>
         ) : sorted.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic text-center py-4">
-            You don't have any sickness absences on record.
-          </p>
+          <p className="py-2 text-sm">You've no sick days on record.</p>
         ) : (
           <ul className="space-y-2">
             {sorted.map((absence) => (
@@ -169,13 +167,13 @@ function SickAbsenceRow({
     }
   };
 
-  const startFmt = format(parseISO(absence.start_date), "dd MMM yyyy");
-  const endFmt = format(parseISO(absence.end_date), "dd MMM yyyy");
-  const dateLabel = startFmt === endFmt ? startFmt : `${startFmt} → ${endFmt}`;
+  const startFmt = format(parseISO(absence.start_date), "d MMM yyyy");
+  const endFmt = format(parseISO(absence.end_date), "d MMM yyyy");
+  const dateLabel = startFmt === endFmt ? startFmt : `${startFmt} to ${endFmt}`;
   const hasSickLine = !!absence.sick_line_document;
 
   return (
-    <li className="rounded-lg border bg-background overflow-hidden">
+    <li className="overflow-hidden rounded-xl border bg-background">
       <div className="flex items-start gap-3 p-3">
         {/* Thumbnail or placeholder — click to preview full-size if present */}
         {hasSickLine ? (
@@ -200,25 +198,12 @@ function SickAbsenceRow({
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">{dateLabel}</p>
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-            <Badge
-              variant="outline"
-              className={
-                absence.status === "approved"
-                  ? "text-[10px] text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-950/40"
-                  : "text-[10px] text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40"
-              }
-            >
-              {absence.status === "approved" ? "Approved" : absence.status}
+            <Badge variant={absence.status === "approved" ? "success" : absence.status === "rejected" ? "danger" : "warning"}>
+              {absence.status === "approved" ? "Booked" : absence.status === "rejected" ? "Turned down" : "Waiting"}
             </Badge>
-            {hasSickLine ? (
-              <span className="text-[10px] text-muted-foreground">
-                Sick line attached
-              </span>
-            ) : (
-              <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
-                No sick line yet
-              </span>
-            )}
+            <span className={hasSickLine ? "text-xs text-muted-foreground" : "text-xs font-medium text-warning"}>
+              {hasSickLine ? "Sick line added" : "No sick line yet"}
+            </span>
           </div>
           {absence.reason && (
             <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
@@ -239,11 +224,7 @@ function SickAbsenceRow({
         <Button
           size="sm"
           variant={hasSickLine ? "outline" : "default"}
-          className={
-            hasSickLine
-              ? "shrink-0 h-8 text-xs"
-              : "shrink-0 h-8 text-xs bg-brand hover:bg-brand/90 text-brand-foreground"
-          }
+          className="shrink-0"
           disabled={uploading || mutation.isPending}
           onClick={() => fileRef.current?.click()}
         >
@@ -251,8 +232,8 @@ function SickAbsenceRow({
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <>
-              <Camera className="h-3.5 w-3.5 mr-1" />
-              {hasSickLine ? "Replace" : "Upload"}
+              <Camera />
+              {hasSickLine ? "Replace" : "Add photo"}
             </>
           )}
         </Button>

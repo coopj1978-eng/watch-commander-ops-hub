@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { crewingBoardShiftFor, crewingShiftFor, currentDayNight, rotaDayNight } from "./shiftRota";
+import { shiftSlot, slotAfter, watchForSlot } from "~backend/lib/shiftRota";
+import { crewingBoardShiftFor, crewingShiftFor, currentDayNight, rotaDayNight, watchOnNext } from "./shiftRota";
 
 // Blue Watch, Nov 2026: 9th 2nd Night, 10–13 rest, 14th 1st Day.
 describe("Day or Night from the rota", () => {
@@ -16,6 +17,21 @@ describe("Day or Night from the rota", () => {
     expect(currentDayNight("Blue", new Date(2026, 10, 9, 20))).toBe("Night");   // on nights
     expect(currentDayNight("Blue", new Date(2026, 10, 9, 15))).toBe("Night");   // nights later today
     expect(currentDayNight("Blue", new Date(2026, 10, 14, 9))).toBe("Day");
+  });
+});
+
+describe("who a handover is for", () => {
+  it("says the same as the server for every shift of a year", () => {
+    for (let i = 0; i < 366; i++) {
+      const iso = new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
+      for (const type of ["Day", "Night"] as const) {
+        const server = watchForSlot(slotAfter(shiftSlot(iso, type === "Day" ? "day" : "night")))?.watch ?? null;
+        expect(watchOnNext(iso, type), `${iso} ${type}`).toBe(server);
+      }
+    }
+  });
+  it("nobody, for a date that isn't one", () => {
+    expect(watchOnNext("", "Day")).toBeNull();
   });
 });
 

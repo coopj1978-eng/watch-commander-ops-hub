@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeftRight, MapPin, Moon, Palmtree, Sun } from "lucide-react";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useCanOpen } from "@/lib/navigation";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
@@ -56,7 +58,7 @@ function ShiftIcon({ line }: { line: ShiftLine }) {
         line.tone === "off" ? "text-muted-foreground/60"
           : line.tone === "extra" ? "text-brand dark:text-brand-bright"
           : line.tone === "detached" ? "text-sky-600 dark:text-sky-400"
-          : line.night ? "text-indigo-500" : "text-warning",
+          : line.night ? "text-indigo-500 dark:text-indigo-300" : "text-warning",
       )}
     />
   );
@@ -100,7 +102,7 @@ export function MyNextShifts() {
   if (leaveRow) rows.splice(leaveAt, 0, { kind: "leave" });
 
   return (
-    <section aria-label="My next shifts" className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5">
+    <section aria-label="My next shifts" className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">My next shifts</h2>
         {calendar && (
@@ -110,13 +112,13 @@ export function MyNextShifts() {
         )}
       </div>
 
-      {q.isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="Your shifts" of={q} className="mt-3" />
+      ) : q.isLoading ? (
         <div className="mt-3 space-y-2">
           {/* web-design-ok: loading placeholder */}
           {[0, 1, 2].map((i) => <div key={i} className="h-11 animate-pulse rounded-lg bg-muted/60" />)}
         </div>
-      ) : q.isError ? (
-        <p className="mt-3 text-sm text-muted-foreground">Couldn't load your shifts. Pull down to try again.</p>
       ) : !q.data?.watch && shifts.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           Your watch isn't set on your profile yet, so there's no rota to show. Ask your Watch Commander to set it.
@@ -130,7 +132,7 @@ export function MyNextShifts() {
               return (
                 <li key="leave" className="flex items-center gap-3 py-2.5">
                   <div className="flex w-[4.75rem] shrink-0 items-center">
-                    <Palmtree aria-hidden className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <Palmtree aria-hidden className="h-4 w-4 text-success" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium">{leaveRow!.title}</div>
@@ -164,7 +166,7 @@ export function MyNextShifts() {
                   <div className="truncate text-xs text-muted-foreground">
                     <span className={cn("font-mono tabular-nums", line.tone === "off" && "line-through decoration-muted-foreground/50")}>{line.times}</span>
                     {line.detail && (
-                      <span className={cn(line.waiting && "font-medium text-amber-700 dark:text-amber-400")}> · {line.detail}</span>
+                      <span className={cn(line.waiting && "font-medium text-warning")}> · {line.detail}</span>
                     )}
                   </div>
                 </div>

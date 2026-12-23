@@ -39,6 +39,7 @@ export interface StationWeather {
 export function useStationWeather() {
   return useQuery<StationWeather>({
     queryKey: ["weather-v3", STATION_LAT, STATION_LON],
+    meta: { extra: true }, // left out when it doesn't come; the page is whole without it
     queryFn: async () => {
       const url = new URL("https://api.open-meteo.com/v1/forecast");
       url.searchParams.set("latitude", String(STATION_LAT));
@@ -88,9 +89,9 @@ export function weatherIcon(code: number, isDay = true): LucideIcon {
 
 /** Wind that matters for aerial work. */
 export function windWarning(mph: number): { text: string; severe: boolean } | null {
-  if (mph >= 60) return { text: "Severe gale — aerial ops restricted", severe: true };
-  if (mph >= 40) return { text: "Strong winds — aerial ops caution", severe: false };
-  if (mph >= 25) return { text: "Moderate wind — monitor", severe: false };
+  if (mph >= 60) return { text: "Severe gale: aerial ops restricted", severe: true };
+  if (mph >= 40) return { text: "Strong winds: aerial ops caution", severe: false };
+  if (mph >= 25) return { text: "Moderate wind: monitor", severe: false };
   return null;
 }
 

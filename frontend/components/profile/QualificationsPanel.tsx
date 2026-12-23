@@ -1,4 +1,6 @@
 import { Check, ChevronRight } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { QUALIFICATIONS, drivingSkill, qualificationForSkill, type QualificationKey } from "@/lib/qualifications";
 
@@ -28,11 +30,13 @@ function expiryNote(s?: SkillLite): { text: string; tone: "warning" | "critical"
 }
 
 export function QualificationsPanel({
-  held, driving, skills, editing, onToggle, onOpenSkills,
+  held, driving, skills, asked, editing, onToggle, onOpenSkills,
 }: {
   held: Record<QualificationKey, boolean>;
   driving: { lgv: boolean; erd: boolean };
   skills: SkillLite[];
+  /** Where the skills come from: until they're in, "None recorded" would be wrong. */
+  asked: Asked;
   editing: boolean;
   onToggle: (key: QualificationKey) => void;
   onOpenSkills: () => void;
@@ -46,8 +50,9 @@ export function QualificationsPanel({
   const tiles = [...QUALIFICATIONS.slice(0, 2), null, ...QUALIFICATIONS.slice(2)];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <div className="@container flex flex-col gap-4">
+      {/* Six across only where "Hooklift" and its tick fit on a tile; otherwise two rows of three. */}
+      <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 @[42.5rem]:grid-cols-6">
         {tiles.map((q) => {
           if (!q) {
             const on = driver;
@@ -57,7 +62,7 @@ export function QualificationsPanel({
                 title="Set on the driver pathway"
                 className={cn(
                   "relative flex min-h-[76px] flex-col justify-between rounded-xl border p-2.5 text-left",
-                  on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground",
+                  on ? "border-brand/25 bg-brand-soft" : "border-dashed border-border-strong text-muted-foreground",
                   erdNote?.tone === "critical" && "border-red-500 bg-red-500/5",
                   erdNote?.tone === "warning" && "border-amber-500 bg-amber-500/5"
                 )}
@@ -65,7 +70,7 @@ export function QualificationsPanel({
                 <span className="flex items-center justify-between gap-1">
                   <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>Driver</span>
                   {on && (
-                    <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
+                    <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-brand text-brand-foreground">
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />
                     </span>
                   )}
@@ -73,14 +78,14 @@ export function QualificationsPanel({
                 <span
                   className={cn(
                     "text-[11px] leading-tight",
-                    erdNote?.tone === "critical" ? "font-medium text-red-700 dark:text-red-400"
-                      : erdNote?.tone === "warning" ? "font-medium text-amber-800 dark:text-amber-300"
+                    erdNote?.tone === "critical" ? "font-medium text-destructive"
+                      : erdNote?.tone === "warning" ? "font-medium text-warning"
                       : "text-muted-foreground"
                   )}
                 >
                   {erdNote ? `ERD ${erdNote.text.replace(/^E/, "e")}`
                     : driver ? "Passed ERD (blue lights)"
-                    : driving.lgv ? "Passed LGV — a Driver once ERD is passed"
+                    : driving.lgv ? "Passed LGV. A Driver once ERD is passed"
                     : editing ? "Set on the driver pathway" : "Not held"}
                 </span>
               </div>
@@ -96,16 +101,16 @@ export function QualificationsPanel({
               title={q.label}
               className={cn(
                 "relative flex min-h-[76px] flex-col justify-between rounded-xl border p-2.5 text-left transition-colors",
-                on ? "border-foreground/80 bg-foreground/[0.03]" : "border-dashed border-border text-muted-foreground",
+                on ? "border-brand/25 bg-brand-soft" : "border-dashed border-border-strong text-muted-foreground",
                 note?.tone === "critical" && "border-red-500 bg-red-500/5",
                 note?.tone === "warning" && "border-amber-500 bg-amber-500/5",
-                editing && "cursor-pointer hover:border-foreground"
+                editing && "cursor-pointer hover:border-brand"
               )}
             >
               <span className="flex items-center justify-between gap-1">
                 <span className={cn("text-base font-semibold tracking-tight", on && "text-foreground")}>{q.short}</span>
                 {on && (
-                  <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-foreground text-background">
+                  <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-brand text-brand-foreground">
                     <Check className="h-2.5 w-2.5" strokeWidth={3} />
                   </span>
                 )}
@@ -113,12 +118,13 @@ export function QualificationsPanel({
               <span
                 className={cn(
                   "text-[11px] leading-tight",
-                  note?.tone === "critical" ? "font-medium text-red-700 dark:text-red-400"
-                    : note?.tone === "warning" ? "font-medium text-amber-800 dark:text-amber-300"
+                  note?.tone === "critical" ? "font-medium text-destructive"
+                    : note?.tone === "warning" ? "font-medium text-warning"
                     : "text-muted-foreground"
                 )}
               >
-                {note ? note.text : on ? q.label : editing ? "Tap to add" : "Not held"}
+                {/* A soft hyphen: "decontamination" is wider than a narrow tile. */}
+                {note ? note.text : on ? q.label.replace("decontamination", "decon\u00adtamination") : editing ? "Tap to add" : "Not held"}
               </span>
             </Tile>
           );
@@ -132,7 +138,9 @@ export function QualificationsPanel({
             Dates & renewals <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
-        {others.length ? (
+        {didntLoad(asked) ? (
+          <DidntLoad what="Their skills" so="so a date that's running out won't show above" of={asked} className="text-xs" />
+        ) : others.length ? (
           <ul className="flex flex-wrap gap-1.5">
             {others.map((s) => {
               const note = expiryNote(s);
@@ -141,24 +149,24 @@ export function QualificationsPanel({
                   key={s.id}
                   className={cn(
                     "rounded-lg border px-2 py-1 text-xs font-medium",
-                    note?.tone === "critical" ? "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-400"
-                      : note?.tone === "warning" ? "border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300"
+                    note?.tone === "critical" ? "border-red-500/40 bg-red-500/5 text-destructive"
+                      : note?.tone === "warning" ? "border-amber-500/40 bg-amber-500/5 text-warning"
                       : "border-border/70"
                   )}
                   title={note?.text}
                 >
                   {s.skill_name}
-                  {note && <span className="ml-1 font-normal">· {note.text}</span>}
+                  {note && <span className="font-normal">, {note.text.charAt(0).toLowerCase() + note.text.slice(1)}</span>}
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">None recorded.</p>
+          <p className="text-xs text-muted-foreground">{asked.data ? "None recorded." : "Loading…"}</p>
         )}
       </div>
       {editing && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           The crewing board uses these. Each one is also a skill: adding one puts it on their Skills tab, and removing it takes the skill (and its dates) off. Driving is set on the driver pathway below.
         </p>
       )}

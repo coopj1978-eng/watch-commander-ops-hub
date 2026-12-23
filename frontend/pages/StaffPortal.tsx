@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
+import { glide } from "@/lib/glide";
 import FFSickLineUpload from "@/components/FFSickLineUpload";
 import { ShiftHero } from "@/components/ShiftHero";
 import { MyNextShifts } from "@/components/home/MyNextShifts";
@@ -47,7 +48,7 @@ function SickLine() {
   // After the cards above have loaded and taken their height.
   useEffect(() => {
     if (!asked) return;
-    const id = setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 600);
+    const id = setTimeout(() => ref.current?.scrollIntoView({ behavior: glide(), block: "start" }), 600);
     return () => clearTimeout(id);
   }, [asked]);
 

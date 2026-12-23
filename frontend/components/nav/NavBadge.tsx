@@ -7,13 +7,13 @@ import type { NavBadge as Badge } from "@/lib/navBadges";
 const pill = {
   // On the near-black sidebar
   dark: {
-    alert: "bg-red-500 text-white",
+    alert: "bg-red-600 text-white",
     warn: "bg-amber-400 text-neutral-950",
     neutral: "bg-white/10 text-white/70",
   },
   // On the page background
   light: {
-    alert: "bg-red-500 text-white",
+    alert: "bg-red-600 text-white",
     warn: "bg-amber-400 text-neutral-950",
     neutral: "bg-muted text-muted-foreground",
   },
@@ -37,7 +37,7 @@ export function NavCount({ badge, on = "light", className }: { badge: Badge; on?
       title={badge.hint}
     >
       {badge.count > 99 ? "99+" : badge.count}
-      <span className="sr-only"> — {badge.hint}</span>
+      <span className="sr-only">, {badge.hint}</span>
     </span>
   );
 }

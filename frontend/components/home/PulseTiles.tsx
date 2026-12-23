@@ -7,8 +7,10 @@ import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
 import { localTodayIso } from "@/lib/absences";
 import { useBoardDefects } from "@/components/J4Board";
+import { didntLoad } from "@/lib/loads";
+import { toilNumber } from "@/lib/toil";
 import { boardGroups, outstanding } from "@/lib/j4Board";
-import { awayText, barHeight, boardProgress, comingShifts, dayLabel, daysBetween, missedByDay, shortName, tightestShift } from "@/lib/pulse";
+import { awayText, barHeight, boardProgress, comingShifts, dayLabel, daysBetween, missedByDay, missedDays, shortName, tightestShift } from "@/lib/pulse";
 import { getWatchShiftStatus } from "@/lib/shiftRota";
 import { useCountUp } from "@/lib/useCountUp";
 import { useCanOpen } from "@/lib/navigation";
@@ -39,12 +41,12 @@ type Tone = "ok" | "warn" | "bad" | "quiet";
 const TONE_TEXT: Record<Tone, string> = {
   ok: "text-muted-foreground",
   quiet: "text-muted-foreground",
-  warn: "font-medium text-amber-700 dark:text-amber-400",
-  bad: "font-medium text-red-700 dark:text-red-400",
+  warn: "font-medium text-warning",
+  bad: "font-medium text-destructive",
 };
 
 function Tile({
-  to, label, value, word, unit, note, tone = "quiet", loading, children, index,
+  to, label, value, word, unit, note, tone = "quiet", loading, failed, children, index,
 }: {
   to: string;
   label: string;
@@ -57,21 +59,24 @@ function Tile({
   note: string;
   tone?: Tone;
   loading?: boolean;
+  /** It didn't arrive: say that, never a nought. "Try again" is in the bar at the top (the tile is one link). */
+  failed?: boolean;
   children: ReactNode;
   index: number;
 }) {
   const shown = useCountUp(value ?? 0);
+  const blank = loading || failed;
   return (
     <Link
       to={to}
       style={{ "--i": index } as CSSProperties}
-      className="bento-item group relative flex min-h-[9.5rem] min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-4 transition-[border-color,box-shadow] duration-200 hover:border-foreground/25 hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="bento-item group relative flex min-h-[9.5rem] min-w-0 flex-col rounded-2xl border border-border/70 bg-card shadow-card p-4 transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-[13px] font-medium text-muted-foreground">{label}</h3>
         <span
           aria-hidden
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border/80 text-muted-foreground transition-[background-color,color,border-color,transform] duration-200 group-hover:rotate-45 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border/80 text-muted-foreground transition-[background-color,color,border-color,transform] duration-200 group-hover:border-brand group-hover:bg-brand group-hover:text-brand-foreground"
         >
           <ArrowUpRight className="h-3.5 w-3.5" />
         </span>
@@ -83,19 +88,21 @@ function Tile({
         <span
           className={cn(
             "max-w-full font-semibold tracking-tight tabular-nums",
-            !loading && word ? "min-w-0 truncate" : "shrink-0",
+            !blank && word ? "min-w-0 truncate" : "shrink-0",
             // A name is longer than a number: smaller, on the same line height.
-            !loading && word && word.length > 6 ? "text-[1.75rem] leading-[2.5rem]" : "text-[2.5rem] leading-none",
-            loading && "text-muted-foreground/40",
+            !blank && word && word.length > 6 ? "text-[1.75rem]" : "text-[2.5rem]",
+            // Tall enough for the tail of a "y" or a "J"; the margins take the height back.
+            "-my-1 leading-[3rem]",
+            blank && "text-muted-foreground/40",
           )}
         >
-          {loading ? "–" : word ?? shown}
+          {blank ? "–" : word ?? shown}
         </span>
-        {unit && <span className="min-w-0 text-sm text-muted-foreground">{unit}</span>}
+        {unit && !failed && <span className="min-w-0 text-sm text-muted-foreground">{unit}</span>}
       </p>
 
-      <div className="mt-auto pt-3">{children}</div>
-      <p className={cn("mt-2 truncate text-xs", TONE_TEXT[tone])}>{note}</p>
+      <div className="mt-auto pt-3">{!failed && children}</div>
+      <p className={cn("mt-2 line-clamp-2 text-xs", TONE_TEXT[failed ? "quiet" : tone])}>{failed ? "Didn't load" : note}</p>
     </Link>
   );
 }
@@ -129,6 +136,7 @@ function ComingShiftsTile({ index }: { index: number }) {
       word={!q.isLoading && !tight ? "–" : undefined}
       unit={tight ? `of ${tight.total} at the lowest` : undefined}
       loading={q.isLoading}
+      failed={didntLoad(q)}
       tone={shifts.some((s) => s.pumps === 0) ? "bad" : short ? "warn" : "ok"}
       note={
         q.isLoading ? "Loading your shifts…"
@@ -179,6 +187,7 @@ function DetachTile({ index }: { index: number }) {
       value={null}
       word={q.isLoading ? undefined : next ? shortName(next.firefighter_name) : "–"}
       loading={q.isLoading}
+      failed={didntLoad(q)}
       tone="quiet"
       note={
         q.isLoading ? "Loading the rota…"
@@ -213,8 +222,10 @@ function ChecksTile({ index }: { index: number }) {
   const missed = (q.data?.checks ?? []).filter(
     (c) => c.watches.length === 0 || c.watches.some((w) => w.toLowerCase() === watch),
   );
-  const bars = missedByDay(missed, localTodayIso());
+  const today = localTodayIso();
+  const bars = missedByDay(missed, today, missedDays(missed, today));
   const max = Math.max(0, ...bars.map((b) => b.missed));
+  const worst = bars.reduce((a, b) => (b.missed > a.missed ? b : a));
 
   return (
     <Tile
@@ -224,8 +235,9 @@ function ChecksTile({ index }: { index: number }) {
       value={q.isLoading ? null : missed.length}
       unit="in 7 days"
       loading={q.isLoading}
+      failed={didntLoad(q)}
       tone={missed.length > 0 ? "warn" : "ok"}
-      note={q.isLoading ? "Loading the week…" : missed.length === 0 ? "Every check done this week" : `Worst day: ${bars.reduce((a, b) => (b.missed > a.missed ? b : a)).missed} missed`}
+      note={q.isLoading ? "Loading the week…" : missed.length === 0 ? "Every check done this week" : `Most on ${dayLabel(worst.date)}: ${worst.missed} missed`}
     >
       <div className="flex h-10 items-end gap-1.5" role="img" aria-label={bars.map((b) => `${b.date}: ${b.missed} missed`).join(", ")}>
         {bars.map((b, i) => (
@@ -267,11 +279,12 @@ function J4Tile({ index }: { index: number }) {
   return (
     <Tile
       index={index}
-      to="/equipment"
+      to="/equipment?tab=board"
       label="J4 board"
       value={loading ? null : onBoard.length}
       unit="missing or defective"
       loading={loading}
+      failed={didntLoad(defects, appliances)}
       tone={overdue > 0 ? "bad" : onBoard.length > 0 ? "warn" : "ok"}
       note={loading ? "Loading the board…" : onBoard.length === 0 ? "All kit accounted for" : overdue > 0 ? `${overdue} over 30 days` : "None over 30 days"}
     >
@@ -316,6 +329,7 @@ function BoardTile({ index }: { index: number }) {
       word={!q.isLoading && p.total === 0 ? "Clear" : undefined}
       unit={p.total === 0 ? undefined : `of ${p.total} cards done`}
       loading={q.isLoading}
+      failed={didntLoad(q)}
       tone="quiet"
       note={q.isLoading ? "Loading the board…" : p.total === 0 ? "Starts with your shift" : left === 0 ? "Every card done" : `${left} to go${p.started ? ` · ${p.started} started` : ""}`}
     >
@@ -365,8 +379,9 @@ function HfsvTile({ index }: { index: number }) {
       value={q.isLoading ? null : done}
       unit={`of ${HFSV_TARGET_Q} this quarter`}
       loading={q.isLoading}
-      tone={behind ? "warn" : "ok"}
-      note={q.isLoading ? "Loading the quarter…" : p.state === "done" ? "Target met" : behind ? `${p.behindBy} behind pace` : `On pace · ${p.remaining} to go`}
+      failed={didntLoad(q)}
+      tone={p.state === "behind" ? "warn" : behind ? "bad" : "ok"}
+      note={q.isLoading ? "Loading the quarter…" : p.state === "done" ? "Target met" : behind ? `${p.behindBy} behind pace` : `On pace, ${p.remaining} to go`}
     >
       <div className="relative h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${done} of ${HFSV_TARGET_Q} visits`}>
         <span
@@ -403,13 +418,15 @@ function ToilTile({ index }: { index: number }) {
       index={index}
       to="/profile?tab=hours"
       label="My TOIL"
-      value={q.isLoading ? null : Math.abs(balance)}
-      unit={balance < 0 ? "hours short" : "hours to take"}
+      // To two places, as it was logged: 39.3 less 10 comes to 29.299999….
+      value={q.isLoading ? null : Math.round(Math.abs(balance) * 100) / 100}
+      unit={balance < 0 ? "hours short" : balance === 1 ? "hour to take" : "hours to take"}
       loading={q.isLoading}
+      failed={didntLoad(q)}
       tone="quiet"
-      note={q.isLoading ? "Loading your hours…" : pending > 0 ? `${pending}h waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${earned}h earned in ${year}` : "Nothing banked yet"}
+      note={q.isLoading ? "Loading your hours…" : pending > 0 ? `${toilNumber(pending)}h waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${toilNumber(earned)}h earned in ${year}` : "Nothing banked yet"}
     >
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${balance} of ${earned} hours left`}>
+      <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${toilNumber(balance)} of ${toilNumber(earned)} hours left`}>
         <span style={{ "--i": 0, width: `${share * 100}%` } as CSSProperties} className="viz-seg block h-full rounded-full bg-foreground/80" />
       </div>
     </Tile>

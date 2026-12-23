@@ -7,6 +7,7 @@ import { assertCanModifyTask } from "./permissions";
 import { tellAssignee } from "./assign_notify";
 import { vetAssignee } from "./assign_check";
 import { cleanChecklistLinks, stampChecklist, ticksOnly } from "../lib/routine";
+import { onlyMeAfterChange, type TaskBefore } from "../lib/taskPrivacy";
 import type { ChecklistItem } from "./types";
 
 // Fields any watch member may change by working the shared board.
@@ -37,18 +38,27 @@ export const update = api(
       setClauses.push(`description = $${paramIndex++}`);
       queryParams.push(updates.description);
     }
-    // Who it was for before, so the new person is only told when it changes.
-    let assignedBefore: string | null = null;
+    // How it was before: who it was for, so the new person is only told when
+    // it changes, and whether it was private.
+    const was = await db.rawQueryRow<TaskBefore>(
+      `SELECT assigned_to_user_id, assigned_by, watch_unit, source_type, calendar_event_id, only_me FROM tasks WHERE id = $1`, id,
+    );
+    const assignedBefore = was?.assigned_to_user_id ?? null;
     // Checked: only a WC/CC (or the admin) gives it to someone else, and only
     // to someone at this station.
     const assignee = await vetAssignee(auth, updates.assigned_to);
     if (assignee !== undefined) {
-      const was = await db.rawQueryRow<{ assigned_to_user_id: string | null }>(
-        `SELECT assigned_to_user_id FROM tasks WHERE id = $1`, id,
-      );
-      assignedBefore = was?.assigned_to_user_id ?? null;
       setClauses.push(`assigned_to_user_id = $${paramIndex++}`);
       queryParams.push(assignee); // null = nobody ("" in the request)
+    }
+    // Your own task given to yourself is only for you; given to anyone else,
+    // to nobody or to another watch, it's back for them to see.
+    if (was) {
+      const onlyMe = onlyMeAfterChange(was, { assignee, watch: updates.watch_unit }, auth.userID);
+      if (onlyMe !== was.only_me) {
+        setClauses.push(`only_me = $${paramIndex++}`);
+        queryParams.push(onlyMe);
+      }
     }
     if (updates.status !== undefined) {
       setClauses.push(`status = $${paramIndex++}`);
@@ -132,7 +142,7 @@ export const update = api(
       UPDATE tasks
       SET ${setClauses.join(", ")}
       WHERE id = $${paramIndex}
-      RETURNING * /* tasks v102 — see list.ts */
+      RETURNING * /* tasks v104 — see list.ts */
     `;
 
     const task = await db.rawQueryRow<Task>(query, ...queryParams);
@@ -198,7 +208,8 @@ export const update = api(
       action: "update_task",
       entity_type: "task",
       entity_id: id.toString(),
-      details: updates,
+      // Admins read the log, so a private task's wording stays out of it.
+      details: was?.only_me || task.only_me ? { only_me: true } : updates,
     });
 
     return task;

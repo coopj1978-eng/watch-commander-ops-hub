@@ -110,7 +110,7 @@ describe("boardGroups", () => {
   });
 
   it("summary line", () => {
-    expect(boardSummary(boardGroups(appliances, defects))).toBe("2 on B10P1 · 1 on the station");
+    expect(boardSummary(boardGroups(appliances, defects))).toBe("2 on B10P1, 1 on the station");
     expect(boardSummary(boardGroups(appliances, []))).toBe("");
   });
 });
@@ -171,7 +171,7 @@ describe("problemOf", () => {
 describe("problemSummary", () => {
   it("counts each, leaving out a nought", () => {
     const l = (problem: "Missing" | "Defective") => ({ problem });
-    expect(problemSummary([l("Missing"), l("Defective"), l("Missing")])).toBe("2 missing · 1 defective");
+    expect(problemSummary([l("Missing"), l("Defective"), l("Missing")])).toBe("2 missing, 1 defective");
     expect(problemSummary([l("Defective")])).toBe("1 defective");
     expect(problemSummary([])).toBe("");
   });

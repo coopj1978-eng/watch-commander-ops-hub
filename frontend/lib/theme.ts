@@ -70,6 +70,24 @@ export function applyTheme(mode: ThemeMode, customColors?: Partial<CustomColors>
   }
 }
 
+/**
+ * Paper is always light. Printed from dark mode, the crewing board's names came
+ * out pale grey on white.
+ */
+export function lightOnPaper(): void {
+  const root = document.documentElement;
+  let wasDark = false;
+  window.addEventListener("beforeprint", () => {
+    if (!root.classList.contains("dark")) return;
+    root.classList.remove("dark");
+    wasDark = true;
+  });
+  window.addEventListener("afterprint", () => {
+    if (wasDark) root.classList.add("dark");
+    wasDark = false;
+  });
+}
+
 export function getStoredTheme(): { mode: ThemeMode; customColors?: Partial<CustomColors> } {
   const stored = localStorage.getItem("theme");
   if (stored) {

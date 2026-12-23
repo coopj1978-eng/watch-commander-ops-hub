@@ -2,6 +2,7 @@ import { api } from "encore.dev/api";
 import { Query } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
+import { taskVisibleSql } from "../lib/taskPrivacy";
 import type { Task, TaskStatus, TaskPriority } from "./types";
 
 interface ListTasksRequest {
@@ -29,6 +30,10 @@ export const list = api<ListTasksRequest, ListTasksResponse>(
     const params: any[] = [];
     const conditions: string[] = [];
     let   paramIndex = 1;
+
+    // A task somebody gave themselves is only for them (lib/taskPrivacy.ts).
+    conditions.push(taskVisibleSql(`$${paramIndex++}`, ""));
+    params.push(auth.userID);
 
     if (req.assigned_to) {
       // Explicit person filter (used by personal calendar view)
@@ -74,11 +79,11 @@ export const list = api<ListTasksRequest, ListTasksResponse>(
 
     const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "";
 
-    // "v102" makes the database prepare this afresh: pooled connections cached
+    // "v104" makes the database prepare this afresh: pooled connections cached
     // the old plan before migration 068 added a column ("cached plan must not
     // change result type"). Bump it whenever the tasks table gains a column
-    // (last: 102, available_at).
-    const query = `SELECT * /* tasks v102 */ FROM tasks${whereClause}
+    // (last: 104, only_me).
+    const query = `SELECT * /* tasks v104 */ FROM tasks${whereClause}
       ORDER BY
         CASE priority WHEN 'High' THEN 1 WHEN 'Med' THEN 2 WHEN 'Low' THEN 3 END,
         position ASC,

@@ -1,355 +1,238 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import backend from "@/lib/backend";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useToast } from "@/components/ui/use-toast";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ChevronDown, ChevronsUpDown, Loader2 } from "lucide-react";
+import type { appliance } from "@/client";
 import { useAuth } from "@/App";
-import { Loader2, Plus, Truck, Wrench, Building2 } from "lucide-react";
+import backend from "@/lib/backend";
+import { localTodayIso } from "@/lib/absences";
+import { outstanding } from "@/lib/j4Board";
+import { didntLoad } from "@/lib/loads";
+import { cn } from "@/lib/utils";
+import { useBoardDefects } from "@/components/J4Board";
+import { DidntLoad } from "@/components/DidntLoad";
+import { KitItemDialog } from "@/components/KitItemDialog";
+import { WATCHES } from "@/components/WatchPerson";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/use-toast";
 
-const WATCHES = ["Red", "White", "Green", "Blue", "Amber"];
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+// Puts a line on the J4 board without doing a J4 check. Three kinds:
+//   appliance  typed in: kit that isn't on a list, or a fault with the vehicle;
+//   equipment  an item on the appliance's kit list, so the next check knows;
+//   station    the building: a bay door, the boiler.
+// The server holds the same rules about what each one needs.
 
-// ──────────────────────────────────────────────────────────────────────────────
-// ReportDefectDialog
-//
-// Adds a line to the J4 board (outside a J4 check). Three kinds of line:
-//
-//   Equipment  — specific kit on a specific appliance (low-pressure BA set).
-//   Appliance  — vehicle-level issue (warning light, hydraulic leak).
-//   Station    — station / building infrastructure (bay door, boiler).
-//
-// The form shape adapts to the selected type so the user only sees relevant
-// fields. The backend validates the same matrix and the DB constraint (mig
-// 059) enforces it at rest.
-// ──────────────────────────────────────────────────────────────────────────────
+type Kind = appliance.DefectType;
+const KINDS = [
+  { value: "appliance", label: "On an appliance" },
+  { value: "equipment", label: "Kit from the list" },
+  { value: "station", label: "The station" },
+] as const;
 
-type DefectType = "equipment" | "appliance" | "station";
-
-interface Props {
+export default function ReportDefectDialog({ open, onOpenChange, onReported }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Pre-select this appliance when opening (e.g. from an appliance card). */
-  defaultApplianceId?: number;
-  /** Called after a successful submit so the parent can refetch its list. */
   onReported?: () => void;
-}
-
-export default function ReportDefectDialog({
-  open,
-  onOpenChange,
-  defaultApplianceId,
-  onReported,
-}: Props) {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  // WC/CC can copy up a line that's already on the office board: its own
-  // date, the watch that found it, and whether it's already on order.
-  const canBackfill = user?.role === "WC" || user?.role === "CC";
-  const ownWatch = WATCHES.find((w) => w.toLowerCase() === (user?.watch_unit ?? "").toLowerCase()) ?? "";
-
-  const [j7,            setJ7]            = useState(false);
-  const [reportedOn,    setReportedOn]    = useState(todayIso());
-  const [watch,         setWatch]         = useState(ownWatch);
-  const [ordered,       setOrdered]       = useState(false);
-  // Typed in by default: most lines on the board are kit that isn't on a list.
-  const [defectType,    setDefectType]    = useState<DefectType>("appliance");
-  const [applianceId,   setApplianceId]   = useState<string>("");
-  const [equipmentId,   setEquipmentId]   = useState<string>("");
-  const [location,      setLocation]      = useState<string>("");
-  const [title,         setTitle]         = useState<string>("");
-  const [description,   setDescription]   = useState<string>("");
-
-  // Reset form whenever the dialog opens so each report starts clean.
-  useEffect(() => {
-    if (open) {
-      setDefectType("appliance");
-      setJ7(false);
-      setReportedOn(todayIso());
-      setWatch(ownWatch);
-      setOrdered(false);
-      setApplianceId(defaultApplianceId ? String(defaultApplianceId) : "");
-      setEquipmentId("");
-      setLocation("");
-      setTitle("");
-      setDescription("");
-    }
-  }, [open, defaultApplianceId, ownWatch]);
-
-  // Appliances — only needed when reporting equipment / appliance-level.
-  const appliancesQuery = useQuery({
-    queryKey: ["appliances"],
-    queryFn: async () => backend.appliance.listAppliances({}),
-    enabled: open && defectType !== "station",
-  });
-  const appliances = appliancesQuery.data?.appliances ?? [];
-
-  // Equipment items — only needed when reporting an equipment defect and an
-  // appliance has been picked.
-  const equipmentQuery = useQuery({
-    queryKey: ["equipment-items", applianceId],
-    queryFn: async () =>
-      backend.appliance.listEquipment({ appliance_id: Number(applianceId) }),
-    enabled: open && defectType === "equipment" && !!applianceId,
-  });
-  const equipmentItems = equipmentQuery.data?.items ?? [];
-
-  // Validation matrix — mirrors the backend and DB constraint.
-  const valid = useMemo(() => {
-    if (!title.trim()) return false;
-    // Kit from the list: "Missing" says it all. Typed-in lines need remarks.
-    if (defectType === "equipment") return !!applianceId && !!equipmentId;
-    if (!description.trim()) return false;
-    if (defectType === "appliance") return !!applianceId;
-    return true; // station
-  }, [defectType, applianceId, equipmentId, title, description]);
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      backend.appliance.reportDefect({
-        defect_type: defectType,
-        appliance_id:       defectType !== "station"   ? Number(applianceId) : undefined,
-        equipment_item_id:  defectType === "equipment" ? Number(equipmentId) : undefined,
-        location:           defectType === "station"   ? location.trim() || undefined : undefined,
-        title: title.trim(),
-        description: description.trim(),
-        j7_raised: j7,
-        ...(canBackfill
-          ? {
-              watch: watch || undefined,
-              reported_on: reportedOn && reportedOn !== todayIso() ? reportedOn : undefined,
-              status: ordered ? ("Ordered" as const) : undefined,
-            }
-          : {}),
-      }),
-    onSuccess: () => {
-      toast({
-        title: "Added to the J4 board",
-        description: "Everyone on station can see it.",
-      });
-      queryClient.invalidateQueries({ queryKey: ["defects"] });
-      onReported?.();
-      onOpenChange(false);
-    },
-    onError: (e: any) => {
-      toast({
-        title: "Couldn't add it to the board",
-        description: e?.message ?? "Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
-
+}) {
+  const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add to the J4 board</DialogTitle>
-          <DialogDescription>
-            Missing or defective kit, a fault on an appliance, or something in the station. Everyone can see the board.
-          </DialogDescription>
+          <DialogDescription>Anything missing, defective or faulty. Everyone can see the board.</DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4 pt-2">
-          {/* Type picker — pill row so the three options are immediately obvious */}
-          <div className="space-y-1.5">
-            <Label>What is it?</Label>
-            <div className="grid grid-cols-3 gap-2">
-              <TypePill
-                active={defectType === "appliance"}
-                label="On an appliance"
-                icon={<Truck className="h-4 w-4" />}
-                onClick={() => setDefectType("appliance")}
-              />
-              <TypePill
-                active={defectType === "equipment"}
-                label="Kit from the list"
-                icon={<Wrench className="h-4 w-4" />}
-                onClick={() => setDefectType("equipment")}
-              />
-              <TypePill
-                active={defectType === "station"}
-                label="Station"
-                icon={<Building2 className="h-4 w-4" />}
-                onClick={() => setDefectType("station")}
-              />
-            </div>
-          </div>
-
-          {/* Appliance (for equipment + appliance types) */}
-          {defectType !== "station" && (
-            <div className="space-y-1.5">
-              <Label>Appliance *</Label>
-              <Select
-                value={applianceId}
-                onValueChange={(v) => { setApplianceId(v); setEquipmentId(""); }}
-                disabled={appliancesQuery.isLoading}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select appliance" />
-                </SelectTrigger>
-                <SelectContent>
-                  {appliances.map((a: any) => (
-                    <SelectItem key={a.id} value={String(a.id)}>
-                      {a.call_sign} — {a.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* Equipment (only for equipment type) */}
-          {defectType === "equipment" && (
-            <div className="space-y-1.5">
-              <Label>Equipment *</Label>
-              <Select
-                value={equipmentId}
-                onValueChange={setEquipmentId}
-                disabled={!applianceId || equipmentQuery.isLoading}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={applianceId ? "Select equipment" : "Pick an appliance first"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {equipmentItems.map((e: any) => (
-                    <SelectItem key={e.id} value={String(e.id)}>
-                      {e.name}{e.serial_number ? ` (S/N ${e.serial_number})` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* Location (only for station type) */}
-          {defectType === "station" && (
-            <div className="space-y-1.5">
-              <Label>Location</Label>
-              <Input aria-label="Location"
-                placeholder="e.g. Appliance Bay 2, Ops Office, Mess Kitchen"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              />
-            </div>
-          )}
-
-          {/* Item (typed in) — or, for kit from the list, what's wrong with it */}
-          <div className="space-y-1.5">
-            <Label>{defectType === "equipment" ? "What's wrong *" : "Item *"}</Label>
-            <Input aria-label={defectType === "equipment" ? "What's wrong" : "Item"}
-              placeholder={
-                defectType === "equipment" ? "e.g. Missing, test expired" :
-                defectType === "appliance" ? "e.g. Tool box, pager, warning light" :
-                                             "e.g. Bay door"
-              }
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={120}
-            />
-          </div>
-
-          {/* Description */}
-          <div className="space-y-1.5">
-            <Label>{defectType === "equipment" ? "Remarks" : "Remarks *"}</Label>
-            <Textarea aria-label="Details"
-              rows={3}
-              placeholder="e.g. Missing, test expired, away for repair, replacement ordered"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-
-          {/* J7 */}
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-            <Checkbox checked={j7} onCheckedChange={(v) => setJ7(v === true)} />
-            <span>A J7 has gone in for this</span>
-          </label>
-
-          {/* WC/CC: copying a line up from the office board */}
-          {canBackfill && (
-            <div className="space-y-3 rounded-lg border border-dashed p-3">
-              <p className="text-xs text-muted-foreground">Copying a line from the office board? Set when it went up and which watch found it.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="defect-date">Date</Label>
-                  <Input id="defect-date" type="date" max={todayIso()} value={reportedOn} onChange={(e) => setReportedOn(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Watch</Label>
-                  <Select value={watch} onValueChange={setWatch}>
-                    <SelectTrigger><SelectValue placeholder="Watch" /></SelectTrigger>
-                    <SelectContent>
-                      {WATCHES.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm">
-                <Checkbox checked={ordered} onCheckedChange={(v) => setOrdered(v === true)} />
-                <span>A replacement or repair is already ordered</span>
-              </label>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button
-              className="bg-brand text-brand-foreground hover:bg-brand/90"
-              disabled={!valid || mutation.isPending}
-              onClick={() => mutation.mutate()}
-            >
-              {mutation.isPending ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Adding…</>
-              ) : (
-                <><Plus className="h-4 w-4 mr-2" />Add to the board</>
-              )}
-            </Button>
-          </div>
-        </div>
+        <DefectForm onCancel={close} onAdded={() => { onReported?.(); close(); }} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function TypePill({
-  active, label, icon, onClick,
-}: {
-  active: boolean; label: string; icon: React.ReactNode; onClick: () => void;
-}) {
+/** Mounted with the pop-up, so each line starts with an empty form. */
+function DefectForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: () => void }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Only a WC or CC can copy a line up from the office board: its own date,
+  // the watch that found it, and whether it's on order already.
+  const canCopy = user?.role === "WC" || user?.role === "CC";
+  const today = localTodayIso();
+
+  const [kind, setKind] = useState<Kind>("appliance");
+  const [applianceId, setApplianceId] = useState("");
+  const [kit, setKit] = useState<appliance.EquipmentItem | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [problem, setProblem] = useState<"Missing" | "Defective" | null>(null);
+  const [item, setItem] = useState("");
+  const [place, setPlace] = useState("");
+  const [remarks, setRemarks] = useState("");
+  const [j7, setJ7] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [reportedOn, setReportedOn] = useState(today);
+  const [watch, setWatch] = useState<string>(WATCHES.find((w) => w.toLowerCase() === (user?.watch_unit ?? "").toLowerCase()) ?? "");
+  const [ordered, setOrdered] = useState(false);
+
+  const appliancesQ = useQuery({
+    queryKey: ["appliances"],
+    queryFn: () => backend.appliance.listAppliances({}),
+  });
+  const boardQ = useBoardDefects();
+  const onBoard = new Set((boardQ.data ?? []).filter(outstanding).flatMap((d) => d.equipment_item_id ?? []));
+
+  // Kit from the list says enough with "Missing"; a typed-in line needs remarks.
+  const ready = kind === "equipment"
+    ? !!applianceId && !!kit && !!problem
+    : !!item.trim() && !!remarks.trim() && (kind === "station" || !!applianceId);
+
+  const add = useMutation({
+    mutationFn: () => backend.appliance.reportDefect({
+      defect_type: kind,
+      appliance_id: kind === "station" ? undefined : Number(applianceId),
+      equipment_item_id: kind === "equipment" ? kit!.id : undefined,
+      location: kind === "station" ? place.trim() || undefined : undefined,
+      title: kind === "equipment" ? problem! : item.trim(),
+      description: remarks.trim(),
+      j7_raised: j7,
+      ...(canCopy && {
+        watch: watch || undefined,
+        reported_on: reportedOn && reportedOn !== today ? reportedOn : undefined,
+        status: ordered ? ("Ordered" as const) : undefined,
+      }),
+    }),
+    onSuccess: () => {
+      toast({ title: "Added to the J4 board" });
+      queryClient.invalidateQueries({ queryKey: ["defects"] });
+      onAdded();
+    },
+    onError: (e: any) => toast({ title: "Couldn't add it to the board", description: e?.message ?? "Please try again.", variant: "destructive" }),
+  });
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex flex-col items-center justify-center gap-1 py-3 rounded-lg border-2 transition-colors ${
-        active
-          ? "bg-brand/10 border-brand text-brand"
-          : "bg-muted/30 border-border text-muted-foreground hover:border-muted-foreground/40"
-      }`}
-    >
-      {icon}
-      <span className="text-center text-xs font-semibold leading-tight">{label}</span>
-    </button>
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (ready) add.mutate(); }}>
+      <DialogBody>
+        <Field label="What is it?" group hint={kind === "equipment" && "The next J4 check will start with it on the board."}>
+          <Segmented<Kind> value={kind} onChange={setKind} options={KINDS} className="w-full" />
+        </Field>
+
+        {kind !== "station" && (
+          <Field label="Appliance">
+            <Select value={applianceId} onValueChange={(v) => { setApplianceId(v); setKit(null); }}>
+              <SelectTrigger><SelectValue placeholder="Pick one" /></SelectTrigger>
+              <SelectContent>
+                {(appliancesQ.data?.appliances ?? []).map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.call_sign}, {a.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {didntLoad(appliancesQ) && <DidntLoad what="The appliances" of={appliancesQ} className="text-[13px]" />}
+          </Field>
+        )}
+
+        {kind === "equipment" ? (
+          <>
+            <Field label="Kit item" group>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!applianceId}
+                aria-label={kit ? `Kit item: ${kit.name}. Change it` : "Pick the kit item"}
+                onClick={() => setPicking(true)}
+                className={cn("h-auto min-h-10 justify-between border-input py-2 text-left font-normal whitespace-normal", !kit && "text-muted-foreground")}
+              >
+                {kit?.name ?? (applianceId ? "Find it on the kit list" : "Pick the appliance first")}
+                <ChevronsUpDown className="text-muted-foreground" />
+              </Button>
+              {didntLoad(boardQ) && <DidntLoad what="What's on the board" so="so check it isn't there already" of={boardQ} className="text-[13px]" />}
+            </Field>
+            <Field label="What's wrong?" group>
+              <Segmented
+                value={problem}
+                onChange={setProblem}
+                options={[{ value: "Missing", label: "Missing" }, { value: "Defective", label: "Defective" }]}
+                className="w-full"
+              />
+            </Field>
+          </>
+        ) : (
+          <Field label="Item">
+            <Input
+              value={item}
+              onChange={(e) => setItem(e.target.value)}
+              maxLength={120}
+              placeholder={kind === "station" ? "e.g. bay door" : "e.g. tool box, pager, light"}
+            />
+          </Field>
+        )}
+
+        {kind === "station" && (
+          <Field label="Where" optional>
+            <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. bay 2, mess kitchen" />
+          </Field>
+        )}
+
+        <Field label="Remarks" optional={kind === "equipment"} hint={kind === "appliance" && "Say if it's missing. Otherwise it shows as defective."}>
+          <Textarea
+            rows={3}
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+            placeholder="e.g. test expired, away for repair"
+          />
+        </Field>
+
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          <Checkbox checked={j7} onCheckedChange={(v) => setJ7(v === true)} />
+          A J7 has gone in for this
+        </label>
+
+        {canCopy && (
+          <div className="rounded-xl border border-border/70">
+            <button
+              type="button"
+              aria-expanded={copying}
+              onClick={() => setCopying((c) => !c)}
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left text-sm font-medium transition-colors hover:bg-muted/40"
+            >
+              Copying it from the office board
+              <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", copying && "rotate-180")} />
+            </button>
+            {copying && (
+              <div className="space-y-4 border-t border-border/60 p-4">
+                <div className="grid gap-3 min-[360px]:grid-cols-2">
+                  <Field label="Went up on"><Input type="date" max={today} value={reportedOn} onChange={(e) => setReportedOn(e.target.value)} /></Field>
+                  <Field label="Found by">
+                    <Select value={watch} onValueChange={setWatch}>
+                      <SelectTrigger><SelectValue placeholder="Which watch" /></SelectTrigger>
+                      <SelectContent>{WATCHES.map((w) => <SelectItem key={w} value={w}>{w} Watch</SelectItem>)}</SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox checked={ordered} onCheckedChange={(v) => setOrdered(v === true)} />
+                  A replacement or repair is on order
+                </label>
+              </div>
+            )}
+          </div>
+        )}
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={!ready || add.isPending}>{add.isPending && <Loader2 className="animate-spin" />}Add to the board</Button>
+      </DialogFooter>
+
+      <KitItemDialog
+        open={picking}
+        onClose={() => setPicking(false)}
+        applianceId={applianceId ? Number(applianceId) : null}
+        title="Which kit item?"
+        about={`On ${appliancesQ.data?.appliances.find((a) => String(a.id) === applianceId)?.call_sign ?? "the appliance"}'s kit list.`}
+        onBoard={onBoard}
+        onPick={(i) => { setKit(i); setPicking(false); }}
+      />
+    </form>
   );
 }

@@ -2,15 +2,17 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Home, Loader2, Plus } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { HFSV_TARGET_Q, thisMonth } from "@/lib/targets";
 import { pace as paceOf, quarterTime, shiftsLeft, type FyQuarter } from "@/lib/quarters";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActivityDrawer } from "./ActivityDrawer";
-import { MonthLine, PaceLines, PacePill, TargetCard, TargetRing } from "./TargetParts";
+import { MonthLine, PaceLines, PacePill, RingCount, TargetCard, TargetRing } from "./TargetParts";
 
 // Home fire safety visits: 36 a quarter, kept as numbered slots. "Log a
 // visit" ticks the next open slot (with an optional address) in one go, so
@@ -26,16 +28,18 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
   const [drawer, setDrawer] = useState(false);
 
   const params = { type: "hfsv" as const, watch: watch || undefined, financial_year: fq.fy, quarter: fq.q };
-  const { data, isLoading } = useQuery({
+  const visitsQ = useQuery({
     queryKey: ["activities", "hfsv", watch, fq.fy, fq.q],
     queryFn: () => backend.activity.list(params),
     enabled: !!watch,
   });
+  const data = visitsQ.data;
 
   const items = data?.items ?? [];
   const done = data?.total_completed ?? items.filter((i) => i.completed).length;
   const time = quarterTime(fq);
-  const p = paceOf(done, HFSV_TARGET_Q, time.elapsed, time.phase);
+  // No pace until the count is in, or 36 to do reads as "behind".
+  const p = paceOf(done, data ? HFSV_TARGET_Q : 0, time.elapsed, time.phase);
   const shifts = time.phase === "past" ? null : shiftsLeft(watch, fq);
   const recent = items
     .filter((i) => i.completed)
@@ -53,7 +57,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
       }
       const next = slots.filter((i) => !i.completed).sort((a, b) => (a.item_number ?? 0) - (b.item_number ?? 0))[0];
       if (!next) {
-        toast({ title: "All 36 visits are already logged" });
+        toast({ variant: "info", title: "All 36 visits are already logged" });
         return;
       }
       const typed = address.trim();
@@ -64,7 +68,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
       setAddress("");
       setLogging(false);
       toast({
-        title: `HFSV #${next.item_number} logged`,
+        title: `Visit ${next.item_number} logged`,
         duration: 10_000, // long enough to reach Undo
         description: typed || undefined,
         action: (
@@ -95,22 +99,17 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
         reference={5}
         icon={<Home className="h-[18px] w-[18px]" />}
         title="Home fire safety visits"
-        subtitle={`${HFSV_TARGET_Q} a quarter · ${fq.months}`}
-        pill={<PacePill state={p.state} />}
+        subtitle={`${HFSV_TARGET_Q} a quarter, ${fq.months}`}
+        pill={data && <PacePill state={p.state} />}
         ring={
           <TargetRing actual={done} target={HFSV_TARGET_Q} pace={p}>
-            <div>
-              <div className="font-mono text-3xl font-semibold tabular-nums leading-none">{isLoading ? "…" : done}</div>
-              <div className="mt-1 text-xs text-muted-foreground">of {HFSV_TARGET_Q}</div>
-            </div>
+            <RingCount of={visitsQ} done={done} target={HFSV_TARGET_Q} />
           </TargetRing>
         }
         footer={
           <>
             {canEdit && time.phase !== "future" && !logging && (
-              <Button size="sm" onClick={() => setLogging(true)} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                <Plus className="mr-1 h-4 w-4" /> Log a visit
-              </Button>
+              <Button size="sm" onClick={() => setLogging(true)}><Plus />Log a visit</Button>
             )}
             {logging && (
               <form
@@ -125,9 +124,7 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
                   placeholder="Address (optional)"
                   className="h-9 min-w-0 flex-1"
                 />
-                <Button type="submit" size="sm" disabled={busy} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                  {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Log
-                </Button>
+                <Button type="submit" size="sm" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Log</Button>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setLogging(false)}>Cancel</Button>
               </form>
             )}
@@ -139,7 +136,8 @@ export function HfsvCard({ watch, fq, canEdit, id }: { watch: string; fq: FyQuar
           </>
         }
       >
-        {time.phase === "now" && (
+        {didntLoad(visitsQ) && <DidntLoad what="The visits" of={visitsQ} />}
+        {data && time.phase === "now" && (
           <MonthLine {...thisMonth(items.filter((i) => i.completed).map((i) => i.completed_at), HFSV_TARGET_Q)} noun={["visit", "visits"]} />
         )}
         <PaceLines pace={p} noun="visits" shifts={shifts} watch={watch} />

@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Building2, Check, Flame } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { multiStoryPeriod, pace as paceOf, quarterTime, shiftsLeft, type FyQuarter } from "@/lib/quarters";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
-import { PaceLines, PacePill, TargetCard, TargetList, TargetRing } from "./TargetParts";
+import { PaceLines, PacePill, RingCount, TargetCard, TargetList, TargetRing } from "./TargetParts";
 
-// Multi-story and hydrant targets. Multi-story buildings come from the
+// Multi-storey and hydrant targets. Multi-storey buildings come from the
 // inspection plan for this watch and calendar quarter (the months on screen),
 // ticked right here (the only place they're listed). The hydrant route is
 // annual, by calendar year, and ticked hydrant by hydrant on the Hydrants page.
@@ -17,12 +19,13 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
   const qc = useQueryClient();
   const { toast } = useToast();
   const period = multiStoryPeriod(fq);
-  const { data, isLoading } = useQuery({
+  const buildingsQ = useQuery({
     queryKey: ["assignments", "multistory", watch, fq.fy, fq.q],
     queryFn: () =>
       backend.inspection_plans.listAssignments({ plan_type: "multistory", watch: watch || undefined, ...period }),
     enabled: !!watch,
   });
+  const data = buildingsQ.data;
   const items = [...(data?.items ?? [])].sort((a, b) => a.label.localeCompare(b.label));
   const done = items.filter((i) => i.status === "complete").length;
   const total = items.length;
@@ -42,21 +45,20 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
       id={id}
       reference={3}
       icon={<Building2 className="h-[18px] w-[18px]" />}
-      title="Multi-story inspections"
-      subtitle={`Inspection programme · Q${period.quarter} ${period.year} · ${fq.months}`}
-      pill={<PacePill state={p.state} label={total === 0 && !isLoading ? "None this quarter" : undefined} />}
+      title="Multi-storey inspections"
+      subtitle={`From the inspection plan, ${fq.months}`}
+      pill={data && <PacePill state={p.state} label={total === 0 ? "None this quarter" : undefined} />}
       ring={
         <TargetRing actual={done} target={total} pace={p}>
-          <div>
-            <div className="font-mono text-3xl font-semibold tabular-nums leading-none">{isLoading ? "…" : done}</div>
-            <div className="mt-1 text-xs text-muted-foreground">of {total}</div>
-          </div>
+          <RingCount of={buildingsQ} done={done} target={total} />
         </TargetRing>
       }
     >
-      {total === 0 ? (
+      {didntLoad(buildingsQ) ? (
+        <DidntLoad what="The buildings" of={buildingsQ} />
+      ) : total === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {isLoading ? "Loading…" : `No multi-story buildings for ${watch} Watch in ${fq.months}.`}
+          {!data ? "Loading…" : `No multi-storey buildings for ${watch} Watch in ${fq.months}.`}
         </p>
       ) : (
         <>
@@ -78,8 +80,8 @@ export function MultiStoryCard({ watch, fq, canEdit, id }: { watch: string; fq: 
                   >
                     <span
                       className={cn(
-                        "grid h-5 w-5 shrink-0 place-items-center rounded-md border",
-                        complete ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40",
+                        "grid h-5 w-5 shrink-0 place-items-center rounded-sm border",
+                        complete ? "border-emerald-600 bg-emerald-600 text-white" : "border-input",
                       )}
                     >
                       {complete && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
@@ -101,11 +103,12 @@ export function HydrantCard({ watch, fq, id }: { watch: string; fq: FyQuarter; i
   // The route is per calendar year — the one this quarter falls in — and
   // comes from the station's rota and route sheets (pages/Hydrants.tsx).
   const year = fq.start.getFullYear();
-  const { data, isLoading } = useQuery({
+  const hydrantsQ = useQuery({
     queryKey: ["hydrants", "summary", year],
     queryFn: () => backend.hydrants.getHydrantSummary({ year }),
     enabled: !!watch,
   });
+  const data = hydrantsQ.data;
   const mine = data?.watches.find((w) => w.watch.toLowerCase() === watch.toLowerCase());
   const done = mine?.done ?? 0;
   const total = mine?.total ?? 0;
@@ -125,26 +128,25 @@ export function HydrantCard({ watch, fq, id }: { watch: string; fq: FyQuarter; i
       reference={2}
       icon={<Flame className="h-[18px] w-[18px]" />}
       title="Hydrant inspections"
-      subtitle={mine ? `${mine.label} · ${year} route` : `Annual route · ${year}`}
-      pill={<PacePill state={p.state} label={total === 0 && !isLoading ? "No route" : undefined} />}
+      subtitle={mine ? `${mine.label}, the ${year} route` : `The ${year} route`}
+      pill={data && <PacePill state={p.state} label={total === 0 ? "No route" : undefined} />}
       ring={
         <TargetRing actual={done} target={total} pace={p}>
-          <div>
-            <div className="font-mono text-3xl font-semibold tabular-nums leading-none">{isLoading ? "…" : done}</div>
-            <div className="mt-1 text-xs text-muted-foreground">of {total}</div>
-          </div>
+          <RingCount of={hydrantsQ} done={done} target={total} />
         </TargetRing>
       }
     >
-      {total === 0 ? (
+      {didntLoad(hydrantsQ) ? (
+        <DidntLoad what="The hydrants" of={hydrantsQ} />
+      ) : total === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {isLoading ? "Loading…" : data?.loaded ? `No hydrants on ${watch} Watch's ${year} route.` : "The hydrant routes haven't been loaded yet."}
+          {!data ? "Loading…" : data.loaded ? `No hydrants on ${watch} Watch's ${year} route.` : "The hydrant routes haven't been loaded yet."}
         </p>
       ) : (
         <>
           <PaceLines pace={p} noun="hydrants" shifts={null} watch={watch} />
           {!!mine?.faults && (
-            <p className="mt-2 text-sm font-medium text-red-700 dark:text-red-300">{mine.faults} not fully functional — fault report on the route</p>
+            <p className="mt-2 text-sm font-medium text-destructive">{mine.faults} not fully functional. The fault report is on the route.</p>
           )}
         </>
       )}

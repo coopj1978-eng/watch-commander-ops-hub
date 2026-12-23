@@ -3,11 +3,13 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("../db", () => ({ default: {} }));
 vi.mock("encore.dev/log", () => ({ default: { info: () => {}, error: () => {} } }));
 
-const { cardPreview, comesUpAt } = await import("./stationChecks");
+const { cardPreview, comesUpAt, retiredBy } = await import("./stationChecks");
+const { shiftSlot } = await import("./shiftRota");
 
 // John, Dec 2026: a shift looked at ahead lists its checks, but they couldn't
 // be opened until they came up — "we should be able to view all the upcoming
-// tasks we require". Each one still to come now carries what it will hold.
+// tasks we require". Each one still to come now carries what it will hold, and
+// the page lays it out in full, header and all.
 
 describe("when a card still to come comes up", () => {
   it("two hours before its shift", () => {
@@ -46,7 +48,20 @@ describe("what a card still to come will hold", () => {
         { label: "Smoke alarms", url: "https://example.sharepoint.com/sheet.xlsx" },
       ],
       links: ["Fardap\nhttps://www.fardap.fire.gov.uk/app/login/"],
+      priority: "Med",
+      routine_slot: null,
+      routine_rule: null,
+      cover: null,
+      link_url: null,
     });
+  });
+
+  it("what its header needs: the planner's slot and how often, its colour, its spreadsheet and its priority", () => {
+    const bare = { task_description: null, checklist: [], card_links: null };
+    expect(cardPreview({ ...bare, routine_slot: "WE-day", routine_rule: null, priority: "High" }, at))
+      .toMatchObject({ routine_slot: "WE-day", routine_rule: "weekly", priority: "High" });
+    expect(cardPreview({ ...bare, cover: "amber", link_url: "https://a.example/targets.xlsx" }, at))
+      .toMatchObject({ cover: "amber", link_url: "https://a.example/targets.xlsx", routine_slot: null, routine_rule: null });
   });
 
   it("reads a checklist kept as text, and older plain lines", () => {
@@ -76,5 +91,36 @@ describe("what a card still to come will hold", () => {
   it("copes with a checklist that isn't a list", () => {
     expect(cardPreview({ task_description: null, checklist: "not json", card_links: null }, at).checklist).toEqual([]);
     expect(cardPreview({ task_description: null, checklist: { label: "x" }, card_links: null }, at).checklist).toEqual([]);
+  });
+});
+
+describe("which checks will be gone by a shift still to come", () => {
+  const check = (over: object) => ({
+    source_type: "template", status: "NotStarted", due_at: "2026-12-22T18:00:00Z", watch_unit: null,
+    shift_key: "day", for_date: "2026-12-22", reference_no: null, reference_cadence: null, ...over,
+  });
+  const night = shiftSlot("2026-12-22", "night");
+  const lastTour = shiftSlot("2026-12-30", "day");
+
+  it("one whose time is up when the shift starts", () => {
+    expect(retiredBy(check({}), night)).toBe(true); // the day's checks, due 18:00
+    expect(retiredBy(check({ due_at: "2026-12-23T08:00:00Z" }), night)).toBe(false); // the night's own
+    // A weekly card stays with its watch until its time's up.
+    expect(retiredBy(check({ due_at: new Date("2026-12-26T08:00:00Z"), watch_unit: "Blue" }), shiftSlot("2026-12-25", "night"))).toBe(false);
+  });
+
+  it("not one that's done, nor anything that isn't a station check", () => {
+    expect(retiredBy(check({ status: "Done" }), night)).toBe(false);
+    expect(retiredBy(check({ source_type: "handover" }), night)).toBe(false);
+    expect(retiredBy(check({ source_type: null }), night)).toBe(false);
+    expect(retiredBy(check({ due_at: null }), night)).toBe(false);
+  });
+
+  it("a reference card stays past its due date, until its next one comes up", () => {
+    const nov = check({ due_at: "2026-11-26T08:00:00Z", watch_unit: "Blue", shift_key: "ref", for_date: "2026-11-01", reference_no: 4, reference_cadence: "monthly" });
+    expect(retiredBy(nov, night)).toBe(false);
+    expect(retiredBy(nov, shiftSlot("2026-12-25", "night"))).toBe(false);
+    expect(retiredBy(nov, lastTour)).toBe(true); // December's comes up that morning
+    expect(retiredBy({ ...nov, for_date: new Date("2026-11-01T00:00:00Z") }, lastTour)).toBe(true);
   });
 });

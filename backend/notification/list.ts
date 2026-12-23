@@ -47,13 +47,14 @@ export const list = api<void, ListNotificationsResponse>(
       WHERE user_id = ${auth.userID}
         AND created_at > NOW() - (${BELL_DAYS} * INTERVAL '1 day')
         -- An overdue-task alert only stays while the task is still open, and
-        -- is yours — or you've switched "overdue watch tasks" on.
+        -- is yours — or you've switched "overdue watch tasks" on, and it isn't
+        -- one somebody keeps for themselves.
         AND NOT (
           type = 'task_overdue' AND entity_type = 'task'
           AND NOT EXISTS (
             SELECT 1 FROM tasks t
             WHERE t.id::text = notifications.entity_id
-              AND (t.assigned_to_user_id = notifications.user_id OR ${prefs.watch_tasks})
+              AND (t.assigned_to_user_id = notifications.user_id OR (${prefs.watch_tasks} AND NOT t.only_me))
               AND t.status NOT IN ('Done', 'Missed')
           )
         )

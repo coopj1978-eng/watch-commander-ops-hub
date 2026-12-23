@@ -1,5 +1,6 @@
 // web-design-drag-alternative: each card's menu moves it to another column (onMove)
 import { isTaskOverdue } from "@/lib/taskDue";
+import { carriedOver } from "@/lib/shiftPlan";
 import { useEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent, type Modifier } from "@dnd-kit/core";
 import { getEventCoordinates } from "@dnd-kit/utilities";
@@ -12,10 +13,12 @@ import TaskCard from "./TaskCard";
 import QuickAddCard from "./QuickAddCard";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { ToastAction } from "@/components/ui/toast";
 import { canEditTaskDetails, useIsPhone } from "@/lib/taskUi";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
+import { glide } from "@/lib/glide";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 
 interface TaskBoardFilters {
@@ -94,7 +97,7 @@ function ColumnHeader({
         style={{
           display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 8px 0 14px", borderRadius: 16,
           background: "var(--cal-surface)",
-          boxShadow: isOverWip ? "var(--cal-shadow), inset 0 0 0 1.5px var(--cal-station-dot)" : "var(--cal-shadow)",
+          boxShadow: isOverWip ? "var(--cal-shadow), inset 0 0 0 1.5px var(--cal-danger-dot)" : "var(--cal-shadow)",
         }}
       >
         <span style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: column.color }} />
@@ -120,8 +123,8 @@ function ColumnHeader({
         {!renaming && (
           <span
             className="cal-mono"
-            title={isOverWip ? "Over the work-in-progress limit" : undefined}
-            style={isOverWip ? { ...countPill, background: "var(--cal-station-bg)", color: "var(--cal-station-fg)" } : countPill}
+            title={isOverWip ? "Over this column's limit" : undefined}
+            style={isOverWip ? { ...countPill, background: "var(--cal-danger-bg)", color: "var(--cal-danger-fg)" } : countPill}
           >
             {shown !== undefined && shown < count ? `${shown} of ${count}` : `${count}${wipLimit ? `/${wipLimit}` : ""}`}
           </span>
@@ -138,7 +141,7 @@ function ColumnHeader({
               <Menu.Content align="end" sideOffset={6} collisionPadding={12} className="cal-menu">
                 <Menu.Item className="cal-menu-item" onSelect={() => setRenaming(true)}>Rename</Menu.Item>
                 <Menu.Item className="cal-menu-item" onSelect={() => { setWip(wipLimit?.toString() ?? ""); setEditingWip(true); }}>
-                  {wipLimit ? `Change WIP limit (${wipLimit})…` : "Set WIP limit…"}
+                  {wipLimit ? `Change the limit (${wipLimit})…` : "Set a limit…"}
                 </Menu.Item>
                 <Menu.Separator className="cal-menu-sep" />
                 <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={onDelete}>Delete column</Menu.Item>
@@ -167,15 +170,15 @@ function ColumnHeader({
       </div>
 
       {isOverWip && (
-        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-station-fg)", padding: "0 6px", marginTop: -4 }}>
-          Over WIP limit · {count} of {wipLimit}
+        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-danger-fg)", padding: "0 6px", marginTop: -4 }}>
+          Over the limit: {count}, and the most is {wipLimit}
         </span>
       )}
 
       {editingWip && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 2px" }}>
           <input
-            aria-label="Work-in-progress limit"
+            aria-label="Most cards in this column"
             className="cal-field cal-mono"
             inputMode="numeric"
             style={{ width: 90, height: 34, fontSize: 12 }}
@@ -245,6 +248,7 @@ export default function TaskBoard({
   shiftStart,
 }: TaskBoardProps) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const role = useUserRole();
@@ -281,7 +285,7 @@ export default function TaskBoard({
   // the board back into view, so a shorter column isn't an empty screen.
   useEffect(() => {
     const el = pagerRef.current;
-    if (isPhone && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (isPhone && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: glide() });
   }, [phoneCol, isPhone]);
 
   // ── Collapse state ─────────────────────────────────────────────────────────
@@ -353,13 +357,14 @@ export default function TaskBoard({
     setNewColName(""); setAddingColumn(false);
   };
 
-  const handleDeleteColumn = (id: number) => {
+  const handleDeleteColumn = async (id: number) => {
     const col = columns.find((c) => c.id === id);
     const count = tasks.filter((t) => t.status === col?.status_key).length;
-    if (confirm(count > 0
-      ? `Delete "${col?.name}"? ${count} task${count !== 1 ? "s" : ""} will be moved to the first column.`
-      : `Delete column "${col?.name}"?`
-    )) deleteColumnMutation.mutate(id);
+    if (await confirm({
+      title: `Delete the column “${col?.name}”?`,
+      body: count > 0 ? `Its ${count === 1 ? "task moves" : `${count} tasks move`} to the first column.` : undefined,
+      yes: "Delete",
+    })) deleteColumnMutation.mutate(id);
   };
 
   // Delete hides the card at once and only deletes after a few seconds, so Undo can bring it back.
@@ -382,7 +387,7 @@ export default function TaskBoard({
     if (filters.search && !t.title.toLowerCase().includes(filters.search.toLowerCase())) return false;
     if (filters.labels.length > 0 && !filters.labels.some((l) => (t.tags ?? []).includes(l))) return false;
     if (filters.overdueOnly) {
-      if (t.status === "Done" || !isTaskOverdue(t.due_at)) return false;
+      if (t.status === "Done" || !(isTaskOverdue(t.due_at) || carriedOver(t.due_at, shiftStart))) return false;
     }
     if (filters.assignee && t.assigned_to_user_id !== filters.assignee) return false;
     if (filters.dueOn) {
@@ -417,7 +422,7 @@ export default function TaskBoard({
         const isDone = colKey === "Done";
         toast({
           title: isDone ? "Inspection complete" : "Inspection reverted",
-          description: `${task.title} — targets updated.`,
+          description: `${task.title}. The targets are up to date.`,
         });
       }
     }
@@ -547,7 +552,8 @@ export default function TaskBoard({
 
   if (isLoading && columns.length === 0) {
     return (
-      <div className="flex gap-4">
+      // Off the side like the real columns, but never wider than the page.
+      <div className="flex gap-4 overflow-hidden">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 w-full sm:w-[300px] shrink-0" style={{ borderRadius: 20 }} />)}
       </div>
     );
@@ -558,7 +564,6 @@ export default function TaskBoard({
   if (isPhone) {
     const active = columns.find((c) => c.status_key === phoneCol) ?? columns[0];
     if (!active) return null;
-    const activeIdx = columns.indexOf(active);
     const fewTabs = columns.length <= 3;
 
     const pageLeft = (i: number) => {
@@ -570,7 +575,7 @@ export default function TaskBoard({
       const el = pagerRef.current;
       if (!col || !el) return;
       setPhoneCol(col.status_key);
-      el.scrollTo({ left: pageLeft(i), behavior: "smooth" });
+      el.scrollTo({ left: pageLeft(i), behavior: glide() });
     };
     // Which column is showing follows the pager as it's swiped.
     const onPagerScroll = () => {
@@ -632,7 +637,7 @@ export default function TaskBoard({
           role="tablist"
           aria-label="Columns"
           style={{
-            padding: 4, borderRadius: 14, background: "var(--cal-surface-3)", gap: 4,
+            padding: 4, borderRadius: 14, background: "var(--track)", gap: 4,
             ...(fewTabs
               ? { display: "grid", gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }
               : { display: "flex", overflowX: "auto" }),
@@ -655,7 +660,7 @@ export default function TaskBoard({
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 10px", whiteSpace: "nowrap",
                   ...(fewTabs ? {} : { flex: "1 0 auto" }),
                   ...(on
-                    ? { background: "var(--cal-surface)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--cal-shadow)" }
+                    ? { background: "var(--raised)", color: "var(--cal-ink)", fontWeight: 600, boxShadow: "var(--raised-shadow)" }
                     : { background: "transparent", color: "var(--cal-ink-2)", fontWeight: 500 }),
                 }}
               >
@@ -664,7 +669,7 @@ export default function TaskBoard({
                   className="cal-mono"
                   style={{
                     fontSize: 11, padding: "1px 6px", borderRadius: 6,
-                    ...(over ? { background: "var(--cal-station-bg)", color: "var(--cal-station-fg)", fontWeight: 600 } : { background: "var(--cal-surface-2)" }),
+                    ...(over ? { background: "var(--cal-danger-bg)", color: "var(--cal-danger-fg)", fontWeight: 600 } : { background: "var(--cal-surface-2)" }),
                   }}
                 >
                   {columnCounts[c.status_key]}
@@ -703,8 +708,8 @@ export default function TaskBoard({
                 }}
               >
                 {wipLimits[col.status_key] !== undefined && colTasks.length > wipLimits[col.status_key] && (
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-station-fg)", padding: "0 6px" }}>
-                    Over WIP limit · {(allTasksByColumn[col.status_key] ?? []).length} of {wipLimits[col.status_key]}
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--cal-danger-fg)", padding: "0 6px" }}>
+                    Over the limit: {(allTasksByColumn[col.status_key] ?? []).length}, and the most is {wipLimits[col.status_key]}
                   </span>
                 )}
                 {dropHere && (
@@ -719,7 +724,7 @@ export default function TaskBoard({
         </div>
         {canEdit && columns.length > 1 && (
           <p style={{ margin: 0, textAlign: "center", fontSize: 12, color: "var(--cal-muted)" }}>
-            Swipe for the next column · hold a card to move it
+            Swipe for the next column. Hold a card to move it.
           </p>
         )}
       </div>

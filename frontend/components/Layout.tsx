@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { Lock } from "lucide-react";
+import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/App";
 import { useFeatureFlags } from "@/lib/feature-flags";
 import { pageFor, useCanOpen } from "@/lib/navigation";
@@ -8,6 +7,7 @@ import SidebarNav from "./SidebarNav";
 import TopBar from "./TopBar";
 import PageContainer from "./PageContainer";
 import { MobileBottomNav } from "./MobileBottomNav";
+import { NotSwitchedOn } from "./NoSuchPage";
 import { OfflineBar } from "./OfflineBar";
 import { QuickAddButton } from "./QuickAddButton";
 import PWAInstallPrompt from "./PWAInstallPrompt";
@@ -17,45 +17,38 @@ import { useKeyboardShortcuts, SHORTCUTS } from "@/lib/useKeyboardShortcuts";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 
 // ── Keyboard shortcuts help modal ─────────────────────────────────────────────
 
+const Key = ({ children }: { children: string }) => (
+  <kbd className="min-w-7 rounded-md border border-border-strong bg-muted px-1.5 py-1 text-center font-mono text-xs leading-none font-semibold text-foreground">{children}</kbd>
+);
+
 function ShortcutsHelpModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const lines = [
+    { label: "⌘K", description: "Search people, pages and actions" },
+    ...SHORTCUTS.filter((s) => s.key !== "?"),
+    { label: "?", description: "Show or hide this list" },
+  ];
   return (
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            Keyboard Shortcuts
-            <span className="text-xs font-normal text-muted-foreground">
-              Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border text-[10px] font-mono">?</kbd> to toggle
-            </span>
-          </DialogTitle>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogDescription>They're off while you're typing in a box.</DialogDescription>
         </DialogHeader>
-        <div className="divide-y divide-border/50 -mx-1">
-          <div className="flex items-center justify-between px-1 py-2.5">
-            <span className="text-sm text-muted-foreground">Search people, pages and actions</span>
-            <kbd className="px-2 py-1 rounded bg-muted border border-border text-xs font-mono font-semibold text-foreground">⌘K</kbd>
-          </div>
-          {SHORTCUTS.filter(s => s.key !== "?").map(s => (
-            <div key={s.key} className="flex items-center justify-between px-1 py-2.5">
-              <span className="text-sm text-muted-foreground">{s.description}</span>
-              <kbd className="px-2 py-1 rounded bg-muted border border-border text-xs font-mono font-semibold text-foreground">
-                {s.label}
-              </kbd>
+        <dl className="divide-y divide-border/60">
+          {lines.map((line) => (
+            <div key={line.label} className="flex items-center justify-between gap-4 py-2 text-sm">
+              <dt>{line.description}</dt>
+              <dd className="shrink-0"><Key>{line.label}</Key></dd>
             </div>
           ))}
-          <div className="flex items-center justify-between px-1 py-2.5">
-            <span className="text-sm text-muted-foreground">Show / hide this panel</span>
-            <kbd className="px-2 py-1 rounded bg-muted border border-border text-xs font-mono font-semibold text-foreground">?</kbd>
-          </div>
-        </div>
-        <p className="text-[11px] text-muted-foreground mt-2">
-          Shortcuts are disabled while typing in any input field.
-        </p>
+        </dl>
       </DialogContent>
     </Dialog>
   );
@@ -76,17 +69,7 @@ function PageGate() {
   if (!seesAll && !isLoaded) return null;
   if (canOpen(pathname)) return <Outlet />;
 
-  const name = pageFor(pathname)?.name;
-  return (
-    <div className="mx-auto mt-10 flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-8 text-center">
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-muted text-muted-foreground">
-        <Lock className="h-5 w-5" />
-      </span>
-      <h1 className="text-lg font-semibold">{name ? `${name} isn't switched on yet` : "Not switched on yet"}</h1>
-      <p className="text-sm text-muted-foreground">Your Watch Commander is bringing the app in a bit at a time. This part will appear in your menu when it's ready.</p>
-      <Link to="/" className="mt-1 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground">Back to Home</Link>
-    </div>
-  );
+  return <NotSwitchedOn name={pageFor(pathname)?.name} />;
 }
 
 // ── Layout ────────────────────────────────────────────────────────────────────
@@ -135,9 +118,7 @@ export default function Layout() {
         onChangePassword={changePassword}
       />
 
-      <PageContainer sidebarExpanded={sidebarExpanded}>
-        <TopBar onSearch={openSearch} />
-        <OfflineBar />
+      <PageContainer sidebarExpanded={sidebarExpanded} bar={<><TopBar onSearch={openSearch} /><OfflineBar /></>}>
         <PageGate />
       </PageContainer>
 

@@ -6,12 +6,17 @@ import {
 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { assistant } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/App";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { parseReply, sourceTarget, sourceTitle, type ReplyBlock, type ReplyInline } from "@/lib/assistantText";
 import { ProposalCard } from "@/components/assistant/ProposalCard";
@@ -21,6 +26,7 @@ import {
   DOCUMENT_ACCEPT, MAX_DOCS, MAX_SEND_CHARS, documentKind, documentProblem, fileSizeLabel, readAsBase64,
 } from "@/lib/assistantFiles";
 import { DOC_CATEGORIES } from "@/lib/docCategories";
+import { glide } from "@/lib/glide";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
@@ -42,7 +48,7 @@ const MAX_SIDE = 2000;
 
 const SUGGESTIONS = [
   "What's the process when someone returns to work after sickness?",
-  "What BA sets do we have, and what's missing on the J4 — when did it go missing and which watch was on?",
+  "What BA sets do we have, and what's missing on the J4? When did it go missing, and which watch was on?",
   "Make this email short and save it to the knowledge base:",
   "Put this in my calendar with a reminder the day before (add a screenshot)",
   "Fill in the overtime claim form for my shift last Saturday, ready to email",
@@ -54,8 +60,8 @@ interface PendingDoc { name: string; size: number; data: string; save: boolean; 
 
 /** A red icon for a PDF, blue for Word, green for Excel. */
 function FileKindIcon({ name, className }: { name: string; className?: string }) {
-  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return <FileSpreadsheet className={cn("h-4 w-4 shrink-0 text-green-600", className)} aria-hidden="true" />;
-  return <FileText className={cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-blue-600" : "text-red-500", className)} aria-hidden="true" />;
+  if (/\.(xlsx|xlsm|xls)$/i.test(name)) return <FileSpreadsheet className={cn("h-4 w-4 shrink-0 text-success", className)} aria-hidden="true" />;
+  return <FileText className={cn("h-4 w-4 shrink-0", /\.(docx|docm|doc)$/i.test(name) ? "text-info" : "text-destructive", className)} aria-hidden="true" />;
 }
 
 /** A file in a sent message; one kept in Documents opens from there. */
@@ -223,7 +229,7 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
   };
   const cite = (n: number) => {
     setLit(n);
-    document.getElementById(`src-${item.text.length}-${n}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    document.getElementById(`src-${item.text.length}-${n}`)?.scrollIntoView({ block: "nearest", behavior: glide() });
   };
 
   return (
@@ -267,7 +273,7 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
         </div>
       )}
       {item.backup_model && (
-        <p className="text-[11px] text-muted-foreground">Answered by Claude's backup model — the main one declined this request.</p>
+        <p className="text-[11px] text-muted-foreground">Answered by Claude's backup model, because the main one declined this request.</p>
       )}
     </div>
   );
@@ -278,6 +284,7 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
 export default function AssistantPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const chatId = Number(params.get("chat")) || null;
   const [text, setText] = useState("");
@@ -294,8 +301,9 @@ export default function AssistantPage() {
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
-  const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => backend.assistant.status(), staleTime: 5 * 60_000 });
-  const chats = useQuery({ queryKey: CHATS_KEY, queryFn: async () => (await backend.assistant.listChats()).chats });
+  // Nothing on the page is missing without these two: the chats are behind their button, which says so itself.
+  const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => backend.assistant.status(), staleTime: 5 * 60_000, meta: { extra: true } });
+  const chats = useQuery({ queryKey: CHATS_KEY, queryFn: async () => (await backend.assistant.listChats()).chats, meta: { extra: true } });
   const chat = useQuery({
     queryKey: ["assistant-chat", chatId],
     queryFn: () => backend.assistant.getChat(chatId!),
@@ -303,6 +311,7 @@ export default function AssistantPage() {
     refetchInterval: (q) => (q.state.data?.chat.status === "working" ? 2000 : false),
   });
   const working = chat.data?.chat.status === "working";
+  const noChat = useRefusal(chat);
 
   // When a reply lands, refresh the list of chats and drop the local copy of what was sent.
   const wasWorking = useRef(false);
@@ -353,7 +362,7 @@ export default function AssistantPage() {
 
   const addPictures = async (list: File[]) => {
     const room = MAX_IMAGES - images.length;
-    if (list.length > room) toast({ title: `Up to ${MAX_IMAGES} screenshots at a time` });
+    if (list.length > room) toast({ variant: "info", title: `Up to ${MAX_IMAGES} screenshots at a time` });
     // Each on its own, so one picture the browser can't open doesn't lose the rest.
     const results = await Promise.allSettled(list.slice(0, Math.max(0, room)).map(readImage));
     const read = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
@@ -366,7 +375,7 @@ export default function AssistantPage() {
 
   const addDocuments = async (list: File[]) => {
     const room = MAX_DOCS - docs.length;
-    if (list.length > room) toast({ title: `Up to ${MAX_DOCS} files at a time` });
+    if (list.length > room) toast({ variant: "info", title: `Up to ${MAX_DOCS} files at a time` });
     const read: PendingDoc[] = [];
     for (const file of list.slice(0, Math.max(0, room))) {
       const problem = documentProblem(documentKind(file.name, file.type)!, file.size);
@@ -388,7 +397,7 @@ export default function AssistantPage() {
     const pictures = all.filter(isPictureFile);
     const documents = all.filter((f) => !isPictureFile(f) && documentKind(f.name, f.type));
     if (!pictures.length && !documents.length) {
-      toast({ title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file — or paste an email's text into the box." });
+      toast({ variant: "info", title: "That kind of file can't be added", description: "Add a screenshot or photo, or a PDF, Word (.docx) or Excel (.xlsx) file. Or paste an email's text into the box." });
       return;
     }
     if (pictures.length) await addPictures(pictures);
@@ -420,7 +429,7 @@ export default function AssistantPage() {
         <div>
           <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Answers say which SOP and page they're from. Anything to add — calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms — comes up as a card, and nothing's done until you press Confirm.
+            Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
           </p>
         </div>
         <div className="grid gap-2 text-left sm:grid-cols-2">
@@ -442,8 +451,9 @@ export default function AssistantPage() {
   } else {
     body = (
       <div className="space-y-5 pb-2">
-        {chat.isLoading && chatId && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading the chat…</p>}
-        {chat.isError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Couldn't load that chat. It may have been removed.</p>}
+        {noChat ? (
+          <p role="alert" className="text-sm text-muted-foreground">That chat isn't here any more. They're kept for 90 days.</p>
+        ) : didntLoad(chat) ? <DidntLoad what="The chat" of={chat} /> : !chat.data && chatId && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading the chat…</p>}
         {items.map((it, i) =>
           it.role === "user" ? (
             <div key={i} className="flex justify-end">
@@ -487,11 +497,11 @@ export default function AssistantPage() {
         {(working || send.isPending) && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {send.isPending ? "Sending…" : "Thinking — checking the SOPs and the hub…"}
+            {send.isPending ? "Sending…" : "Checking the SOPs and the hub…"}
           </p>
         )}
         {chat.data?.chat.status === "failed" && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-foreground">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1">{chat.data.chat.error || "The assistant couldn't answer. Try again."}</span>
             <Button size="sm" variant="outline" disabled={retry.isPending} onClick={() => retry.mutate()}>
@@ -510,23 +520,21 @@ export default function AssistantPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
-            <MessageSquareText className="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
-            Assistant
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">For WCs and CCs. Answers from the SOPs and the hub's own records.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setKnowledgeOpen(true)}><BookOpen className="mr-1.5 h-4 w-4" />Knowledge</Button>
-          <Button variant="outline" size="sm" onClick={() => setChatsOpen(true)}><History className="mr-1.5 h-4 w-4" />Chats</Button>
-          <Button size="sm" onClick={newChat} disabled={empty}><Plus className="mr-1.5 h-4 w-4" />New chat</Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Assistant"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setKnowledgeOpen(true)}><BookOpen />Knowledge</Button>
+            <Button variant="outline" size="sm" onClick={() => setChatsOpen(true)}><History />Chats</Button>
+            <Button size="sm" onClick={newChat} disabled={empty}><Plus />New chat</Button>
+          </>
+        }
+      >
+        For WCs and CCs. Answers from the SOPs and the hub's own records.
+      </PageHeader>
 
       {status.data?.switched_on === false && (
-        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-foreground">
           <p className="font-medium">Not switched on yet</p>
           <p className="mt-0.5 text-xs">An Anthropic API key needs adding in Encore Cloud as the secret <code className="font-mono">AnthropicApiKey</code>. Until then you can still upload SOPs and get them read.</p>
         </div>
@@ -574,19 +582,18 @@ export default function AssistantPage() {
                 </div>
                 {canSaveDocs ? (
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6 text-xs">
-                    <label className="flex cursor-pointer items-center gap-2 py-1">
+                    <label className="flex cursor-pointer items-center gap-2 py-1 pointer-coarse:min-h-11 pointer-coarse:py-0">
                       <Checkbox checked={d.save} onCheckedChange={(v) => updateDoc(i, { save: v === true })} />
                       Save to Documents for everyone
                     </label>
                     {d.save && (
-                      <select
-                        value={d.category} onChange={(e) => updateDoc(i, { category: e.target.value })}
-                        aria-label={`Category for ${d.name}`}
-                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                      >
-                        <option value="">No category</option>
-                        {DOC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                      </select>
+                      <Select value={d.category || "none"} onValueChange={(v) => { if (v) updateDoc(i, { category: v === "none" ? "" : v }); }}>
+                        <SelectTrigger size="sm" aria-label={`Category for ${d.name}`} className="max-w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No category</SelectItem>
+                          {DOC_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     )}
                     {!d.save && <span className="text-muted-foreground">Only read in this chat</span>}
                   </div>
@@ -627,7 +634,7 @@ export default function AssistantPage() {
             maxLength={30000}
             placeholder={working ? "Wait for the reply…" : "Ask a question, paste an email, or add a screenshot or file"}
             aria-label="Message"
-            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
+            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent dark:bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0 sm:text-sm"
           />
           <Button type="submit" size="icon" className="shrink-0" disabled={!canSend} aria-label="Send">
             {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -636,35 +643,42 @@ export default function AssistantPage() {
       </form>
 
       <Dialog open={chatsOpen} onOpenChange={setChatsOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent pinned className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Your chats</DialogTitle>
             <DialogDescription>Only you see these. They're kept for 90 days.</DialogDescription>
           </DialogHeader>
-          {(chats.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No chats yet.</p>
-          ) : (
-            <ul className="-mx-2 max-h-[60vh] divide-y divide-border/60 overflow-y-auto">
-              {(chats.data ?? []).map((c) => (
-                <li key={c.id} className="flex items-center gap-2 px-2">
-                  <button
-                    type="button"
-                    className={cn("min-w-0 flex-1 py-2.5 text-left", c.id === chatId && "font-semibold")}
-                    onClick={() => { setParams({ chat: String(c.id) }); setChatsOpen(false); }}
-                  >
-                    <span className="block truncate text-sm">{c.title}</span>
-                    <span className="block text-xs text-muted-foreground">{ago(c.updated_at)}{c.status === "working" ? " · replying…" : c.status === "failed" ? " · didn't finish" : ""}</span>
-                  </button>
-                  <Button
-                    size="icon" variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete the chat ${c.title}`}
-                    onClick={() => { if (confirm("Delete this chat?")) removeChat.mutate(c.id); }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <DialogBody className="p-0">
+            {didntLoad(chats) ? (
+              <DidntLoad what="Your chats" of={chats} className="px-5 py-10 text-center" />
+            ) : !chats.data?.length ? (
+              <p className="px-5 py-10 text-center text-sm text-muted-foreground">{chats.data ? "No chats yet." : "Loading…"}</p>
+            ) : (
+              <ul className="divide-y divide-border/60">
+                {chats.data.map((c) => (
+                  <li key={c.id} className={cn("flex items-center gap-1 pr-2", c.id === chatId && "bg-brand-soft/60")}>
+                    <button
+                      type="button"
+                      aria-current={c.id === chatId || undefined}
+                      className="min-w-0 flex-1 py-2.5 pl-5 text-left hover:bg-muted/50"
+                      onClick={() => { setParams({ chat: String(c.id) }); setChatsOpen(false); }}
+                    >
+                      <span className="block truncate text-sm font-medium">{c.title}</span>
+                      <span className={cn("block text-xs text-muted-foreground", c.status === "failed" && "text-warning")}>
+                        {c.status === "working" ? "Replying now" : c.status === "failed" ? `Didn't finish, ${ago(c.updated_at)}` : ago(c.updated_at)}
+                      </span>
+                    </button>
+                    <Button
+                      size="icon" variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete the chat ${c.title}`}
+                      onClick={async () => { if (await confirm({ title: "Delete this chat?", body: c.title, yes: "Delete" })) removeChat.mutate(c.id); }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DialogBody>
         </DialogContent>
       </Dialog>
 

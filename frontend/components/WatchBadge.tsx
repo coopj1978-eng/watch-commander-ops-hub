@@ -1,32 +1,24 @@
 import type { WatchUnit } from "~backend/profile/types";
-import { Badge } from "./ui/badge";
+import { cn } from "@/lib/utils";
 
-interface WatchBadgeProps {
-  watch: WatchUnit | string;
-  className?: string;
-}
-
-const watchColors: Record<string, string> = {
-  Green: "bg-green-600 text-white border-green-600",
-  Red: "bg-red-600 text-white border-red-600",
-  White: "bg-gray-100 text-gray-900 border-gray-300 dark:bg-gray-700/50 dark:text-gray-100 dark:border-gray-500",
-  Blue: "bg-blue-600 text-white border-blue-600",
-  Amber: "bg-amber-500 text-white border-amber-500",
-};
-
-export function WatchBadge({ watch, className }: WatchBadgeProps) {
-  const colorClass = watchColors[watch] || "bg-gray-500 text-white";
-  
+/**
+ * Which watch someone or something belongs to: the watch's dot and its name.
+ * It was a solid block of colour, the loudest thing on a list where it's the
+ * same on every line (Dec 2026).
+ */
+export function WatchBadge({ watch, className }: { watch: WatchUnit | string; className?: string }) {
   return (
-    <Badge className={`${colorClass} ${className || ""}`}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", className)}>
+      <WatchDot watch={watch} size="sm" />
       {watch}
-    </Badge>
+    </span>
   );
 }
 
 interface WatchDotProps {
   watch: WatchUnit | string;
   size?: "sm" | "md" | "lg";
+  className?: string;
 }
 
 const dotSizes = {
@@ -43,11 +35,6 @@ const dotColors: Record<string, string> = {
   Amber: "bg-amber-500",
 };
 
-export function WatchDot({ watch, size = "md" }: WatchDotProps) {
-  const colorClass = dotColors[watch] || "bg-gray-500";
-  const sizeClass = dotSizes[size];
-  
-  return (
-    <span className={`inline-block rounded-full ${colorClass} ${sizeClass}`} />
-  );
+export function WatchDot({ watch, size = "md", className }: WatchDotProps) {
+  return <span aria-hidden="true" className={cn("inline-block shrink-0 rounded-full", dotColors[watch] || "bg-gray-500", dotSizes[size], className)} />;
 }

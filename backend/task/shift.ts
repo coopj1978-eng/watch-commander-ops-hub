@@ -1,16 +1,19 @@
 import { api, APIError, Query } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
 import db from "../db";
-import { CHECKS_LEAD_MS, cardPreview, comesUpAt, ensureStationChecks, loadCheckTemplates, planStationChecks } from "../lib/stationChecks";
+import { CHECKS_LEAD_MS, cardPreview, comesUpAt, ensureStationChecks, loadCheckTemplates, planStationChecks, retiredBy, type CheckTemplate } from "../lib/stationChecks";
 import { referenceCardPlans } from "../lib/referenceRota";
 import { sendBackToWorkReminders } from "../lib/backToWork";
-import { addDaysIso, shiftSlot, slotAt, slotForWatch, ukParts, watchForSlot, type SlotType } from "../lib/shiftRota";
+import { addDaysIso, shiftSlot, slotAt, slotForWatch, ukInstant, ukParts, watchForSlot, type ShiftSlot, type SlotType } from "../lib/shiftRota";
+import { taskVisibleSql } from "../lib/taskPrivacy";
 import type { Task } from "./types";
 
 // The shift board (Oct 2026): everything the watch on duty should see this
 // shift — station checks (from templates), "needs doing" handover lines from
 // earlier shifts, the watch's own tasks due by the end of the shift
 // (unfinished ones from earlier shifts roll on by themselves) and the
-// calendar's tasks for the day. Done shows only this shift's work.
+// calendar's tasks for the day. Done shows only this shift's work. A task
+// somebody gave themselves is on nobody's board but theirs (lib/taskPrivacy).
 
 interface ShiftBoardRequest {
   /** A watch's own board (its current or next shift). Default: the watch on duty now. */
@@ -48,6 +51,7 @@ export interface ShiftTask extends Task {
   /** A reference / all-watches card's link, e.g. the shared spreadsheet. */
   link_url?: string;
   completed_by_name?: string;
+  assigned_to_name?: string;
 }
 
 export interface ShiftBoardResponse {
@@ -69,9 +73,112 @@ function checkFreq(perShift: boolean | null, rrule: string | null, routineSlot?:
   return "repeat";
 }
 
+/** A task and what its card needs: who's on it, the template it came from and who handed it over. */
+const CARD_ROWS = `SELECT t.* /* tasks v104 */, u.name AS completed_by_name, giv.name AS assigned_to_name,
+              tt.per_shift, tt.rrule AS template_rrule, tt.routine_slot, tt.routine_rule, tt.reference_no, tt.reference_cadence, tt.link_url,
+              i.template_id AS instance_template, i.generated_for_date AS instance_date, i.generated_for_shift AS instance_shift,
+              ho.watch AS ho_watch, ho.shift_type AS ho_type, ho.shift_date AS ho_date
+       FROM tasks t
+       LEFT JOIN task_template_instances i ON i.task_id = t.id
+       LEFT JOIN task_templates tt ON tt.id = i.template_id
+       LEFT JOIN users u ON u.id = t.completed_by
+       LEFT JOIN users giv ON giv.id = t.assigned_to_user_id
+       LEFT JOIN handover_items hi ON hi.task_id = t.id
+       LEFT JOIN handovers ho ON ho.id = hi.handover_id`;
+
+interface BoardFor {
+  start: Date;
+  end: Date;
+  watch: string | null;
+  /** Whose board: a task somebody gave themselves is only on theirs. */
+  me: string;
+  /** With the station's own checks and handover lines. A watch's next shift has them once it's near. */
+  station: boolean;
+  /**
+   * Looking ahead: the watch's jobs due from here to the end of the shift are
+   * kept once they're done, so one ticked off early shows as done.
+   */
+  doneFrom?: Date;
+}
+
+/** What's on a watch's board for a shift. */
+async function boardRows(b: BoardFor): Promise<any[]> {
+  return db.rawQueryAll<any>(
+    `${CARD_ROWS}
+       WHERE ${taskVisibleSql("$5")} AND (
+         -- The station's checks and handover lines: on the board of the watch on
+         -- duty, and of the watch coming on once its shift is near (its checks
+         -- are made ahead). A card shows from its shift's start (available_at),
+         -- so the next shift's checks aren't on the watch going off's board (not
+         -- even once ticked off early), and a check due by the start isn't on
+         -- the board of the watch coming on.
+         ($1::boolean AND t.source_type IN ('template', 'handover') AND t.watch_unit IS NULL AND (
+            (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3
+               AND (t.source_type <> 'template' OR t.due_at IS NULL OR t.due_at > $2))
+            OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
+               AND (t.completed_at >= $2 OR t.available_at >= $2))))
+         OR
+         ($4::text IS NOT NULL AND LOWER(t.watch_unit) = LOWER($4::text) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover' AND (
+            (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
+            OR (t.status = 'Done' AND (t.completed_at >= $2 OR (t.due_at >= $6::timestamptz AND t.due_at < $3)))))
+         OR
+         -- A task given to one of this watch's people from another watch's board
+         -- shows on theirs too (John, Nov 2026).
+         ($4::text IS NOT NULL AND t.assigned_to_user_id IS NOT NULL
+            AND LOWER(COALESCE(t.watch_unit, '')) <> LOWER($4::text)
+            AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'
+            AND EXISTS (SELECT 1 FROM users au WHERE au.id = t.assigned_to_user_id AND LOWER(au.watch_unit) = LOWER($4::text))
+            AND (
+              (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
+              OR (t.status = 'Done' AND (t.completed_at >= $2 OR (t.due_at >= $6::timestamptz AND t.due_at < $3)))))
+         OR
+         -- A routine card stays with the watch it came round for, on every shift
+         -- of theirs, until they've done it or its time is up (lib/stationChecks).
+         ($4::text IS NOT NULL AND t.source_type = 'template' AND LOWER(t.watch_unit) = LOWER($4::text) AND (
+            (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3)
+            OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
+               AND (t.completed_at >= $2 OR t.available_at >= $2))))
+       )
+       ORDER BY t.position ASC, t.created_at ASC`,
+    b.station, b.start, b.end, b.watch, b.me, b.doneFrom ?? null
+  );
+}
+
+/** A row read out as the card the pages draw. */
+function toShiftTask(t: any): ShiftTask {
+  const { per_shift, template_rrule, routine_slot, routine_rule, reference_no, reference_cadence, link_url, instance_template, instance_date, instance_shift, ho_watch, ho_type, ho_date, ...rest } = t;
+  const kind: ShiftTask["kind"] =
+    t.source_type === "template" ? "check"
+    : t.source_type === "handover" ? "handover"
+    : t.source_type === "station_event" || t.calendar_event_id ? "calendar" : "watch";
+  const hoDate = ho_date ? new Date(ho_date instanceof Date ? ho_date.toISOString().slice(0, 10) + "T12:00:00Z" : String(ho_date).slice(0, 10) + "T12:00:00Z") : null;
+  return {
+    ...rest,
+    checklist: typeof t.checklist === "string" ? JSON.parse(t.checklist) : t.checklist,
+    attachments: Array.isArray(t.attachments) ? t.attachments : (t.attachments ?? undefined),
+    tags: Array.isArray(t.tags) ? t.tags : (t.tags ?? undefined),
+    completed_by_name: t.completed_by_name ?? undefined,
+    assigned_to_name: t.assigned_to_name ?? undefined,
+    kind,
+    check_freq: kind === "check" ? checkFreq(per_shift, template_rrule ?? t.rrule, routine_slot) : undefined,
+    routine_slot: kind === "check" ? (routine_slot ?? undefined) : undefined,
+    routine_rule: kind === "check" && routine_slot ? (routine_rule ?? "weekly") : undefined,
+    reference_no: kind === "check" ? (reference_no ?? undefined) : undefined,
+    reference_cadence: kind === "check" ? (reference_cadence ?? undefined) : undefined,
+    reference_period: kind === "check" && reference_no != null && instance_date
+      ? (instance_date instanceof Date ? instance_date.toISOString() : String(instance_date)).slice(0, 10)
+      : undefined,
+    link_url: kind === "check" ? (link_url ?? undefined) : undefined,
+    handover_from: kind === "handover" && ho_watch
+      ? `${ho_watch} Watch · ${ho_type} ${hoDate ? hoDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }) : ""}`.trim()
+      : undefined,
+  };
+}
+
 export const shiftBoard = api<ShiftBoardRequest, ShiftBoardResponse>(
   { auth: true, expose: true, method: "GET", path: "/api/tasks/shift" },
   async (req) => {
+    const auth = getAuthData()!;
     // Make sure this shift's station checks exist (the hourly job also does).
     await ensureStationChecks().catch(() => undefined);
     // Back to work reminders for anyone whose first shift back has started.
@@ -95,94 +202,23 @@ export const shiftBoard = api<ShiftBoardRequest, ShiftBoardResponse>(
       }
     }
 
-    const rows = await db.rawQueryAll<any>(
-      `SELECT t.*, u.name AS completed_by_name, tt.per_shift, tt.rrule AS template_rrule, tt.routine_slot, tt.routine_rule, tt.reference_no, tt.reference_cadence, tt.link_url,
-              i.generated_for_date AS instance_date, ho.watch AS ho_watch, ho.shift_type AS ho_type, ho.shift_date AS ho_date
-       FROM tasks t
-       LEFT JOIN task_template_instances i ON i.task_id = t.id
-       LEFT JOIN task_templates tt ON tt.id = i.template_id
-       LEFT JOIN users u ON u.id = t.completed_by
-       LEFT JOIN handover_items hi ON hi.task_id = t.id
-       LEFT JOIN handovers ho ON ho.id = hi.handover_id
-       WHERE (
-         -- The station's checks and handover lines: on the board of the watch on
-         -- duty, and of the watch coming on once its shift is near (its checks
-         -- are made ahead). A card shows from its shift's start (available_at),
-         -- so the next shift's checks aren't on the watch going off's board (not
-         -- even once ticked off early), and a check due by the start isn't on
-         -- the board of the watch coming on.
-         ($1::boolean AND t.source_type IN ('template', 'handover') AND t.watch_unit IS NULL AND (
-            (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3
-               AND (t.source_type <> 'template' OR t.due_at IS NULL OR t.due_at > $2))
-            OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
-               AND (t.completed_at >= $2 OR t.available_at >= $2))))
-         OR
-         ($4::text IS NOT NULL AND LOWER(t.watch_unit) = LOWER($4::text) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover' AND (
-            (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
-            OR (t.status = 'Done' AND t.completed_at >= $2)))
-         OR
-         -- A task given to one of this watch's people from another watch's board
-         -- shows on theirs too (John, Nov 2026).
-         ($4::text IS NOT NULL AND t.assigned_to_user_id IS NOT NULL
-            AND LOWER(COALESCE(t.watch_unit, '')) <> LOWER($4::text)
-            AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'
-            AND EXISTS (SELECT 1 FROM users au WHERE au.id = t.assigned_to_user_id AND LOWER(au.watch_unit) = LOWER($4::text))
-            AND (
-              (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
-              OR (t.status = 'Done' AND t.completed_at >= $2)))
-         OR
-         -- A routine card stays with the watch it came round for, on every shift
-         -- of theirs, until they've done it or its time is up (lib/stationChecks).
-         ($4::text IS NOT NULL AND t.source_type = 'template' AND LOWER(t.watch_unit) = LOWER($4::text) AND (
-            (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3)
-            OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
-               AND (t.completed_at >= $2 OR t.available_at >= $2))))
-       )
-       ORDER BY t.position ASC, t.created_at ASC`,
-      // A watch's next shift shows the station's checks once it's near.
-      shift.on_duty || new Date(shift.start).getTime() - now.getTime() <= CHECKS_LEAD_MS,
-      shift.start, shift.end, shift.watch
-    );
-
-    const tasks: ShiftTask[] = rows.map((t) => {
-      const { per_shift, template_rrule, routine_slot, routine_rule, reference_no, reference_cadence, link_url, instance_date, ho_watch, ho_type, ho_date, ...rest } = t;
-      const kind: ShiftTask["kind"] =
-        t.source_type === "template" ? "check"
-        : t.source_type === "handover" ? "handover"
-        : t.source_type === "station_event" || t.calendar_event_id ? "calendar" : "watch";
-      const hoDate = ho_date ? new Date(ho_date instanceof Date ? ho_date.toISOString().slice(0, 10) + "T12:00:00Z" : String(ho_date).slice(0, 10) + "T12:00:00Z") : null;
-      return {
-        ...rest,
-        checklist: typeof t.checklist === "string" ? JSON.parse(t.checklist) : t.checklist,
-        attachments: Array.isArray(t.attachments) ? t.attachments : (t.attachments ?? undefined),
-        tags: Array.isArray(t.tags) ? t.tags : (t.tags ?? undefined),
-        completed_by_name: t.completed_by_name ?? undefined,
-        kind,
-        check_freq: kind === "check" ? checkFreq(per_shift, template_rrule ?? t.rrule, routine_slot) : undefined,
-        routine_slot: kind === "check" ? (routine_slot ?? undefined) : undefined,
-        routine_rule: kind === "check" && routine_slot ? (routine_rule ?? "weekly") : undefined,
-        reference_no: kind === "check" ? (reference_no ?? undefined) : undefined,
-        reference_cadence: kind === "check" ? (reference_cadence ?? undefined) : undefined,
-        reference_period: kind === "check" && reference_no != null && instance_date
-          ? (instance_date instanceof Date ? instance_date.toISOString() : String(instance_date)).slice(0, 10)
-          : undefined,
-        link_url: kind === "check" ? (link_url ?? undefined) : undefined,
-        handover_from: kind === "handover" && ho_watch
-          ? `${ho_watch} Watch · ${ho_type} ${hoDate ? hoDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }) : ""}`.trim()
-          : undefined,
-      };
+    const rows = await boardRows({
+      start: shift.start, end: shift.end, watch: shift.watch, me: auth.userID,
+      station: shift.on_duty || new Date(shift.start).getTime() - now.getTime() <= CHECKS_LEAD_MS,
     });
-
-    return { shift, on_duty_watch: onDuty?.watch ?? null, tasks };
+    return { shift, on_duty_watch: onDuty?.watch ?? null, tasks: rows.map(toShiftTask) };
   }
 );
 
 // ─── Any shift, looked at ahead or back ──────────────────────────────────────
 // John, Dec 2026: "I need a way to scroll through each shift to see what we
-// have that day." The Tasks page's shift strip asks for one shift at a time:
-// the checks, routine and reference cards it brings (made ones with how they
-// went; ones still to come worked out from the templates) and the watch's
-// own tasks on its board. The page adds the calendar's events itself.
+// have that day", then "click on the tomorrow button or next shift and it
+// should bring everything up in full, tick box, calendar entries, training
+// etc." The Tasks page asks for one shift at a time. A shift to come has what
+// its board will have: the cards already up that will still be there, whole
+// and tickable, and the checks still to come, worked out from their templates
+// with every line. One that's over has how its checks went and what was done.
+// The page adds the calendar's events and the training itself.
 
 interface ShiftPlanRequest {
   /** The day the shift starts, YYYY-MM-DD (a night belongs to the day it began). */
@@ -192,7 +228,7 @@ interface ShiftPlanRequest {
 }
 
 export interface PlanItem {
-  kind: "check" | "routine" | "reference" | "watch";
+  kind: "check" | "routine" | "reference" | "watch" | "handover";
   title: string;
   /** NotStarted / InProgress / Done / Missed (or a board column) for a card that's been made; "Coming" for one still to come up. */
   status: string;
@@ -204,11 +240,11 @@ export interface PlanItem {
   watch?: string | null;
   assigned_to_name?: string | null;
   completed_by_name?: string | null;
-  /** A watch task due before this shift starts, still to do. */
+  /** Still to do from before this shift: a job due before it starts, or a check that came up on an earlier one. */
   carried?: boolean;
-  /** The card, for one that's been made (opens it). */
-  task?: Task | null;
-  /** For a card still to come: what it will hold and when it comes up, so it can be opened before then. */
+  /** The card, for one that's been made: it can be ticked and opened. */
+  task?: ShiftTask | null;
+  /** For a card still to come: what it will hold and when it comes up, so it can be seen before then. */
   preview?: PlanPreview | null;
 }
 
@@ -220,6 +256,16 @@ export interface PlanPreview {
   checklist: PreviewLine[];
   /** The card's links: the address, or a name and the address on two lines. */
   links: string[];
+  priority: string;
+  /** For the header, as it will be on the board. */
+  routine_slot: string | null;
+  routine_rule: string | null;
+  cover: string | null;
+  link_url: string | null;
+  /** A reference duty card: which reference, how often, and the first day of the period it's for. */
+  reference_no: number | null;
+  reference_cadence: string | null;
+  reference_period: string | null;
 }
 
 export interface PreviewLine {
@@ -237,9 +283,131 @@ export interface ShiftPlanResponse {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+const isRoutine = (slot: string | null | undefined) => !!slot && slot !== "every";
+
+/** One card on the plan: which list it goes in, and whether it's left from before the shift. */
+function planItem(t: ShiftTask & { available_at?: Date | null }, start: Date): PlanItem {
+  const kind: PlanItem["kind"] =
+    t.kind === "handover" ? "handover"
+    : t.kind !== "check" ? "watch"
+    : t.reference_no != null ? "reference"
+    : isRoutine(t.routine_slot) ? "routine" : "check";
+  // A watch's job is left from before once its due date is; a check or a
+  // handover line once it came up on an earlier shift.
+  const since = kind === "watch" ? t.due_at : t.available_at ?? t.created_at;
+  return {
+    kind, title: t.title, status: t.status, task_id: Number(t.id), check_freq: t.check_freq, due_at: t.due_at ?? null,
+    watch: kind === "routine" || kind === "reference" ? t.watch_unit ?? null : null,
+    assigned_to_name: t.assigned_to_name ?? null, completed_by_name: t.completed_by_name ?? null,
+    carried: t.status !== "Done" && t.status !== "Missed" && !!since && new Date(since) < start,
+    task: t,
+  };
+}
+
+/** A card still to come: its template's lines, links and header, and when it comes up. */
+function comingItem(kind: PlanItem["kind"], title: string, t: CheckTemplate, c: { freq: string; due: Date; watch: string | null; at: Date; period?: string }): PlanItem {
+  return {
+    kind, title, status: "Coming", check_freq: c.freq, due_at: c.due, watch: c.watch,
+    preview: {
+      ...cardPreview(t, c.at),
+      reference_no: t.reference_no ?? null,
+      reference_cadence: t.reference_no != null ? t.reference_cadence : null,
+      reference_period: c.period ?? null,
+    },
+  };
+}
+
+/** The reference cards that come up on a shift: on the 1st Day of the holding watch's last tour of the period. */
+function referencesComing(templates: CheckTemplate[], slot: ShiftSlot) {
+  if (slot.type !== "day") return [];
+  return templates.flatMap((t) => {
+    if (t.reference_no === null) return [];
+    return referenceCardPlans(t.reference_no, t.reference_cadence ?? "", slot.date)
+      .filter((plan) => plan.tourStart === slot.date)
+      .map((plan) => ({ template: t, plan, key: t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref" }));
+  });
+}
+
+/** On now or still to come: everything its board has or will have. */
+async function itemsAhead(slot: ShiftSlot, watch: string | null, me: string, when: "now" | "ahead"): Promise<PlanItem[]> {
+  const rows = await boardRows({
+    start: slot.start, end: slot.end, watch, me, station: true,
+    doneFrom: when === "ahead" ? ukInstant(slot.date, 0) : undefined,
+  });
+  const seen = new Set<number>();
+  const items = rows
+    .filter((r) => {
+      if (seen.has(Number(r.id))) return false;
+      seen.add(Number(r.id));
+      // What's up now but will have run out by then isn't on that shift.
+      return when === "now" || !retiredBy({ ...r, shift_key: r.instance_shift, for_date: r.instance_date }, slot);
+    })
+    .map((r) => planItem(toShiftTask(r), slot.start));
+
+  // Still to come: what the templates will make for it.
+  const templates = await loadCheckTemplates();
+  const made = await db.rawQueryAll<{ template_id: number; shift_key: string }>(
+    `SELECT template_id::int AS template_id, generated_for_shift AS shift_key FROM task_template_instances
+     WHERE generated_for_date = $1 AND generated_for_shift IN ($2, '')`,
+    slot.date, slot.type
+  );
+  const have = new Set(made.map((m) => `${m.template_id}|${m.shift_key}`));
+  for (const p of planStationChecks(templates, slot)) {
+    if (have.has(`${p.template.id}|${p.shiftKey}`)) continue;
+    items.push(comingItem(isRoutine(p.template.routine_slot) ? "routine" : "check", p.title, p.template, {
+      freq: checkFreq(p.template.per_shift, p.template.rrule, p.template.routine_slot),
+      due: p.due, watch: p.owner, at: comesUpAt(slot.date, p.shiftKey),
+    }));
+  }
+  for (const { template, plan, key } of referencesComing(templates, slot)) {
+    const card = await db.rawQueryRow<{ task_id: number }>(
+      `SELECT task_id FROM task_template_instances WHERE template_id = $1 AND generated_for_date = $2 AND generated_for_shift = $3`,
+      template.id, plan.period.start, key
+    );
+    if (card) continue;
+    items.push(comingItem("reference", template.title_template, template, {
+      freq: template.reference_cadence ?? "", due: plan.due, watch: plan.watch, period: plan.period.start,
+      // Made on the 1st Day of the tour, with the day's checks.
+      at: comesUpAt(slot.date, "day"),
+    }));
+  }
+  return items;
+}
+
+/** Over: how the checks made for it went, and what the watch finished on it. */
+async function itemsPast(slot: ShiftSlot, watch: string | null, me: string): Promise<PlanItem[]> {
+  const refs = referencesComing(await loadCheckTemplates(), slot);
+  const checks = await db.rawQueryAll<any>(
+    `${CARD_ROWS}
+       WHERE (i.generated_for_date = $1 AND i.generated_for_shift IN ($2, ''))
+          OR (i.template_id = ANY($3::bigint[]) AND to_char(i.generated_for_date, 'YYYY-MM-DD') = ANY($4::text[]) AND i.generated_for_shift LIKE 'ref%')
+       ORDER BY t.position ASC, t.id ASC`,
+    slot.date, slot.type, refs.map((r) => r.template.id), refs.map((r) => r.plan.period.start)
+  );
+  // The report to the SC has a card for each watch: only the one that came up on this shift.
+  const wanted = new Set(refs.map((r) => `${r.template.id}|${r.plan.period.start}|${r.key}`));
+  const items = checks
+    .map((r) => ({ r, t: toShiftTask(r) }))
+    .filter(({ r, t }) => !String(r.instance_shift).startsWith("ref") || wanted.has(`${r.instance_template}|${t.reference_period}|${r.instance_shift}`))
+    .map(({ t }) => planItem(t, slot.start));
+
+  if (watch) {
+    const done = await db.rawQueryAll<any>(
+      `${CARD_ROWS}
+         WHERE LOWER(t.watch_unit) = LOWER($1) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'
+           AND ${taskVisibleSql("$4")} AND t.status = 'Done' AND t.completed_at >= $2 AND t.completed_at < $3
+         ORDER BY t.completed_at LIMIT 100`,
+      watch, slot.start, slot.end, me
+    );
+    items.push(...done.map((r) => planItem(toShiftTask(r), slot.start)));
+  }
+  return items;
+}
+
 export const shiftPlan = api<ShiftPlanRequest, ShiftPlanResponse>(
   { auth: true, expose: true, method: "GET", path: "/api/tasks/shift-plan" },
   async (req) => {
+    const auth = getAuthData()!;
     const date = String(req.date ?? "");
     const type = req.type === "night" ? "night" : req.type === "day" ? "day" : null;
     if (!ISO_DATE.test(date) || !type) throw APIError.invalidArgument("Give the shift's date (YYYY-MM-DD) and day or night.");
@@ -257,112 +425,9 @@ export const shiftPlan = api<ShiftPlanRequest, ShiftPlanResponse>(
       label: onDuty?.label ?? (type === "day" ? "Day shift" : "Night shift"),
       start: slot.start, end: slot.end, on_duty: when === "now",
     };
-
-    // Cards made for this shift (a once-a-day card is on both of the day's shifts).
-    const made = await db.rawQueryAll<{
-      id: number; title: string; status: string; due_at: Date | null; watch_unit: string | null; tags: string[] | null;
-      completed_by_name: string | null; assigned_to_name: string | null; template_id: number; generated_for_shift: string;
-      per_shift: boolean | null; rrule: string | null; routine_slot: string | null;
-    }>(
-      `SELECT t.id::int AS id, t.title, t.status, t.due_at, t.watch_unit, t.tags, cu.name AS completed_by_name, au.name AS assigned_to_name,
-              i.template_id::int AS template_id, i.generated_for_shift, tt.per_shift, COALESCE(tt.rrule, t.rrule) AS rrule, tt.routine_slot
-       FROM task_template_instances i
-       JOIN tasks t ON t.id = i.task_id
-       LEFT JOIN task_templates tt ON tt.id = i.template_id
-       LEFT JOIN users cu ON cu.id = t.completed_by
-       LEFT JOIN users au ON au.id = t.assigned_to_user_id
-       WHERE i.generated_for_date = $1 AND i.generated_for_shift IN ($2, '')
-       ORDER BY t.position ASC, t.id ASC`,
-      date, type
-    );
-    const items: PlanItem[] = made.map((r) => {
-      const routine = !!r.routine_slot && r.routine_slot !== "every";
-      return {
-        kind: routine ? "routine" : "check",
-        title: r.title, status: r.status, task_id: r.id,
-        check_freq: checkFreq(r.per_shift, r.rrule, r.routine_slot),
-        due_at: r.due_at, watch: routine ? r.watch_unit : null,
-        assigned_to_name: r.assigned_to_name, completed_by_name: r.completed_by_name,
-      };
-    });
-
-    // Still to come: what the templates will make for it.
-    const templates = await loadCheckTemplates();
-    if (when !== "past") {
-      const have = new Set(made.map((r) => `${r.template_id}|${r.generated_for_shift}`));
-      for (const p of planStationChecks(templates, slot)) {
-        if (have.has(`${p.template.id}|${p.shiftKey}`)) continue;
-        const routine = !!p.template.routine_slot && p.template.routine_slot !== "every";
-        items.push({
-          kind: routine ? "routine" : "check", title: p.title, status: "Coming",
-          check_freq: checkFreq(p.template.per_shift, p.template.rrule, p.template.routine_slot),
-          due_at: p.due, watch: p.owner,
-          preview: cardPreview(p.template, comesUpAt(slot.date, p.shiftKey)),
-        });
-      }
-    }
-
-    // Reference cards come up on the 1st Day of the holding watch's last tour of the period.
-    if (type === "day") {
-      for (const t of templates) {
-        if (t.reference_no === null) continue;
-        const cadence = t.reference_cadence ?? "";
-        for (const plan of referenceCardPlans(t.reference_no, cadence, date)) {
-          if (plan.tourStart !== date) continue;
-          const key = t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref";
-          const card = await db.rawQueryRow<{ id: number; status: string; completed_by_name: string | null; assigned_to_name: string | null }>(
-            `SELECT t.id::int AS id, t.status, cu.name AS completed_by_name, au.name AS assigned_to_name
-             FROM task_template_instances i JOIN tasks t ON t.id = i.task_id
-             LEFT JOIN users cu ON cu.id = t.completed_by
-             LEFT JOIN users au ON au.id = t.assigned_to_user_id
-             WHERE i.template_id = $1 AND i.generated_for_date = $2 AND i.generated_for_shift = $3`,
-            t.id, plan.period.start, key
-          );
-          if (!card && when === "past") continue;
-          items.push({
-            kind: "reference", title: t.title_template, status: card?.status ?? "Coming", task_id: card?.id ?? null,
-            check_freq: cadence, due_at: plan.due, watch: plan.watch,
-            assigned_to_name: card?.assigned_to_name ?? null, completed_by_name: card?.completed_by_name ?? null,
-            // Made on the 1st Day of the tour, with the day's checks.
-            preview: card ? null : cardPreview(t, comesUpAt(date, "day")),
-          });
-        }
-      }
-    }
-
-    // The watch's own tasks: what's on its board that shift — due by its end
-    // (earlier ones carried) — or, once it's over, what was done on it.
-    if (onDuty) {
-      type Row = { id: number; title: string; status: string; due_at: Date | null; completed_by_name: string | null; assigned_to_name: string | null };
-      const cols = `t.id::int AS id, t.title, t.status, t.due_at, cu.name AS completed_by_name, au.name AS assigned_to_name
-        FROM tasks t LEFT JOIN users cu ON cu.id = t.completed_by LEFT JOIN users au ON au.id = t.assigned_to_user_id
-        WHERE LOWER(t.watch_unit) = LOWER($1) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'`;
-      const tasks = when === "past"
-        ? await db.rawQueryAll<Row>(
-            `SELECT ${cols} AND t.status = 'Done' AND t.completed_at >= $2 AND t.completed_at < $3 ORDER BY t.completed_at LIMIT 100`,
-            onDuty.watch, slot.start, slot.end
-          )
-        : await db.rawQueryAll<Row>(
-            `SELECT ${cols} AND t.status NOT IN ('Done', 'Missed') AND t.due_at IS NOT NULL AND t.due_at < $2 ORDER BY t.due_at, t.id LIMIT 100`,
-            onDuty.watch, slot.end
-          );
-      for (const t of tasks) {
-        items.push({
-          kind: "watch", title: t.title, status: t.status, task_id: t.id, due_at: t.due_at,
-          assigned_to_name: t.assigned_to_name, completed_by_name: t.completed_by_name,
-          carried: when !== "past" && !!t.due_at && new Date(t.due_at) < slot.start,
-        });
-      }
-    }
-
-    // The cards themselves, so tapping a line opens it.
-    const ids = items.map((i) => i.task_id).filter((id): id is number => typeof id === "number");
-    if (ids.length) {
-      const full = await db.rawQueryAll<Task>(`SELECT * /* tasks v102 */ FROM tasks WHERE id = ANY($1::bigint[])`, ids);
-      const byId = new Map(full.map((t) => [Number(t.id), t]));
-      for (const i of items) if (i.task_id) i.task = byId.get(i.task_id) ?? null;
-    }
-
+    const items = when === "past"
+      ? await itemsPast(slot, shift.watch, auth.userID)
+      : await itemsAhead(slot, shift.watch, auth.userID, when);
     return { shift, when, items };
   }
 );

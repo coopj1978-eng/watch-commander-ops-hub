@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useIsPhone } from "@/lib/taskUi";
 
 interface QuickAddCardProps {
   columnStatusKey: string;
@@ -17,6 +19,7 @@ export default function QuickAddCard({ columnStatusKey, onAdd, isLoading, open: 
   const open = openProp ?? openState;
   const setOpen = (o: boolean) => { setOpenState(o); onOpenChange?.(o); };
   const [title, setTitle] = useState("");
+  const isPhone = useIsPhone();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -56,6 +59,9 @@ export default function QuickAddCard({ columnStatusKey, onAdd, isLoading, open: 
   }
 
   // Enter adds and stays open for the next one; Esc (or leaving it empty) closes.
+  // A phone has neither key in sight, so it has buttons that do the same, and
+  // pressing one doesn't put the keyboard away.
+  const keepKeyboard = (e: React.PointerEvent | React.MouseEvent) => e.preventDefault();
   return (
     <div style={{ background: "var(--cal-surface)", borderRadius: 16, padding: 10, boxShadow: "0 0 0 2px var(--cal-brand)", display: "flex", flexDirection: "column", gap: 8 }}>
       <input
@@ -70,11 +76,18 @@ export default function QuickAddCard({ columnStatusKey, onAdd, isLoading, open: 
           if (e.key === "Escape") handleCancel();
         }}
         onBlur={() => { if (!title.trim()) handleCancel(); }}
-        style={{ border: "none", background: "transparent", font: "inherit", fontSize: 14, color: "var(--cal-ink)", outline: "none", padding: 4 }}
+        style={{ border: "none", background: "transparent", font: "inherit", fontSize: 14, color: "var(--cal-ink)", outline: "none", padding: 4, minHeight: isPhone ? 40 : undefined }}
       />
-      <span style={{ fontSize: 11, color: "var(--cal-muted)" }}>
-        <span className="cal-mono" style={kbd}>Enter</span> to add · <span className="cal-mono" style={kbd}>Esc</span> to cancel
-      </span>
+      {isPhone ? (
+        <div className="flex gap-2">
+          <Button type="button" className="flex-1" disabled={!title.trim() || isLoading} onMouseDown={keepKeyboard} onClick={handleSubmit}>Add</Button>
+          <Button type="button" variant="ghost" onMouseDown={keepKeyboard} onClick={handleCancel}>Cancel</Button>
+        </div>
+      ) : (
+        <span style={{ fontSize: 11, color: "var(--cal-muted)" }}>
+          <span className="cal-mono" style={kbd}>Enter</span> to add, <span className="cal-mono" style={kbd}>Esc</span> to cancel
+        </span>
+      )}
     </div>
   );
 }

@@ -4,10 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CornerDownLeft, Keyboard, Moon, Search, Sun, type LucideIcon } from "lucide-react";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
+import { giveKeyboardBack } from "@/lib/touchPopupFocus";
 import { cn } from "@/lib/utils";
 import { pageFor, useNav } from "@/lib/navigation";
 import { useNavBadges, type NavBadge } from "@/lib/navBadges";
 import { useThemeMode } from "../ThemeSwitcher";
+import { DidntLoad } from "../DidntLoad";
+import { NoteOpener } from "../ui/dialog";
 import { NavCount } from "./NavBadge";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -81,6 +85,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   // ⌘K / Ctrl+K anywhere; "/" when you're not typing in a box.
   useEffect(() => {
@@ -109,12 +114,13 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
   }, [open]);
 
   // The crew, for WC/CC (same list the task board uses, so usually cached).
-  const { data: people } = useQuery({
+  const peopleQ = useQuery({
     queryKey: ["people-for-tasks"],
     queryFn: async () => (await backend.profile.listWithUsers({ limit: 500 })).people ?? [],
     enabled: open && isManager,
     staleTime: 5 * 60 * 1000,
   });
+  const people = peopleQ.data;
 
   const go = (to: string) => () => {
     onOpenChange(false);
@@ -236,14 +242,17 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <Dialog.Content
           className={cn(
-            "fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 md:top-[12vh]",
+            // Below the clock on a phone's home-screen app, and clear of the keyboard.
+            "fixed left-1/2 top-[calc(var(--vvt,0px)+env(safe-area-inset-top,0px)+0.75rem)] z-50 w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 md:top-[12vh]",
             "overflow-hidden rounded-2xl border border-border/70 bg-popover text-popover-foreground",
             "shadow-[0_24px_80px_-12px_rgba(0,0,0,0.45)]",
             "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] data-[state=open]:duration-150",
             "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.98]",
           )}
           onKeyDown={onKeyDown}
+          onCloseAutoFocus={(e) => giveKeyboardBack(e, opener.current)}
         >
+          <NoteOpener in={opener} />
           <Dialog.Title className="sr-only">Search</Dialog.Title>
           <Dialog.Description className="sr-only">Search people, pages and actions</Dialog.Description>
 
@@ -264,7 +273,10 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: {
             <kbd className="hidden rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:block">esc</kbd>
           </div>
 
-          <div ref={listRef} id="palette-list" role="listbox" className="max-h-[min(62vh,440px)] overflow-y-auto overscroll-contain p-2">
+          {query.trim() && didntLoad(peopleQ) && (
+            <DidntLoad what="People's names" so="so nobody will come up" of={peopleQ} className="border-b border-border/70 px-4 py-2.5 text-[13px]" />
+          )}
+          <div ref={listRef} id="palette-list" role="listbox" className="max-h-[min(62vh,440px,calc(var(--vvh,100dvh)-env(safe-area-inset-top,0px)-5.25rem))] overflow-y-auto overscroll-contain p-2">
             {entries.length === 0 && (
               <p className="px-3 py-10 text-center text-sm text-muted-foreground">
                 Nothing matches “{query.trim()}”.

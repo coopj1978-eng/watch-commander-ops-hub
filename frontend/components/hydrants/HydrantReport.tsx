@@ -1,12 +1,16 @@
-import { ReferenceHolder } from "@/components/references/ReferenceHolder";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, Download, Mail } from "lucide-react";
+import { Check, Copy, Download, Loader2, Mail } from "lucide-react";
 import backend from "@/lib/backend";
 import type { hydrants } from "@/client";
 import { ACTION_CODES, INSPECTION_CODES, isFault } from "@/lib/hydrantCodes";
+import { ReferenceHolder } from "@/components/references/ReferenceHolder";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/use-toast";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // The fault report (John, Nov 2026): every hydrant on the route that isn't
 // fully functional, written out to be emailed away — the app opens a new
@@ -63,9 +67,7 @@ function reportCsv(rows: Row[]): string {
   return [head.join(","), ...body].join("\r\n");
 }
 
-export function HydrantReport({
-  open, onOpenChange, data, canMark,
-}: {
+export function HydrantReport({ open, onOpenChange, data, canMark }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   data: hydrants.HydrantRouteResponse;
@@ -99,7 +101,7 @@ export function HydrantReport({
       await navigator.clipboard.writeText(text);
       toast({ title: "Report copied", description: "Paste it into your email." });
     } catch {
-      toast({ title: "Couldn't copy — select the text and copy it instead", variant: "destructive" });
+      toast({ title: "It wouldn't copy", description: "Select the text and copy it instead.", variant: "destructive" });
     }
   };
   const download = () => {
@@ -109,57 +111,64 @@ export function HydrantReport({
     URL.revokeObjectURL(url);
   };
   const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
-  const long = text.length > MAILTO_SAFE;
-
-  const btn = "inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted";
+  const toMark = canMark && fresh.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent pinned className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Hydrant fault report</DialogTitle>
           <DialogDescription>
-            {data.watch} Watch · {label} · {data.year} — every hydrant that isn't fully functional, ready to email.
+            Every hydrant on {data.watch} Watch's {data.year} route{label && ` (${label})`} that isn't fully functional, written out to email.
           </DialogDescription>
-          <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            Hydrant defect reporting is a Reference 2 duty: <ReferenceHolder refNo={2} />
-          </p>
         </DialogHeader>
-
-        <div className="seg w-full sm:w-[320px]" role="group" aria-label="Which hydrants">
-          <button data-on={which === "new"} onClick={() => setWhich("new")}>Not reported yet ({fresh.length})</button>
-          <button data-on={which === "all"} onClick={() => setWhich("all")}>All {data.year} ({faults.length})</button>
-        </div>
-
-        {rows.length === 0 ? (
-          <p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
-            {which === "new" ? "Nothing new to report — every fault has been reported." : "No faults on this route this year."}
+        <DialogBody>
+          <Segmented
+            label="Which hydrants"
+            value={which}
+            onChange={setWhich}
+            options={[
+              { value: "new", label: `Not reported yet (${fresh.length})` },
+              { value: "all", label: `All ${data.year} (${faults.length})` },
+            ]}
+          />
+          {rows.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border-strong px-4 py-6 text-center text-sm text-muted-foreground">
+              {which === "new" ? "Nothing new to send. Every fault has been reported." : "No faults on this route this year."}
+            </p>
+          ) : (
+            <>
+              <pre className="whitespace-pre-wrap rounded-xl border border-border/70 bg-muted/40 p-3.5 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">{text}</pre>
+              {text.length > MAILTO_SAFE && (
+                <p className="text-[13px] text-muted-foreground">
+                  It's a long one. If your email arrives cut short, use Copy and paste it in, or attach the download.
+                </p>
+              )}
+            </>
+          )}
+          <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+            Hydrant defects are a Reference 2 duty. <ReferenceHolder refNo={2} />
           </p>
-        ) : (
-          <>
-            <pre className="max-h-[45vh] overflow-auto whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed">{text}</pre>
-            <div className="flex flex-wrap gap-2">
-              <a href={mailto} className={`${btn} border-foreground/70 bg-foreground text-background hover:bg-foreground/90`}>
-                <Mail className="h-4 w-4" /> Open in email
-              </a>
-              <button type="button" onClick={copy} className={btn}><Copy className="h-4 w-4" /> Copy</button>
-              <button type="button" onClick={download} className={btn}><Download className="h-4 w-4" /> Download (.csv)</button>
-            </div>
-            {long && (
-              <p className="text-xs text-muted-foreground">
-                It's a long report — if your email arrives cut short, use Copy and paste it in, or attach the .csv.
-              </p>
+        </DialogBody>
+        {(rows.length > 0 || toMark) && (
+          <DialogFooter>
+            {toMark && (
+              <div className="flex items-center justify-between gap-3 text-sm max-sm:basis-full! sm:mr-auto">
+                <span className="text-muted-foreground">Sent it?</span>
+                <Button variant="outline" onClick={() => mark.mutate()} disabled={mark.isPending}>
+                  {mark.isPending ? <Loader2 className="animate-spin" /> : <Check />}
+                  Mark {fresh.length} as reported
+                </Button>
+              </div>
             )}
-          </>
-        )}
-
-        {canMark && fresh.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
-            <span className="text-muted-foreground">Sent it? Mark these so the next report only has new ones.</span>
-            <button type="button" onClick={() => mark.mutate()} disabled={mark.isPending} className={btn}>
-              {mark.isPending ? "Marking…" : `Mark ${fresh.length} as reported`}
-            </button>
-          </div>
+            {rows.length > 0 && (
+              <>
+                <Button variant="outline" onClick={download} aria-label="Download as a spreadsheet file (.csv)"><Download />.csv</Button>
+                <Button variant="outline" onClick={copy}><Copy />Copy</Button>
+                <Button asChild><a href={mailto}><Mail />Email it</a></Button>
+              </>
+            )}
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { useBackend } from "@/lib/rbac";
 import type { profile as profileApi } from "@/client";
 import { DRIVER_STEPS } from "./DriverPathway";
@@ -38,7 +40,7 @@ function describe(e: Entry): string[] {
     else if (k === "driver" && v && typeof v === "object") ((v as { lgv?: boolean }).lgv ? ticked : unticked).push("LGV");
     else if (k === "driverPathway" && v && typeof v === "object") {
       const step = DRIVER_STEPS.find((s) => s.value === (v as { status?: string }).status);
-      out.push(step ? `moved their driver pathway to ${step.label.toLowerCase()}` : "updated their driver pathway");
+      out.push(step ? `moved their driver pathway to ${softStart(step.label)}` : "updated their driver pathway");
     } else if (k === "rank" && v) out.push(`changed their rank to ${v}`);
     else if (k === "station" && v) out.push(`moved them to ${v}`);
     else if (k === "watch") out.push(v ? `moved them to ${v} Watch` : "took them off a watch");
@@ -49,16 +51,19 @@ function describe(e: Entry): string[] {
   return [...new Set(out)].length ? [...new Set(out)] : ["updated their record"];
 }
 
+/** Mid-sentence: "passed LGV", but ERD keeps its capitals. */
+const softStart = (label: string) => label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 export function RecordHistory({ profileId }: { profileId: number }) {
   const backend = useBackend();
-  const { data, isLoading, error } = useQuery({
+  const q = useQuery({
     queryKey: ["profile-history", profileId],
     queryFn: () => backend.profile.profileHistory(profileId),
   });
-  const entries = data?.entries ?? [];
+  const entries = q.data?.entries ?? [];
   const days: [string, Entry[]][] = [];
   for (const e of entries) {
     const k = dayKey(e.at);
@@ -68,13 +73,13 @@ export function RecordHistory({ profileId }: { profileId: number }) {
   }
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card px-4 py-4 sm:px-5">
+    <section className="rounded-2xl border border-border/70 bg-card shadow-card px-4 py-4 sm:px-5">
       <h2 className="text-sm font-semibold">History</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Changes to this person's record, newest first. Absences aren't included.</p>
-      {isLoading ? (
+      {didntLoad(q) ? (
+        <DidntLoad what="The history" of={q} className="py-8 text-center" />
+      ) : !q.data ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
-      ) : error ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Couldn't load the history.</p>
       ) : !entries.length ? (
         <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground">
           <History className="h-5 w-5" /> No changes recorded yet.

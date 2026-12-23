@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Pencil } from "lucide-react";
+import { ChevronDown, ExternalLink, Pencil } from "lucide-react";
 import backend from "@/lib/backend";
 import type { references } from "@/client";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { DidntLoad } from "@/components/DidntLoad";
+import { PageHeader } from "@/components/PageHeader";
 import { WatchDot } from "@/components/WatchBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { REFERENCE_START, REFERENCE_WATCHES, nextChangeYear, nextReferenceCard, periodLabel, referenceHolders, watchReferences } from "@/lib/referenceRota";
 import { coverNow, useReferences } from "@/lib/references";
 import { ReferenceHeader } from "@/components/tasks/RoutineHeader";
 import { joinTypedLine, splitTypedLine } from "@/lib/lineLinks";
+import { glide } from "@/lib/glide";
+import { didntLoad } from "@/lib/loads";
+import { sideScroll } from "@/lib/sideScroll";
 
 // Station references (Nov 2026): the station standards' Appendix A (the five
 // watch references and the duties for all watches) and Appendix B (the
@@ -20,6 +29,8 @@ import { joinTypedLine, splitTypedLine } from "@/lib/lineLinks";
 // WCs and CCs can edit the wording; who holds what comes from the planner.
 // Each reference also has monthly, quarterly and annual cards of checks that
 // go on the holding watch's shift board (lib/referenceRota.ts on the server).
+// On a phone each reference folds to its heading, all but your own watch's;
+// a link to one ("#ref-3") opens it.
 
 type Ref = references.StationReference;
 
@@ -47,13 +58,14 @@ export default function References() {
   const watch = user?.watch_unit ?? "";
   const mine = watch ? watchReferences(watch, year) : null;
   const canEdit = user?.role === "WC" || user?.role === "CC";
-  const { data, isLoading } = useReferences();
-  const byRef = new Map((data ?? []).map((r) => [r.ref, r]));
+  const refsQ = useReferences();
+  const loading = !refsQ.data;
+  const byRef = new Map((refsQ.data ?? []).map((r) => [r.ref, r]));
 
   useEffect(() => {
-    if (!hash || isLoading) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [hash, isLoading]);
+    if (!hash || loading) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: glide(), block: "start" });
+  }, [hash, loading]);
 
   const blocks = [0, 1, 2, 3, 4].map((i) => REFERENCE_START + i * 2 + 10 * Math.floor((year - REFERENCE_START) / 10));
 
@@ -68,29 +80,26 @@ export default function References() {
     if (!el || !now || !first || el.scrollWidth <= el.clientWidth) return;
     el.scrollTo({ left: now.offsetLeft - first.offsetWidth });
   }, []);
+  useEffect(() => sideScroll(planner.current), []);
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
-      <div>
-        <div className="eyebrow">Station standards · {periodLabel(year)}</div>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Watch references</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Each watch holds a reference for two years and is secondary on the next one — the secondary watch covers it when the main watch is off.
-          They move on together on <span className="font-medium text-foreground">1 January {nextChangeYear(year)}</span>.
-        </p>
-      </div>
+      <PageHeader title="Watch references">
+        Each watch holds a reference for two years and covers the next one when its main watch is off.
+        They all move on together on <span className="font-medium text-foreground">1 January {nextChangeYear(year)}</span>.
+      </PageHeader>
 
       {/* ── The 10-year planner ─────────────────────────────────────────── */}
-      <section aria-label="10-year planner" className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+      <section aria-label="10-year planner" className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
         {/* Only the table scrolls sideways; the note under it stays put. */}
         <div ref={planner} className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border/60 text-left">
-              <th className="sticky left-0 z-10 bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">Watch</th>
+              <th className="stays-left bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">Watch</th>
               {blocks.map((b) => (
                 <th key={b} data-now={periodLabel(b) === periodLabel(year) ? "" : undefined} className={cn("whitespace-nowrap px-3 py-2.5 font-mono text-xs font-semibold", periodLabel(b) === periodLabel(year) ? "text-foreground" : "text-muted-foreground")}>
-                  {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded bg-foreground px-1.5 py-0.5 text-[10px] text-background">NOW</span>}
+                  {periodLabel(b)}{periodLabel(b) === periodLabel(year) && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 font-sans text-[11px] font-semibold text-brand-foreground">Now</span>}
                 </th>
               ))}
             </tr>
@@ -98,7 +107,7 @@ export default function References() {
           <tbody>
             {REFERENCE_WATCHES.map((w) => (
               <tr key={w} className={cn("border-b border-border/40 last:border-0", w === watch && "bg-muted/40")}>
-                <td className={cn("sticky left-0 z-10 whitespace-nowrap px-4 py-2 font-medium", w === watch ? "bg-muted" : "bg-card")}><WatchDot watch={w} size="sm" /> <span className="ml-1.5">{w}</span>{w === watch && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</td>
+                <td className={cn("stays-left whitespace-nowrap px-4 py-2 font-medium", w === watch ? "bg-muted" : "bg-card")}><WatchDot watch={w} size="sm" /> <span className="ml-1.5">{w}</span>{w === watch && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</td>
                 {blocks.map((b) => {
                   const r = watchReferences(w, b)!;
                   const now = periodLabel(b) === periodLabel(year);
@@ -117,20 +126,24 @@ export default function References() {
         <p className="border-t border-border/60 px-4 py-2 text-xs text-muted-foreground">Runs 1 January – 31 December; the ten-year cycle started in {REFERENCE_START} and repeats.</p>
       </section>
 
-      {/* ── The references ──────────────────────────────────────────────── */}
+      {/* ── The references ────────────────────────────────────────────────
+          Saving one replaces its duties, or its cards, with what's in the
+          boxes, so there's no Edit until what it says now is in them. */}
+      {didntLoad(refsQ) ? <DidntLoad what="What each reference covers" of={refsQ} variant="card" /> : <>
       <div className="grid gap-4 lg:grid-cols-2">
         {[1, 2, 3, 4, 5].map((n) => (
           <ReferenceCard
             key={n}
             n={n}
             data={byRef.get(n)}
-            loading={isLoading}
-            canEdit={canEdit}
+            loading={loading}
+            canEdit={canEdit && !loading}
             badge={mine?.main === n ? "Your watch" : mine?.secondary === n ? "Your secondary" : null}
           />
         ))}
       </div>
-      <ReferenceCard n={0} data={byRef.get(0)} loading={isLoading} canEdit={canEdit} badge={null} />
+      <ReferenceCard n={0} data={byRef.get(0)} loading={loading} canEdit={canEdit && !loading} badge={null} />
+      </>}
     </div>
   );
 }
@@ -138,7 +151,13 @@ export default function References() {
 function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?: Ref; loading: boolean; canEdit: boolean; badge: string | null }) {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const { hash, key: visit } = useLocation();
   const year = new Date().getFullYear();
+  const linkedTo = hash === `#ref-${n}`;
+  // null until this person folds or opens it themselves. Only a phone folds.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? (badge === "Your watch" || linkedTo);
+  useEffect(() => { if (linkedTo) setChosen(true); }, [linkedTo, visit]);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -157,52 +176,71 @@ function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?:
   });
 
   return (
-    <section id={`ref-${n}`} className={cn("scroll-mt-24 rounded-2xl border bg-card", badge === "Your watch" ? "border-foreground/60 ring-1 ring-foreground/20" : "border-border/70", all && "lg:col-span-2")}>
-      <header className="flex flex-wrap items-start gap-3 border-b border-border/60 px-4 py-3.5 sm:px-5">
-        <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-lg font-semibold", all ? "bg-muted" : "bg-foreground text-background")}>{all ? "★" : n}</span>
+    <section id={`ref-${n}`} className={cn("scroll-mt-24 rounded-2xl border bg-card shadow-card", badge === "Your watch" ? "border-brand/60 ring-1 ring-brand/25" : "border-border", all && "lg:col-span-2")}>
+      <header className={cn("relative flex items-start gap-3 px-4 py-3.5 sm:px-5 md:border-b md:border-border/70", open && "border-b border-border/70")}>
+        <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-lg font-semibold", all ? "bg-muted" : "bg-brand-soft text-brand-strong")}>{all ? "★" : n}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold">{all ? "All watches" : `Reference ${n}`}</h2>
-            {badge && <span className="rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-background">{badge}</span>}
+            <h2 className="text-base font-semibold">
+              {/* On a phone the whole heading opens and folds it. */}
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={`ref-${n}-body`}
+                onClick={() => setChosen(!open)}
+                className="text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring md:hidden"
+              >
+                {all ? "All watches" : `Reference ${n}`}
+              </button>
+              <span className="max-md:hidden">{all ? "All watches" : `Reference ${n}`}</span>
+            </h2>
+            {badge && (
+              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", badge === "Your watch" ? "bg-brand text-brand-foreground" : "bg-brand-soft text-brand-strong")}>{badge}</span>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">{data?.title ?? (loading ? "Loading…" : "Not written up yet")}</p>
           {holders && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Main</span> <WatchDot watch={holders.main} size="sm" /> <span className="font-medium">{holders.main} Watch</span></span>
-              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Secondary</span> <WatchDot watch={holders.secondary} size="sm" /> <span className="font-medium">{holders.secondary} Watch</span></span>
+              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Main</span> <WatchDot watch={holders.main} size="sm" /> <span className="font-medium">{holders.main}<span className="max-sm:sr-only"> Watch</span></span></span>
+              <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">Secondary</span> <WatchDot watch={holders.secondary} size="sm" /> <span className="font-medium">{holders.secondary}<span className="max-sm:sr-only"> Watch</span></span></span>
               <span className="text-muted-foreground">
-                {cover?.as === "main" ? `On duty now: ${cover.watch} Watch` : cover?.as === "secondary" ? `${holders.main} Watch off — ${cover.watch} Watch covers it now` : `Neither is on duty now`}
+                {cover?.as === "main" ? `${cover.watch} Watch is on duty now` : cover?.as === "secondary" ? `${holders.main} Watch is off, so ${cover.watch} Watch covers it now` : "Neither is on duty now"}
               </span>
             </div>
           )}
         </div>
         {canEdit && !editing && (
-          <button
-            type="button"
-            onClick={() => { setTitle(data?.title ?? ""); setText(toText(data?.sections ?? [])); setEditing(true); }}
-            className="tap-chip inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted"
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => { setTitle(data?.title ?? ""); setText(toText(data?.sections ?? [])); setChosen(true); setEditing(true); }}
+            className={cn("relative z-10 pointer-coarse:min-w-11", !open && "max-md:hidden")}
           >
-            <Pencil className="h-3.5 w-3.5" /> Edit
-          </button>
+            <Pencil /><span className="max-sm:sr-only">Edit</span>
+          </Button>
         )}
+        <ChevronDown aria-hidden="true" className={cn("mt-2.5 h-5 w-5 shrink-0 text-muted-foreground transition-transform md:hidden", open && "rotate-180")} />
       </header>
 
+      <div id={`ref-${n}-body`} className={cn(!open && "max-md:hidden")}>
       <div className="px-4 py-3.5 sm:px-5">
         {editing ? (
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-medium text-muted-foreground">Title
-              <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm text-foreground" />
-            </label>
-            <label className="text-xs font-medium text-muted-foreground">Duties — a line starting "##" is a heading, each other line is a duty
-              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 font-mono text-xs leading-relaxed text-foreground" />
-            </label>
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!save.isPending && title.trim()) save.mutate(); }}>
+            <Field label="Title">
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+            {/* Above the box, not under it: the box is as long as the duties. */}
+            <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
+              Start a line with "##" to make it a heading. Every other line is a duty.
+            </p>
+            <Field label="Duties">
+              <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} className="leading-relaxed" />
+            </Field>
             <div className="flex gap-2">
-              <button type="button" disabled={save.isPending || !title.trim()} onClick={() => save.mutate()} className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50">
-                {save.isPending ? "Saving…" : "Save"}
-              </button>
-              <button type="button" onClick={() => setEditing(false)} className="h-9 rounded-lg border border-border px-3 text-sm">Cancel</button>
+              <Button type="submit" disabled={save.isPending || !title.trim()}>{save.isPending ? "Saving…" : "Save"}</Button>
+              <Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
             </div>
-          </div>
+          </form>
         ) : data?.sections.length ? (
           <div className={cn("grid gap-x-8 gap-y-4", all && "md:grid-cols-2")}>
             {data.sections.map((s, i) => (
@@ -217,10 +255,11 @@ function ReferenceCard({ n, data, loading, canEdit, badge }: { n: number; data?:
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{loading ? "Loading…" : canEdit ? "No duties written up yet — use Edit to add them." : "No duties written up yet."}</p>
+          <p className="text-sm text-muted-foreground">{loading ? "Loading…" : canEdit ? "No duties written up yet. Press Edit to add them." : "No duties written up yet."}</p>
         )}
       </div>
       {!all && <ReferenceCards n={n} cards={data?.cards ?? []} canEdit={canEdit} holder={holders!.main} />}
+      </div>
     </section>
   );
 }
@@ -246,7 +285,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
     mutationFn: () => backend.references.saveReferenceCards(n, {
       cards: CADENCES.map((c) => {
         // A web address at the end of a line makes that check's wording a
-        // link (John, 25 Nov 2026) — the tick on the card still ticks.
+        // link (John, 25 Nov 2026). The tick on the card still ticks.
         const lines = draft[c.key].split("\n").map(splitTypedLine).filter((l) => l.label);
         return {
           cadence: c.key,
@@ -279,15 +318,22 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Cards on {holder} Watch's board</h3>
         {canEdit && !editing && (
-          <button type="button" onClick={startEdit} className="tap-chip inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-muted">
-            <Pencil className="h-3.5 w-3.5" /> Edit cards
-          </button>
+          <Button variant="outline" size="sm" onClick={startEdit}><Pencil />Edit cards</Button>
         )}
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Each card comes up on the 1st day of the watch's last tour of the month, quarter or year, and is due by the end of that tour's 2nd night. If it isn't done by then, it stays on their board until it is.
       </p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      {editing && (
+        <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+          To make a check open a web page, paste the address at the end of its line. The tick still ticks.
+        </p>
+      )}
+      <form
+        noValidate
+        className={cn("mt-3 grid gap-3", !editing && "sm:grid-cols-3")}
+        onSubmit={(e) => { e.preventDefault(); if (editing && !save.isPending) save.mutate(); }}
+      >
         {CADENCES.map((c) => {
           const cur = card(c.key);
           const next = cur?.items.length ? nextReferenceCard(n, c.key, today) : null;
@@ -299,27 +345,25 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
                 {next && <> · <span className="font-medium text-foreground">{next.date <= today ? `this tour, from ${day(next.date)}` : `next ${day(next.date)}`}{next.watch !== holder ? ` (${next.watch} Watch)` : ""}</span></>}
               </div>
               {editing ? (
-                <>
-                  <textarea
-                    value={draft[c.key]}
-                    onChange={(e) => setDraft((d) => ({ ...d, [c.key]: e.target.value }))}
-                    rows={6}
-                    placeholder="One check per line"
-                    aria-label={`${c.label} checks`}
-                    className="w-full rounded-lg border border-border bg-background p-2 text-xs leading-relaxed text-foreground"
-                  />
-                  <p className="text-[11px] leading-snug text-muted-foreground">
-                    To make a check open a web page, paste the address at the end of its line. The tick still ticks.
-                  </p>
-                  <input
-                    type="url"
-                    value={links[c.key]}
-                    onChange={(e) => setLinks((l) => ({ ...l, [c.key]: e.target.value }))}
-                    placeholder="Link (optional) — https://…"
-                    aria-label={`${c.label} card link`}
-                    className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-                  />
-                </>
+                <div role="group" aria-label={`${c.label} card`} className="space-y-3 p-1">
+                  <Field label="Checks, one per line">
+                    <Textarea
+                      value={draft[c.key]}
+                      onChange={(e) => setDraft((d) => ({ ...d, [c.key]: e.target.value }))}
+                      rows={5}
+                      className="leading-relaxed"
+                    />
+                  </Field>
+                  <Field label="Link on the card" optional>
+                    <Input
+                      type="url"
+                      inputMode="url"
+                      value={links[c.key]}
+                      onChange={(e) => setLinks((l) => ({ ...l, [c.key]: e.target.value }))}
+                      placeholder="https://…"
+                    />
+                  </Field>
+                </div>
               ) : cur?.items.length ? (
                 <>
                   <ul className="space-y-1">
@@ -342,20 +386,18 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
                   )}
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">No checks — no card.</p>
+                <p className="text-xs text-muted-foreground">No checks, so no card.</p>
               )}
             </div>
           );
         })}
-      </div>
-      {editing && (
-        <div className="mt-3 flex gap-2">
-          <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50">
-            {save.isPending ? "Saving…" : "Save cards"}
-          </button>
-          <button type="button" onClick={() => setEditing(false)} className="h-9 rounded-lg border border-border px-3 text-sm">Cancel</button>
-        </div>
-      )}
+        {editing && (
+          <div className="flex gap-2">
+            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save cards"}</Button>
+            <Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+          </div>
+        )}
+      </form>
     </div>
   );
 }

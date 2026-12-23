@@ -58,11 +58,12 @@ export const getStats = api<void, CrewStats>(
       };
     }
 
-    // Count tasks for everyone on the watch (FF, CC, WC)
+    // Count tasks for everyone on the watch (FF, CC, WC) — not the ones people
+    // keep for themselves, so the number's the same whoever is looking.
     const tasks = await db.rawQueryAll<{ status: string; due_at: Date | null }>(
       `SELECT status, due_at
        FROM tasks
-       WHERE assigned_to_user_id = ANY($1)`,
+       WHERE assigned_to_user_id = ANY($1) AND NOT only_me`,
       watchMemberIds
     );
 

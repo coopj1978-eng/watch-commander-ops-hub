@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assigneeList } from "./taskAssign";
+import { assigneeList, mineAlone } from "./taskAssign";
 
 const person = (id: string, name: string, watch: string | null, extra: { left?: boolean; rank?: string; profileWatch?: string; station?: string } = {}) => ({
   user: { id, name, watch_unit: watch, left_at: extra.left ? "2026-10-01" : null },
@@ -40,5 +40,19 @@ describe("who a task can be given to", () => {
 
   it("marks everyone with their watch when the task has no watch", () => {
     expect(assigneeList(people, "").every((p) => p.note.endsWith("Watch"))).toBe(true);
+  });
+});
+
+describe("whether giving a task to yourself keeps it to yourself", () => {
+  it("does for a task you typed in", () => {
+    expect(mineAlone({ assigned_by: "john" }, "john")).toBe(true);
+    expect(mineAlone({ assigned_by: "john", source_type: null, calendar_event_id: null }, "john")).toBe(true);
+  });
+
+  it("doesn't for a job somebody else put up, or the watch's own work", () => {
+    expect(mineAlone({ assigned_by: "marge" }, "john")).toBe(false);
+    expect(mineAlone({ assigned_by: "john", source_type: "handover" }, "john")).toBe(false);
+    expect(mineAlone({ assigned_by: "john", source_type: "station_event", calendar_event_id: 201 }, "john")).toBe(false);
+    expect(mineAlone({ assigned_by: "john" }, undefined)).toBe(false);
   });
 });

@@ -28,8 +28,9 @@ export const getReassignmentPreview = api(
     const auth = getAuthData()!;
     requireAdmin(auth);
 
+    // The tasks they keep for themselves aren't handed on (nor counted).
     const taskCount = await db.rawQueryRow<{ count: number }>(
-      `SELECT COUNT(*) as count FROM tasks WHERE assigned_to_user_id = $1 AND status != 'Done'`,
+      `SELECT COUNT(*) as count FROM tasks WHERE assigned_to_user_id = $1 AND status != 'Done' AND NOT only_me`,
       userId
     );
 
@@ -86,10 +87,10 @@ export const reassignAssets = api(
       await db.exec`
         UPDATE tasks 
         SET assigned_to_user_id = ${replacementUserId}, updated_at = NOW()
-        WHERE assigned_to_user_id = ${userId} AND status != 'Done'
+        WHERE assigned_to_user_id = ${userId} AND status != 'Done' AND NOT only_me
       `;
       const countResult = await db.rawQueryRow<{ count: number }>(
-        `SELECT COUNT(*) as count FROM tasks WHERE assigned_to_user_id = $1 AND status != 'Done'`,
+        `SELECT COUNT(*) as count FROM tasks WHERE assigned_to_user_id = $1 AND status != 'Done' AND NOT only_me`,
         replacementUserId
       );
       reassignedCounts.tasks = countResult?.count || 0;

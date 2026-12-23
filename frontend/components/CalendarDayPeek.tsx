@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { ChevronRight, X } from "lucide-react";
 import type { CalendarEvent } from "~backend/calendar/types";
 import { cn } from "@/lib/utils";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import { calKey, myDayText, type CalendarDayOpen, type CalendarItem } from "./CalendarWidget";
 import { newItemsFor, type NewKind } from "./CalendarNewMenu";
 
@@ -28,17 +30,22 @@ const dayOrder = (a: CalendarItem, b: CalendarItem) =>
   Number(b.allDay) - Number(a.allDay) || a.startTime.getTime() - b.startTime.getTime() || a.title.localeCompare(b.title);
 
 export default function CalendarDayPeek({
-  day, isManager, style, onClose, onOpenItem, onOpenBooking, onAdd,
+  day, isManager, style, loading, failed, onClose, onOpenItem, onOpenBooking, onAdd,
 }: {
   day: CalendarDayOpen;
   isManager: boolean;
   style: React.CSSProperties;
+  /** Whether what's on has come yet, so an empty day isn't called empty too soon. */
+  loading: boolean;
+  failed: boolean;
   onClose: () => void;
   onOpenItem: (item: CalendarItem) => void;
   /** Your own booking behind the "You're in / You're off" line, if it has one. */
   onOpenBooking?: () => void;
   onAdd: (kind: NewKind) => void;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelKeys(panel, true, onClose);
   const { date, shift, note } = day;
   const items = [...day.items].sort(dayOrder);
   const title = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -46,7 +53,7 @@ export default function CalendarDayPeek({
     ? null
     : shift.isLeave
     ? "Leave"
-    : `${shift.shiftType}${shift.startTime ? ` · ${shift.startTime}–${shift.endTime}` : ""}`;
+    : `${shift.shiftType}${shift.startTime ? `, ${shift.startTime}–${shift.endTime}` : ""}`;
   const label: React.CSSProperties = {
     margin: 0, fontSize: 11.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: "var(--cal-muted)",
   };
@@ -59,7 +66,7 @@ export default function CalendarDayPeek({
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ ...style, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ...style, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={label}>{date.toLocaleDateString("en-GB", { weekday: "long" })}</p>
@@ -81,7 +88,7 @@ export default function CalendarDayPeek({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="cal-btn"
+          className="cal-btn tap"
           style={{ width: 36, height: 36, padding: 0, borderRadius: 10, flex: "none", border: "none", background: "var(--cal-surface-2)" }}
         >
           <X className="h-4 w-4" />
@@ -92,7 +99,7 @@ export default function CalendarDayPeek({
       <div>
         <p style={{ ...label, marginBottom: 4 }}>On this day</p>
         {!note && items.length === 0 && (
-          <p style={{ margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }}>Nothing on this day yet.</p>
+          <p style={{ margin: 0, padding: "6px 8px", fontSize: 13.5, color: "var(--cal-muted)" }}>{loading ? "Still loading…" : failed ? "What's on didn't load." : "Nothing on this day yet."}</p>
         )}
         <ul style={list}>
           {note && (
@@ -127,7 +134,7 @@ export default function CalendarDayPeek({
                       {it.type === "task" ? it.title.replace(/^Task: /, "") : it.title}
                     </span>
                     <span className="cal-mono" style={{ display: "block", marginTop: 2, fontSize: 11.5, color: "var(--cal-muted)" }}>
-                      {whenOn(it, date)}{cancelled ? " · cancelled" : ""}
+                      {whenOn(it, date)}{cancelled ? ", cancelled" : ""}
                     </span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0" style={{ alignSelf: "center", color: "var(--cal-muted)" }} />

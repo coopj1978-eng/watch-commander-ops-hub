@@ -2,24 +2,19 @@ import { useState, useEffect } from "react";
 import backend from "@/lib/backend";
 import type { User } from "~backend/user/types";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import { AlertCircle, ChevronRight, ChevronLeft, Info } from "lucide-react";
-import { ukDate } from "@/lib/ukDate";
+import { Loader2 } from "lucide-react";
+import { localTodayIso } from "@/lib/absences";
 
-// Someone has left the station: their last day and why, then confirm. There
-// is no replacement to pick (John, Dec 2026: "just remove the need for a
-// replacement, any handover can be done manually and verbally") — if they
-// still have open work, it's listed so you know what to hand over yourself.
+// Someone has left the station: their last day and why. There is no
+// replacement to pick (Dec 2026: "just remove the need for a replacement, any
+// handover can be done manually and verbally"). If they still have open work,
+// it's listed so you know what to hand over yourself.
 
 interface OffboardingWizardProps {
   user: User;
@@ -35,10 +30,7 @@ interface OpenWork {
 }
 
 export function OffboardingWizard({ user, open, onClose, onComplete }: OffboardingWizardProps) {
-  const [step, setStep] = useState(1);
-  const [deactivationDate, setDeactivationDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [deactivationDate, setDeactivationDate] = useState(localTodayIso());
   const [reason, setReason] = useState("");
   const [openWork, setOpenWork] = useState<OpenWork | null>(null);
   const [loading, setLoading] = useState(false);
@@ -63,8 +55,8 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
       });
 
       toast({
-        title: "Done",
-        description: `${user.name} is marked as having left the station, and is off the crewing boards from that date.`,
+        title: `${user.name} is marked as left`,
+        description: "They're off the crewing boards from that date.",
       });
 
       onComplete();
@@ -72,8 +64,8 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
       console.error("Failed to deactivate user:", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "That didn't save. Please try again.",
+        title: "That didn't save",
+        description: error instanceof Error ? error.message : "Please try again.",
       });
     } finally {
       setLoading(false);
@@ -88,109 +80,38 @@ export function OffboardingWizard({ user, open, onClose, onComplete }: Offboardi
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{user.name} has left the station</DialogTitle>
+          <DialogDescription>
+            They come off the watch, the crewing boards and the rotas from their last day, and can no longer sign in. Their records are kept, and you can bring them back from Admin.
+          </DialogDescription>
         </DialogHeader>
-
-        {step === 1 && (
-          <div className="min-w-0 space-y-4">
-            <div>
-              <Label htmlFor="deactivationDate">Last day at the station</Label>
-              <Input
-                id="deactivationDate"
-                type="date"
-                value={deactivationDate}
-                onChange={(e) => setDeactivationDate(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="reason">Reason (Optional)</Label>
-              <Textarea
-                id="reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="E.g., Resignation, Retirement, Transfer…"
-                className="mt-1"
-                rows={3}
-              />
-            </div>
-
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (deactivationDate && !loading) handleConfirm(); }}>
+          <DialogBody>
+            <Field label="Last day at the station">
+              <Input type="date" value={deactivationDate} onChange={(e) => setDeactivationDate(e.target.value)} />
+            </Field>
+            <Field label="Why they left" optional>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Retired, or moved station" />
+            </Field>
             {openItems.length > 0 && (
-              <div className="bg-muted/60 border border-border rounded-lg p-4 flex gap-3">
-                <Info className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
-                <div className="flex-1 text-sm">
-                  <p className="font-medium">Still open — hand these over yourself:</p>
-                  <ul className="mt-1 space-y-0.5 text-muted-foreground">
-                    {openItems.map((item) => <li key={item}>• {item}</li>)}
-                  </ul>
-                </div>
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm">
+                <p className="font-medium">Hand these over yourself</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
+                  {openItems.map((item) => <li key={item}>{item}</li>)}
+                </ul>
               </div>
             )}
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="min-w-0 space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Check the details before confirming:
-            </p>
-
-            <div className="bg-muted rounded-lg p-4 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">User:</span>
-                <span className="font-medium">{user.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Last day at the station:</span>
-                <span className="font-medium">
-                  {ukDate(deactivationDate)}
-                </span>
-              </div>
-              {reason && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Reason:</span>
-                  <span className="font-medium">{reason}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 flex gap-3">
-              <AlertCircle className="w-5 h-5 text-destructive mt-0.5" />
-              <p className="text-sm">
-                They come off the watch, the crewing boards and the rotas from that date, and can no longer sign in. Their records are kept. You can bring them back from Admin → Users.
-              </p>
-            </div>
-          </div>
-        )}
-
-        <DialogFooter className="flex justify-between">
-          <div>
-            {step > 1 && (
-              <Button variant="outline" onClick={() => setStep(1)}>
-                <ChevronLeft className="w-4 h-4 mr-1" />
-                Back
-              </Button>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>
-              Cancel
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" variant="destructive" disabled={!deactivationDate || loading}>
+              {loading && <Loader2 className="animate-spin" />}
+              {loading ? "Saving…" : "Mark as left"}
             </Button>
-            {step === 1 ? (
-              <Button onClick={() => setStep(2)}>
-                Next
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
-            ) : (
-              <Button variant="destructive" onClick={handleConfirm} disabled={loading}>
-                {loading ? "Saving…" : "Confirm they've left"}
-              </Button>
-            )}
-          </div>
-        </DialogFooter>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

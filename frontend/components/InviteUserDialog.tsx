@@ -1,28 +1,18 @@
 import { useState } from "react";
 import backend from "@/lib/backend";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { CheckCircle, Copy } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { CopyLink } from "@/components/CopyLink";
 import EmailTypoHint from "@/components/EmailTypoHint";
+import { WATCHES } from "@/components/WatchPerson";
 
-const WATCHES = ["Red", "White", "Blue", "Green", "Amber"];
 const RANKS = ["Firefighter", "Leading Firefighter", "Crew Commander", "Watch Commander"];
 
 interface InviteUserDialogProps {
@@ -49,12 +39,11 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
     onClose();
   };
 
+  const valid = !!name.trim() && !!email.trim() && !!watchUnit;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !watchUnit) {
-      toast({ variant: "destructive", title: "Name, email and watch are required" });
-      return;
-    }
+    if (!valid || loading) return;
     setLoading(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
@@ -70,7 +59,7 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
       });
       onSuccess();
       if (invite.already_active) {
-        toast({ title: "Already set up", description: `${invite.user_name} already has a login.` });
+        toast({ variant: "info", title: "Already set up", description: `${invite.user_name} already has a login.` });
         handleClose();
         return;
       }
@@ -88,75 +77,54 @@ export function InviteUserDialog({ open, onClose, onSuccess }: InviteUserDialogP
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{inviteLink ? `Invite ${name}` : "Add Staff Member"}</DialogTitle>
-          {inviteLink && (
-            <DialogDescription>
-              {name} is now on {watchUnit} Watch. Send them this link — they choose their own password. It works once, for 14 days.
-            </DialogDescription>
-          )}
+          <DialogTitle>{inviteLink ? `Invite ${name}` : "Add someone"}</DialogTitle>
+          <DialogDescription>
+            {inviteLink
+              ? `They're on ${watchUnit} Watch now. Send them this link to choose their own password. It works once, for 14 days.`
+              : "They count on their watch straight away. You get a link to send them, so they can choose their own password."}
+          </DialogDescription>
         </DialogHeader>
 
         {inviteLink ? (
-          <div className="space-y-4 py-1">
-            <div className="flex items-center gap-2 text-green-600">
-              <CheckCircle className="h-5 w-5" />
-              <p className="text-sm font-medium">Added {name}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input aria-label="Invite link" readOnly value={inviteLink} className="flex-1 text-xs font-mono" />
-              <Button aria-label="Copy invite link"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(inviteLink);
-                  toast({ title: "Invite link copied" });
-                }}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Share it privately (WhatsApp, Teams, email) — anyone with the link can set the password.
-            </p>
-            <DialogFooter>
-              <Button onClick={handleClose}>Done</Button>
-            </DialogFooter>
-          </div>
+          <>
+            <DialogBody><CopyLink link={inviteLink} label="Invite link" /></DialogBody>
+            <DialogFooter><Button variant="outline" onClick={handleClose}>Done</Button></DialogFooter>
+          </>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 py-1">
-            <div className="space-y-1.5">
-              <Label htmlFor="iu-name">Full name</Label>
-              <Input id="iu-name" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="iu-email">Email</Label>
-              <Input autoComplete="off" id="iu-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <EmailTypoHint email={email} onUse={setEmail} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Rank</Label>
-                <Select value={rank} onValueChange={setRank}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {RANKS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              <Field label="Full name">
+                <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+              </Field>
+              <div className="space-y-2">
+                <Field label="Email">
+                  <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+                </Field>
+                <EmailTypoHint email={email} onUse={setEmail} />
               </div>
-              <div className="space-y-1.5">
-                <Label>Watch</Label>
-                <Select value={watchUnit} onValueChange={setWatchUnit}>
-                  <SelectTrigger><SelectValue placeholder="Choose…" /></SelectTrigger>
-                  <SelectContent>
-                    {WATCHES.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Rank">
+                  <Select value={rank} onValueChange={setRank}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{RANKS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Watch">
+                  <Select value={watchUnit} onValueChange={setWatchUnit}>
+                    <SelectTrigger><SelectValue placeholder="Pick a watch" /></SelectTrigger>
+                    <SelectContent>{WATCHES.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
               </div>
-            </div>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={handleClose} disabled={loading}>Cancel</Button>
-              <Button type="submit" disabled={loading}>{loading ? "Adding…" : "Add and get invite link"}</Button>
+              <Button type="submit" disabled={!valid || loading}>
+                {loading && <Loader2 className="animate-spin" />}
+                {loading ? "Adding…" : "Add and get their link"}
+              </Button>
             </DialogFooter>
           </form>
         )}

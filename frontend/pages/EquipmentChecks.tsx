@@ -1,5 +1,7 @@
+import { PageHeader } from "@/components/PageHeader";
 import { ReferenceHolder } from "@/components/references/ReferenceHolder";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Truck,
@@ -9,14 +11,8 @@ import {
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { PageTabs } from "@/components/PageTabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
 import backend from "@/lib/backend";
 import { useIsWatchCommander, useIsCrewCommander } from "@/lib/rbac";
 import ApplianceCard from "@/components/ApplianceCard";
@@ -27,19 +23,26 @@ import { boardGroups, boardSummary, outstanding } from "@/lib/j4Board";
 import EquipmentManager from "@/components/EquipmentManager";
 import AddApplianceModal from "@/components/AddApplianceModal";
 import ReportDefectDialog from "@/components/ReportDefectDialog";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { didntLoad } from "@/lib/loads";
+
+type Tab = "appliances" | "board" | "history";
 
 export default function EquipmentChecks() {
   const isWC = useIsWatchCommander();
   const isCC = useIsCrewCommander();
-  const [activeTab, setActiveTab] = useState("appliances");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  const tab: Tab = asked === "board" || asked === "history" ? asked : "appliances";
+  const openTab = (to: Tab) => setParams(to === "appliances" ? {} : { tab: to }, { replace: true });
   const [selectedApplianceId, setSelectedApplianceId] = useState<number | null>(null);
   const [checkFormOpen, setCheckFormOpen] = useState(false);
   const [manageEquipmentOpen, setManageEquipmentOpen] = useState(false);
   const [addApplianceOpen, setAddApplianceOpen] = useState(false);
   const [reportDefectOpen, setReportDefectOpen] = useState(false);
 
-  const { data: appliancesData, isLoading } = useQuery({
+  const appliancesQ = useQuery({
     queryKey: ["appliances"],
     queryFn: async () => {
       const result = await backend.appliance.listAppliances({});
@@ -47,11 +50,11 @@ export default function EquipmentChecks() {
     },
   });
 
-  const { data: boardDefects = [] } = useBoardDefects();
+  const boardQ = useBoardDefects();
 
-  const appliances = appliancesData?.appliances || [];
+  const appliances = appliancesQ.data?.appliances || [];
   // On the board = not cleared (outstanding or ordered).
-  const onBoard = boardDefects.filter(outstanding);
+  const onBoard = (boardQ.data ?? []).filter(outstanding);
   const overdueDefects = onBoard.filter((d) => d.overdue);
   const summary = boardSummary(boardGroups(appliances, onBoard));
 
@@ -65,118 +68,82 @@ export default function EquipmentChecks() {
     setManageEquipmentOpen(true);
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-9 w-64" />
-            <Skeleton className="h-5 w-48" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-52 w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      {/* Visual-refresh page header: h1 + eyebrow + action buttons. */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
-        <div className="flex items-baseline flex-wrap gap-x-4 gap-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-3">
-            <Truck className="h-6 w-6 sm:h-7 sm:w-7 text-brand shrink-0" />
-            J4 Checks
-          </h1>
-          {/* Wraps on a phone rather than running off the side (council, Nov 2026). */}
-          <span className="eyebrow min-w-0 break-words">
-            B10 Springburn
-            <span className="crumb-sep">·</span>
-            Appliance & Equipment Management
-          </span>
-          <ReferenceHolder refNo={4} />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setReportDefectOpen(true)} className="h-11 bg-brand text-brand-foreground hover:bg-brand/90 sm:h-9">
-            <Plus className="h-4 w-4 mr-2" />
-            Add to the board
-          </Button>
-          {isWC && (
-            <Button onClick={() => setAddApplianceOpen(true)} variant="outline" aria-label="Add Appliance">
-              <Plus className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Add Appliance</span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="J4 Checks"
+        aside={<ReferenceHolder refNo={4} />}
+        actions={
+          <>
+            {isWC && (
+              <Button onClick={() => setAddApplianceOpen(true)} variant="outline"><Truck />Add appliance</Button>
+            )}
+            <Button onClick={() => setReportDefectOpen(true)}><Plus />Add to the board</Button>
+          </>
+        }
+      >
+        When each appliance was last checked, and what's missing or defective on it.
+      </PageHeader>
 
-      {/* What's on the J4 board, at a glance — one tap opens it. */}
-      {activeTab !== "defects" && (
-        <button
-          type="button"
-          onClick={() => setActiveTab("defects")}
-          className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:bg-muted/40 ${
-            onBoard.length > 0 ? "border-amber-300 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20" : "bg-card"
-          }`}
-        >
-          <ClipboardList className={`h-5 w-5 shrink-0 ${onBoard.length > 0 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">
-              {onBoard.length === 0
-                ? "J4 board: nothing missing or defective"
-                : `J4 board: ${onBoard.length} ${onBoard.length === 1 ? "item" : "items"} missing or defective`}
+      <PageTabs<Tab>
+        label="J4 Checks"
+        value={tab}
+        onChange={openTab}
+        ready={onBoard.length}
+        tabs={[
+          { key: "appliances", label: "Appliances", icon: <Truck /> },
+          { key: "board", label: "J4 board", icon: <ClipboardList />, count: onBoard.length, waiting: true },
+          { key: "history", label: "History", icon: <History /> },
+        ]}
+      />
+
+      {tab === "appliances" && (
+        <div className="space-y-4">
+          {/* What's on the J4 board, at a glance: one tap opens it. */}
+          <button
+            type="button"
+            onClick={() => openTab("board")}
+            className="flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-left shadow-card transition-colors hover:border-border-strong hover:bg-muted/40 sm:px-5"
+          >
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${onBoard.length > 0 ? "bg-amber-500/15 text-warning" : "bg-muted text-muted-foreground"}`}>
+              <ClipboardList className="h-[1.125rem] w-[1.125rem]" />
             </span>
-            {summary && (
-              <span className="block text-xs text-muted-foreground">
-                {summary}
-                {overdueDefects.length > 0 && (
-                  <span className="font-medium text-red-700 dark:text-red-400"> · {overdueDefects.length} over 30 days</span>
-                )}
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">
+                {didntLoad(boardQ)
+                  ? "The J4 board didn't load"
+                  : !boardQ.data
+                  ? "J4 board"
+                  : onBoard.length === 0
+                    ? "J4 board: nothing missing or defective"
+                    : `J4 board: ${onBoard.length} ${onBoard.length === 1 ? "item" : "items"} missing or defective`}
               </span>
-            )}
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </button>
-      )}
+              {boardQ.data && summary && (
+                <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                  <span>{summary}</span>
+                  {overdueDefects.length > 0 && (
+                    <span className="whitespace-nowrap font-medium text-destructive">{overdueDefects.length} for over 30 days</span>
+                  )}
+                </span>
+              )}
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="appliances" className="gap-2">
-            <Truck className="h-4 w-4" />
-            Appliances
-          </TabsTrigger>
-          <TabsTrigger value="defects" className="gap-2">
-            <ClipboardList className="h-4 w-4" />
-            J4 board
-            {onBoard.length > 0 && (
-              <Badge variant="destructive" className="ml-1 h-5 min-w-5 px-1 flex items-center justify-center text-xs">
-                {onBoard.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="history" className="gap-2">
-            <History className="h-4 w-4" />
-            History
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Appliances Tab */}
-        <TabsContent value="appliances" className="mt-6">
-          {appliances.length === 0 ? (
+          {didntLoad(appliancesQ) ? (
+            <DidntLoad what="The appliances" of={appliancesQ} variant="card" />
+          ) : !appliancesQ.data ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 w-full rounded-2xl" />)}
+            </div>
+          ) : appliances.length === 0 ? (
             <EmptyState
               icon={Truck}
-              title="No appliances configured yet"
-              description={isWC
-                ? "Use \"Add Appliance\" to register your first appliance."
-                : "No appliances have been registered yet."}
+              title="No appliances yet"
+              description={isWC ? "Add one, then put its kit on its list." : "A Watch Commander adds them."}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {appliances.map((appliance) => (
                 <ApplianceCard
                   key={appliance.id}
@@ -188,18 +155,11 @@ export default function EquipmentChecks() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </div>
+      )}
 
-        {/* Defects Tab */}
-        <TabsContent value="defects" className="mt-6">
-          <J4Board />
-        </TabsContent>
-
-        {/* History Tab */}
-        <TabsContent value="history" className="mt-6">
-          <CheckHistory appliances={appliances} />
-        </TabsContent>
-      </Tabs>
+      {tab === "board" && <J4Board />}
+      {tab === "history" && <CheckHistory appliances={appliances} />}
 
       {/* Check Form Modal — one per appliance, so a check never starts with another's kit. */}
       {selectedApplianceId && (
@@ -232,7 +192,7 @@ export default function EquipmentChecks() {
       <ReportDefectDialog
         open={reportDefectOpen}
         onOpenChange={setReportDefectOpen}
-        onReported={() => setActiveTab("defects")}
+        onReported={() => openTab("board")}
       />
     </div>
   );

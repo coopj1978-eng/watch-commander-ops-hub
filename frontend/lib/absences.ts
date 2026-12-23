@@ -30,6 +30,14 @@ export function invalidateAbsenceViews(queryClient: QueryClient) {
   });
 }
 
+/** "Mark fit" books someone's sickness closed, so it asks first: `await confirm(fitQuestion(name))`. */
+export const fitQuestion = (name = "them") => ({
+  title: `Mark ${name} fit for duty?`,
+  body: "This books them back from today and closes the sickness.",
+  yes: "Mark fit",
+  danger: false,
+});
+
 /** One row per person: an open sickness wins over a closed one, otherwise the most recent. */
 export function latestAbsencePerPerson<
   T extends { firefighter_id: string; start_date: string | Date; returned_to_work_at?: string | Date | null; type?: string },
@@ -74,13 +82,14 @@ export function useSickOn(date: string, enabled = true) {
   });
 }
 
-/** Approved absences covering today (open sicknesses included). Shared by every dashboard widget so they agree. */
-export function useTodaysAbsences(enabled = true) {
+/** Approved absences covering today (open sicknesses included). Shared by every dashboard widget so they agree. `extra`: the page is whole without it (lib/loads.ts). */
+export function useTodaysAbsences(enabled = true, extra = false) {
   const today = localTodayIso();
   return useQuery({
     queryKey: ["wc-absences-today", today],
     queryFn: async () =>
       backend.absence.list({ status: "approved", start_date: today, end_date: today, limit: 500 }),
     enabled,
+    meta: { extra },
   });
 }

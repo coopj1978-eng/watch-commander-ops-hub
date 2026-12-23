@@ -13,11 +13,13 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border border-border-strong bg-background shadow-xs hover:bg-muted hover:text-foreground dark:bg-white/[0.04] dark:hover:bg-white/[0.09]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-white/[0.08]",
+        // A delete button that sits beside the real one: red words, no block.
+        "destructive-ghost": "text-destructive hover:bg-red-500/10",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

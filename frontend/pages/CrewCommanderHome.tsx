@@ -15,17 +15,20 @@ export default function CrewCommanderHome() {
       <ShiftHero />
       {/* Crew, missed checks, the J4 board and the shift board, as on the WC's Home. */}
       <PulseTiles />
-      <MyNextShifts />
-
-      {/* Triggers hit, back to work interviews, crew gaps, missed checks —
-          the same "needs you" list the WC sees, for their own watch. */}
-      <WCAlertBanner />
-
-      <OurReference />
+      {/* Side by side on a computer; on a phone, one after the other in this order. */}
+      <div className="grid items-start lg:grid-cols-2" style={{ gap: "var(--gap-section)" }}>
+        <MyNextShifts />
+        <div className="flex min-w-0 flex-col" style={{ gap: "var(--gap-section)" }}>
+          {/* Triggers hit, back to work interviews, crew gaps, missed checks:
+              the same "needs you" list the WC sees, for their own watch. */}
+          <WCAlertBanner />
+          <OurReference />
+        </div>
+      </div>
 
       <CrewKPIs />
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid items-start md:grid-cols-2" style={{ gap: "var(--gap-section)" }}>
         <CrewUpcomingInspections />
         <CrewOneToOnes />
       </div>

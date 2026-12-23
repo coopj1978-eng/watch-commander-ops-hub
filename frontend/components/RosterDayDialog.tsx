@@ -4,6 +4,7 @@ import type { shift_adjustments } from "@/client";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { KIND_LABEL, kindMeaning, shiftHours } from "@/lib/rosterDays";
 
@@ -33,6 +34,7 @@ export interface RosterDayDialogProps {
 export default function RosterDayDialog({ open, onOpenChange, day, meId }: RosterDayDialogProps) {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const ask = useConfirm();
 
   const done = (title: string, description?: string) => {
     qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
@@ -58,6 +60,14 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
     onError: failed,
   });
   const busy = confirm.isPending || remove.isPending;
+  const takeOff = async () => {
+    const yes = await ask({
+      title: `Take this ${KIND_LABEL[day!.kind].toLowerCase()} off the calendar?`,
+      body: "It only comes back if the schedule is loaded again.",
+      yes: "Take it off",
+    });
+    if (yes) remove.mutate();
+  };
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
@@ -65,11 +75,11 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
         {day && (
           <>
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 {KIND_LABEL[day.kind]}
                 {day.kind === "orange" && (
                   <span
-                    className="ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-semibold"
+                    className="rounded-full px-2 py-0.5 text-xs font-semibold tracking-normal"
                     style={day.confirmed
                       ? { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" }
                       : { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" }}
@@ -79,23 +89,21 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
                 )}
               </DialogTitle>
               <DialogDescription>
-                {!own && <>{day.user_name} · </>}
-                {niceDay(day.day)}
-                {day.day_night ? ` · ${shiftHours(day.day_night)}` : ""}
+                {[!own && day.user_name, niceDay(day.day), day.day_night && shiftHours(day.day_night)].filter(Boolean).join(", ")}
               </DialogDescription>
             </DialogHeader>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {own ? kindMeaning(day.kind, day.confirmed) : kindMeaning(day.kind, day.confirmed).replace(/^You're/, "They're").replace(/\byou\b/g, "they")}
+              <span className="mt-1.5 block text-[13px] text-muted-foreground">If you change it, {own ? "your WC and CC are told" : `${day.user_name} is told`}.</span>
             </p>
-            <p className="text-xs text-muted-foreground">{told}</p>
-            <DialogFooter className="gap-2 sm:justify-between">
-              <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => remove.mutate()}>
+            <DialogFooter>
+              <Button variant="destructive-ghost" className="sm:mr-auto" disabled={busy} onClick={takeOff}>
                 Take off the calendar
               </Button>
               {day.kind === "orange" && (
                 day.confirmed
                   ? <Button variant="outline" disabled={busy} onClick={() => confirm.mutate(false)}>Not confirmed after all</Button>
-                  : <Button disabled={busy} onClick={() => confirm.mutate(true)}>{own ? "I'm in — confirm" : "Confirm they're in"}</Button>
+                  : <Button disabled={busy} onClick={() => confirm.mutate(true)}>{own ? "Confirm I'm in" : "Confirm they're in"}</Button>
               )}
             </DialogFooter>
           </>

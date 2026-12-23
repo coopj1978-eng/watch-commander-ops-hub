@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import backend from "@/lib/backend";
+import { didntLoad } from "@/lib/loads";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -12,16 +14,18 @@ import { Link } from "react-router-dom";
 
 export function H4HSummary() {
   const { user } = useAuth();
-  const { data, isLoading } = useQuery({
+  const q = useQuery({
     queryKey: ["h4h-balance", user?.id],
     queryFn: () => backend.h4h.list({ user_id: user!.id, status: "pending" }),
     enabled: !!user?.id,
   });
+  const { data } = q;
 
   const owedToMe = data?.owed_to_me ?? [];
   const iOwe = data?.i_owe ?? [];
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (didntLoad(q)) return <DidntLoad what="Your swaps" of={q} />;
+  if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   if (owedToMe.length + iOwe.length === 0) {
     return (
@@ -35,55 +39,40 @@ export function H4HSummary() {
     );
   }
 
-  const names = (list: typeof iOwe, pick: (e: (typeof iOwe)[number]) => string) =>
-    list.slice(0, 3).map(pick).join(", ") + (list.length > 3 ? ` +${list.length - 3} more` : "");
+  const names = (list: string[]) => list.slice(0, 3).join(", ") + (list.length > 3 ? ` and ${list.length - 3} more` : "");
+  const rows = [
+    { count: iOwe.length, words: "you owe", who: `To ${names(iOwe.map((e) => e.creditor_name))}` },
+    { count: owedToMe.length, words: "owed to you", who: `By ${names(owedToMe.map((e) => e.debtor_name))}` },
+  ].filter((r) => r.count > 0);
 
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 dark:border-green-800 dark:bg-green-950/40">
-          <p className="font-mono text-2xl font-semibold tabular-nums text-green-700 dark:text-green-400">{owedToMe.length}</p>
-          <p className="text-xs font-medium text-green-700 dark:text-green-400">Owed to you</p>
-        </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
-          <p className="font-mono text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-400">{iOwe.length}</p>
-          <p className="text-xs font-medium text-amber-700 dark:text-amber-400">You owe</p>
-        </div>
-      </div>
-      {owedToMe.length > 0 && (
-        <p className="truncate text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Owes you:</span> {names(owedToMe, (e) => e.debtor_name)}
-        </p>
-      )}
-      {iOwe.length > 0 && (
-        <p className="truncate text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">You owe:</span> {names(iOwe, (e) => e.creditor_name)}
-        </p>
-      )}
-    </div>
+    <ul className="space-y-2">
+      {rows.map((r) => (
+        <li key={r.words}>
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-2xl font-semibold tabular-nums tracking-tight">{r.count}</span>
+            <span className="text-sm text-muted-foreground">{r.count === 1 ? "shift" : "shifts"} {r.words}</span>
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{r.who}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
+/** H4H on its own, for a Home with the TOIL card switched off. */
 export default function FFH4HBalanceWidget() {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <div className="flex items-center gap-2">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
           <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            H4H Balance
-          </CardTitle>
-        </div>
+          H4H
+        </CardTitle>
       </CardHeader>
-
-      <CardContent>
+      <CardContent className="space-y-3">
         <H4HSummary />
-        <Link
-          to="/profile"
-          className="flex items-center justify-end gap-1 mt-3 pt-3 pointer-coarse:min-h-11 border-t border-border/40 text-xs text-muted-foreground hover:text-brand transition-colors"
-        >
-          View full ledger →
-        </Link>
+        <Link to="/profile?tab=hours" className="tap text-xs text-muted-foreground hover:text-foreground">All your swaps →</Link>
       </CardContent>
     </Card>
   );

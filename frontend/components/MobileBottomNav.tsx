@@ -213,7 +213,7 @@ function MoreSheet({ open, onOpenChange, groups, onSearch, onChangePassword }: {
 
             <section className="mt-6">
               <h3 className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">You</h3>
-              <div className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card">
+              <div className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
                 {profile && (
                   <button type="button" onClick={() => go(profile.path)} className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-muted">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand font-mono text-sm font-semibold text-brand-foreground">

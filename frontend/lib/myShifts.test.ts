@@ -16,7 +16,7 @@ describe("my days", () => {
 
   it("names who's covering your H4H", () => {
     const r = myDays([book({ type: "h4h", covering_name: "Jo Bloggs" })], ME, ["2026-11-20"], rota);
-    expect(r.get("2026-11-20")?.label).toBe("H4H · Jo Bloggs covering");
+    expect(r.get("2026-11-20")?.label).toBe("H4H, Jo Bloggs covering");
   });
 
   it("ignores a booking for the other shift, and one on a rest day", () => {
@@ -33,7 +33,7 @@ describe("my days", () => {
       [book({ id: "36", type: "flexi_payback", covering_watch: "Red", shift_day_night: "Day", end_date: "2026-11-21" })],
       ME, ["2026-11-20", "2026-11-21"], rota,
     );
-    expect(r.get("2026-11-20")).toMatchObject({ state: "in", label: "Flexi payback · Red", bookingId: 36 });
+    expect(r.get("2026-11-20")).toMatchObject({ state: "in", label: "Flexi payback (Red)", bookingId: 36 });
     expect(r.get("2026-11-21")?.bookingId).toBe(36);
   });
 
@@ -42,7 +42,7 @@ describe("my days", () => {
       [book({ type: "orange_day", start_date: "2026-11-24", end_date: "2026-11-24", covering_watch: "Red", shift_day_night: "Day" })],
       ME, ["2026-11-24"], rota,
     );
-    expect(r.get("2026-11-24")).toEqual({ state: "in", label: "Orange day · Red", shift: "Day", tone: "orange" });
+    expect(r.get("2026-11-24")).toEqual({ state: "in", label: "Orange day (Red)", shift: "Day", tone: "orange" });
   });
 
   it("puts you in when you cover someone's H4H", () => {
@@ -50,7 +50,7 @@ describe("my days", () => {
       [book({ type: "h4h", user_id: "jo", user_name: "Jo Bloggs", covering_user_id: ME, watch_unit: "Green", start_date: "2026-11-24", end_date: "2026-11-24", shift_day_night: "Night" })],
       ME, ["2026-11-24"], rota,
     );
-    expect(r.get("2026-11-24")).toEqual({ state: "in", label: "H4H for Jo Bloggs · Green", shift: "Night" });
+    expect(r.get("2026-11-24")).toEqual({ state: "in", label: "H4H for Jo Bloggs (Green)", shift: "Night" });
   });
 
   it("covers each day of a booking that runs over several days", () => {

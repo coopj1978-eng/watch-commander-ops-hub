@@ -2,6 +2,7 @@ import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { requireRole } from "../auth/rbac";
 import db from "../db";
+import { trainingTitle } from "../lib/assistantRules";
 import type { CreateTrainingRequest, TrainingRecord } from "./types";
 
 interface DBTrainingRecord {
@@ -95,7 +96,7 @@ export const create = api<CreateTrainingRequest, TrainingRecord>(
     if (isNight) endDate.setHours(endDate.getHours() + 14); // 18:00 → 08:00 next day
     else         endDate.setHours(endDate.getHours() + 10); // 08:00 → 18:00
 
-    const title = `${req.training_type}: ${req.topic}`;
+    const title = trainingTitle(req.training_type, req.topic);
     await db.rawExec(
       `INSERT INTO calendar_events (
         title, event_type, calendar_visibility, start_time, end_time, all_day,

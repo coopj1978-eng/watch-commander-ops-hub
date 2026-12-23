@@ -119,7 +119,7 @@ export function FormDetails({ payload, folded }: { payload: FormCardPayload; fol
             </button>
           </p>
         ) : (
-          <p className="text-muted-foreground">No email address yet — tell the assistant who it goes to, or add it in your email app.</p>
+          <p className="text-muted-foreground">No email address yet. Tell the assistant who it goes to, or add it in your email app.</p>
         )}
         {subject && <p className="break-words"><span className="text-muted-foreground">Subject </span>{subject}</p>}
       </div>
@@ -155,6 +155,7 @@ export function FormFileActions({ id, payload }: { id: number; payload: FormCard
     saveFile(f);
     openLink(mailtoLink(email));
     toast({
+      variant: "info",
       title: "Attach the form to the email",
       description: `${f.name} is in your Downloads. Your email app opens with the ${email.to.length ? "address and " : ""}subject filled in.`,
     });
@@ -177,7 +178,7 @@ export function FormFileActions({ id, payload }: { id: number; payload: FormCard
   if (file.isError) {
     return (
       <div className="mt-2 space-y-1.5 pl-6">
-        <p role="alert" className="text-xs text-red-700 dark:text-red-300">Couldn't make the file: {errText(file.error)}</p>
+        <p role="alert" className="text-xs text-destructive">Couldn't make the file: {errText(file.error)}</p>
         <Button type="button" size="sm" variant="outline" onClick={() => file.refetch()} disabled={file.isFetching}>
           <RefreshCw className="mr-1.5 h-4 w-4" />Try again
         </Button>
@@ -196,8 +197,8 @@ export function FormFileActions({ id, payload }: { id: number; payload: FormCard
       </div>
       <p className="text-xs text-muted-foreground">
         {phone
-          ? `Opens your email app with the form attached${email.to.length ? ` — ${email.to.join(", ")} is copied so you can paste it into To` : ""}${email.cc.length ? `, and CC ${email.cc.join(", ")}` : ""}.`
-          : "Downloads the form and opens a new email in your email app — attach the form from Downloads."}
+          ? `Opens your email app with the form attached${email.to.length ? `. ${email.to.join(", ")} is copied, so you can paste it into To` : ""}${email.cc.length ? `, and CC ${email.cc.join(", ")}` : ""}.`
+          : "Downloads the form and opens a new email in your email app. Attach the form from Downloads."}
         {" "}It's sent from your own email, not the hub.
       </p>
     </div>

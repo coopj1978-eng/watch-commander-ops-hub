@@ -1,4 +1,4 @@
-import { useEffect, useState, createContext, useContext } from "react";
+import { useCallback, useEffect, useState, createContext, useContext } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useScrollToTopOnNavigate } from "@/lib/useScrollToTopOnNavigate";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -38,12 +38,23 @@ import ResetPassword from "./pages/ResetPassword";
 import { applyTheme, getStoredTheme } from "./lib/theme";
 import { backendClient } from "./lib/backend";
 import { FeatureFlagProvider } from "./lib/feature-flags";
+import { ConfirmProvider } from "./components/ConfirmBox";
+import { CantReach, Starting } from "./components/Starting";
+import { NoSuchPage } from "./components/NoSuchPage";
+import { saidSignedOut } from "./lib/signedOut";
+import { noAnswer } from "./lib/loads";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
-      retry: 1,
+      // Once more if nothing came back. A "no" is an answer.
+      retry: (failures, error) => failures < 1 && noAnswer(error),
+      // With no signal, ask and be refused rather than wait: a page that's
+      // waiting can't be told from one with nothing on it (lib/loads.ts).
+      // What had loaded stays, and it's asked for again once there's signal.
+      networkMode: "always",
+      refetchOnReconnect: true,
     },
   },
 });
@@ -91,40 +102,38 @@ function App() {
 }
 
 function AppInner() {
-  console.log("AppInner rendering");
   const [authState, setAuthState] = useState<{
     user: AuthUser | null;
     isLoaded: boolean;
+    /** The hub didn't answer, so there's no telling who this is yet. */
+    noAnswer?: boolean;
   }>({
     user: null,
     isLoaded: false,
   });
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const result = await backendClient.user.get("me");
-        setAuthState({
-          user: {
-            id: result.id,
-            email: result.email,
-            name: result.name,
-            role: result.role,
-            is_admin: result.is_admin ?? false,
-            watch_unit: result.watch_unit ?? undefined,
-          },
-          isLoaded: true,
-        });
-      } catch (error) {
-        setAuthState({
-          user: null,
-          isLoaded: true,
-        });
-      }
-    };
-
-    checkAuth();
+  const checkAuth = useCallback(async () => {
+    try {
+      const result = await backendClient.user.get("me");
+      setAuthState({
+        user: {
+          id: result.id,
+          email: result.email,
+          name: result.name,
+          role: result.role,
+          is_admin: result.is_admin ?? false,
+          watch_unit: result.watch_unit ?? undefined,
+        },
+        isLoaded: true,
+      });
+    } catch (error) {
+      setAuthState({ user: null, isLoaded: true, noAnswer: !saidSignedOut(error) });
+    }
   }, []);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   const signOut = async () => {
     await backendClient.localauth.signOut();
@@ -135,19 +144,8 @@ function AppInner() {
 
   const isSignedIn = !!authState.user;
 
-  console.log("Auth state:", {
-    isLoaded: authState.isLoaded,
-    isSignedIn,
-    user: authState.user,
-  });
-
-  if (!authState.isLoaded) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center">
-        <p className="text-muted-foreground">Loading…</p>
-      </div>
-    );
-  }
+  if (!authState.isLoaded) return <Starting />;
+  if (authState.noAnswer) return <CantReach signedIn={!!localStorage.getItem("auth_token")} onRetry={checkAuth} />;
 
   return (
     <AuthContext.Provider
@@ -159,7 +157,9 @@ function AppInner() {
       }}
     >
       <FeatureFlagProvider>
-        <AppRoutes />
+        <ConfirmProvider>
+          <AppRoutes />
+        </ConfirmProvider>
       </FeatureFlagProvider>
     </AuthContext.Provider>
   );
@@ -245,6 +245,7 @@ function AppRoutes() {
           (role === "WC" || role === "CC" || user?.is_admin) ? <AssistantPage /> : <Navigate to="/" replace />
         } />
         <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<NoSuchPage />} />
       </Route>
       {/* Print view — outside Layout so it renders clean with no sidebar */}
       <Route path="/reports/quarterly/:id/print" element={<QuarterlyReportPrint />} />

@@ -2,9 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing, Check } from "lucide-react";
 import backend from "@/lib/backend";
 import type { notification } from "@/client";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
+import { didntLoad } from "@/lib/loads";
 import { useUserRole } from "@/lib/rbac";
 
 // Your alerts (John, 25 Nov 2026): the important ones always ring the bell
@@ -31,7 +34,9 @@ export function AlertSettings() {
   const { toast } = useToast();
   const role = useUserRole();
   const isManager = role === "WC" || role === "CC";
-  const { data } = useQuery({ queryKey: KEY, queryFn: () => backend.notification.getAlertPrefs() });
+  const prefsQ = useQuery({ queryKey: KEY, queryFn: () => backend.notification.getAlertPrefs() });
+  const prefs = prefsQ.data;
+  const failed = didntLoad(prefsQ);
   const save = useMutation({
     mutationFn: (change: Partial<Prefs>) => backend.notification.setAlertPrefs(change),
     // Flip the switch straight away; put it back if the save fails.
@@ -45,8 +50,8 @@ export function AlertSettings() {
       if (ctx?.before) qc.setQueryData(KEY, ctx.before);
       toast({ title: "That didn't save", description: "Try again.", variant: "destructive" });
     },
-    onSuccess: (prefs) => {
-      qc.setQueryData(KEY, prefs);
+    onSuccess: (saved) => {
+      qc.setQueryData(KEY, saved);
       qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
@@ -66,7 +71,9 @@ export function AlertSettings() {
       <CardContent className="space-y-6">
         <section aria-labelledby="alerts-extra">
           <h3 id="alerts-extra" className="text-sm font-semibold text-foreground">Extra alerts</h3>
-          <p className="mt-0.5 text-sm text-muted-foreground">Off unless you turn them on.</p>
+          {failed
+            ? <DidntLoad what="Which ones you have on" of={prefsQ} className="mt-0.5" />
+            : <p className="mt-0.5 text-sm text-muted-foreground">Off unless you turn them on.</p>}
           <ul className="mt-3 divide-y divide-border/70 rounded-xl border border-border/70">
             {extras.map((e) => (
               <li key={e.key}>
@@ -75,13 +82,15 @@ export function AlertSettings() {
                     <span className="block text-sm font-medium text-foreground">{e.label}</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">{e.hint}</span>
                   </span>
-                  <Switch
-                    className="mt-0.5 shrink-0"
-                    checked={!!data?.[e.key]}
-                    disabled={!data}
-                    onCheckedChange={(on) => save.mutate({ [e.key]: on })}
-                    aria-label={e.label}
-                  />
+                  {/* No switch until it's known which way it is. */}
+                  {prefs ? (
+                    <Switch
+                      className="mt-0.5 shrink-0"
+                      checked={!!prefs[e.key]}
+                      onCheckedChange={(on) => save.mutate({ [e.key]: on })}
+                      aria-label={e.label}
+                    />
+                  ) : !failed && <Skeleton className="mt-0.5 h-5 w-9 shrink-0 rounded-full" />}
                 </label>
               </li>
             ))}
@@ -94,7 +103,7 @@ export function AlertSettings() {
           <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {always.map((a) => (
               <li key={a} className="flex items-start gap-2 text-sm text-foreground/90">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                 {a}
               </li>
             ))}

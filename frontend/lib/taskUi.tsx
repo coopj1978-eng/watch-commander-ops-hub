@@ -1,7 +1,8 @@
 import { dueDayDiff } from "@/lib/taskDue";
 import { useEffect, useState } from "react";
-import { AlertCircle, Calendar, CheckCircle2, Clock, Repeat } from "lucide-react";
-import type { Task } from "~backend/task/types";
+import { AlertCircle, Calendar, CheckCircle2, Clock, Lock, Repeat } from "lucide-react";
+import type { Task, TaskPriority } from "~backend/task/types";
+import { DotLabel } from "@/components/ui/segmented";
 import { getLabelById } from "@/lib/taskLabels";
 
 // Shared bits for the Tasks pages in the v2 design (the --cal-* tokens in
@@ -41,7 +42,7 @@ export function DueChip({ task }: { task: Task }) {
   const diff = dueDayDiff(due);
   const ic = "h-3 w-3";
   if (task.status === "Done") return <Chip k="leave" icon={<CheckCircle2 className={ic} />}>Completed</Chip>;
-  if (diff < 0) return <Chip k="station" icon={<AlertCircle className={ic} />}>Overdue {Math.abs(diff)}d</Chip>;
+  if (diff < 0) return <Chip k="danger" icon={<AlertCircle className={ic} />}>Overdue {Math.abs(diff)}d</Chip>;
   if (diff === 0) return <Chip k="day" icon={<Clock className={ic} />}>Due today</Chip>;
   if (diff <= 3) return <Chip k="day" icon={<Clock className={ic} />}>Due in {diff}d</Chip>;
   return (
@@ -52,8 +53,21 @@ export function DueChip({ task }: { task: Task }) {
 }
 
 /** Priority → token family: High red, Medium amber, Low blue. */
-export const priorityKey = (p?: string) => (p === "High" ? "station" : p === "Med" ? "day" : "watch");
+export const priorityKey = (p?: string) => (p === "High" ? "danger" : p === "Med" ? "day" : "watch");
 export const priorityLabel = (p?: string) => (p === "Med" ? "Medium" : p ?? "Medium");
+
+/** The three, for every list that offers them. */
+export const PRIORITIES: { value: TaskPriority; label: string }[] = [
+  { value: "High", label: "High" },
+  { value: "Med", label: "Medium" },
+  { value: "Low", label: "Low" },
+];
+
+/** The same three for a Segmented switch, each with its dot. */
+export const PRIORITY_PICKS = PRIORITIES.map(({ value, label }) => ({
+  value,
+  label: <DotLabel color={`var(--cal-${priorityKey(value)}-dot)`}>{label}</DotLabel>,
+}));
 
 export function PriorityChip({ priority }: { priority?: string }) {
   return <Chip k={priorityKey(priority)}>{priorityLabel(priority)}</Chip>;
@@ -121,6 +135,15 @@ export function LabelTag({ id }: { id: string }) {
   );
 }
 
+/** On a task you gave yourself: nobody else sees it (John, Dec 2026). */
+export function OnlyYouTag() {
+  return (
+    <span title="Nobody else can see this task">
+      <Chip k="muted" icon={<Lock className="h-3 w-3" aria-hidden="true" />}>Only you</Chip>
+    </span>
+  );
+}
+
 const PEOPLE = ["indigo", "teal", "rose", "amber", "slate"];
 
 /** A person's fixed tint family (--pp-<key>-bg / -fg). */
@@ -181,6 +204,27 @@ export function canEditTaskDetails(
 }
 
 /**
+ * Whether someone may tick a card — the server's rule for working the board
+ * (task/permissions.ts): anyone who may change it, the members of its watch
+ * (or of the watch of whoever has it), and anybody at all while that watch is
+ * on duty, since everyone working a shift shares its board. So another
+ * watch's cards on a shift still to come are only there to read.
+ */
+export function canTickTask(
+  task: { assigned_by?: string; assigned_to_user_id?: string; watch_unit?: string } | null | undefined,
+  user: { id?: string; watch_unit?: string; is_admin?: boolean } | null | undefined,
+  role: string,
+  on: { dutyWatch?: string | null; assigneeWatch?: string | null } = {},
+): boolean {
+  if (!task || !user?.id) return false;
+  if (canEditTaskDetails(task, user, role)) return true;
+  if (role === "RO") return false;
+  if (!task.watch_unit) return true;
+  const watches = [task.watch_unit, on.assigneeWatch].map((w) => (w ?? "").toLowerCase()).filter(Boolean);
+  return [user.watch_unit, on.dutyWatch].some((w) => !!w && watches.includes(w.toLowerCase()));
+}
+
+/**
  * What ticking does to a card's column. Ticking never starts a card for you
  * (John, 18 Nov 2026: a card stays where it is until someone moves it — In
  * Progress is set by hand). Only finishing counts: the last tick takes a To
@@ -229,6 +273,11 @@ function useMatches(query: string): boolean {
 /** True below the md breakpoint (phones) — for layouts that differ, not just restyle. */
 export function useIsPhone(): boolean {
   return useMatches("(max-width: 767px)");
+}
+
+/** True on a phone, or on anything worked with a finger: small buttons packed side by side won't do there. */
+export function useFingers(): boolean {
+  return useMatches("(max-width: 767px), (pointer: coarse)");
 }
 
 /**

@@ -31,7 +31,7 @@ export function BulletinsTile() {
 
   if (q.isLoading) {
     return (
-      <Card className="border-t-2 border-t-brand">
+      <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <Skeleton className="h-4 w-36" />
           <Skeleton className="h-4 w-4" />
@@ -56,37 +56,21 @@ export function BulletinsTile() {
   }
 
   const needsAck = unackedCount > 0;
-  const borderClass = needsAck
-    ? "border-t-red-500 bg-red-50/40 dark:bg-red-950/15"
-    : "border-t-brand";
 
   return (
-    <Card className={`border-t-2 ${borderClass}`}>
+    <Card className={needsAck ? "border-t-2 border-t-red-500" : undefined}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <div className="flex items-center gap-2">
           {needsAck ? (
             <AlertTriangle className="h-4 w-4 text-destructive" />
           ) : (
-            <Megaphone className="h-4 w-4 text-brand" />
+            <Megaphone className="h-4 w-4 text-muted-foreground" />
           )}
           <CardTitle className="text-sm font-medium">
             Bulletins to read
           </CardTitle>
-          <Badge
-            variant="secondary"
-            className={`font-mono tabular-nums ${
-              needsAck
-                ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-300"
-                : ""
-            }`}
-          >
-            {unreadCount}
-          </Badge>
-          {needsAck && (
-            <Badge className="text-[10px] bg-red-500 text-white">
-              {unackedCount} ack req'd
-            </Badge>
-          )}
+          <Badge variant="secondary" className="tabular-nums">{unreadCount}</Badge>
+          {needsAck && <Badge variant="danger">{unackedCount} to confirm</Badge>}
         </div>
         <Link
           to="/bulletins"
@@ -100,42 +84,19 @@ export function BulletinsTile() {
       <CardContent className="pt-0">
         <ul className="divide-y divide-border/50">
           {bulletins.slice(0, 3).map((b) => {
-            const priorityAccent =
-              b.priority === "urgent"
-                ? "text-red-600 dark:text-red-400"
-                : b.priority === "important"
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-foreground";
             return (
               <li key={b.id}>
                 <Link
                   to="/bulletins"
                   className="block py-2 -mx-1 px-1 rounded hover:bg-muted/50 transition-colors"
                 >
-                  <p
-                    className={`text-sm font-medium truncate ${priorityAccent}`}
-                  >
-                    {b.title}
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <span className="truncate">{b.title}</span>
+                    {b.priority === "urgent" && <Badge variant="danger">Urgent</Badge>}
+                    {b.priority === "important" && <Badge variant="warning">Important</Badge>}
                   </p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap mt-0.5">
-                    <span>
-                      {b.scope === "station"
-                        ? "Station-wide"
-                        : `${b.watch_unit} Watch`}
-                    </span>
-                    <span className="text-muted-foreground/50">·</span>
-                    <span>{b.posted_by_name ?? "Unknown"}</span>
-                    <span className="text-muted-foreground/50">·</span>
-                    <span>
-                      {formatDistanceToNowStrict(parseISO(b.created_at), {
-                        addSuffix: true,
-                      })}
-                    </span>
-                    {b.requires_ack && !b.is_acknowledged && (
-                      <span className="ml-auto inline-flex text-[10px] font-semibold text-red-600 dark:text-red-400">
-                        ACK required
-                      </span>
-                    )}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {b.scope === "station" ? "Whole station" : `${b.watch_unit} Watch`}, from {b.posted_by_name ?? "someone who has left"}, {formatDistanceToNowStrict(parseISO(b.created_at), { addSuffix: true })}
                   </p>
                 </Link>
               </li>

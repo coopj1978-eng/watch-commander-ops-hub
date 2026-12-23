@@ -1,13 +1,16 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { DidntLoad } from "@/components/DidntLoad";
+import { SETTINGS_KEY } from "@/lib/feature-flags";
+import { didntLoad } from "@/lib/loads";
 import { useIsWC } from "@/lib/rbac";
-import { Loader2, AlertTriangle, Lock } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { HANDBOOK_TRIGGERS, triggersSentence, type TriggerThresholds } from "~backend/lib/sicknessMath";
 
 // The absence triggers (SFRS Attendance Management Handbook, v8.0, page 12).
@@ -35,10 +38,11 @@ export function AbsenceThresholds() {
   const queryClient = useQueryClient();
   const isWC = useIsWC();
 
-  const { data: settings, isLoading } = useQuery({
-    queryKey: ["system-settings"],
+  const settingsQ = useQuery({
+    queryKey: SETTINGS_KEY,
     queryFn: async () => backend.settings.get(),
   });
+  const settings = settingsQ.data;
 
   const saved = fromSettings(settings);
   const [values, setValues] = useState<TriggerThresholds>(saved);
@@ -50,7 +54,7 @@ export function AbsenceThresholds() {
     mutationFn: async () => backend.settings.updateTriggerThresholds(values),
     onSuccess: () => {
       toast({ title: "Absence triggers saved", description: "Everyone's absences have been rechecked against them." });
-      queryClient.invalidateQueries({ queryKey: ["system-settings"] });
+      queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
       queryClient.invalidateQueries({ queryKey: ["cc-sickness-triggers"] });
     },
     onError: (error: any) => {
@@ -62,94 +66,70 @@ export function AbsenceThresholds() {
   const changed = !!settings && !same(values, saved);
   const isHandbook = same(values, HANDBOOK_TRIGGERS);
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Absence triggers</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5" />
-          Absence triggers
-        </CardTitle>
-        <CardDescription>
+    <section className="max-w-3xl space-y-5 rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
+      <div>
+        <h2 className="text-sm font-semibold">When a support meeting is due</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           From the Attendance Management Handbook (v8.0, page 12). When someone reaches any one of these, the hub flags
           it on their profile and the dashboards, tells their watch's WC and CCs, and an Attendance Support Meeting (ASM)
-          is due. Approved sickness only. Working days are the rostered shifts (day or night) they missed.
-        </CardDescription>
-        {!isWC && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Lock className="h-4 w-4" />
-            <span>Read-only (Watch Commander access required)</span>
-          </div>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(["6 months", "12 months"] as const).map((window) => (
-            <fieldset key={window} className="rounded-lg border p-4">
-              <legend className="px-1 text-sm font-semibold">Within a rolling {window}</legend>
-              <div className="grid grid-cols-2 gap-3">
-                {FIELDS.filter((f) => f.window === window).map(({ key, label }) => (
-                  <div key={key} className="space-y-1.5">
-                    <Label htmlFor={key}>{label}</Label>
-                    <Input
-                      id={key}
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={365}
-                      value={Number.isNaN(values[key]) ? "" : values[key]}
-                      onChange={(e) => setValues((v) => ({ ...v, [key]: parseInt(e.target.value, 10) }))}
-                      disabled={!isWC}
-                    />
-                  </div>
-                ))}
-              </div>
-            </fieldset>
-          ))}
-        </div>
-
-        <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
-          {valid ? (
-            <>
-              Triggers reached at <strong className="text-foreground">{triggersSentence(values)}</strong>.
-              {isHandbook ? " These are the Handbook's figures." : " These differ from the Handbook's figures."}
-            </>
-          ) : (
-            "Each trigger must be a whole number from 1 to 365."
-          )}
+          is due. Only approved sickness counts. Working days are the rostered shifts, day or night, they missed.
+          {!isWC && " Only a Watch Commander can change these."}
         </p>
+      </div>
 
-        {isWC && (
-          <div className="flex flex-wrap justify-end gap-2">
-            {!isHandbook && (
-              <Button variant="outline" onClick={() => setValues(HANDBOOK_TRIGGERS)} disabled={save.isPending}>
-                Use the Handbook's figures
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => setValues(saved)} disabled={!changed || save.isPending}>
-              Reset
-            </Button>
-            <Button onClick={() => save.mutate()} disabled={!changed || !valid || save.isPending}>
-              {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save and recheck everyone
-            </Button>
+      {didntLoad(settingsQ) ? <DidntLoad what="The numbers in use" of={settingsQ} /> : !settings ? <Skeleton className="h-28 w-full rounded-xl" /> : (
+        <>
+          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            {(["6 months", "12 months"] as const).map((window) => (
+              <fieldset key={window} className="min-w-0">
+                <legend className="mb-3 text-sm text-muted-foreground">In any {window}</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  {FIELDS.filter((f) => f.window === window).map(({ key, label }) => (
+                    <Field key={key} label={label}>
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={365}
+                        value={Number.isNaN(values[key]) ? "" : values[key]}
+                        onChange={(e) => setValues((v) => ({ ...v, [key]: parseInt(e.target.value, 10) }))}
+                        disabled={!isWC}
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
           </div>
-        )}
-      </CardContent>
-    </Card>
+
+          <p className="rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
+            {valid ? (
+              <>
+                Due at <strong className="font-medium text-foreground">{triggersSentence(values)}</strong>.
+                {isHandbook ? " These are the Handbook's figures." : " These differ from the Handbook's figures."}
+              </>
+            ) : (
+              "Each one must be a whole number from 1 to 365."
+            )}
+          </p>
+
+          {isWC && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {!isHandbook && (
+                <Button variant="outline" onClick={() => setValues(HANDBOOK_TRIGGERS)} disabled={save.isPending}>
+                  Use the Handbook's figures
+                </Button>
+              )}
+              {changed && <Button variant="outline" onClick={() => setValues(saved)} disabled={save.isPending}>Undo</Button>}
+              <Button onClick={() => save.mutate()} disabled={!changed || !valid || save.isPending}>
+                {save.isPending && <Loader2 className="animate-spin" />}
+                Save and recheck everyone
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

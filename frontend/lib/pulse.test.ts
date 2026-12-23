@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awayText, barHeight, boardProgress, comingShifts, dayLabel, daysBetween, missedByDay, shortName, tightestShift } from "./pulse";
+import { awayText, barHeight, boardProgress, comingShifts, dayLabel, daysBetween, missedByDay, missedDays, shortName, tightestShift } from "./pulse";
 
 describe("missedByDay", () => {
   const missed = [{ date: "2026-11-10" }, { date: "2026-11-10T08:00:00Z" }, { date: "2026-11-12" }, { date: "2026-10-01" }];
@@ -18,6 +18,25 @@ describe("missedByDay", () => {
 
   it("crosses a month end", () => {
     expect(missedByDay([], "2026-11-02", 3).map((b) => b.date)).toEqual(["2026-10-31", "2026-11-01", "2026-11-02"]);
+  });
+});
+
+describe("missedDays", () => {
+  const bars = (dates: string[], today: string) => {
+    const missed = dates.map((date) => ({ date }));
+    return missedByDay(missed, today, missedDays(missed, today));
+  };
+
+  it("a week, unless something counted is older", () => {
+    expect(bars([], "2026-12-22")).toHaveLength(7);
+    expect(bars(["2026-12-20"], "2026-12-22")).toHaveLength(7);
+  });
+
+  it("every check that's counted has a bar (22 Dec 2026: Blue's two were from the 15th)", () => {
+    const week = bars(["2026-12-15", "2026-12-15"], "2026-12-22");
+    expect(week[0]).toMatchObject({ date: "2026-12-15", missed: 2 });
+    expect(week).toHaveLength(8);
+    expect(bars(["2026-12-12", "2026-12-21"], "2026-12-22").reduce((n, b) => n + b.missed, 0)).toBe(2);
   });
 });
 

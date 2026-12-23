@@ -34,7 +34,7 @@ export function kindMeaning(kind: RosterKind, confirmed: boolean): string {
       return confirmed
         ? "You're confirmed in for this shift."
         : "A rest day you might be called in on. It stays faint until it's confirmed.";
-    case "purple": return "You're on shift, but may be sent to another station or not needed — and called in on another day instead.";
+    case "purple": return "You're on shift, but you may be sent to another station, or not be needed and called in on another day instead.";
     case "training": return "Training Centre or a course.";
     case "leave": return "Leave moved here from another date.";
     case "work": return "A shift you're rostered for when your watch isn't on.";

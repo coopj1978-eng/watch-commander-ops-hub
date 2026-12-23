@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CANTEEN_LINK, shiftToday, shortName, todayLeft, type TodayShift } from "./shiftToday";
+import { CANTEEN_LINK, fitToday, shiftToday, shortName, todayLeft, type TodayItem, type TodayShift } from "./shiftToday";
 
 // Monday 30 Nov 2026, a day shift 08:00–18:00.
 const on: TodayShift = { date: "2026-11-30", type: "day", start: "2026-11-30T08:00:00Z", end: "2026-11-30T18:00:00Z", on_duty: true };
@@ -65,6 +65,21 @@ describe("what's on this shift, one line each", () => {
     expect(r.filter((x) => x.kind === "event").map((x) => `${x.time} ${x.label}`)).toEqual(["02:30 Standby move"]);
   });
 
+  it("names who's off after the things to do, before canteen, and doesn't count them", () => {
+    const r = shiftToday({
+      ...base,
+      tasks: [{ id: 8, title: "Fix the hose reel", kind: "watch", status: "NotStarted" }],
+      events: [
+        { id: "cal-21", type: "other", when: "2026-11-30T12:00:00Z", all_day: true, booking: true, what: "Evan Shaw – TOIL 10hrs · Day Shift", link: "/calendar" },
+        { id: "cal-4", type: "drill", when: "2026-11-30T10:00:00Z", what: "Pump drill" },
+        { id: "cal-22", type: "other", when: "2026-12-01T12:00:00Z", all_day: true, booking: true, what: "Tomorrow's day off" },
+      ],
+    });
+    expect(r.map((x) => x.kind)).toEqual(["event", "jobs", "booking", "canteen"]);
+    expect(r[2]).toEqual({ key: "event-cal-21", kind: "booking", label: "Evan Shaw – TOIL 10hrs · Day Shift", to: "/calendar" });
+    expect(todayLeft(r)).toBe(2);
+  });
+
   it("opens the board for an event that has a card there, and doesn't count that card again", () => {
     const r = shiftToday({
       ...base,
@@ -125,5 +140,34 @@ describe("a name short enough for one line", () => {
     expect(shortName("Andy James")).toBe("Andy J");
     expect(shortName("  Mary Anne   McDonald ")).toBe("Mary M");
     expect(shortName("Cher")).toBe("Cher");
+  });
+});
+
+describe("a busy shift, with more lines than fit", () => {
+  const line = (key: string, over: Partial<TodayItem> = {}): TodayItem => ({ key, kind: "check", label: key, to: "/tasks", ...over });
+  const busy = [
+    line("reference"), line("crew", { done: true }), line("weekly", { done: true }), line("office", { done: true }),
+    line("drill", { kind: "event" }), line("visit", { kind: "event" }), line("jobs", { kind: "jobs" }),
+    line("evan", { kind: "booking" }), line("joe", { kind: "booking" }), line("canteen", { kind: "canteen" }),
+  ];
+  const keys = (l: TodayItem[]) => l.map((i) => i.key);
+
+  it("folds what's finished first, then from the end, and keeps canteen", () => {
+    expect(keys(fitToday(busy, 7))).toEqual(["reference", "drill", "visit", "jobs", "evan", "canteen"]);
+    expect(keys(fitToday(busy, 9))).toEqual(["reference", "crew", "drill", "visit", "jobs", "evan", "joe", "canteen"]);
+  });
+  it("keeps the timed things when the rest has to give way", () => {
+    const day = [
+      line("reference"), line("office"), line("crew"), line("weekly"), line("appraisal", { kind: "event", time: "09:00" }),
+      line("visit", { kind: "event", time: "10:30" }), line("jobs", { kind: "jobs" }), line("canteen", { kind: "canteen" }),
+    ];
+    expect(keys(fitToday(day, 7))).toEqual(["reference", "office", "crew", "appraisal", "visit", "canteen"]);
+    expect(keys(fitToday(day, 3))).toEqual(["appraisal", "canteen"]);
+    // a visit that's done has had its turn
+    expect(keys(fitToday(day.map((i) => (i.key === "visit" ? { ...i, done: true } : i)), 7))).toEqual(["reference", "office", "crew", "weekly", "appraisal", "canteen"]);
+  });
+  it("leaves a list that fits alone", () => {
+    expect(fitToday(busy, 10)).toBe(busy);
+    expect(keys(fitToday(busy.slice(0, 3), 7))).toEqual(["reference", "crew", "weekly"]);
   });
 });

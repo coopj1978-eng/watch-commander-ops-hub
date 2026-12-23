@@ -2,7 +2,7 @@
 // records for the person asking (WC/CC/admin); the propose_* tools only make a
 // card — nothing is added until the person presses Confirm (chat.ts).
 import db from "../db";
-import { eventVisibility, VISIBILITY_JOINS } from "../calendar/visibility";
+import { eventVisibility, onYourCalendar, VISIBILITY_JOINS } from "../calendar/visibility";
 import { rotaFor } from "../lib/shiftRequests";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
 import { RIDE_BOTH, RIDE_ONE, shiftStrength } from "../lib/strength";
@@ -466,12 +466,12 @@ async function absenceRecord(input: Record<string, unknown>, viewer: Viewer): Pr
 async function calendarEntries(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
   const { from, to } = dateRange(input, 120);
   const watch = str(input.watch) || viewer.watch;
-  const vis = eventVisibility(viewer.id, watch, 1);
+  const vis = eventVisibility(viewer.id, watch, 1); // $1 is the viewer
   const p = vis.nextParam;
   const rows = await db.rawQueryAll<{ title: string; event_type: string; calendar_visibility: string; start_time: Date; end_time: Date; all_day: boolean; location: string | null; watch: string | null; cancelled_at: Date | null }>(
     `SELECT DISTINCT ce.id, ce.title, ce.event_type, ce.calendar_visibility, ce.start_time, ce.end_time, ce.all_day, ce.location, ce.watch, ce.cancelled_at
      FROM calendar_events ce ${VISIBILITY_JOINS}
-     WHERE ${vis.conditions.join(" AND ")} AND ce.end_time >= $${p} AND ce.start_time < $${p + 1}
+     WHERE ${vis.conditions.join(" AND ")} AND ${onYourCalendar("$1")} AND ce.end_time >= $${p} AND ce.start_time < $${p + 1}
      ORDER BY ce.start_time LIMIT 300`,
     ...vis.params, ukLocal(from), new Date(ukLocal(to).getTime() + 86_400_000)
   );

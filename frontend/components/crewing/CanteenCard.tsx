@@ -4,9 +4,13 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { ChefHat, Plus, X } from "lucide-react";
 import backend from "@/lib/backend";
 import type { crewing } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DidntLoad } from "@/components/DidntLoad";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Canteen duty on the crewing board (John, Nov 2026): one or two people per
 // shift, any firefighter on the watch (not a WC or CC), and they still ride. Tick the chef's hat on a
@@ -59,12 +63,12 @@ export function useCanteen(watch: string, shiftDate: string, shiftType: ShiftTyp
     const id = byUser.get(userId);
     if (id) return remove.mutate(id);
     if (duties.length >= MAX) {
-      toast({ title: `Canteen already has ${MAX}`, description: "Take someone off first." });
+      toast({ variant: "info", title: `Canteen already has ${MAX}`, description: "Take someone off first." });
       return;
     }
     add.mutate(userId);
   };
-  return { duties, byUser, rota: rotaQ.data?.members ?? [], add, remove, toggle, busy: add.isPending || remove.isPending };
+  return { duties, byUser, rota: rotaQ.data?.members ?? [], dutiesQ, rotaQ, add, remove, toggle, busy: add.isPending || remove.isPending };
 }
 
 /** Lets each crewed name on the board show / toggle its chef's hat. */
@@ -84,14 +88,14 @@ export function CanteenToggle({ userId, role }: { userId?: string | null; role?:
       onPointerDown={(e) => e.stopPropagation()} // don't start a drag
       onClick={(e) => { e.stopPropagation(); if (ctx.canEdit) ctx.toggle(userId); }}
       disabled={!ctx.canEdit}
-      title={on ? "On canteen — tap to take off" : "Put on canteen"}
+      title={on ? "On canteen. Tap to take off." : "Put on canteen"}
       aria-pressed={on}
       aria-label={on ? "On canteen" : "Put on canteen"}
       className={cn(
         "tap grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors",
         on
-          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-          : "text-muted-foreground/40 hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100",
+          ? "bg-amber-500/10 text-warning"
+          : "text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 print:hidden",
       )}
     >
       <ChefHat className="h-3.5 w-3.5" />
@@ -110,7 +114,7 @@ export function CanteenCard({
   canEdit: boolean;
 }) {
   const [picking, setPicking] = useState(false);
-  const { duties, rota, add, remove, busy } = canteen;
+  const { duties, rota, dutiesQ, rotaQ, add, remove, busy } = canteen;
   const lastOf = new Map(rota.map((m) => [m.user_id, m.last_date]));
   const free = rota.filter((m) => !offDuty.has(m.user_id) && !canteen.byUser.has(m.user_id));
   const next = free[0];
@@ -119,32 +123,32 @@ export function CanteenCard({
     <section className="rounded-xl border border-border/70 bg-card">
       <header className="flex items-center justify-between gap-3 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <ChefHat className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          <ChefHat className="h-4 w-4 text-muted-foreground" />
           <h3 className="text-sm font-semibold">Canteen</h3>
-          <span className="text-xs text-muted-foreground max-sm:hidden">· 1–2 per shift, still riding</span>
+          <span className="text-xs text-muted-foreground max-sm:hidden print:hidden">1–2 per shift, still riding</span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {onOpenRota && (
-            <button onClick={onOpenRota} className="tap whitespace-nowrap text-xs font-medium text-brand hover:underline">
+            <button onClick={onOpenRota} className="tap whitespace-nowrap text-xs font-medium text-brand hover:underline print:hidden">
               Rota &amp; history →
             </button>
           )}
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">{duties.length}/{MAX}</span>
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">{dutiesQ.data ? duties.length : "–"}/{MAX}</span>
         </div>
       </header>
       {/* Phones: the note gets its own line, so the heading isn't squeezed. */}
-      <p className="px-4 pt-1 text-xs text-muted-foreground sm:hidden">1–2 per shift, still riding</p>
+      <p className="px-4 pt-1 text-xs text-muted-foreground sm:hidden print:hidden">1–2 per shift, still riding</p>
 
       <div className="flex flex-wrap items-center gap-2 p-4">
         {duties.map((d) => (
-          <span key={d.id} className="inline-flex items-center gap-2 rounded-full bg-amber-100 py-1 pl-3 pr-1 text-sm font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+          <span key={d.id} className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 py-1 pl-3 pr-1 text-sm font-medium text-foreground">
             <ChefHat className="h-3.5 w-3.5" />
             {d.user_name ?? "Unknown"}
             {canEdit && (
               <button
                 onClick={() => remove.mutate(d.id)}
                 disabled={busy}
-                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-200/70 dark:hover:bg-amber-800/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                className="grid h-6 w-6 place-items-center rounded-full hover:bg-amber-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 print:hidden"
                 aria-label={`Take ${d.user_name ?? "them"} off canteen`}
               >
                 <X className="h-3.5 w-3.5" />
@@ -153,72 +157,80 @@ export function CanteenCard({
           </span>
         ))}
 
-        {canEdit && duties.length < MAX && (
+        {didntLoad(dutiesQ) && <DidntLoad what="Who's on canteen" of={dutiesQ} />}
+        {canEdit && dutiesQ.data && duties.length < MAX && (
           <>
             {next && (
               <button
                 onClick={() => add.mutate(next.user_id)}
                 disabled={busy}
-                className="tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-300/80 bg-emerald-50/70 px-3 py-1 text-sm text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+                className="tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-foreground transition-colors hover:bg-emerald-500/20 print:hidden"
                 title="Longest since canteen"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="font-semibold">{next.name}</span>
-                <span className="text-xs opacity-75">
-                  · {next.last_date ? `last canteen ${sinceLabel(next.last_date)}` : "not done canteen yet"}
+                <span className="text-xs text-muted-foreground">
+                  {next.last_date ? `last canteen ${sinceLabel(next.last_date)}` : "not done canteen yet"}
                 </span>
               </button>
             )}
             <button
               onClick={() => setPicking(true)}
-              className="tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+              className="tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground print:hidden"
             >
-              {next ? "Other…" : "Choose…"}
+              {next ? "Someone else" : "Choose someone"}
             </button>
           </>
         )}
-        {!duties.length && !canEdit && <span className="text-sm text-muted-foreground">Nobody on canteen yet.</span>}
+        {dutiesQ.data && !duties.length && <span className={cn("text-sm text-muted-foreground", canEdit && "hidden print:inline")}>Nobody on canteen yet.</span>}
       </div>
 
       <Dialog open={picking} onOpenChange={setPicking}>
-        <DialogContent className="max-h-[85vh] sm:max-w-md overflow-y-auto">
+        <DialogContent pinned className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Canteen</DialogTitle>
-            <DialogDescription>Fairest first — whoever has gone longest without canteen (or never done it) is at the top. Tap a name to put them on.</DialogDescription>
+            <DialogTitle>Who's on canteen?</DialogTitle>
+            <DialogDescription>Whoever has gone longest without it is at the top. Tap a name to put them on.</DialogDescription>
           </DialogHeader>
-          <ul className="space-y-0.5">
-            {rota.map((m, i) => {
-              const reason = offDuty.get(m.user_id);
-              const already = canteen.byUser.has(m.user_id);
-              return (
-                <li key={m.user_id}>
-                  <button
-                    disabled={!!reason || already || busy}
-                    onClick={() => { add.mutate(m.user_id); setPicking(false); }}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left",
-                      reason || already ? "cursor-not-allowed opacity-50" : "hover:bg-muted",
-                    )}
-                  >
-                    <span className={cn(
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
-                      i === 0 && !reason && !already ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground",
-                    )}>
-                      {i + 1}
-                    </span>
+          <DialogBody className="p-0">
+            {didntLoad(rotaQ) && <DidntLoad what="The watch" of={rotaQ} variant="plain" />}
+            <ul className="divide-y divide-border/60">
+              {rota.map((m) => {
+                const reason = canteen.byUser.has(m.user_id) ? "On canteen" : offDuty.get(m.user_id);
+                const last = lastOf.get(m.user_id);
+                const words = (
+                  <>
+                    <PersonAvatar name={m.name} tone={reason ? "away" : "person"} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{m.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {lastOf.get(m.user_id) ? `Last canteen ${sinceLabel(lastOf.get(m.user_id) ?? null)}` : "Not done canteen yet"}
-                        {m.recent_count > 0 && ` · ${m.recent_count} in 90 days`}
+                      <span className="flex items-center gap-2">
+                        <span className={cn("truncate text-sm font-medium", reason && "text-muted-foreground")}>{m.name}</span>
+                        {m.user_id === next?.user_id && <Badge variant="success">Next</Badge>}
+                      </span>
+                      <span className="block text-[13px] text-muted-foreground">
+                        {last ? `Last canteen ${sinceLabel(last)}` : "Not done canteen yet"}
+                        {m.recent_count > 0 && `, ${m.recent_count} in the last 90 days`}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">{already ? "On canteen" : reason ?? ""}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                    {reason && <span className="shrink-0 text-[13px] text-muted-foreground">{reason}</span>}
+                  </>
+                );
+                const shape = "flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left";
+                return (
+                  <li key={m.user_id}>
+                    {reason ? <div className={shape}>{words}</div> : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => { add.mutate(m.user_id); setPicking(false); }}
+                        className={cn(shape, "outline-none transition-colors hover:bg-muted/50 active:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-60")}
+                      >
+                        {words}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </section>

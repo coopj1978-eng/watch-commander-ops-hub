@@ -3,16 +3,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Plus, Users } from "lucide-react";
 import backend from "@/lib/backend";
 import type { activity } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { invalidateTargetViews } from "@/lib/targetsCache";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, needsName, thisMonth } from "@/lib/targets";
 import { pace as paceOf, quarterTime, type FyQuarter } from "@/lib/quarters";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActivityDrawer } from "./ActivityDrawer";
 import { AddEngagementForm } from "./AddEngagementForm";
-import { MonthLine, PaceLines, PacePill, TargetCard, TargetList, TargetRing } from "./TargetParts";
+import { MonthLine, PaceLines, PacePill, RingCount, TargetCard, TargetList, TargetRing } from "./TargetParts";
 
 // Community engagement: 6 a quarter, at least 3 of them TAP. The card lists
 // the quarter's engagements with a one-tap "done" tick. Whoever logs targets
@@ -30,7 +32,7 @@ function RenameInput({ item, onSave, onDone }: { item: Engagement; onSave: (titl
       autoFocus
       aria-label="Engagement name"
       defaultValue={needsName(item.title) ? "" : item.title}
-      placeholder="e.g. Fire safety talk, Springburn Library"
+      placeholder="e.g. Talk at the library"
       className="h-8 min-w-0 flex-1 text-base sm:text-sm"
       onKeyDown={(e) => {
         if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
@@ -52,18 +54,20 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<number | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const engagementsQ = useQuery({
     queryKey: ["activities", "community", watch, fq.fy, fq.q],
     queryFn: () => backend.activity.list({ type: "community", watch: watch || undefined, financial_year: fq.fy, quarter: fq.q }),
     enabled: !!watch,
   });
+  const data = engagementsQ.data;
   const items = data?.items ?? [];
   const done = data?.total_completed ?? items.filter((i) => i.completed).length;
   const tap = data?.total_tap_completed ?? items.filter((i) => i.completed && i.is_tap).length;
   const unnamed = items.filter((i) => needsName(i.title)).length;
 
   const time = quarterTime(fq);
-  const p = paceOf(done, COMMUNITY_TARGET_Q, time.elapsed, time.phase, tap >= COMMUNITY_TAP_MIN);
+  // No pace until the count is in, or 6 to do reads as "behind".
+  const p = paceOf(done, data ? COMMUNITY_TARGET_Q : 0, time.elapsed, time.phase, tap >= COMMUNITY_TAP_MIN);
 
   const toggle = useMutation({
     mutationFn: (id: number) => backend.activity.toggle(id),
@@ -92,14 +96,11 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
         reference={5}
         icon={<Users className="h-[18px] w-[18px]" />}
         title="Community engagement"
-        subtitle={`${COMMUNITY_TARGET_Q} a quarter, ${COMMUNITY_TAP_MIN}+ TAP · ${fq.months}`}
-        pill={<PacePill state={p.state} label={p.state === "done" ? "Done" : done >= COMMUNITY_TARGET_Q && tap < COMMUNITY_TAP_MIN ? "Needs TAP" : undefined} />}
+        subtitle={`${COMMUNITY_TARGET_Q} a quarter, at least ${COMMUNITY_TAP_MIN} TAP, ${fq.months}`}
+        pill={data && <PacePill state={p.state} label={p.state === "done" ? "Done" : done >= COMMUNITY_TARGET_Q && tap < COMMUNITY_TAP_MIN ? "Needs TAP" : undefined} />}
         ring={
           <TargetRing actual={done} target={COMMUNITY_TARGET_Q} pace={p}>
-            <div>
-              <div className="font-mono text-3xl font-semibold tabular-nums leading-none">{isLoading ? "…" : done}</div>
-              <div className="mt-1 text-xs text-muted-foreground">of {COMMUNITY_TARGET_Q}</div>
-            </div>
+            <RingCount of={engagementsQ} done={done} target={COMMUNITY_TARGET_Q} />
           </TargetRing>
         }
         footer={
@@ -112,9 +113,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
           ) : (
             <>
               {canEdit && time.phase !== "future" && (
-                <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-                  <Plus className="mr-1 h-4 w-4" /> Add engagement
-                </Button>
+                <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus />Add engagement</Button>
               )}
               <button onClick={() => setDrawer(true)} className="tap ml-auto text-xs font-medium text-muted-foreground hover:text-foreground">
                 Details →
@@ -123,8 +122,9 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
           )
         }
       >
+        {didntLoad(engagementsQ) && <DidntLoad what="The engagements" of={engagementsQ} />}
         {/* TAP minimum as three pips */}
-        <div className="mb-3 flex items-center gap-2 text-xs">
+        {data && <div className="mb-3 flex items-center gap-2 text-xs">
           <span className="text-muted-foreground">TAP</span>
           {Array.from({ length: COMMUNITY_TAP_MIN }, (_, i) => (
             <span
@@ -136,8 +136,8 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
             />
           ))}
           <span className="font-mono tabular-nums text-muted-foreground">{tap}/{COMMUNITY_TAP_MIN}</span>
-        </div>
-        {time.phase === "now" && (
+        </div>}
+        {data && time.phase === "now" && (
           <MonthLine
             {...thisMonth(items.filter((i) => i.completed).map((i) => i.engagement_date ?? i.completed_at), COMMUNITY_TARGET_Q)}
             noun={["engagement", "engagements"]}
@@ -145,7 +145,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
         )}
         <PaceLines pace={p} noun="engagements" shifts={null} watch={watch} />
         {canEdit && unnamed > 0 && (
-          <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+          <p className="mt-2 text-sm text-warning">
             {unnamed === 1 ? "1 engagement has" : `${unnamed} engagements have`} no proper name yet. Tap a name to change it.
           </p>
         )}
@@ -165,8 +165,8 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
                       onClick={() => toggle.mutate(it.id)}
                       aria-label={it.completed ? "Mark not done" : "Mark done"}
                       className={cn(
-                        "tap grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors",
-                        it.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/40 hover:border-foreground",
+                        "tap grid h-5 w-5 shrink-0 place-items-center rounded-sm border transition-colors",
+                        it.completed ? "border-emerald-600 bg-emerald-600 text-white" : "border-input hover:border-foreground",
                       )}
                     >
                       {it.completed && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
@@ -189,7 +189,7 @@ export function CommunityCard({ watch, fq, canEdit, id }: { watch: string; fq: F
                     ) : (
                       <span className={cn("min-w-0 flex-1 truncate", it.completed && "text-muted-foreground")}>{name}</span>
                     )}
-                    {it.is_tap && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">TAP</span>}
+                    {it.is_tap && <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">TAP</span>}
                     {it.engagement_date && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {new Date(it.engagement_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}

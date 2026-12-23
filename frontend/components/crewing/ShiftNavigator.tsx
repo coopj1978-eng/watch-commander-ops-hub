@@ -5,11 +5,12 @@ import type { crewing } from "@/client";
 import { cn } from "@/lib/utils";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type ShiftType = crewing.ShiftType;
 
-// One control for "which board am I looking at": ‹ Sat 31 Oct · 1st Night ›
+// One control for "which board am I looking at": ‹ Sat 31 Oct, 1st Night ›
 // steps through the watch's rota shifts (skipping rest days and leave), the
 // date opens a calendar, Now jumps back to the shift running. Replaces the
 // watch dropdown + date box + 4-way shift grid + the repeated date heading.
@@ -41,7 +42,7 @@ export function rotaTypeFor(watch: string, date: string): ShiftType | null {
 
 export function ShiftNavigator({
   watch, onWatch, canChangeWatch, date, type, onChange, isNow, onNow,
-  canEdit, onCopy, copyPending, onAutoCrew, openSeats,
+  canEdit, ready, onCopy, copyPending, onAutoCrew, openSeats,
 }: {
   watch: string;
   onWatch: (w: string) => void;
@@ -52,6 +53,8 @@ export function ShiftNavigator({
   isNow: boolean;
   onNow: () => void;
   canEdit: boolean;
+  /** The board is in, so "Copy last" knows whether there's anyone on it to replace. */
+  ready: boolean;
   onCopy: () => void;
   copyPending: boolean;
   onAutoCrew: () => void;
@@ -65,23 +68,23 @@ export function ShiftNavigator({
   return (
     <div className="flex flex-wrap items-center gap-3">
       {/* ‹ date · shift › */}
-      <div className="relative flex min-w-0 items-center rounded-xl border border-border/80 bg-card shadow-sm">
-        <button onClick={() => go(-1)} className="grid h-11 w-10 place-items-center rounded-l-xl hover:bg-muted" aria-label="Previous shift">
+      <div className="relative flex min-w-0 items-center rounded-xl border border-border/80 bg-card shadow-sm print:border-0 print:shadow-none">
+        <button onClick={() => go(-1)} className="grid h-11 w-10 place-items-center rounded-l-xl hover:bg-muted print:hidden" aria-label="Previous shift">
           <ChevronLeft className="h-4 w-4" />
         </button>
         <button
           onClick={() => { const el = dateRef.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); } }}
-          className="flex min-w-0 items-center gap-2.5 border-x border-border/60 px-3 py-1.5 text-left hover:bg-muted/50"
+          className="flex min-w-0 items-center gap-2.5 border-x border-border/60 px-3 py-1.5 text-left hover:bg-muted/50 print:border-0 print:px-0"
           aria-label="Choose a date"
         >
           <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", night ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300")}>
             {night ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold leading-tight">{format(parseISO(date), "EEE d MMM")} · {type}</span>
-            <span className="block truncate text-[11px] text-muted-foreground">{watch} Watch · {night ? "18:00–08:00" : "08:00–18:00"}</span>
+            <span className="block truncate text-sm font-semibold leading-tight print:text-xl">{format(parseISO(date), "EEE d MMM")}, {type}</span>
+            <span className="block truncate text-[11px] text-muted-foreground print:text-sm">{watch} Watch, {night ? "18:00–08:00" : "08:00–18:00"}</span>
           </span>
-          <CalendarDays className="ml-1 hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
+          <CalendarDays className="ml-1 hidden h-4 w-4 shrink-0 text-muted-foreground sm:block print:hidden" />
         </button>
         <input
           ref={dateRef}
@@ -92,27 +95,23 @@ export function ShiftNavigator({
           tabIndex={-1}
           aria-hidden
         />
-        <button onClick={() => go(1)} className="grid h-11 w-10 place-items-center rounded-r-xl hover:bg-muted" aria-label="Next shift">
+        <button onClick={() => go(1)} className="grid h-11 w-10 place-items-center rounded-r-xl hover:bg-muted print:hidden" aria-label="Next shift">
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
 
       {!isNow && (
-        <Button variant="outline" size="sm" onClick={onNow} className="h-9">Now</Button>
+        <Button variant="outline" size="sm" onClick={onNow} className="h-9 print:hidden">Now</Button>
       )}
 
       {/* No rota for this watch → pick the shift by hand */}
       {!hasRota && (
-        <div className="seg" style={{ width: 300 }}>
-          {TYPES.map((t) => (
-            <button key={t} data-on={t === type} onClick={() => onChange(date, t)}>{t}</button>
-          ))}
-        </div>
+        <Segmented label="Which shift" className="w-[300px] max-w-full print:hidden" value={type} onChange={(t) => onChange(date, t)} options={TYPES.map((t) => ({ value: t, label: t }))} />
       )}
 
       {canChangeWatch && (
         <Select value={watch} onValueChange={onWatch}>
-          <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-32 print:hidden"><SelectValue /></SelectTrigger>
           <SelectContent>
             {WATCHES.map((w) => <SelectItem key={w} value={w}>{w} Watch</SelectItem>)}
           </SelectContent>
@@ -120,12 +119,12 @@ export function ShiftNavigator({
       )}
 
       {canEdit && (
-        <div className="flex items-center gap-2 sm:ml-auto">
-          <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={onCopy} disabled={copyPending}>
+        <div className="flex items-center gap-2 sm:ml-auto print:hidden">
+          <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={onCopy} disabled={copyPending || !ready}>
             {copyPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}
             Copy last {type}
           </Button>
-          <Button size="sm" className="h-9 gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={onAutoCrew} disabled={openSeats === 0}>
+          <Button size="sm" className="h-9 gap-1.5" onClick={onAutoCrew} disabled={openSeats === 0}>
             <Sparkles className="h-3.5 w-3.5" />
             Auto-crew{openSeats > 0 ? ` ${openSeats}` : ""}
           </Button>

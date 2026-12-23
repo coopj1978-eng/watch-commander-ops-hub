@@ -5,31 +5,19 @@ import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import type { shift_adjustments } from "@/client";
-import {
-  CalendarDays,
-  ArrowLeftRight,
-  GraduationCap,
-  Pencil,
-  Trash2,
-  RefreshCw,
-  Sun,
-  Clock,
-  AlertTriangle,
-  Timer,
-} from "lucide-react";
+import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import { hoursText, monthName, overtimeByMonth, thisMonth } from "@/lib/overtime";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { didntLoad } from "@/lib/loads";
+import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
+import { cn } from "@/lib/utils";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // ProfileShiftAdjustmentsSection
@@ -48,67 +36,6 @@ import { refreshCalendar } from "@/lib/calendarQueries";
 // owner OR any WC/CC.
 // ──────────────────────────────────────────────────────────────────────────────
 
-const TYPE_STYLE: Record<
-  string,
-  {
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    color: string;
-    bg: string;
-    border: string;
-  }
-> = {
-  flexi: {
-    label: "Flexi Day",
-    icon: CalendarDays,
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-50 dark:bg-amber-950/40",
-    border: "border-amber-300 dark:border-amber-700",
-  },
-  training: {
-    label: "Training",
-    icon: GraduationCap,
-    color: "text-blue-600 dark:text-blue-400",
-    bg: "bg-blue-50 dark:bg-blue-950/40",
-    border: "border-blue-300 dark:border-blue-700",
-  },
-  h4h: {
-    label: "Head for Head",
-    icon: ArrowLeftRight,
-    color: "text-purple-600 dark:text-purple-400",
-    bg: "bg-purple-50 dark:bg-purple-950/40",
-    border: "border-purple-300 dark:border-purple-700",
-  },
-  flexi_payback: {
-    label: "Flexi Payback",
-    icon: RefreshCw,
-    color: "text-teal-600 dark:text-teal-400",
-    bg: "bg-teal-50 dark:bg-teal-950/40",
-    border: "border-teal-300 dark:border-teal-700",
-  },
-  orange_day: {
-    label: "Orange Day",
-    icon: Sun,
-    color: "text-orange-600 dark:text-orange-400",
-    bg: "bg-orange-50 dark:bg-orange-950/40",
-    border: "border-orange-300 dark:border-orange-700",
-  },
-  toil: {
-    label: "TOIL",
-    icon: Clock,
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-50 dark:bg-emerald-950/40",
-    border: "border-emerald-300 dark:border-emerald-700",
-  },
-  overtime: {
-    label: "Overtime",
-    icon: Timer,
-    color: "text-sky-600 dark:text-sky-400",
-    bg: "bg-sky-50 dark:bg-sky-950/40",
-    border: "border-sky-300 dark:border-sky-700",
-  },
-};
-
 const fmtDate = (d: string) =>
   format(parseISO(String(d).split("T")[0]), "d MMM yyyy");
 
@@ -122,6 +49,7 @@ export function ProfileShiftAdjustmentsSection({
   const { user } = useAuth();
   const role = useUserRole();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
 
   const isOwn = user?.id === profileUserId;
@@ -156,13 +84,12 @@ export function ProfileShiftAdjustmentsSection({
       queryClient.invalidateQueries({ queryKey: ["crewing-roster"] });
       toast({
         title: "Shift adjustment deleted",
-        description:
-          "Calendar events removed and any TOIL hours have been refunded.",
+        description: "It's off the calendar, and any TOIL hours have been given back.",
       });
     },
     onError: (err: any) =>
       toast({
-        title: "Failed to delete",
+        title: "Couldn't delete it",
         description: err?.message ?? String(err),
         variant: "destructive",
       }),
@@ -196,81 +123,64 @@ export function ProfileShiftAdjustmentsSection({
   const hasMore = !showAll && sorted.length > recent.length;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-        <div className="flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-brand" />
-          <CardTitle className="text-sm font-medium">
-            Shift Adjustments
-          </CardTitle>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {sorted.length} total
-        </p>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        {/* ── Overtime, month by month ── */}
-        {(overtimeMonths.length > 0 || canManage) && !adjustmentsQ.isLoading && (
-          <section aria-label="Overtime by month" className="rounded-lg border border-border p-3">
-            <div className="flex items-center gap-2">
-              <Timer className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-              <h3 className="text-sm font-medium">Overtime</h3>
-            </div>
-            <p className="mt-2 flex items-baseline gap-2 flex-wrap">
-              <span className="text-2xl font-semibold tabular-nums">{hoursText(overtimeNow.hours)}</span>
-              <span className="text-sm text-muted-foreground">
-                hrs in {monthName(current)}
-                {overtimeNow.shifts > 0 ? ` · ${overtimeNow.shifts} ${overtimeNow.shifts === 1 ? "entry" : "entries"}` : ""}
-              </span>
-            </p>
-            {overtimeOther.length > 0 && (
-              <ul className="mt-2 divide-y divide-border border-t border-border text-sm">
-                {overtimeOther.map((m) => (
-                  <li key={m.month} className="flex items-center justify-between gap-3 py-1.5">
-                    <span className="text-muted-foreground">{monthName(m.month)}</span>
-                    <span className="tabular-nums">
-                      <span className="font-medium">{hoursText(m.hours)} hrs</span>
-                      <span className="text-muted-foreground"> · {m.shifts} {m.shifts === 1 ? "entry" : "entries"}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {overtimeMonths.length === 0 && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                None logged. Add it from the calendar: New, Log shift, Overtime.
-              </p>
-            )}
-          </section>
-        )}
-
-        <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning" />
-          <p className="leading-snug">
-            Editing an adjustment updates its calendar entry and any TOIL
-            hours to match. Deleting removes its calendar events and refunds
-            any TOIL hours spent on it. Saving a legacy night-shift entry
-            (one showing on two calendar dates) with a Day/Night choice fixes
-            it.
+    <div className="flex flex-col gap-4">
+      {/* ── Overtime, month by month ── */}
+      {(overtimeMonths.length > 0 || canManage) && adjustmentsQ.data && (
+        <section aria-label="Overtime by month" className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
+          <h2 className="text-sm font-semibold">Overtime</h2>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-3xl font-semibold tabular-nums tracking-tight">{hoursText(overtimeNow.hours)}</span>
+            <span className="text-sm text-muted-foreground">
+              hours in {monthName(current)}{overtimeNow.shifts > 0 && `, ${overtimeNow.shifts} ${overtimeNow.shifts === 1 ? "entry" : "entries"}`}
+            </span>
           </p>
-        </div>
+          {overtimeOther.length > 0 && (
+            <ul className="mt-3 divide-y divide-border/60 border-t border-border/60 text-sm">
+              {overtimeOther.map((m) => (
+                <li key={m.month} className="flex items-center justify-between gap-3 py-2 last:pb-0">
+                  <span className="text-muted-foreground">{monthName(m.month)}</span>
+                  <span className="tabular-nums">
+                    <span className="font-medium">{hoursText(m.hours)} hours</span>
+                    <span className="text-muted-foreground">, {m.shifts} {m.shifts === 1 ? "entry" : "entries"}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {overtimeMonths.length === 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">None logged. Add it from the calendar: New, Log shift, Overtime.</p>
+          )}
+        </section>
+      )}
 
-        {adjustmentsQ.isLoading ? (
-          <div className="space-y-2">
-            {[...Array(2)].map((_, i) => (
-              <Skeleton key={i} className="h-14 w-full" />
-            ))}
+      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+        <header className="px-4 py-4 sm:px-5">
+          <h2 className="text-sm font-semibold">
+            Shift adjustments{sorted.length > 0 && <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{sorted.length}</span>}
+          </h2>
+          {canManage && sorted.length > 0 && (
+            <p className="mt-0.5 text-xs text-muted-foreground">Change or delete one here and the calendar and any TOIL hours follow.</p>
+          )}
+        </header>
+
+        {didntLoad(adjustmentsQ) ? (
+          <DidntLoad what="The shift adjustments" of={adjustmentsQ} className="border-t border-border/60 px-4 py-8 text-center" />
+        ) : !adjustmentsQ.data ? (
+          <div className="space-y-2 border-t border-border/60 p-4">
+            {[...Array(2)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
           </div>
         ) : visible.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic text-center py-4">
-            No shift adjustments
-            {!showAll && sorted.length > 0 ? " in the last 30 days" : ""}.
-          </p>
+          <EmptyState
+            variant="plain"
+            icon={CalendarDays}
+            title={sorted.length > 0 ? "None in the last 30 days" : "No shift adjustments"}
+            description={sorted.length > 0 ? undefined : "Flexi, H4H, TOIL, training and overtime logged on the calendar show here."}
+            className="border-t border-border/60"
+          />
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border/60 border-t border-border/60">
             {visible.map((a) => {
-              const cfg = TYPE_STYLE[a.type] ?? TYPE_STYLE.flexi;
+              const cfg = SHIFT_TYPES[a.type as ShiftType] ?? SHIFT_TYPES.flexi;
               const Icon = cfg.icon;
               const startStr = String(a.start_date).split("T")[0];
               const endStr = String(a.end_date).split("T")[0];
@@ -281,86 +191,53 @@ export function ProfileShiftAdjustmentsSection({
               const isLegacy =
                 (a.type === "h4h" || a.type === "toil" || a.type === "flexi") &&
                 !a.shift_day_night;
+              // TOIL as it was logged; overtime to the half hour, as on the Overtime page.
+              const hours = a.toil_hours ? String(Number(a.toil_hours)) : a.type === "overtime" && a.overtime_hours ? hoursText(Number(a.overtime_hours)) : null;
+              const about = [
+                a.shift_day_night && `${String(a.shift_day_night).toLowerCase()} shift`,
+                hours && `${hours} hours`,
+              ].filter(Boolean).join(", ");
+              const who = [
+                a.covering_name && `covered by ${a.covering_name}`,
+                a.covering_watch && `${a.type === "overtime" ? "with" : "covers"} ${a.covering_watch} Watch`,
+              ].filter(Boolean).join(", ");
 
               return (
-                <li
-                  key={a.id}
-                  className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${cfg.border} ${cfg.bg}`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${cfg.color}`} />
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={`text-sm font-semibold ${cfg.color} flex items-center gap-2 flex-wrap`}
-                    >
-                      {cfg.label}
-                      {a.shift_day_night && (
-                        <Badge variant="outline" className="text-[9px] px-1 py-0">
-                          {a.shift_day_night} Shift
-                        </Badge>
-                      )}
-                      {a.toil_hours && (
-                        <Badge variant="outline" className="text-[9px] px-1 py-0">
-                          {a.toil_hours}hrs
-                        </Badge>
-                      )}
-                      {a.type === "overtime" && a.overtime_hours && (
-                        <Badge variant="outline" className="text-[9px] px-1 py-0">
-                          {hoursText(Number(a.overtime_hours))}hrs
-                        </Badge>
-                      )}
-                      {isLegacy && (
-                        <Badge className="text-[9px] px-1 py-0 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300">
-                          Legacy — no Day/Night
-                        </Badge>
-                      )}
+                <li key={a.id} className="flex items-start gap-3 py-3 pl-4 pr-2 sm:pl-5 sm:pr-3">
+                  <span aria-hidden="true" className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg", cfg.tile)}><Icon className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm">
+                      <span className="font-medium">{cfg.label}</span>
+                      {about && <span className="text-muted-foreground">, {about}</span>}
                     </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {dateStr}
-                    </p>
-                    {a.covering_name && (
-                      <p className="text-xs text-muted-foreground/80 mt-0.5 truncate">
-                        Covered by {a.covering_name}
-                      </p>
-                    )}
-                    {a.covering_watch && (
-                      <p className="text-xs text-muted-foreground/80 mt-0.5">
-                        {a.type === "overtime" ? "With" : "Covers"} {a.covering_watch} Watch
-                      </p>
-                    )}
-                    {a.notes && (
-                      <p className="text-xs text-muted-foreground/70 mt-1 italic">
-                        {a.notes}
+                    <p className="text-xs text-muted-foreground">{dateStr}{who && `, ${who}`}</p>
+                    {a.notes && <p className="mt-0.5 text-xs text-muted-foreground">{a.notes}</p>}
+                    {isLegacy && (
+                      <p className="mt-1 text-xs font-medium text-warning">
+                        Old entry, no day or night set.{canManage && " Edit it and pick one to put it right."}
                       </p>
                     )}
                   </div>
                   {canManage && (
-                    <button
-                      onClick={() => setEditing(a)}
-                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-brand hover:bg-brand/5 dark:hover:bg-brand/10 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                      title="Edit adjustment"
-                      aria-label={`Edit ${cfg.label} on ${dateStr}`}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                  {canManage && (
-                    <button
-                      onClick={() => {
-                        if (
-                          confirm(
-                            `Delete this ${cfg.label.toLowerCase()} entry? This will remove the calendar events and refund any TOIL hours. Cannot be undone.`
-                          )
-                        ) {
-                          deleteMutation.mutate(a.id);
-                        }
-                      }}
-                      disabled={deleteMutation.isPending}
-                      className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                      title="Delete adjustment"
-                      aria-label={`Delete ${cfg.label} on ${dateStr}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0">
+                      <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={() => setEditing(a)} aria-label={`Edit ${cfg.label} on ${dateStr}`}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost" size="icon" className="text-muted-foreground hover:bg-red-500/10 hover:text-destructive"
+                        disabled={deleteMutation.isPending}
+                        aria-label={`Delete ${cfg.label} on ${dateStr}`}
+                        onClick={async () => {
+                          if (await confirm({
+                            title: `Delete this ${cfg.label} booking?`,
+                            body: "It comes off the calendar, and any TOIL hours spent on it are given back.",
+                            yes: "Delete",
+                          })) deleteMutation.mutate(a.id);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   )}
                 </li>
               );
@@ -369,22 +246,19 @@ export function ProfileShiftAdjustmentsSection({
         )}
 
         {hasMore && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full text-xs"
-            onClick={() => setShowAll(true)}
-          >
-            Show older entries ({sorted.length - recent.length} more)
-          </Button>
+          <div className="border-t border-border/60 p-2">
+            <Button variant="ghost" size="sm" className="w-full" onClick={() => setShowAll(true)}>
+              Show {sorted.length - recent.length} older
+            </Button>
+          </div>
         )}
-      </CardContent>
+      </section>
 
       <ShiftAdjustmentModal
         open={!!editing}
         onClose={() => setEditing(null)}
         editAdjustment={editing}
       />
-    </Card>
+    </div>
   );
 }

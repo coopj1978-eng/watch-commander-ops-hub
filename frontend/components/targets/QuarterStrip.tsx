@@ -3,12 +3,13 @@ import { useQueries } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import backend from "@/lib/backend";
 import type { activity, inspection_plans } from "@/client";
+import { didntLoad } from "@/lib/loads";
 import { cn } from "@/lib/utils";
 import { COMMUNITY_TAP_MIN, COMMUNITY_TARGET_Q, HFSV_TARGET_Q } from "@/lib/targets";
 import { currentFyQuarter, fyLabel, fyQuarter, multiStoryPeriod, pace, quarterTime, type QuarterNo } from "@/lib/quarters";
 import { BAR_COLOUR } from "./TargetParts";
 
-// The year as four quarter tiles: each shows HFSV, community and multi-story
+// The year as four quarter tiles: each shows HFSV, community and multi-storey
 // progress, and picking one switches the cards below to that quarter. Replaces
 // the old Year at a Glance table and Period Selection card. Uses the same
 // query keys as the cards, so the selected quarter costs nothing extra.
@@ -57,7 +58,7 @@ export function QuarterStrip({
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <div className="eyebrow">Financial year{watch ? ` · ${watch} Watch` : ""}</div>
+        <div className="text-sm font-medium text-muted-foreground">Financial year</div>
         <div className="flex items-center gap-1">
           <button onClick={() => onFy(fy - 1)} className="grid h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 place-items-center rounded-md hover:bg-muted" aria-label="Previous year">
             <ChevronLeft className="h-4 w-4" />
@@ -78,15 +79,16 @@ export function QuarterStrip({
         {QS.map((q, i) => {
           const fq = fyQuarter(fy, q);
           const time = quarterTime(fq);
-          const hf = results[i * 3].data as activity.ListActivitiesResponse | undefined;
-          const cm = results[i * 3 + 1].data as activity.ListActivitiesResponse | undefined;
-          const ms = results[i * 3 + 2].data as inspection_plans.ListAssignmentsResponse | undefined;
+          const [hfQ, cmQ, msQ] = results.slice(i * 3, i * 3 + 3);
+          const hf = hfQ.data as activity.ListActivitiesResponse | undefined;
+          const cm = cmQ.data as activity.ListActivitiesResponse | undefined;
+          const ms = msQ.data as inspection_plans.ListAssignmentsResponse | undefined;
           const msDone = ms?.totals?.complete ?? 0;
           const msTotal = msDone + (ms?.totals?.pending ?? 0);
           const rows = [
-            { k: "HFSV", done: hf?.total_completed ?? 0, target: HFSV_TARGET_Q, extra: true },
-            { k: "Community", done: cm?.total_completed ?? 0, target: COMMUNITY_TARGET_Q, extra: (cm?.total_tap_completed ?? 0) >= COMMUNITY_TAP_MIN },
-            { k: "Multi-story", done: msDone, target: msTotal, extra: true },
+            { k: "HFSV", q: hfQ, done: hf?.total_completed ?? 0, target: HFSV_TARGET_Q, extra: true },
+            { k: "Community", q: cmQ, done: cm?.total_completed ?? 0, target: COMMUNITY_TARGET_Q, extra: (cm?.total_tap_completed ?? 0) >= COMMUNITY_TAP_MIN },
+            { k: "Multi-storey", q: msQ, done: msDone, target: msTotal, extra: true },
           ];
           const isNow = fy === now.fy && q === now.q;
           const isSel = q === selected;
@@ -98,14 +100,15 @@ export function QuarterStrip({
               onClick={() => onSelect(q)}
               aria-pressed={isSel}
               className={cn(
-                "group min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
+                "group @container min-w-[220px] snap-start rounded-2xl border bg-card p-4 text-left transition sm:min-w-0",
                 isSel ? "border-brand shadow-md ring-1 ring-brand" : "border-border/70 hover:border-brand/40 hover:shadow-sm",
               )}
             >
               <div className="flex items-baseline justify-between gap-2">
                 <div>
                   <span className="text-lg font-semibold">Q{q}</span>
-                  <span className="ml-2 text-sm text-muted-foreground">{fq.months}</span>
+                  {/* On its own line in a narrow card (a tablet), rather than split in two. */}
+                  <span className="ml-2 whitespace-nowrap text-sm text-muted-foreground @max-[10rem]:ml-0 @max-[10rem]:block">{fq.months}</span>
                 </div>
                 {isNow ? (
                   <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-foreground">Now</span>
@@ -115,14 +118,17 @@ export function QuarterStrip({
               </div>
               <div className="mt-3 space-y-2">
                 {rows.map((r) => {
-                  const p = pace(r.done, r.target, time.elapsed, time.phase, r.extra);
+                  const known = r.q.data !== undefined;
+                  const p = pace(r.done, known ? r.target : 0, time.elapsed, time.phase, r.extra);
                   const pct = r.target > 0 ? Math.min(100, (r.done / r.target) * 100) : 0;
                   return (
                     <div key={r.k}>
                       <div className="flex items-baseline justify-between text-[11px]">
                         <span className="text-muted-foreground">{r.k}</span>
                         <span className="font-mono tabular-nums">
-                          {r.target === 0 ? <span className="text-muted-foreground">—</span> : `${r.done}/${r.target}`}
+                          {didntLoad(r.q) ? <span className="font-sans text-muted-foreground">Didn't load</span>
+                            : !known ? <span className="text-muted-foreground">…</span>
+                              : r.target === 0 ? <span className="text-muted-foreground">—</span> : `${r.done}/${r.target}`}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">

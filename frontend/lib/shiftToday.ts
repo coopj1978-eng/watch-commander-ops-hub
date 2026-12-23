@@ -5,13 +5,14 @@
 //
 // One line each, in the order the shift runs: the routine and check cards,
 // timed things (an HFSV, a calendar event) at their time, the jobs on the
-// board as one count, a handover still to read, and who's on canteen. It
+// board as one count, a handover still to read, then who's off or covering
+// and who's on canteen, which nobody has to do anything about. It
 // replaced the running order card on Home (John, 26 Nov 2026: "it
 // duplicates it"); the detail is on the page each line opens.
 
 import { routineRuleFires } from "./routineRules";
 
-export type TodayKind = "check" | "event" | "jobs" | "handover" | "canteen";
+export type TodayKind = "check" | "event" | "jobs" | "handover" | "booking" | "canteen";
 
 export interface TodayItem {
   key: string;
@@ -63,6 +64,8 @@ export interface TodayEvent {
   when: string;
   /** A whole-day calendar entry (the server says so); else midnight is taken to mean it. */
   all_day?: boolean;
+  /** Someone's day off, cover or overtime. */
+  booking?: boolean;
   what: string;
   link?: string;
 }
@@ -135,11 +138,16 @@ export function shiftToday(i: {
   //    the shift starts (not to a night shift that runs past midnight into
   //    it), comes first, and shows no time.
   const shown = new Set<number>();
+  const bookings: TodayItem[] = [];
   const timed = i.events
     .map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm(e.when) === "00:00" }))
     .filter(({ e, at, allDay }) => (allDay ? ukDay(e.when) === shift.date : at >= start && at < end))
     .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
   for (const { e, allDay } of timed) {
+    if (e.booking) {
+      bookings.push({ key: `event-${e.id}`, kind: "booking", label: e.what, to: e.link || "/calendar" });
+      continue;
+    }
     const calId = e.id.startsWith("cal-") ? Number(e.id.slice(4)) : NaN;
     const card = Number.isFinite(calId) ? tasks.find((t) => t.calendar_event_id === calId) : undefined;
     if (card) shown.add(calId);
@@ -163,6 +171,9 @@ export function shiftToday(i: {
     items.push({ key: "handover", kind: "handover", label: "Handover to read", note: String(i.handoverToRead), to: "/tasks" });
   }
 
+  // ── Who's off, covering or in on overtime.
+  items.push(...bookings);
+
   // ── Canteen for the shift.
   const names = i.canteen.map(shortName).filter(Boolean);
   items.push(names.length
@@ -172,7 +183,21 @@ export function shiftToday(i: {
   return items;
 }
 
-/** How many of the lines still need doing (canteen is a duty, not a job). */
+/** How many of the lines still need doing (a day off is news and canteen is a duty; neither is a job). */
 export function todayLeft(items: TodayItem[]): number {
-  return items.filter((it) => it.kind !== "canteen" && !it.done).length;
+  return items.filter((it) => it.kind !== "booking" && it.kind !== "canteen" && !it.done).length;
+}
+
+/**
+ * The lines that fit when there are more than `max`, leaving one row to say how
+ * many more. What's finished gives way first, then whatever comes last without
+ * a time, and only then something with one: a busy shift never hides a job
+ * behind three ticks, or a visit at 10:30 behind a count. Canteen always stays.
+ */
+export function fitToday(items: TodayItem[], max: number): TodayItem[] {
+  if (items.length <= max) return items;
+  const stays = (i: TodayItem) => (i.done ? 0 : i.time ? 2 : 1);
+  const giveWay = items.filter((i) => i.kind !== "canteen").reverse().sort((a, b) => stays(a) - stays(b));
+  const folded = new Set(giveWay.slice(0, items.length - max + 1));
+  return items.filter((i) => !folded.has(i));
 }

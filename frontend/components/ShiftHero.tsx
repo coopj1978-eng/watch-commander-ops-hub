@@ -7,6 +7,8 @@ import { useCanOpen } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { crewingBoardShiftFor, crewingShiftFor, getWatchShiftStatus, type ShiftDay } from "@/lib/shiftRota";
 import { latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
 import { ShiftWeather } from "@/components/home/ShiftWeather";
 import { HeroToday } from "@/components/home/HeroToday";
 import { useMyShifts } from "@/components/home/MyNextShifts";
@@ -111,7 +113,7 @@ function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
           <span className="relative block h-3.5 w-3.5 rounded-full bg-white ring-4 ring-[var(--hero-accent)]/40" />
         </div>
       </div>
-      <div className="relative mt-2 h-4 font-mono text-[10px] text-white/40">
+      <div className="relative mt-2 h-4 font-mono text-[10px] text-white/60">
         {ticks.map((t, i) => (
           <span
             key={i}
@@ -131,7 +133,7 @@ function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
   );
 }
 
-// ── Riding board: one row per appliance, an initials chip per seat ──────────
+// ── Riding board: who's on each pump. Initials on a phone, names anywhere wider ──
 
 function RidingBoard({
   entries,
@@ -143,51 +145,68 @@ function RidingBoard({
   loading: boolean;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-1">
       {(["b10p1", "b10p2"] as const).map((app) => {
         const seats = entries
           .filter((e) => e.appliance === app)
-          .sort((a, b) => ROLE_ORDER.indexOf(a.crew_role) - ROLE_ORDER.indexOf(b.crew_role));
+          .sort((a, b) => ROLE_ORDER.indexOf(a.crew_role) - ROLE_ORDER.indexOf(b.crew_role))
+          .map((e) => ({ ...e, name: e.user_name || e.external_name || "Unknown", mine: !!myId && e.user_id === myId }));
         const target = MIN_CREW[app];
         const short = Math.max(0, target - seats.length);
         return (
-          <div key={app} className="flex items-center gap-3">
-            <div className="w-16 shrink-0">
+          <div key={app} className="min-w-0 max-sm:flex max-sm:items-center max-sm:gap-3">
+            <div className="w-16 shrink-0 sm:flex sm:w-auto sm:items-baseline sm:justify-between sm:border-b sm:border-white/10 sm:pb-1.5">
               <div className="font-mono text-xs font-semibold tracking-wide text-white">{app.toUpperCase()}</div>
               <div
                 className={cn(
-                  "text-[10px] font-medium",
+                  "text-[10px] font-medium sm:text-[11px]",
                   // web-design-ok: light status colours on the dark hero
-                  loading ? "text-white/40" : short === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300",
+                  loading ? "text-white/60" : short === 0 ? "text-emerald-300" : seats.length === 0 ? "text-red-300" : "text-amber-300",
                 )}
               >
                 {loading ? "…" : short === 0 ? "Crewed" : seats.length === 0 ? "Not set" : `${short} short`}
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {seats.map((s, i) => {
-                const name = s.user_name || s.external_name || "Unknown";
-                const mine = !!myId && s.user_id === myId;
-                return (
-                  <span
-                    key={i}
-                    title={`${name} · ${ROLE_LABEL[s.crew_role] ?? s.crew_role}`}
-                    className={cn(
-                      "relative grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold",
-                      mine ? "bg-white text-neutral-900 ring-2 ring-[var(--hero-accent)]" : "bg-white/15 text-white",
-                    )}
-                  >
-                    {initials(name)}
-                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-neutral-950 px-1 font-mono text-[9px] leading-3 text-white/80 ring-1 ring-white/10">
-                      {ROLE_SHORT[s.crew_role] ?? ROLE_LABEL[s.crew_role] ?? s.crew_role}
-                    </span>
+
+            <div className="flex flex-wrap gap-1.5 sm:hidden">
+              {seats.map((s, i) => (
+                <span
+                  key={i}
+                  title={`${s.name}, ${ROLE_LABEL[s.crew_role] ?? s.crew_role}`}
+                  className={cn(
+                    "relative grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold",
+                    s.mine ? "bg-white text-neutral-900 ring-2 ring-[var(--hero-accent)]" : "bg-white/15 text-white",
+                  )}
+                >
+                  <span className="sr-only">{s.name}, {ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
+                  <span aria-hidden="true">{initials(s.name)}</span>
+                  <span aria-hidden="true" className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xs bg-chrome px-1 font-mono text-[9px] leading-3 text-white/80 ring-1 ring-white/10">
+                    {ROLE_SHORT[s.crew_role] ?? ROLE_LABEL[s.crew_role] ?? s.crew_role}
                   </span>
-                );
-              })}
+                </span>
+              ))}
               {Array.from({ length: short }, (_, i) => (
                 <span key={`gap-${i}`} className="h-8 w-8 rounded-full border border-dashed border-white/25" aria-hidden />
               ))}
             </div>
+
+            <ul className="mt-1.5 hidden sm:block">
+              {seats.map((s, i) => (
+                <li key={i} className="flex min-h-7 items-center gap-3 text-sm">
+                  <span className="w-14 shrink-0 text-xs text-white/60">{ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
+                  <span className={cn("min-w-0 truncate", s.mine ? "font-semibold text-white" : "text-white/85")}>{s.name}</span>
+                  {s.mine && <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-semibold text-white">You</span>}
+                </li>
+              ))}
+              {!loading && seats.length > 0 && Array.from({ length: short }, (_, i) => (
+                <li key={`gap-${i}`} className="flex min-h-7 items-center gap-3 text-sm">
+                  <span className="w-14 shrink-0" aria-hidden />
+                  {/* web-design-ok: light status colours on the dark hero */}
+                  <span className="text-amber-300">Seat to fill</span>
+                </li>
+              ))}
+              {!loading && seats.length === 0 && <li className="flex min-h-7 items-center text-sm text-white/60">Nobody's on it yet</li>}
+            </ul>
           </div>
         );
       })}
@@ -234,8 +253,8 @@ export function ShiftHero() {
     queryFn: () =>
       backend.crewing.list({ watch, shift_date: crewShift!.shiftDate, shift_type: crewShift!.shiftType }),
     enabled: !!watch && !!crewShift,
-    retry: false,
   });
+  const noCrewing = didntLoad(crewingQ);
 
   const statsQ = useQuery({
     queryKey: ["wc-crew-stats"],
@@ -296,7 +315,7 @@ export function ShiftHero() {
   return (
     <section
       aria-label="Shift now"
-      className="relative isolate overflow-hidden rounded-2xl bg-neutral-950 text-white ring-1 ring-white/10 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.6)] animate-in fade-in-0 slide-in-from-bottom-2 duration-500"
+      className="relative isolate overflow-hidden rounded-2xl bg-chrome text-white ring-1 ring-white/10 shadow-card animate-in fade-in-0 slide-in-from-bottom-2 duration-500"
       style={{ ["--hero-accent" as string]: accent }}
     >
       {/* Control-room texture: a faint grid fading out from the top-left, and
@@ -325,17 +344,18 @@ export function ShiftHero() {
               </span>
               {state === "on" ? "On duty" : state === "off" ? "Off now" : state === "leave" ? "On leave" : "Rest day"}
             </span>
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/50">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/60">
               {watch ? `${watch} Watch` : "No watch set"} · {dateLabel}
             </span>
           </div>
 
           <div className="mt-4 flex items-end justify-between gap-4">
             <div className="min-w-0">
-              <h2 className="flex items-center gap-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+              <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight sm:text-5xl">
                 <StateIcon className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" style={{ color: accent }} aria-hidden />
-                <span className="truncate">{title}</span>
-              </h2>
+                {/* Room for the tail of the "y": cutting a long name short also cuts what hangs below the line. */}
+                <span className="-my-1.5 truncate py-1.5">{title}</span>
+              </h1>
               <p className="mt-2 font-mono text-sm text-white/60">
                 {shown ? `${shown.startTime}–${shown.endTime}` : status?.nextLabel ? `Next: ${status.nextLabel}` : "No rota for this watch"}
                 {countdown && <span className="text-white/90"> · {countdown}</span>}
@@ -348,7 +368,7 @@ export function ShiftHero() {
               <span aria-hidden className="mt-2 h-12 w-px bg-white/10" />
               <div className="px-2 py-1 text-right">
                 <div className="font-mono text-4xl font-medium tabular-nums tracking-tight text-white/90">{hhmm(now)}</div>
-                <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">UK time</div>
+                <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">UK time</div>
               </div>
             </div>
           </div>
@@ -367,12 +387,12 @@ export function ShiftHero() {
           <HeroToday watch={watch} accent={accent} />
 
           {/* Quick actions */}
-          <div className="-mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+          <div className="-mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap">
             {actions.map(({ label, to, Icon }) => (
               <Link
                 key={label}
                 to={to}
-                className="group inline-flex shrink-0 items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-2 text-sm font-medium text-white/90 ring-1 ring-white/10 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="group tap-chip inline-flex shrink-0 items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-2 text-sm font-medium text-white/90 ring-1 ring-white/10 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <Icon className="h-4 w-4 text-white/60 transition group-hover:text-white" />
                 {label}
@@ -382,13 +402,14 @@ export function ShiftHero() {
         </div>
 
         {/* ── Who's riding ─────────────────────────────────────────────── */}
-        <div className="min-w-0 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5">
+        <div className="flex min-w-0 flex-col rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/50">
+            <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/60">
               {crewShift?.upcoming ? `Riding · ${crewShift.shiftType}` : "Riding now"}
             </h3>
-            {isManager && !!total && (
-              <Link to="/people" className="text-xs text-white/60 hover:text-white">
+            {/* Once who's off is in too: before that everyone would look available. */}
+            {isManager && !!total && absencesQ.data && (
+              <Link to="/people" className="tap text-xs text-white/60 hover:text-white">
                 <span className="font-mono font-semibold text-white">{available}</span>/{total} available
                 {/* web-design-ok: light status colours on the dark hero */}
                 {sick > 0 && <span className="text-red-300"> · {sick} sick</span>}
@@ -400,8 +421,10 @@ export function ShiftHero() {
 
           {crewShift ? (
             <>
-              <div className="mt-4">
-                <RidingBoard entries={entries} myId={user?.id} loading={crewingQ.isLoading} />
+              <div className="mt-4 flex-1">
+                {noCrewing
+                  ? <DidntLoad what="Who's riding" of={crewingQ} onDark />
+                  : <RidingBoard entries={entries} myId={user?.id} loading={crewingQ.isLoading} />}
               </div>
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm">
                 <span className="truncate text-white/70">
@@ -409,6 +432,8 @@ export function ShiftHero() {
                     ? <>You: <span className="font-semibold text-white">{mine.appliance.toUpperCase()} · {ROLE_LABEL[mine.crew_role] ?? mine.crew_role}</span></>
                     : myBooking
                     ? <>You: <span className="font-semibold text-white">{myBooking}</span></>
+                    : !crewingQ.data
+                    ? null
                     : entries.length === 0
                     ? "Crewing not set for this shift"
                     : `${entries.length} crew assigned`}
@@ -419,7 +444,7 @@ export function ShiftHero() {
                     to={crewShift ? `/handover?tab=crewing&date=${crewShift.shiftDate}&shift=${encodeURIComponent(crewShift.shiftType)}` : "/handover"}
                     className="tap shrink-0 font-medium text-white hover:underline"
                   >
-                    {isManager ? (entries.length ? "Edit crewing →" : "Set crewing →") : "Crewing →"}
+                    {isManager && crewingQ.data ? (entries.length ? "Edit crewing →" : "Set crewing →") : "Crewing →"}
                   </Link>
                 )}
               </div>
@@ -430,7 +455,7 @@ export function ShiftHero() {
                   </span>
                   <Link
                     to={`/handover?tab=crewing&date=${nextBoard.shiftDate}&shift=${encodeURIComponent(nextBoard.shiftType)}`}
-                    className="shrink-0 font-medium text-white hover:underline"
+                    className="tap shrink-0 font-medium text-white hover:underline"
                   >
                     {isManager ? "Set next crewing →" : "Next crewing →"}
                   </Link>

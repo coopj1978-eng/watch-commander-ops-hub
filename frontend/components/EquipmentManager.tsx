@@ -1,39 +1,23 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronDown, MoreHorizontal, Package, Pencil, Plus, Trash2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useToast } from "@/components/ui/use-toast";
-import { useIsWatchCommander } from "@/lib/rbac";
-import backend from "@/lib/backend";
-import { cn } from "@/lib/utils";
-import { CATEGORY_LABELS, kitSections, lockersOf, moveItem, moveSection, shelvesOf } from "@/lib/kitList";
+import { useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Loader2, MoreHorizontal, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import type { appliance } from "@/client";
+import backend from "@/lib/backend";
+import { CATEGORY_LABELS, kitSections, lockersOf, moveItem, moveSection, shelvesOf } from "@/lib/kitList";
+import { didntLoad } from "@/lib/loads";
+import { useIsWatchCommander } from "@/lib/rbac";
+import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { KitLocker, KitLockers, KitShelf } from "@/components/KitLocker";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/use-toast";
 
 // The kit list editor (Nov 2026): an appliance's kit by locker (or cab) and
 // shelf, as the J4 folder has it and as the J4 check walks it. A WC or CC
@@ -47,8 +31,6 @@ interface EquipmentManagerProps {
   applianceId: number;
   applianceName: string;
 }
-
-const CATEGORIES = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
 
 /** More kit than this and the list shows one locker at a time. */
 const LONG_LIST = 30;
@@ -71,46 +53,39 @@ interface Heading {
   shelf?: string;
   count: number;
 }
-const headingName = (h: Heading) => (h.shelf !== undefined ? `${h.shelf || "the unshelved part"} in ${h.locker}` : h.locker);
+const lockerKey = (name: string) => `locker:${name.trim().toLowerCase()}`;
 
-const iconBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
-
-export default function EquipmentManager({
-  open,
-  onOpenChange,
-  applianceId,
-  applianceName,
-}: EquipmentManagerProps) {
+export default function EquipmentManager({ open, onOpenChange, applianceId, applianceName }: EquipmentManagerProps) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const isWC = useIsWatchCommander();
   const [form, setForm] = useState<ItemForm | null>(null);
-  const [renaming, setRenaming] = useState<(Heading & { to: string }) | null>(null);
-  const [removingHeading, setRemovingHeading] = useState<Heading | null>(null);
-  const [removingItem, setRemovingItem] = useState<Item | null>(null);
+  const [renaming, setRenaming] = useState<Heading | null>(null);
   // Which lockers are open; null until one is opened or closed by hand.
-  const [opened, setOpened] = useState<Set<string> | null>(null);
+  const [opened, setOpened] = useState<ReadonlySet<string> | null>(null);
 
-  const { data: equipmentData, isLoading } = useQuery({
+  const kitQ = useQuery({
     queryKey: ["equipment", applianceId],
     queryFn: () => backend.appliance.listEquipment({ appliance_id: applianceId }),
     enabled: open,
   });
-  const items = equipmentData?.items || [];
+  const items = kitQ.data?.items ?? [];
   const sections = kitSections(items);
-  const lockers = lockersOf(items);
+  const lockerSections = sections.filter((s) => s.isLocker);
   const longList = items.length > LONG_LIST;
+  const startsOpen = longList ? [] : sections.map((s) => s.key);
   const isOpen = (key: string) => (opened ? opened.has(key) : !longList);
   const toggle = (key: string) =>
-    setOpened((prev) => {
-      const next = new Set(prev ?? (longList ? [] : sections.map((s) => s.key)));
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+    setOpened((was) => {
+      const next = new Set(was ?? startsOpen);
+      if (!next.delete(key)) next.add(key);
       return next;
     });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["equipment", applianceId] });
-  const failed = (title: string) => (e: any) => toast({ title, description: e?.message, variant: "destructive" });
+  const failed = (title: string) => (e: unknown) =>
+    toast({ title, description: e instanceof Error ? e.message : "Check your connection and try again.", variant: "destructive" });
 
   const saveItem = useMutation({
     mutationFn: async (f: ItemForm) => {
@@ -130,7 +105,7 @@ export default function EquipmentManager({
       refresh();
       toast({ title: f.id ? "Item changed" : `${f.name.trim()} added` });
       // Show the locker it went into.
-      if (f.locker.trim()) setOpened((prev) => new Set([...(prev ?? (longList ? [] : sections.map((s) => s.key))), `locker:${f.locker.trim().toLowerCase()}`]));
+      if (f.locker.trim()) setOpened((was) => new Set([...(was ?? startsOpen), lockerKey(f.locker)]));
       setForm(null);
     },
     onError: failed("Couldn't save it"),
@@ -138,27 +113,33 @@ export default function EquipmentManager({
 
   const removeItem = useMutation({
     mutationFn: (id: number) => backend.appliance.deleteEquipment(id),
-    onSuccess: () => { refresh(); toast({ title: "Item removed" }); setRemovingItem(null); setForm(null); },
+    onSuccess: () => { refresh(); toast({ title: "Item removed" }); setForm(null); },
     onError: failed("Couldn't remove it"),
   });
+  const askRemoveItem = async (item: { id?: number; name: string }) => {
+    const sure = await confirm({
+      title: `Remove ${item.name}?`,
+      body: "It comes off the kit list and stops being checked. Past checks keep their record of it.",
+      yes: "Remove",
+    });
+    if (sure && item.id) removeItem.mutate(item.id);
+  };
 
   const renameHeading = useMutation({
-    mutationFn: (r: Heading & { to: string }) =>
+    mutationFn: ({ heading, to }: { heading: Heading; to: string }) =>
       backend.appliance.renameSection({
-        appliance_id: applianceId, locker: r.locker, ...(r.shelf !== undefined ? { shelf: r.shelf } : {}), new_name: r.to.trim(),
+        appliance_id: applianceId, locker: heading.locker, ...(heading.shelf !== undefined ? { shelf: heading.shelf } : {}), new_name: to,
       }),
-    onSuccess: (_d, r) => {
+    onSuccess: (_d, { heading, to }) => {
       refresh();
       toast({ title: "Renamed" });
       // Keep a renamed locker open.
-      if (r.shelf === undefined) {
-        setOpened((prev) => {
-          const was = `locker:${r.locker.trim().toLowerCase()}`;
-          if (!prev?.has(was)) return prev;
-          const next = new Set(prev);
-          next.delete(was);
-          next.add(`locker:${r.to.trim().toLowerCase()}`);
-          return next;
+      if (heading.shelf === undefined) {
+        setOpened((was) => {
+          if (!was?.has(lockerKey(heading.locker))) return was;
+          const next = new Set(was);
+          next.delete(lockerKey(heading.locker));
+          return next.add(lockerKey(to));
         });
       }
       setRenaming(null);
@@ -169,9 +150,19 @@ export default function EquipmentManager({
   const removeHeading = useMutation({
     mutationFn: (h: Heading) =>
       backend.appliance.removeSection({ appliance_id: applianceId, locker: h.locker, ...(h.shelf !== undefined ? { shelf: h.shelf } : {}) }),
-    onSuccess: (d) => { refresh(); toast({ title: `${d.removed} ${d.removed === 1 ? "item" : "items"} removed` }); setRemovingHeading(null); },
+    onSuccess: (d) => { refresh(); toast({ title: `${d.removed} ${d.removed === 1 ? "item" : "items"} removed` }); },
     onError: failed("Couldn't remove it"),
   });
+  const askRemoveHeading = async (h: Heading) => {
+    const sure = await confirm({
+      title: `Remove ${h.shelf !== undefined ? `${h.shelf} in ${h.locker}` : h.locker}?`,
+      body: h.count === 1
+        ? "This takes its one item off the kit list, so it stops being checked. Past checks keep their record of it."
+        : `This takes all ${h.count} of its items off the kit list, so they stop being checked. Past checks keep their record of them.`,
+      yes: "Remove",
+    });
+    if (sure) removeHeading.mutate(h);
+  };
 
   const reorder = useMutation({
     mutationFn: (ids: number[]) => backend.appliance.reorderEquipment({ appliance_id: applianceId, ids }),
@@ -186,366 +177,244 @@ export default function EquipmentManager({
       quantity: item.quantity, locker: item.locker || "", shelf: item.shelf || "",
     });
 
-  const lockerSections = sections.filter((s) => s.isLocker);
-  const formValid = !!form && form.name.trim().length > 0 && form.quantity >= 1;
-  const formShelves = form ? shelvesOf(items, form.locker) : [];
-
   return (
     <>
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="flex items-start gap-2 leading-snug">
-            <Package className="mt-0.5 h-5 w-5 shrink-0" />
-            <span className="min-w-0 break-words">Kit list · {applianceName}</span>
-          </DialogTitle>
-          <DialogDescription>
-            What's on this appliance, by locker and shelf, in the order the J4 check goes through it. Changes apply to the next check.
-          </DialogDescription>
-        </DialogHeader>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent pinned className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{applianceName} kit list</DialogTitle>
+            <DialogDescription>By locker and shelf, in the order the J4 check goes round. Changes count from the next check.</DialogDescription>
+          </DialogHeader>
 
-        <div className="min-w-0 space-y-3 py-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">
-              {items.length} {items.length === 1 ? "item" : "items"}
-              {lockerSections.length > 0 ? ` in ${lockerSections.length} ${lockerSections.length === 1 ? "locker" : "lockers and cabs"}` : ""}
-            </p>
-            <Button onClick={() => setForm(BLANK)} size="sm" className="h-10">
-              <Plus className="h-4 w-4 mr-2" />
-              Add item
-            </Button>
-          </div>
-
-          {isLoading ? (
-            <p className="text-center py-8 text-muted-foreground">Loading the kit list…</p>
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={Package}
-              title="Nothing on the kit list yet"
-              description="Add the first item, and give it the locker or cab it's kept in."
-            />
-          ) : (
-            sections.map((section) => {
-              const open = isOpen(section.key);
-              const lockerAt = lockerSections.findIndex((s) => s.key === section.key);
-              const whole: Heading = { locker: section.name, count: section.count };
-              return (
-                <section key={section.key} className="rounded-xl border border-border">
-                  <div className="flex items-center gap-1 pr-1">
-                    <h3 className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => toggle(section.key)}
-                        className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-muted/50"
-                      >
-                        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} aria-hidden />
-                        <span className="min-w-0">
-                          <span className="block font-semibold leading-snug">{section.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {section.count} {section.count === 1 ? "item" : "items"}
-                            {!section.isLocker && " · no locker set"}
-                          </span>
-                        </span>
-                      </button>
-                    </h3>
-                    {section.isLocker && (
-                      <>
-                        <button
-                          type="button"
-                          className={iconBtn}
-                          aria-label={`Add an item to ${section.name}`}
-                          title="Add an item here"
-                          onClick={() => setForm({ ...BLANK, locker: section.name })}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button type="button" className={iconBtn} aria-label={`More for ${section.name}`} title="Rename, move or remove">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-52">
-                            <DropdownMenuItem onSelect={() => setRenaming({ ...whole, to: section.name })}>
-                              <Pencil className="h-4 w-4" /> Rename
-                            </DropdownMenuItem>
-                            <DropdownMenuItem disabled={lockerAt <= 0} onSelect={() => move(moveSection(sections, section.key, -1))}>
-                              <ArrowUp className="h-4 w-4" /> Move up
-                            </DropdownMenuItem>
-                            <DropdownMenuItem disabled={lockerAt >= lockerSections.length - 1} onSelect={() => move(moveSection(sections, section.key, 1))}>
-                              <ArrowDown className="h-4 w-4" /> Move down
-                            </DropdownMenuItem>
+          <DialogBody className="space-y-3">
+            {didntLoad(kitQ) ? (
+              <DidntLoad what="The kit list" of={kitQ} className="py-6 text-center" />
+            ) : !kitQ.data ? (
+              <div className="space-y-2">{[...Array(7)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+            ) : items.length === 0 ? (
+              <EmptyState
+                icon={Package}
+                variant="plain"
+                title="Nothing on the kit list yet"
+                description="Add the first item, and say which locker or cab it's kept in."
+                action={<Button onClick={() => setForm(BLANK)}><Plus />Add an item</Button>}
+              />
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {items.length} {items.length === 1 ? "item" : "items"}
+                    {lockerSections.length > 0 && ` in ${lockerSections.length} ${lockerSections.length === 1 ? "locker" : "lockers and cabs"}`}
+                  </p>
+                  <Button onClick={() => setForm(BLANK)}><Plus />Add an item</Button>
+                </div>
+                <KitLockers>
+                  {sections.map((section) => {
+                    const at = lockerSections.findIndex((s) => s.key === section.key);
+                    const whole: Heading = { locker: section.name, count: section.count };
+                    return (
+                      <KitLocker
+                        key={section.key}
+                        name={section.name}
+                        about={section.isLocker
+                          ? `${section.count} ${section.count === 1 ? "item" : "items"}`
+                          : `${section.count} with no locker yet. Change an item to say where it's kept.`}
+                        open={isOpen(section.key)}
+                        onToggle={() => toggle(section.key)}
+                        menu={section.isLocker && (
+                          <RowMenu label={`More for ${section.name}`}>
+                            <DropdownMenuItem onSelect={() => setForm({ ...BLANK, locker: section.name })}><Plus /> Add an item here</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setRenaming(whole)}><Pencil /> Rename</DropdownMenuItem>
+                            <DropdownMenuItem disabled={at <= 0} onSelect={() => move(moveSection(sections, section.key, -1))}><ArrowUp /> Move up</DropdownMenuItem>
+                            <DropdownMenuItem disabled={at >= lockerSections.length - 1} onSelect={() => move(moveSection(sections, section.key, 1))}><ArrowDown /> Move down</DropdownMenuItem>
                             {isWC && (
                               <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setRemovingHeading(whole)}>
-                                  <Trash2 className="h-4 w-4" /> Remove with its items
-                                </DropdownMenuItem>
+                                <DropdownMenuItem variant="destructive" onSelect={() => askRemoveHeading(whole)}><Trash2 /> Remove with its items…</DropdownMenuItem>
                               </>
                             )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </>
-                    )}
-                  </div>
-
-                  {open && (
-                    <div className="space-y-3 border-t border-border p-3">
-                      {!section.isLocker && (
-                        <p className="text-xs text-muted-foreground">
-                          These have no locker yet. Use the pencil on an item to say where it's kept.
-                        </p>
-                      )}
-                      {section.shelves.map((shelf) => {
-                        const part: Heading = { locker: section.name, shelf: shelf.name, count: shelf.items.length };
-                        return (
-                          <div key={shelf.name || "_"}>
-                            {section.isLocker && (shelf.name || section.shelves.length > 1) && (
-                              <div className="flex items-center gap-1">
-                                <h4 className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                  {shelf.name || "No shelf"}
-                                </h4>
-                                <button
-                                  type="button"
-                                  className={iconBtn}
-                                  aria-label={`Add an item to ${shelf.name || "this part"} of ${section.name}`}
-                                  title="Add an item here"
-                                  onClick={() => setForm({ ...BLANK, locker: section.name, shelf: shelf.name })}
-                                >
-                                  <Plus className="h-4 w-4" />
-                                </button>
-                                {shelf.name && (
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <button type="button" className={iconBtn} aria-label={`More for ${shelf.name} of ${section.name}`} title="Rename or remove">
-                                        <MoreHorizontal className="h-4 w-4" />
-                                      </button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-52">
-                                      <DropdownMenuItem onSelect={() => setRenaming({ ...part, to: shelf.name })}>
-                                        <Pencil className="h-4 w-4" /> Rename
-                                      </DropdownMenuItem>
-                                      {isWC && (
-                                        <>
-                                          <DropdownMenuSeparator />
-                                          <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setRemovingHeading(part)}>
-                                            <Trash2 className="h-4 w-4" /> Remove with its items
-                                          </DropdownMenuItem>
-                                        </>
-                                      )}
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                )}
-                              </div>
-                            )}
-                            <ul className="divide-y divide-border rounded-lg border border-border">
-                              {shelf.items.map((item, at) => (
-                                <li key={item.id} className="flex min-h-12 items-center gap-1 py-1 pl-3 pr-1">
-                                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                          </RowMenu>
+                        )}
+                      >
+                        {section.shelves.map((shelf) => {
+                          const part: Heading = { locker: section.name, shelf: shelf.name, count: shelf.items.length };
+                          return (
+                            <KitShelf
+                              key={shelf.name || "_"}
+                              name={section.isLocker ? shelf.name || (section.shelves.length > 1 ? "No shelf" : undefined) : undefined}
+                              menu={shelf.name && (
+                                <RowMenu label={`More for ${shelf.name} in ${section.name}`} small>
+                                  <DropdownMenuItem onSelect={() => setForm({ ...BLANK, locker: section.name, shelf: shelf.name })}><Plus /> Add an item here</DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => setRenaming(part)}><Pencil /> Rename</DropdownMenuItem>
+                                  {isWC && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem variant="destructive" onSelect={() => askRemoveHeading(part)}><Trash2 /> Remove with its items…</DropdownMenuItem>
+                                    </>
+                                  )}
+                                </RowMenu>
+                              )}
+                            >
+                              {shelf.items.map((item, n) => (
+                                <li key={item.id} className="flex min-h-11 items-center gap-2 py-1 pl-4 pr-2 text-sm">
+                                  <span className="min-w-0 flex-1 break-words">
                                     <span className="font-medium">{item.name}</span>
-                                    {item.quantity > 1 && <span className="text-sm text-muted-foreground">× {item.quantity}</span>}
-                                    {item.serial_number && (
-                                      <Badge variant="outline" className="text-xs">S/N: {item.serial_number}</Badge>
+                                    {item.quantity > 1 && <span className="text-muted-foreground"> × {item.quantity}</span>}
+                                    {item.serial_number && !item.name.includes(item.serial_number) && (
+                                      <span className="block text-xs text-muted-foreground">Serial {item.serial_number}</span>
                                     )}
-                                  </div>
-                                  <button type="button" className={iconBtn} aria-label={`Change ${item.name}`} title="Change this item" onClick={() => editItem(item)}>
-                                    <Pencil className="h-4 w-4" />
-                                  </button>
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <button type="button" className={iconBtn} aria-label={`More for ${item.name}`} title="Move or remove">
-                                        <MoreHorizontal className="h-4 w-4" />
-                                      </button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-44">
-                                      <DropdownMenuItem disabled={at === 0} onSelect={() => move(moveItem(sections, item.id, -1))}>
-                                        <ArrowUp className="h-4 w-4" /> Move up
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem disabled={at === shelf.items.length - 1} onSelect={() => move(moveItem(sections, item.id, 1))}>
-                                        <ArrowDown className="h-4 w-4" /> Move down
-                                      </DropdownMenuItem>
-                                      {isWC && (
-                                        <>
-                                          <DropdownMenuSeparator />
-                                          <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setRemovingItem(item)}>
-                                            <Trash2 className="h-4 w-4" /> Remove
-                                          </DropdownMenuItem>
-                                        </>
-                                      )}
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
+                                  </span>
+                                  <RowMenu label={`Change or move ${item.name}`}>
+                                    <DropdownMenuItem onSelect={() => editItem(item)}><Pencil /> Change</DropdownMenuItem>
+                                    <DropdownMenuItem disabled={n === 0} onSelect={() => move(moveItem(sections, item.id, -1))}><ArrowUp /> Move up</DropdownMenuItem>
+                                    <DropdownMenuItem disabled={n === shelf.items.length - 1} onSelect={() => move(moveItem(sections, item.id, 1))}><ArrowDown /> Move down</DropdownMenuItem>
+                                    {isWC && (
+                                      <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem variant="destructive" onSelect={() => askRemoveItem(item)}><Trash2 /> Remove…</DropdownMenuItem>
+                                      </>
+                                    )}
+                                  </RowMenu>
                                 </li>
                               ))}
-                            </ul>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              );
-            })
+                            </KitShelf>
+                          );
+                        })}
+                      </KitLocker>
+                    );
+                  })}
+                </KitLockers>
+              </>
+            )}
+          </DialogBody>
+
+          <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <DialogContent pinned className="sm:max-w-md">
+          {form && (
+            <ItemBox
+              start={form}
+              items={items}
+              saving={saveItem.isPending}
+              onCancel={() => setForm(null)}
+              onSave={(f) => saveItem.mutate(f)}
+              onRemove={form.id && isWC ? () => askRemoveItem(form) : undefined}
+            />
           )}
-        </div>
+        </DialogContent>
+      </Dialog>
 
+      <Dialog open={!!renaming} onOpenChange={(o) => !o && setRenaming(null)}>
+        <DialogContent pinned className="sm:max-w-sm">
+          {renaming && (
+            <RenameBox
+              heading={renaming}
+              saving={renameHeading.isPending}
+              onCancel={() => setRenaming(null)}
+              onSave={(to) => renameHeading.mutate({ heading: renaming, to })}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** The "…" at the end of a row. */
+function RowMenu({ label, small, children }: { label: string; small?: boolean; children: ReactNode }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" aria-label={label} className={small ? "h-8 w-9 text-muted-foreground" : "text-muted-foreground"}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">{children}</DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Add or change one item. */
+function ItemBox({ start, items, saving, onCancel, onSave, onRemove }: {
+  start: ItemForm;
+  items: Item[];
+  saving: boolean;
+  onCancel: () => void;
+  onSave: (form: ItemForm) => void;
+  onRemove?: () => void;
+}) {
+  const [form, setForm] = useState(start);
+  const set = (changes: Partial<ItemForm>) => setForm((was) => ({ ...was, ...changes }));
+  const valid = form.name.trim().length > 0 && form.quantity >= 1;
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{form.id ? "Change this item" : "Add an item"}</DialogTitle>
+        <DialogDescription>
+          {form.id ? "Changing the locker or shelf moves it there." : "To start a new locker, cab or shelf, type its name."}
+        </DialogDescription>
+      </DialogHeader>
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !saving) onSave(form); }}>
+        <DialogBody>
+          <Field label="Name">
+            <Input value={form.name} maxLength={120} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Salvage Sheets" autoComplete="off" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="How many">
+              <Input type="number" inputMode="numeric" min={1} value={form.quantity} onFocus={(e) => e.target.select()} onChange={(e) => set({ quantity: parseInt(e.target.value) || 0 })} />
+            </Field>
+            <Field label="Type">
+              <Select value={form.category} onValueChange={(category) => set({ category })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{Object.entries(CATEGORY_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <Field label="Locker or cab">
+            <Input list="kit-lockers" value={form.locker} maxLength={80} onChange={(e) => set({ locker: e.target.value })} placeholder="e.g. Front Cab" autoComplete="off" />
+          </Field>
+          <datalist id="kit-lockers">{lockersOf(items).map((l) => <option key={l} value={l} />)}</datalist>
+          <Field label="Shelf" optional>
+            <Input list="kit-shelves" value={form.shelf} maxLength={80} disabled={!form.locker.trim()} onChange={(e) => set({ shelf: e.target.value })} placeholder="e.g. Shelf 3" autoComplete="off" />
+          </Field>
+          <datalist id="kit-shelves">{shelvesOf(items, form.locker).map((s) => <option key={s} value={s} />)}</datalist>
+          <Field label="Serial or set number" optional>
+            <Input value={form.serial_number} maxLength={60} onChange={(e) => set({ serial_number: e.target.value })} autoComplete="off" />
+          </Field>
+        </DialogBody>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
+          {onRemove && <Button type="button" variant="destructive-ghost" className="sm:mr-auto" onClick={onRemove}>Remove</Button>}
+          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="submit" disabled={!valid || saving}>{saving && <Loader2 className="animate-spin" />}{form.id ? "Save" : "Add"}</Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </form>
+    </>
+  );
+}
 
-    {/* ── Add or change one item ── */}
-    <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader className="pr-8 text-left">
-          <DialogTitle>{form?.id ? "Change this item" : "Add an item"}</DialogTitle>
-          <DialogDescription>
-            {form?.id
-              ? "Changing the locker or shelf moves it there."
-              : "To start a new locker, cab or shelf, type its name."}
-          </DialogDescription>
-        </DialogHeader>
-        {form && (
-          <form
-            className="space-y-3"
-            onSubmit={(e) => { e.preventDefault(); if (formValid && !saveItem.isPending) saveItem.mutate(form); }}
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="kit-name">Name</Label>
-              <Input id="kit-name" autoFocus value={form.name} maxLength={120} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Salvage Sheets" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="kit-qty">How many</Label>
-                <Input
-                  id="kit-qty" type="number" inputMode="numeric" min={1} value={form.quantity}
-                  onChange={(e) => setForm({ ...form, quantity: parseInt(e.target.value) || 0 })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="kit-type">Type</Label>
-                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
-                  <SelectTrigger id="kit-type"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="kit-locker">Locker or cab</Label>
-              <Input
-                id="kit-locker" list="kit-lockers" value={form.locker} maxLength={80}
-                onChange={(e) => setForm({ ...form, locker: e.target.value })}
-                placeholder="e.g. Offside Front · Locker 7"
-              />
-              <datalist id="kit-lockers">{lockers.map((l) => <option key={l} value={l} />)}</datalist>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="kit-shelf">Shelf <span className="font-normal text-muted-foreground">(if the locker has them)</span></Label>
-              <Input
-                id="kit-shelf" list="kit-shelves" value={form.shelf} maxLength={80} disabled={!form.locker.trim()}
-                onChange={(e) => setForm({ ...form, shelf: e.target.value })}
-                placeholder="e.g. Shelf 3"
-              />
-              <datalist id="kit-shelves">{formShelves.map((s) => <option key={s} value={s} />)}</datalist>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="kit-serial">Serial or set number <span className="font-normal text-muted-foreground">(optional)</span></Label>
-              <Input id="kit-serial" value={form.serial_number} maxLength={60} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} />
-            </div>
-            <DialogFooter className="flex-row items-center justify-end gap-2 pt-2">
-              {form.id && isWC && (
-                <Button
-                  type="button" variant="ghost" className="mr-auto text-red-600 hover:text-red-700"
-                  onClick={() => { const item = items.find((i) => i.id === form.id); if (item) setRemovingItem(item); }}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" /> Remove
-                </Button>
-              )}
-              <Button type="button" variant="outline" onClick={() => setForm(null)}>Cancel</Button>
-              <Button type="submit" disabled={!formValid || saveItem.isPending}>{saveItem.isPending ? "Saving…" : form.id ? "Save" : "Add"}</Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
-
-    {/* ── Rename a locker or shelf ── */}
-    <Dialog open={!!renaming} onOpenChange={(o) => !o && setRenaming(null)}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader className="pr-8 text-left">
-          <DialogTitle>Rename {renaming?.shelf !== undefined ? "this shelf" : "this locker or cab"}</DialogTitle>
-          <DialogDescription>Its items stay as they are.</DialogDescription>
-        </DialogHeader>
-        {renaming && (
-          <form
-            className="space-y-3"
-            onSubmit={(e) => { e.preventDefault(); if (renaming.to.trim() && !renameHeading.isPending) renameHeading.mutate(renaming); }}
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="kit-heading">Name</Label>
-              <Input id="kit-heading" autoFocus value={renaming.to} maxLength={80} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} />
-            </div>
-            <DialogFooter className="flex-row justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
-              <Button
-                type="submit"
-                disabled={!renaming.to.trim() || renaming.to.trim() === (renaming.shelf ?? renaming.locker) || renameHeading.isPending}
-              >
-                {renameHeading.isPending ? "Saving…" : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
-
-    {/* ── Remove a whole locker or shelf ── */}
-    <AlertDialog open={!!removingHeading} onOpenChange={(o) => !o && setRemovingHeading(null)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Remove {removingHeading ? headingName(removingHeading) : ""}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This takes {removingHeading?.count === 1 ? "its 1 item" : `all ${removingHeading?.count} of its items`} off the kit list, so they stop
-            being checked. Past checks keep their record of them.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-red-600 hover:bg-red-700"
-            onClick={(e) => { e.preventDefault(); if (removingHeading && !removeHeading.isPending) removeHeading.mutate(removingHeading); }}
-          >
-            {removeHeading.isPending ? "Removing…" : "Remove"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
-    {/* ── Remove one item ── */}
-    <AlertDialog open={!!removingItem} onOpenChange={(o) => !o && setRemovingItem(null)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Remove {removingItem?.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It comes off the kit list and stops being checked. Past checks keep their record of it.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-red-600 hover:bg-red-700"
-            onClick={(e) => { e.preventDefault(); if (removingItem && !removeItem.isPending) removeItem.mutate(removingItem.id); }}
-          >
-            {removeItem.isPending ? "Removing…" : "Remove"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+/** Rename a locker, a cab or a shelf. */
+function RenameBox({ heading, saving, onCancel, onSave }: { heading: Heading; saving: boolean; onCancel: () => void; onSave: (to: string) => void }) {
+  const now = heading.shelf ?? heading.locker;
+  const [to, setTo] = useState(now);
+  const valid = to.trim().length > 0 && to.trim() !== now;
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Rename {now}</DialogTitle>
+        <DialogDescription>Its items stay as they are.</DialogDescription>
+      </DialogHeader>
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !saving) onSave(to.trim()); }}>
+        <DialogBody>
+          <Field label="New name"><Input value={to} maxLength={80} onChange={(e) => setTo(e.target.value)} autoComplete="off" /></Field>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="submit" disabled={!valid || saving}>{saving && <Loader2 className="animate-spin" />}Save</Button>
+        </DialogFooter>
+      </form>
     </>
   );
 }

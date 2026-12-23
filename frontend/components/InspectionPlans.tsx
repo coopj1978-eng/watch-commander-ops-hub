@@ -1,805 +1,297 @@
-import { Link } from "react-router-dom";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { invalidateTargetViews } from "@/lib/targetsCache";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Building2, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { watchInPlan, watchInYear } from "~backend/lib/multistoryProgramme";
 import backend from "@/lib/backend";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/components/ui/use-toast";
+import { invalidateTargetViews } from "@/lib/targetsCache";
 import { useCanManageInspections } from "@/lib/rbac";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Building2,
-  Heart,
-  Flame,
-  ClipboardCheck,
-  Plus,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-  Info,
-  ChevronDown,
-  ChevronUp,
-  ChevronUpIcon,
-  ChevronDownIcon,
-  Loader2,
-} from "lucide-react";
+import { didntLoad } from "@/lib/loads";
+import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
+import { EmptyState } from "@/components/EmptyState";
+import { WatchBadge } from "@/components/WatchBadge";
+import { WATCHES } from "@/components/WatchPerson";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/use-toast";
 
-// ─── Types ────────────────────────────────────────────────────────────────
+// Admin → Inspection plans: the sites behind the inspection targets. Three
+// lists that differ only in what goes with an address: a watch a quarter for
+// a multi-storey, a UPRN and one watch for an operational inspection, nothing
+// for a care home (every watch goes). One list and one box do all three.
 
-type WatchName = "Red" | "White" | "Green" | "Blue" | "Amber";
-const WATCHES: WatchName[] = ["Red", "White", "Green", "Blue", "Amber"];
+type Watch = "Red" | "White" | "Green" | "Blue" | "Amber";
+type Plan = "multistory" | "care" | "operational";
+/** A site, the same shape whichever list it's on. `watches` holds four (one a quarter), one, or none. */
+interface Site { id: number; position: number; address: string; uprn: string; watches: (Watch | null)[] }
+type Draft = Pick<Site, "address" | "uprn" | "watches">;
 
-const watchBadgeClass: Record<WatchName, string> = {
-  Red: "bg-red-500/10 text-red-600 border-red-400/30",
-  White: "bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700/40 dark:text-gray-200 dark:border-gray-500",
-  Green: "bg-green-500/10 text-green-600 border-green-400/30",
-  Blue: "bg-blue-500/10 text-blue-600 border-blue-400/30",
-  Amber: "bg-amber-500/10 text-amber-600 border-amber-400/30",
+const QUARTERS = [["Q1", "Jan to Mar"], ["Q2", "Apr to Jun"], ["Q3", "Jul to Sep"], ["Q4", "Oct to Dec"]] as const;
+const w = (x: unknown) => (x ?? null) as Watch | null;
+
+const PLANS: Record<Plan, {
+  name: string; about: string; one: string; queryKey: string; watches: number; uprn: boolean;
+  list: () => Promise<Site[]>;
+  add: (d: Draft) => Promise<unknown>;
+  change: (id: number, d: Draft) => Promise<unknown>;
+  move: (id: number, position: number) => Promise<unknown>;
+  remove: (id: number) => Promise<unknown>;
+}> = {
+  multistory: {
+    name: "Multi-storey", one: "multi-storey", queryKey: "inspection-plans-multistory", watches: 4, uprn: false,
+    about: "One watch each quarter. The watches move along one place every January.",
+    list: async () => (await backend.inspection_plans.listMultistory()).items.map((i) => ({
+      id: i.id, position: i.position, address: i.address, uprn: "", watches: [w(i.q1_watch), w(i.q2_watch), w(i.q3_watch), w(i.q4_watch)],
+    })),
+    add: ({ address, watches: [q1, q2, q3, q4] }) => backend.inspection_plans.createMultistory({
+      address, q1_watch: q1 ?? undefined, q2_watch: q2 ?? undefined, q3_watch: q3 ?? undefined, q4_watch: q4 ?? undefined,
+    }),
+    change: (id, { address, watches: [q1_watch, q2_watch, q3_watch, q4_watch] }) => backend.inspection_plans.updateMultistory(id, { address, q1_watch, q2_watch, q3_watch, q4_watch }),
+    move: (id, position) => backend.inspection_plans.updateMultistory(id, { position }),
+    remove: (id) => backend.inspection_plans.deleteMultistory(id),
+  },
+  care: {
+    name: "Care homes", one: "care home", queryKey: "inspection-plans-care-homes", watches: 0, uprn: false,
+    about: "Every watch visits each one once a year.",
+    list: async () => (await backend.inspection_plans.listCareHomes()).items.map((i) => ({ id: i.id, position: i.position, address: i.address, uprn: "", watches: [] })),
+    add: ({ address }) => backend.inspection_plans.createCareHome({ address }),
+    change: (id, { address }) => backend.inspection_plans.updateCareHome(id, { address }),
+    move: (id, position) => backend.inspection_plans.updateCareHome(id, { position }),
+    remove: (id) => backend.inspection_plans.deleteCareHome(id),
+  },
+  operational: {
+    name: "Operational", one: "operational inspection", queryKey: "inspection-plans-operational", watches: 1, uprn: true,
+    about: "Once a year, one watch for each.",
+    list: async () => (await backend.inspection_plans.listOperational()).items.map((i) => ({ id: i.id, position: i.position, address: i.address, uprn: i.uprn, watches: [w(i.watch)] })),
+    add: ({ address, uprn, watches: [watch] }) => backend.inspection_plans.createOperational({ address, uprn, watch: watch ?? undefined }),
+    change: (id, { address, uprn, watches: [watch] }) => backend.inspection_plans.updateOperational(id, { address, uprn, watch }),
+    move: (id, position) => backend.inspection_plans.updateOperational(id, { position }),
+    remove: (id) => backend.inspection_plans.deleteOperational(id),
+  },
 };
 
-function WatchBadge({ watch }: { watch?: WatchName | null }) {
-  if (!watch) return <span className="text-muted-foreground text-xs">—</span>;
-  return (
-    <Badge variant="outline" className={`text-xs font-medium ${watchBadgeClass[watch]}`}>
-      {watch}
-    </Badge>
-  );
-}
-
-function WatchSelect({
-  value,
-  onChange,
-  placeholder = "Assign watch",
-}: {
-  value?: WatchName | null;
-  onChange: (v: WatchName | null) => void;
-  placeholder?: string;
-}) {
-  return (
-    <Select
-      value={value ?? "__none__"}
-      onValueChange={(v) => onChange(v === "__none__" ? null : (v as WatchName))}
-    >
-      <SelectTrigger className="h-8 text-xs w-[110px]">
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="__none__">
-          <span className="text-muted-foreground">None</span>
-        </SelectItem>
-        {WATCHES.map((w) => (
-          <SelectItem key={w} value={w}>
-            <span className="font-medium">{w}</span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-// ─── Reorder buttons ───────────────────────────────────────────────────────
-
-function MoveButtons({
-  onUp,
-  onDown,
-  isFirst,
-  isLast,
-  isPending,
-}: {
-  onUp: () => void;
-  onDown: () => void;
-  isFirst: boolean;
-  isLast: boolean;
-  isPending: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <button
-        type="button"
-        onClick={onUp}
-        disabled={isFirst || isPending}
-        className="h-6 w-6 pointer-coarse:h-10 pointer-coarse:w-10 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
-        title="Move up"
-      >
-        <ChevronUpIcon className="h-3 w-3" />
-      </button>
-      <button
-        type="button"
-        onClick={onDown}
-        disabled={isLast || isPending}
-        className="h-6 w-6 pointer-coarse:h-10 pointer-coarse:w-10 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
-        title="Move down"
-      >
-        <ChevronDownIcon className="h-3 w-3" />
-      </button>
-    </div>
-  );
-}
-
-// ─── Section wrapper ───────────────────────────────────────────────────────
-
-function SectionCard({
-  icon: Icon,
-  title,
-  description,
-  children,
-  defaultOpen = true,
-}: {
-  icon: React.ElementType;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <Card>
-      <CardHeader
-        className="cursor-pointer select-none"
-        onClick={() => setOpen((o) => !o)}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-red-500/10">
-              <Icon className="h-5 w-5 text-red-600" />
-            </div>
-            <div>
-              <CardTitle className="text-base">{title}</CardTitle>
-              <CardDescription className="text-sm mt-0.5">{description}</CardDescription>
-            </div>
-          </div>
-          {open ? (
-            <ChevronUp className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          )}
-        </div>
-      </CardHeader>
-      {open && <CardContent>{children}</CardContent>}
-    </Card>
-  );
-}
-
-// ─── Multi-Story Inspections ───────────────────────────────────────────────
-
-function MultistorySection({ canEdit }: { canEdit: boolean }) {
-  const { toast } = useToast();
-  const qc = useQueryClient();
-
-  const [adding, setAdding] = useState(false);
-  const [newAddr, setNewAddr] = useState("");
-  const [newQ1, setNewQ1] = useState<WatchName | null>(null);
-  const [newQ2, setNewQ2] = useState<WatchName | null>(null);
-  const [newQ3, setNewQ3] = useState<WatchName | null>(null);
-  const [newQ4, setNewQ4] = useState<WatchName | null>(null);
-
-  type EditState = { address: string; q1: WatchName | null; q2: WatchName | null; q3: WatchName | null; q4: WatchName | null };
-  const [editId, setEditId] = useState<number | null>(null);
-  const [editState, setEditState] = useState<EditState>({ address: "", q1: null, q2: null, q3: null, q4: null });
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [movePending, setMovePending] = useState(false);
-
-  // The plan stores one year's watches; the programme moves along each January, so
-  // the table shows them for the year picked and turns any edit back into the plan's.
-  const thisYear = new Date().getFullYear();
-  const [year, setYear] = useState(thisYear);
-  const shownWatch = (w?: WatchName | null) => (w ? watchInYear(w, year) : null);
-  const planWatch = (w: WatchName | null) => (w ? watchInPlan(w, year) : null);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["inspection-plans-multistory"],
-    queryFn: () => backend.inspection_plans.listMultistory(),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      backend.inspection_plans.createMultistory({
-        address: newAddr.trim(),
-        q1_watch: planWatch(newQ1) ?? undefined,
-        q2_watch: planWatch(newQ2) ?? undefined,
-        q3_watch: planWatch(newQ3) ?? undefined,
-        q4_watch: planWatch(newQ4) ?? undefined,
-      }),
-    onSuccess: () => {
-      toast({ title: "Entry added" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-multistory"] });
-      invalidateTargetViews(qc);
-      setAdding(false);
-      setNewAddr(""); setNewQ1(null); setNewQ2(null); setNewQ3(null); setNewQ4(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to add entry", variant: "destructive" }),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: () =>
-      backend.inspection_plans.updateMultistory(editId!, {
-        address: editState.address,
-        q1_watch: planWatch(editState.q1),
-        q2_watch: planWatch(editState.q2),
-        q3_watch: planWatch(editState.q3),
-        q4_watch: planWatch(editState.q4),
-      }),
-    onSuccess: () => {
-      toast({ title: "Updated" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-multistory"] });
-      invalidateTargetViews(qc);
-      setEditId(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to update", variant: "destructive" }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => backend.inspection_plans.deleteMultistory(id),
-    onSuccess: () => {
-      toast({ title: "Deleted" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-multistory"] });
-      invalidateTargetViews(qc);
-      setConfirmDelete(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to delete", variant: "destructive" }),
-  });
-
-  const moveItem = async (index: number, direction: "up" | "down") => {
-    const items = data?.items ?? [];
-    const targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= items.length) return;
-    setMovePending(true);
-    try {
-      const posA = items[index].position;
-      const posB = items[targetIndex].position;
-      await backend.inspection_plans.updateMultistory(items[index].id, { position: posB });
-      await backend.inspection_plans.updateMultistory(items[targetIndex].id, { position: posA });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-multistory"] });
-      invalidateTargetViews(qc);
-    } catch {
-      toast({ title: "Error", description: "Failed to reorder", variant: "destructive" });
-    } finally {
-      setMovePending(false);
-    }
-  };
-
-  const items = data?.items ?? [];
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">The watches move along one place each January.</p>
-        <div role="group" aria-label="Programme year" className="inline-flex gap-0.5 rounded-lg border border-border p-0.5">
-          {[thisYear, thisYear + 1].map((y) => (
-            <Button
-              key={y}
-              size="sm"
-              variant={y === year ? "secondary" : "ghost"}
-              className="h-7 px-3"
-              aria-pressed={y === year}
-              disabled={adding || editId !== null}
-              onClick={() => setYear(y)}
-            >
-              {y}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              {canEdit && <th className="w-[36px]" />}
-              <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Address</th>
-              <th className="text-center px-3 py-2.5 font-medium text-muted-foreground w-[115px]">Q1<span className="block text-[10px] font-normal">Jan–Mar</span></th>
-              <th className="text-center px-3 py-2.5 font-medium text-muted-foreground w-[115px]">Q2<span className="block text-[10px] font-normal">Apr–Jun</span></th>
-              <th className="text-center px-3 py-2.5 font-medium text-muted-foreground w-[115px]">Q3<span className="block text-[10px] font-normal">Jul–Sep</span></th>
-              <th className="text-center px-3 py-2.5 font-medium text-muted-foreground w-[115px]">Q4<span className="block text-[10px] font-normal">Oct–Dec</span></th>
-              {canEdit && <th className="w-[80px]" />}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr><td colSpan={7} className="text-center py-6 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin inline mr-2" />Loading…</td></tr>
-            )}
-            {!isLoading && items.length === 0 && !adding && (
-              <tr><td colSpan={7} className="text-center py-6 text-muted-foreground text-xs">No entries yet. Click "Add entry" to begin.</td></tr>
-            )}
-            {items.map((item, index) =>
-              editId === item.id ? (
-                <tr key={item.id} className="border-b border-border bg-blue-500/5">
-                  {canEdit && <td className="px-2 py-2" />}
-                  <td className="px-4 py-2">
-                    <Input className="h-8 text-xs" value={editState.address} onChange={(e) => setEditState((s) => ({ ...s, address: e.target.value }))} autoFocus />
-                  </td>
-                  {(["q1", "q2", "q3", "q4"] as const).map((q, qi) => (
-                    <td key={q} className="px-3 py-2 text-center">
-                      <WatchSelect value={editState[q]} onChange={(v) => setEditState((s) => ({ ...s, [q]: v }))} placeholder={`Q${qi + 1}`} />
-                    </td>
-                  ))}
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1 justify-end">
-                      <Button aria-label="Save changes" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
-                        <Check className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button aria-label="Cancel editing" size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => setEditId(null)}>
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                  {canEdit && (
-                    <td className="px-2 py-3">
-                      <MoveButtons onUp={() => moveItem(index, "up")} onDown={() => moveItem(index, "down")} isFirst={index === 0} isLast={index === items.length - 1} isPending={movePending} />
-                    </td>
-                  )}
-                  <td className="px-4 py-3 font-medium">{item.address}</td>
-                  {[item.q1_watch, item.q2_watch, item.q3_watch, item.q4_watch].map((w, i) => (
-                    <td key={i} className="px-3 py-3 text-center"><WatchBadge watch={shownWatch(w as WatchName | null)} /></td>
-                  ))}
-                  {canEdit && (
-                    <td className="px-3 py-3">
-                      {confirmDelete === item.id ? (
-                        <div className="flex gap-1 justify-end">
-                          <Button aria-label="Confirm delete" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
-                            <Check className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button aria-label="Cancel delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-1 justify-end">
-                          <Button aria-label="Edit address" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditState({ address: item.address, q1: shownWatch(item.q1_watch as WatchName | null), q2: shownWatch(item.q2_watch as WatchName | null), q3: shownWatch(item.q3_watch as WatchName | null), q4: shownWatch(item.q4_watch as WatchName | null) }); }}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button aria-label="Delete address" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              )
-            )}
-            {canEdit && adding && (
-              <tr className="border-t border-border bg-green-500/5">
-                <td className="px-2 py-2" />
-                <td className="px-4 py-2">
-                  <Input aria-label="Address" className="h-8 text-xs" placeholder="Enter address…" value={newAddr} onChange={(e) => setNewAddr(e.target.value)} autoFocus />
-                </td>
-                {([newQ1, newQ2, newQ3, newQ4] as const).map((val, i) => (
-                  <td key={i} className="px-3 py-2 text-center">
-                    <WatchSelect value={val} onChange={(v) => [setNewQ1, setNewQ2, setNewQ3, setNewQ4][i](v)} placeholder={`Q${i + 1}`} />
-                  </td>
-                ))}
-                <td className="px-3 py-2">
-                  <div className="flex gap-1 justify-end">
-                    <Button aria-label="Add address" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => newAddr.trim() && createMutation.mutate()} disabled={!newAddr.trim() || createMutation.isPending}>
-                      <Check className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button aria-label="Cancel adding" size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => { setAdding(false); setNewAddr(""); setNewQ1(null); setNewQ2(null); setNewQ3(null); setNewQ4(null); }}>
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {canEdit && !adding && (
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => setAdding(true)}>
-          <Plus className="h-4 w-4" /> Add entry
-        </Button>
-      )}
-    </div>
-  );
-}
-
-// ─── Care Home Validations ─────────────────────────────────────────────────
-
-function CareHomeSection({ canEdit }: { canEdit: boolean }) {
-  const { toast } = useToast();
-  const qc = useQueryClient();
-
-  const [adding, setAdding] = useState(false);
-  const [newAddr, setNewAddr] = useState("");
-  const [editId, setEditId] = useState<number | null>(null);
-  const [editAddr, setEditAddr] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [movePending, setMovePending] = useState(false);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["inspection-plans-care-homes"],
-    queryFn: () => backend.inspection_plans.listCareHomes(),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () => backend.inspection_plans.createCareHome({ address: newAddr.trim() }),
-    onSuccess: () => {
-      toast({ title: "Care home added" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-care-homes"] });
-      invalidateTargetViews(qc);
-      setAdding(false); setNewAddr("");
-    },
-    onError: () => toast({ title: "Error", description: "Failed to add entry", variant: "destructive" }),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: () => backend.inspection_plans.updateCareHome(editId!, { address: editAddr }),
-    onSuccess: () => {
-      toast({ title: "Updated" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-care-homes"] });
-      invalidateTargetViews(qc);
-      setEditId(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to update", variant: "destructive" }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => backend.inspection_plans.deleteCareHome(id),
-    onSuccess: () => {
-      toast({ title: "Deleted" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-care-homes"] });
-      invalidateTargetViews(qc);
-      setConfirmDelete(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to delete", variant: "destructive" }),
-  });
-
-  const moveItem = async (index: number, direction: "up" | "down") => {
-    const items = data?.items ?? [];
-    const targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= items.length) return;
-    setMovePending(true);
-    try {
-      const posA = items[index].position;
-      const posB = items[targetIndex].position;
-      await backend.inspection_plans.updateCareHome(items[index].id, { position: posB });
-      await backend.inspection_plans.updateCareHome(items[targetIndex].id, { position: posA });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-care-homes"] });
-      invalidateTargetViews(qc);
-    } catch {
-      toast({ title: "Error", description: "Failed to reorder", variant: "destructive" });
-    } finally {
-      setMovePending(false);
-    }
-  };
-
-  const items = data?.items ?? [];
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/5 border border-blue-500/20 text-sm text-blue-700 dark:text-blue-400">
-        <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
-        <span>All watches are required to complete validation visits to each care home listed below on an annual basis.</span>
-      </div>
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              {canEdit && <th className="w-[36px]" />}
-              <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Address</th>
-              {canEdit && <th className="w-[80px]" />}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr><td colSpan={3} className="text-center py-6 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin inline mr-2" />Loading…</td></tr>
-            )}
-            {!isLoading && items.length === 0 && !adding && (
-              <tr><td colSpan={3} className="text-center py-6 text-muted-foreground text-xs">No care homes added yet.</td></tr>
-            )}
-            {items.map((item, index) =>
-              editId === item.id ? (
-                <tr key={item.id} className="border-b border-border bg-blue-500/5">
-                  {canEdit && <td className="px-2 py-2" />}
-                  <td className="px-4 py-2">
-                    <Input aria-label="Address" className="h-8 text-xs" value={editAddr} onChange={(e) => setEditAddr(e.target.value)} autoFocus />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1 justify-end">
-                      <Button aria-label="Save changes" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
-                        <Check className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button aria-label="Cancel editing" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}>
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                  {canEdit && (
-                    <td className="px-2 py-3">
-                      <MoveButtons onUp={() => moveItem(index, "up")} onDown={() => moveItem(index, "down")} isFirst={index === 0} isLast={index === items.length - 1} isPending={movePending} />
-                    </td>
-                  )}
-                  <td className="px-4 py-3 font-medium">{item.address}</td>
-                  {canEdit && (
-                    <td className="px-3 py-3">
-                      {confirmDelete === item.id ? (
-                        <div className="flex gap-1 justify-end">
-                          <Button aria-label="Confirm delete" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
-                            <Check className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button aria-label="Cancel delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-1 justify-end">
-                          <Button aria-label="Edit address" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditAddr(item.address); }}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button aria-label="Delete address" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              )
-            )}
-            {canEdit && adding && (
-              <tr className="border-t border-border bg-green-500/5">
-                <td className="px-2 py-2" />
-                <td className="px-4 py-2">
-                  <Input aria-label="Address" className="h-8 text-xs" placeholder="Enter address…" value={newAddr} onChange={(e) => setNewAddr(e.target.value)} autoFocus />
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex gap-1 justify-end">
-                    <Button aria-label="Add address" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => newAddr.trim() && createMutation.mutate()} disabled={!newAddr.trim() || createMutation.isPending}>
-                      <Check className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button aria-label="Cancel adding" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setAdding(false); setNewAddr(""); }}>
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {canEdit && !adding && (
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => setAdding(true)}>
-          <Plus className="h-4 w-4" /> Add care home
-        </Button>
-      )}
-    </div>
-  );
-}
-
-// ─── Operational Inspections ───────────────────────────────────────────────
-
-function OperationalSection({ canEdit }: { canEdit: boolean }) {
-  const { toast } = useToast();
-  const qc = useQueryClient();
-
-  const [adding, setAdding] = useState(false);
-  const [newFields, setNewFields] = useState({ address: "", uprn: "", watch: null as WatchName | null });
-  const [editId, setEditId] = useState<number | null>(null);
-  const [editFields, setEditFields] = useState({ address: "", uprn: "", watch: null as WatchName | null });
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [movePending, setMovePending] = useState(false);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["inspection-plans-operational"],
-    queryFn: () => backend.inspection_plans.listOperational(),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () => backend.inspection_plans.createOperational({
-      address: newFields.address,
-      uprn: newFields.uprn,
-      watch: newFields.watch ?? undefined,
-    }),
-    onSuccess: () => {
-      toast({ title: "Entry added", description: "Operational inspection added" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-operational"] });
-      invalidateTargetViews(qc);
-      setAdding(false);
-      setNewFields({ address: "", uprn: "", watch: null });
-    },
-    onError: () => toast({ title: "Error", description: "Failed to add entry", variant: "destructive" }),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: () => backend.inspection_plans.updateOperational(editId!, {
-      address: editFields.address,
-      uprn: editFields.uprn,
-      watch: editFields.watch,
-    }),
-    onSuccess: () => {
-      toast({ title: "Updated" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-operational"] });
-      invalidateTargetViews(qc);
-      setEditId(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to update", variant: "destructive" }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => backend.inspection_plans.deleteOperational(id),
-    onSuccess: () => {
-      toast({ title: "Deleted" });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-operational"] });
-      invalidateTargetViews(qc);
-      setConfirmDelete(null);
-    },
-    onError: () => toast({ title: "Error", description: "Failed to delete", variant: "destructive" }),
-  });
-
-  const moveItem = async (index: number, direction: "up" | "down") => {
-    const items = data?.items ?? [];
-    const targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= items.length) return;
-    setMovePending(true);
-    try {
-      const posA = items[index].position;
-      const posB = items[targetIndex].position;
-      await backend.inspection_plans.updateOperational(items[index].id, { position: posB });
-      await backend.inspection_plans.updateOperational(items[targetIndex].id, { position: posA });
-      qc.invalidateQueries({ queryKey: ["inspection-plans-operational"] });
-      invalidateTargetViews(qc);
-    } catch {
-      toast({ title: "Error", description: "Failed to reorder", variant: "destructive" });
-    } finally {
-      setMovePending(false);
-    }
-  };
-
-  const items = data?.items ?? [];
-
-  return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              {canEdit && <th className="w-[36px]" />}
-              <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Address</th>
-              <th className="text-left px-3 py-2.5 font-medium text-muted-foreground w-[160px]">UPRN</th>
-              <th className="text-left px-3 py-2.5 font-medium text-muted-foreground w-[115px]">Watch</th>
-              {canEdit && <th className="w-[80px]" />}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr><td colSpan={5} className="text-center py-6 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin inline mr-2" />Loading…</td></tr>
-            )}
-            {!isLoading && items.length === 0 && !adding && (
-              <tr><td colSpan={5} className="text-center py-6 text-muted-foreground text-xs">No operational inspection entries yet.</td></tr>
-            )}
-            {items.map((item, index) =>
-              editId === item.id ? (
-                <tr key={item.id} className="border-b border-border bg-blue-500/5">
-                  {canEdit && <td className="px-2 py-2" />}
-                  <td className="px-4 py-2"><Input className="h-8 text-xs" value={editFields.address} onChange={(e) => setEditFields((s) => ({ ...s, address: e.target.value }))} autoFocus /></td>
-                  <td className="px-3 py-2"><Input className="h-8 text-xs" value={editFields.uprn} onChange={(e) => setEditFields((s) => ({ ...s, uprn: e.target.value }))} /></td>
-                  <td className="px-3 py-2"><WatchSelect value={editFields.watch} onChange={(v) => setEditFields((s) => ({ ...s, watch: v }))} /></td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1 justify-end">
-                      <Button aria-label="Save changes" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
-                        <Check className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button aria-label="Cancel editing" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}>
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                  {canEdit && (
-                    <td className="px-2 py-3">
-                      <MoveButtons onUp={() => moveItem(index, "up")} onDown={() => moveItem(index, "down")} isFirst={index === 0} isLast={index === items.length - 1} isPending={movePending} />
-                    </td>
-                  )}
-                  <td className="px-4 py-3 font-medium">{item.address}</td>
-                  <td className="px-3 py-3 font-mono text-xs text-muted-foreground">{item.uprn}</td>
-                  <td className="px-3 py-3"><WatchBadge watch={item.watch as WatchName | null} /></td>
-                  {canEdit && (
-                    <td className="px-3 py-3">
-                      {confirmDelete === item.id ? (
-                        <div className="flex gap-1 justify-end">
-                          <Button aria-label="Confirm delete" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>
-                            <Check className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button aria-label="Cancel delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setConfirmDelete(null)}>
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-1 justify-end">
-                          <Button aria-label="Edit address" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(item.id); setEditFields({ address: item.address, uprn: item.uprn, watch: (item.watch ?? null) as WatchName | null }); }}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button aria-label="Delete address" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setConfirmDelete(item.id)}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              )
-            )}
-            {canEdit && adding && (
-              <tr className="border-t border-border bg-green-500/5">
-                <td className="px-2 py-2" />
-                <td className="px-4 py-2"><Input className="h-8 text-xs" placeholder="Enter address…" value={newFields.address} onChange={(e) => setNewFields((s) => ({ ...s, address: e.target.value }))} autoFocus /></td>
-                <td className="px-3 py-2"><Input className="h-8 text-xs" placeholder="UPRN" value={newFields.uprn} onChange={(e) => setNewFields((s) => ({ ...s, uprn: e.target.value }))} /></td>
-                <td className="px-3 py-2"><WatchSelect value={newFields.watch} onChange={(v) => setNewFields((s) => ({ ...s, watch: v }))} /></td>
-                <td className="px-3 py-2">
-                  <div className="flex gap-1 justify-end">
-                    <Button aria-label="Add address" size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => (newFields.address.trim() && newFields.uprn.trim()) && createMutation.mutate()} disabled={!newFields.address.trim() || !newFields.uprn.trim() || createMutation.isPending}>
-                      <Check className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button aria-label="Cancel adding" size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setAdding(false); setNewFields({ address: "", uprn: "", watch: null }); }}>
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {canEdit && !adding && (
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => setAdding(true)}>
-          <Plus className="h-4 w-4" /> Add entry
-        </Button>
-      )}
-    </div>
-  );
-}
-
-// ─── Main Export ───────────────────────────────────────────────────────────
+const Whose = ({ watch }: { watch: Watch | null }) => (watch ? <WatchBadge watch={watch} /> : <span className="text-muted-foreground">Nobody</span>);
 
 export function InspectionPlans() {
   const canEdit = useCanManageInspections();
-
+  const [plan, setPlan] = useState<Plan>("multistory");
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-foreground">Inspection Plans</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage the register of sites and assets that form part of your quarterly inspection targets.
-          {!canEdit && " (Read-only — contact your Watch Commander to make changes)"}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented<Plan>
+          label="Which plan"
+          value={plan}
+          onChange={setPlan}
+          options={(Object.keys(PLANS) as Plan[]).map((value) => ({ value, label: PLANS[value].name }))}
+          className="max-sm:w-full"
+        />
+        <p className="text-sm text-muted-foreground">
+          Hydrants come from the route sheets. <Link to="/hydrants" className="tap font-medium text-brand hover:underline">Open Hydrants →</Link>
         </p>
       </div>
-
-      <SectionCard icon={Building2} title="Multi-Story Inspections" description="Premises requiring quarterly inspection — one watch assigned per quarter">
-        <MultistorySection canEdit={canEdit} />
-      </SectionCard>
-
-      <SectionCard icon={Heart} title="Care Home Validations" description="Annual care home visits — all watches attend each property">
-        <CareHomeSection canEdit={canEdit} />
-      </SectionCard>
-
-      <SectionCard icon={Flame} title="Hydrant Routes" description="The station's SP hydrant routes and the 15-year watch rota">
-        <p className="text-sm text-muted-foreground">
-          Hydrants are loaded from the station's route sheets, and each watch's route for the year comes from the rota.{" "}
-          <Link to="/hydrants" className="font-medium text-brand hover:underline">Open Hydrants →</Link>
-        </p>
-      </SectionCard>
-
-      <SectionCard icon={ClipboardCheck} title="Operational Inspections" description="Annual operational inspections — one watch assigned per premises">
-        <OperationalSection canEdit={canEdit} />
-      </SectionCard>
+      {!canEdit && <p className="text-sm text-muted-foreground">Only a Watch or Crew Commander can change these.</p>}
+      <SiteList key={plan} plan={plan} canEdit={canEdit} />
     </div>
+  );
+}
+
+function SiteList({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
+  const { name, about, one, queryKey, watches, uprn, list, add, change, move, remove } = PLANS[plan];
+  const { toast } = useToast();
+  const confirm = useConfirm();
+  const qc = useQueryClient();
+  // The site being changed, or null for a new one; undefined while the box is shut.
+  const [editing, setEditing] = useState<Site | null | undefined>(undefined);
+
+  // The plan stores one year's watches and the programme moves along each
+  // January, so the list shows them for the year picked and turns any change
+  // back into the plan's.
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const quarterly = watches === 4;
+  const shown = (site: Site): Site => (quarterly ? { ...site, watches: site.watches.map((x) => x && watchInYear(x, year)) } : site);
+  const stored = (d: Draft): Draft => (quarterly ? { ...d, watches: d.watches.map((x) => x && watchInPlan(x, year)) } : d);
+
+  const sitesQ = useQuery({ queryKey: [queryKey], queryFn: list });
+  const sites = sitesQ.data;
+
+  const save = useMutation({
+    mutationFn: ({ run }: { run: () => Promise<unknown>; done?: string }) => run(),
+    onSuccess: (_r, { done }) => {
+      if (done) toast({ title: done });
+      setEditing(undefined);
+      qc.invalidateQueries({ queryKey: [queryKey] });
+      invalidateTargetViews(qc);
+    },
+    onError: (e: unknown) => {
+      toast({ title: "That didn't save", description: e instanceof Error ? e.message : "Please try again.", variant: "destructive" });
+      qc.invalidateQueries({ queryKey: [queryKey] });
+    },
+  });
+  /** Swaps places with the one above or below. */
+  const swap = (at: number, to: number) => {
+    const a = sites![at], b = sites![to];
+    save.mutate({ run: async () => { await move(a.id, b.position); await move(b.id, a.position); } });
+  };
+  const askDelete = async (site: Site) => {
+    if (await confirm({ title: `Delete ${site.address}?`, body: "It comes off this plan. Visits already on a watch's list for this year stay there.", yes: "Delete" })) {
+      save.mutate({ run: () => remove(site.id), done: `${site.address} deleted` });
+    }
+  };
+
+  const cols = quarterly
+    ? "md:grid-cols-[minmax(0,1fr)_repeat(4,5.5rem)_2.25rem]"
+    : uprn ? "md:grid-cols-[minmax(0,1fr)_9rem_5.5rem_2.25rem]" : "md:grid-cols-[minmax(0,1fr)_2.25rem]";
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+      <header className={cn("flex items-center justify-between gap-3 px-4 py-4 sm:px-5", quarterly && "max-sm:flex-wrap")}>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">{name}{sites && <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{sites.length}</span>}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{about}</p>
+        </div>
+        <div className={cn("flex shrink-0 items-center gap-2", quarterly && "max-sm:w-full max-sm:justify-between")}>
+          {quarterly && (
+            <Segmented
+              label="Which year"
+              value={String(year)}
+              onChange={(y) => setYear(Number(y))}
+              options={[thisYear, thisYear + 1].map((y) => ({ value: String(y), label: String(y) }))}
+            />
+          )}
+          {canEdit && <Button onClick={() => setEditing(null)}><Plus />Add</Button>}
+        </div>
+      </header>
+
+      {didntLoad(sitesQ) ? (
+        <DidntLoad what="The list" of={sitesQ} className="border-t border-border/60 px-4 py-8 text-center" />
+      ) : !sites ? (
+        <div className="space-y-2 border-t border-border/60 p-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+      ) : sites.length === 0 ? (
+        <EmptyState variant="plain" icon={Building2} title="No addresses yet" description={canEdit ? "Add the first one." : undefined} className="border-t border-border/60" />
+      ) : (
+        <>
+          {watches > 0 && (
+            <div aria-hidden="true" className={cn("hidden gap-x-4 border-t border-border/60 py-2 pl-5 pr-3 text-xs font-medium text-muted-foreground md:grid", cols)}>
+              <span>Address</span>
+              {uprn && <span>UPRN</span>}
+              {quarterly ? QUARTERS.map(([q, months]) => <span key={q}>{q}<span className="block text-[11px] font-normal">{months}</span></span>) : <span>Watch</span>}
+              <span />
+            </div>
+          )}
+          <ul className="divide-y divide-border/60 border-t border-border/60">
+            {sites.map((raw, i) => {
+              const site = shown(raw);
+              return (
+                <li key={site.id} className={cn("grid min-h-12 grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-4 gap-y-1 py-1.5 pl-4 pr-2 sm:pl-5 sm:pr-3", cols)}>
+                  <span className="min-w-0 text-sm font-medium">{site.address}</span>
+                  {uprn && <span className="font-mono text-xs text-muted-foreground max-md:hidden">{site.uprn}</span>}
+                  {quarterly ? (
+                    <span className="contents max-md:col-span-2 max-md:row-start-2 max-md:flex max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-1">
+                      {QUARTERS.map(([q, months], n) => (
+                        <span key={q} className="text-[13px]">
+                          <span className="mr-1.5 text-xs text-muted-foreground md:sr-only">{q}<span className="sr-only">, {months}:</span></span>
+                          <Whose watch={site.watches[n]} />
+                        </span>
+                      ))}
+                    </span>
+                  ) : watches === 1 && (
+                    <span className="flex items-center gap-3 text-[13px] max-md:col-span-2 max-md:row-start-2">
+                      <Whose watch={site.watches[0]} />
+                      <span className="font-mono text-xs text-muted-foreground md:hidden"><span className="sr-only">UPRN </span>{site.uprn}</span>
+                    </span>
+                  )}
+                  {canEdit && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-muted-foreground max-md:col-start-2 max-md:row-start-1" aria-label={`Change or move ${site.address}`}><MoreHorizontal /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => setEditing(site)}><Pencil />Change</DropdownMenuItem>
+                        <DropdownMenuItem disabled={i === 0 || save.isPending} onSelect={() => swap(i, i - 1)}><ArrowUp />Move up</DropdownMenuItem>
+                        <DropdownMenuItem disabled={i === sites.length - 1 || save.isPending} onSelect={() => swap(i, i + 1)}><ArrowDown />Move down</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onSelect={() => askDelete(site)}><Trash2 />Delete…</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      <SiteDialog
+        key={editing === undefined ? "shut" : editing?.id ?? "new"}
+        open={editing !== undefined}
+        site={editing ?? null}
+        plan={plan}
+        note={quarterly ? `These are the watches for ${year}.` : undefined}
+        title={editing ? "Change this address" : `Add ${plan === "operational" ? "an" : "a"} ${one}`}
+        saving={save.isPending}
+        onClose={() => setEditing(undefined)}
+        onSave={(d) => save.mutate(editing
+          ? { run: () => change(editing.id, stored(d)), done: "Saved" }
+          : { run: () => add(stored(d)), done: `${d.address} added` })}
+      />
+    </section>
+  );
+}
+
+function SiteDialog({ open, site, plan, title, note, saving, onClose, onSave }: {
+  open: boolean; site: Site | null; plan: Plan; title: string; note?: string; saving: boolean;
+  onClose: () => void; onSave: (d: Draft) => void;
+}) {
+  const { watches: count, uprn: hasUprn } = PLANS[plan];
+  const [address, setAddress] = useState(site?.address ?? "");
+  const [uprn, setUprn] = useState(site?.uprn ?? "");
+  const [watches, setWatches] = useState<(Watch | null)[]>(site?.watches ?? Array(count).fill(null));
+  const ready = !!address.trim() && (!hasUprn || !!uprn.trim());
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent pinned className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className={cn(!note && "sr-only")}>{note ?? "The address and what goes with it."}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex min-h-0 flex-1 flex-col"
+          onSubmit={(e) => { e.preventDefault(); if (ready) onSave({ address: address.trim(), uprn: uprn.trim(), watches }); }}
+        >
+          <DialogBody>
+            <Field label="Address"><Input value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+            {hasUprn && <Field label="UPRN" hint="The property's reference number."><Input inputMode="numeric" value={uprn} onChange={(e) => setUprn(e.target.value)} /></Field>}
+            {count > 0 && (
+              <div className={cn(count === 4 && "grid grid-cols-2 gap-4")}>
+                {watches.map((watch, i) => (
+                  <Field key={i} label={count === 4 ? QUARTERS[i].join(", ") : "Watch"}>
+                    <Select value={watch ?? "none"} onValueChange={(v) => setWatches((all) => all.map((x, n) => (n === i ? (v === "none" ? null : (v as Watch)) : x)))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Nobody</SelectItem>
+                        {WATCHES.map((x) => <SelectItem key={x} value={x}><WatchBadge watch={x} /></SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ))}
+              </div>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={!ready || saving}>{saving && <Loader2 className="animate-spin" />}{site ? "Save" : "Add"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

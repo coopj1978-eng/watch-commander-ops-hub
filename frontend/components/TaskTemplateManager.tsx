@@ -1,15 +1,22 @@
-// web-design-drag-alternative: each checklist item has Move up / Move down buttons
-import { useEffect, useRef, useState } from "react";
+// web-design-drag-alternative: each checklist item has Move up / Move down (buttons, or in its ⋯ on a touch screen); dragging is mouse-only
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
+import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
-import { priorityKey, priorityLabel, rewordLine } from "@/lib/taskUi";
+import { useConfirm } from "@/components/ConfirmBox";
+import { didntLoad } from "@/lib/loads";
+import { PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, useFingers } from "@/lib/taskUi";
+import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "@/components/tasks/LineEditInput";
+import { LineMenu } from "@/components/tasks/LineMenu";
 import { readTypedLink } from "@/lib/lineLinks";
+import { usePanelKeys } from "@/lib/usePanelKeys";
 import {
-  X, Plus, Trash2, Repeat, Play, ChevronDown, ChevronLeft, ChevronUp, GripVertical, Check, Minus,
+  X, Plus, Trash2, Repeat, Play, ChevronDown, ChevronLeft, ChevronUp, GripVertical, Check, Link2, Minus,
 } from "lucide-react";
 import type { TaskTemplate, TaskCategory, TaskPriority, ChecklistItem, TaskColumn } from "~backend/task/types";
 
@@ -28,12 +35,6 @@ const DAYS_OF_WEEK = [
   { key: "FR", label: "Fri" },
   { key: "SA", label: "Sat" },
   { key: "SU", label: "Sun" },
-];
-
-const PRIORITY_OPTIONS: { value: TaskPriority; label: string }[] = [
-  { value: "High", label: "High" },
-  { value: "Med", label: "Medium" },
-  { value: "Low", label: "Low" },
 ];
 
 // Schedule choices. Templates are station checks: "Every shift" makes a card
@@ -153,69 +154,6 @@ function schedulePhrase(f: TemplateFormState): string | null {
 // ── Local helpers (v2 design) ────────────────────────────────────────────────
 
 /** On/off switch (green when on). */
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      className="ttm-switch cal-focus"
-      data-on={checked ? "" : undefined}
-      onClick={() => onChange(!checked)}
-    >
-      <span className="ttm-knob" />
-    </button>
-  );
-}
-
-/** Segmented single-choice control: a radiogroup with arrow-key support. */
-function Segmented<T extends string>({
-  label, options, value, onChange, className,
-}: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  className?: string;
-}) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const current = options.findIndex((o) => o.value === value);
-  const onKey = (e: React.KeyboardEvent, i: number) => {
-    let next = -1;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (i + 1) % options.length;
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + options.length) % options.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = options.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    onChange(options[next].value);
-    refs.current[next]?.focus();
-  };
-  return (
-    <div role="radiogroup" aria-label={label} className={`ttm-seg ${className ?? ""}`}>
-      {options.map((o, i) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            ref={(el) => { refs.current[i] = el; }}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            tabIndex={on || (current < 0 && i === 0) ? 0 : -1}
-            className="cal-focus"
-            onClick={() => onChange(o.value)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** A small tinted tag (schedule, priority, category…). */
 function Tag({ bg, fg, weight = 600, children }: { bg: string; fg: string; weight?: number; children: React.ReactNode }) {
   return <span className="ttm-tag" style={{ background: bg, color: fg, fontWeight: weight }}>{children}</span>;
@@ -223,6 +161,7 @@ function Tag({ bg, fg, weight = 600, children }: { bg: string; fg: string; weigh
 
 export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, canManage }: TaskTemplateManagerProps) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<"list" | "create" | "edit">("list");
@@ -237,16 +176,16 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
   const [overIdx, setOverIdx] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; });
+  usePanelKeys(dialogRef, isOpen, onClose);
+  const fingers = useFingers();
 
-  const { data, isLoading } = useQuery({
+  const templatesQ = useQuery({
     queryKey: ["task-templates"],
     queryFn: async () => (await backend.task.listTemplates()).templates,
     enabled: isOpen,
   });
   // Weekly-routine slots are edited in the Routines planner, not here.
-  const templates = ((data ?? []) as unknown as TaskTemplate[]).filter((t) => !t.routine_slot && t.reference_no == null);
+  const templates = ((templatesQ.data ?? []) as unknown as TaskTemplate[]).filter((t) => !t.routine_slot && t.reference_no == null);
 
   // Same query (and cache) as the Tasks page — only used for column names in the copy.
   const { data: columnsData } = useQuery({
@@ -274,10 +213,10 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task-templates"] });
-      toast({ title: "Template created" });
+      toast({ title: "Check added" });
       setMode("list");
     },
-    onError: () => toast({ title: "Error", description: "Failed to create template", variant: "destructive" }),
+    onError: (err: Error) => toast({ title: "The check wasn't added", description: err.message || "Please try again.", variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -294,19 +233,19 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task-templates"] });
-      toast({ title: "Template updated" });
+      toast({ title: "Check saved" });
       setMode("list");
     },
-    onError: () => toast({ title: "Error", description: "Failed to update template", variant: "destructive" }),
+    onError: (err: Error) => toast({ title: "That change wasn't saved", description: err.message || "Please try again.", variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => backend.task.deleteTemplate(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task-templates"] });
-      toast({ title: "Template deleted" });
+      toast({ title: "Check deleted" });
     },
-    onError: () => toast({ title: "Error", description: "Failed to delete template", variant: "destructive" }),
+    onError: (err: Error) => toast({ title: "The check wasn't deleted", description: err.message || "Please try again.", variant: "destructive" }),
   });
 
   // Active on/off — saves straight away (optimistic), from the card or the form.
@@ -322,28 +261,13 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
       return { prev };
     },
     onSuccess: (_d, { is_active }) =>
-      toast({ title: is_active ? "Template on" : "Template paused", description: is_active ? "Cards will be created on schedule." : "No cards will be created until it's switched back on." }),
+      toast({ title: is_active ? "Check on" : "Check paused", description: is_active ? "Cards will be created on schedule." : "No cards will be created until it's switched back on." }),
     onError: (_e, _v, ctx) => {
       if (ctx?.prev !== undefined) queryClient.setQueryData(["task-templates"], ctx.prev);
-      toast({ title: "Error", description: "Failed to update template", variant: "destructive" });
+      toast({ title: "That change wasn't saved", description: "Please try again.", variant: "destructive" });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["task-templates"] }),
   });
-
-  // Escape closes; focus moves into the dialog and back to the opener on close.
-  useEffect(() => {
-    if (!isOpen) return;
-    const opener = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      opener?.focus?.({ preventScroll: true });
-    };
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -380,7 +304,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
     setEditingIdx(null);
     const res = rewordLine(form.checklist.map((i) => i.label), idx, next);
     if ("skip" in res) {
-      if (res.skip === "duplicate") toast({ title: "Already there", description: "Another item on this list says the same." });
+      if (res.skip === "duplicate") toast({ variant: "info", title: "Already there", description: "Another item on this list says the same." });
       return;
     }
     setF({ checklist: form.checklist.map((item, i) => (i === idx ? { ...item, label: res.labels[idx] } : item)) });
@@ -417,7 +341,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
       return;
     }
     if (form.freq === "WEEKLY" && form.selectedDays.length === 0) {
-      toast({ title: "Validation", description: "Select at least one day", variant: "destructive" });
+      toast({ title: "Pick at least one day", variant: "destructive" });
       return;
     }
     if (mode === "create") createMutation.mutate(form);
@@ -443,8 +367,8 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
     scrollFormTop();
   };
 
-  const handleDelete = (t: TaskTemplate) => {
-    if (confirm(`Delete template "${t.name}"?`)) {
+  const handleDelete = async (t: TaskTemplate) => {
+    if (await confirm({ title: `Delete the check “${t.name}”?`, yes: "Delete" })) {
       deleteMutation.mutate(t.id, { onSuccess: () => { if (editingId === t.id) setMode("list"); } });
     }
   };
@@ -466,10 +390,13 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
   const cardTitle = form.name.trim();
   const intervalUnit = form.freq === "DAILY" ? "days" : form.freq === "MONTHLY" ? "months" : "weeks";
   const watch = user?.watch_unit;
+  // Nothing set up yet: one message with one button, not a list and a form side by side.
+  const failed = didntLoad(templatesQ);
+  const none = failed || (!!templatesQ.data && templates.length === 0);
 
   // Portalled to <body> so it sits above the phone bottom nav (same z-index).
   return createPortal(
-    <div className="ttm-overlay cal-ui">
+    <div className="ttm-overlay vv-fit cal-ui">
       <style>{TTM_CSS}</style>
       <div
         ref={dialogRef}
@@ -478,7 +405,8 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
         aria-labelledby="ttm-title"
         tabIndex={-1}
         className="ttm-dialog"
-        data-narrow={canManage ? undefined : ""}
+        data-narrow={!canManage || (none && !inForm) ? "" : undefined}
+        data-form={none && inForm ? "" : undefined}
       >
         <span className="ttm-grab" aria-hidden="true" />
 
@@ -486,15 +414,15 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
         <div className="ttm-head">
           <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
             <span className="ttm-eyebrow cal-mono">
-              {watch ? `${watch} Watch · ` : ""}{canManage ? "WC / CC only" : "Set by WC / CC"}
+              {watch ? `${watch} Watch, ` : ""}{canManage ? "WC and CC only" : "set by a WC or CC"}
             </span>
             <h2 id="ttm-title" className="ttm-h1">Other checks</h2>
-            <span className="ttm-sub">Checks outside the weekly routine — fortnightly, monthly, quarterly… Each one appears on the board of the watch on duty.</span>
+            <span className="ttm-sub">Checks outside the weekly routine: fortnightly, monthly, quarterly. Each one comes up on the board of the watch on duty.</span>
           </div>
           <span style={{ flex: 1 }} />
-          {canManage && (
+          {canManage && !none && (
             <button type="button" className="ttm-pill cal-focus" onClick={handleNew}>
-              New template
+              New check
               <span className="ttm-pill-plus"><Plus size={15} strokeWidth={2.6} aria-hidden="true" /></span>
             </button>
           )}
@@ -503,19 +431,24 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
           </button>
         </div>
 
-        <div className="ttm-body" data-view={inForm ? "form" : "list"} data-single={canManage ? undefined : ""}>
+        <div className="ttm-body" data-view={inForm ? "form" : "list"} data-single={canManage && !none ? undefined : ""}>
           {/* ── List ─────────────────────────────────────────────────────── */}
-          <div className="ttm-list">
-            {isLoading ? (
+          {!(none && inForm) && <div className="ttm-list">
+            {failed ? (
+              <DidntLoad what="The checks" of={templatesQ} variant="plain" />
+            ) : !templatesQ.data ? (
               [0, 1, 2].map((i) => <div key={i} className="ttm-skel" aria-hidden="true" />)
-            ) : templates.length === 0 ? (
+            ) : none ? (
               <div className="ttm-empty">
                 <span className="ttm-icon" style={{ width: 48, height: 48, borderRadius: 14 }}>
                   <Repeat size={22} strokeWidth={2} aria-hidden="true" />
                 </span>
-                <span style={{ fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }}>No templates yet</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }}>No other checks yet</span>
+                <span style={{ fontSize: 13 }}>{canManage ? "Set one up and it comes round by itself, like a fortnightly ladder check." : "A WC or CC sets these up."}</span>
                 {canManage && (
-                  <span style={{ fontSize: 13 }}>Use “New template” to set up your first recurring card.</span>
+                  <button type="button" className="ttm-primary cal-focus" style={{ marginTop: 8, gap: 8 }} onClick={handleNew}>
+                    <Plus size={16} aria-hidden="true" /> New check
+                  </button>
                 )}
               </div>
             ) : (
@@ -535,7 +468,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                         <span className="ttm-name">{t.title_template || t.name}</span>
                       </div>
-                      {canManage && <Switch checked={active} onChange={(v) => setActive(t, v)} label={`${t.name} active`} />}
+                      {canManage && <Switch checked={active} onCheckedChange={(v) => setActive(t, v)} aria-label={`${t.name} active`} />}
                     </div>
                     <div className="ttm-row">
                       <Tag bg="var(--cal-brand-soft)" fg="var(--cal-brand-text)">{t.per_shift ? "Every shift" : parseRruleDisplay(t.rrule)}</Tag>
@@ -544,7 +477,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                       </Tag>
                       {!active && <Tag bg="var(--cal-surface-3)" fg="var(--cal-muted)">Paused</Tag>}
                       {count > 0 && (
-                        <span className="ttm-count">· {count} checklist item{count === 1 ? "" : "s"}</span>
+                        <span className="ttm-count">{count} checklist item{count === 1 ? "" : "s"}</span>
                       )}
                     </div>
                     <div className="ttm-actions">
@@ -552,10 +485,10 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                         type="button"
                         className="ttm-sbtn cal-focus"
                         onClick={() => handleUse(t)}
-                        title="Create a task from this template now"
+                        title="Put it on the board now, as well as when it's next due"
                       >
                         <Play size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-                        Use template
+                        Add now
                       </button>
                       {canManage && (
                         <button type="button" className="ttm-sbtn cal-focus" data-ghost="" onClick={() => handleEdit(t)} aria-label={`Edit ${t.name}`}>
@@ -567,46 +500,40 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                 );
               })
             )}
-            {!isLoading && templates.length > 0 && (
-              <span className="ttm-note">“Use template” adds a card to {firstColName} now. The schedule keeps running.</span>
+            {templates.length > 0 && (
+              <span className="ttm-note">“Add now” puts a card in {firstColName} straight away. The check still comes round when it's due.</span>
             )}
-            {canManage && (
+            {canManage && !none && (
               <div className="ttm-listbar">
                 <button type="button" className="ttm-pill cal-focus" onClick={handleNew}>
-                  New template
+                  New check
                   <span className="ttm-pill-plus"><Plus size={15} strokeWidth={2.6} aria-hidden="true" /></span>
                 </button>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* ── Form ─────────────────────────────────────────────────────── */}
-          {canManage && (
+          {canManage && (inForm || !none) && (
             <div className="ttm-form" ref={formRef}>
               {!inForm ? (
                 <div className="ttm-empty">
                   <span className="ttm-icon" style={{ width: 48, height: 48, borderRadius: 14 }}>
                     <Repeat size={22} strokeWidth={2} aria-hidden="true" />
                   </span>
-                  <span style={{ fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }}>Pick a template to edit</span>
-                  <span style={{ fontSize: 13 }}>…or start a new one.</span>
-                  <button type="button" className="ttm-btn cal-focus" style={{ marginTop: 6 }} onClick={handleNew}>
-                    <Plus size={16} aria-hidden="true" /> New template
-                  </button>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: "var(--cal-ink)" }}>Pick a check to change it</span>
                 </div>
               ) : (
                 <>
                   <div className="ttm-form-head">
-                    <button type="button" className="ttm-back cal-focus" aria-label="Back to templates" onClick={() => setMode("list")}>
+                    <button type="button" className="ttm-back cal-focus" aria-label="Back to the list" onClick={() => setMode("list")}>
                       <ChevronLeft size={18} aria-hidden="true" />
                     </button>
-                    <h3 className="ttm-form-title">{mode === "create" ? "New template" : "Edit template"}</h3>
-                    <span style={{ marginLeft: "auto", fontSize: 13, color: "var(--cal-ink-2)" }}>Active</span>
-                    <Switch
-                      checked={formActive}
-                      label="Active"
-                      onChange={(v) => (editing ? setActive(editing, v) : setF({ is_active: v }))}
-                    />
+                    <h3 className="ttm-form-title">{mode === "create" ? "New check" : "Change this check"}</h3>
+                    <label className="ml-auto flex items-center gap-2.5 text-sm">
+                      Active
+                      <Switch checked={formActive} onCheckedChange={(v) => (editing ? setActive(editing, v) : setF({ is_active: v }))} />
+                    </label>
                   </div>
 
                   <label className="ttm-label">
@@ -617,7 +544,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                       value={form.name}
                       onChange={(e) => setF({ name: e.target.value })}
                     />
-                    <span style={{ fontSize: 11, fontWeight: 400, color: "var(--cal-muted)" }}>
+                    <span className="ttm-hint">
                       This is what the card is called on the board.
                     </span>
                   </label>
@@ -633,30 +560,22 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     />
                   </label>
 
-                  <div>
-                    <div className="ttm-label">
-                      <span>Priority</span>
-                      <Segmented
-                        label="Priority"
-                        className="ttm-seg-3"
-                        options={PRIORITY_OPTIONS}
-                        value={form.priority}
-                        onChange={(v) => setF({ priority: v })}
-                      />
-                    </div>
+                  <div className="ttm-label">
+                    <span>Priority</span>
+                    <Segmented label="Priority" options={PRIORITY_PICKS} value={form.priority} onChange={(v) => setF({ priority: v })} />
                   </div>
 
                   {/* Checklist */}
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     <span className="ttm-caption">
-                      Checklist · {form.checklist.length} item{form.checklist.length === 1 ? "" : "s"}
+                      Checklist{form.checklist.length > 0 ? ` (${form.checklist.length})` : ""}
                     </span>
                     <div className="ttm-cl">
                       {form.checklist.map((item, idx) => (
                         <div
                           key={idx}
                           className="ttm-cl-item"
-                          draggable={editingIdx !== idx && linkIdx !== idx}
+                          draggable={!fingers && editingIdx !== idx && linkIdx !== idx}
                           data-dragging={dragIdx === idx ? "" : undefined}
                           data-over={overIdx === idx && dragIdx !== null && dragIdx !== idx ? "" : undefined}
                           onDragStart={(e) => {
@@ -677,7 +596,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                           }}
                           onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}
                         >
-                          <GripVertical size={14} aria-hidden="true" className="ttm-grip" />
+                          {!fingers && <GripVertical size={14} aria-hidden="true" className="ttm-grip" />}
                           {editingIdx === idx ? (
                             <LineEditInput
                               value={item.label}
@@ -701,38 +620,60 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                             <>
                               <button type="button" className="ttm-cl-label ttm-cl-btn cal-focus" title="Reword" onClick={() => setEditingIdx(idx)}>
                                 {item.label}
+                                {/* With no link button to show it has one, a small mark does. */}
+                                {fingers && item.url && (
+                                  <>
+                                    <Link2 aria-hidden="true" size={13} style={{ display: "inline", marginLeft: 5, verticalAlign: "-2px", color: "var(--cal-brand-text)" }} />
+                                    <span className="sr-only"> (has a link)</span>
+                                  </>
+                                )}
                               </button>
-                              <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
-                              {form.checklist.length > 1 && (
+                              {fingers ? (
+                                <LineMenu
+                                  label={item.label}
+                                  url={item.url}
+                                  first={idx === 0}
+                                  last={idx === form.checklist.length - 1}
+                                  onReword={() => setEditingIdx(idx)}
+                                  onLink={() => setLinkIdx(idx)}
+                                  onMove={(to) => moveChecklistItem(idx, to === "up" ? idx - 1 : idx + 1)}
+                                  onRemove={() => removeChecklistItem(idx)}
+                                />
+                              ) : (
                                 <>
+                                  <LineLinkButton label={item.label} url={item.url} onClick={() => setLinkIdx(idx)} size={28} />
+                                  {form.checklist.length > 1 && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="ttm-icon-btn cal-focus disabled:opacity-30"
+                                        aria-label={`Move ${item.label} up`}
+                                        disabled={idx === 0}
+                                        onClick={() => moveChecklistItem(idx, idx - 1)}
+                                      >
+                                        <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="ttm-icon-btn cal-focus disabled:opacity-30"
+                                        aria-label={`Move ${item.label} down`}
+                                        disabled={idx === form.checklist.length - 1}
+                                        onClick={() => moveChecklistItem(idx, idx + 1)}
+                                      >
+                                        <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                                      </button>
+                                    </>
+                                  )}
                                   <button
                                     type="button"
-                                    className="ttm-icon-btn cal-focus disabled:opacity-30"
-                                    aria-label={`Move ${item.label} up`}
-                                    disabled={idx === 0}
-                                    onClick={() => moveChecklistItem(idx, idx - 1)}
+                                    className="ttm-icon-btn cal-focus"
+                                    aria-label={`Remove ${item.label}`}
+                                    onClick={() => removeChecklistItem(idx)}
                                   >
-                                    <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="ttm-icon-btn cal-focus disabled:opacity-30"
-                                    aria-label={`Move ${item.label} down`}
-                                    disabled={idx === form.checklist.length - 1}
-                                    onClick={() => moveChecklistItem(idx, idx + 1)}
-                                  >
-                                    <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                                    <X size={13} strokeWidth={2} aria-hidden="true" />
                                   </button>
                                 </>
                               )}
-                              <button
-                                type="button"
-                                className="ttm-icon-btn cal-focus"
-                                aria-label={`Remove ${item.label}`}
-                                onClick={() => removeChecklistItem(idx)}
-                              >
-                                <X size={13} strokeWidth={2} aria-hidden="true" />
-                              </button>
                             </>
                           )}
                         </div>
@@ -775,7 +716,8 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     <span className="ttm-caption">Schedule</span>
                     <Segmented
                       label="Schedule"
-                      className="ttm-seg-6"
+                      // Six don't fit on one line: two of three, or three of two on a phone.
+                      className="h-auto! grid-flow-row! grid-cols-2 sm:grid-cols-3 [&>button]:h-9 pointer-coarse:[&>button]:h-10"
                       options={SCHED_OPTIONS}
                       value={form.sched}
                       onChange={setSched}
@@ -835,7 +777,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     {phrase ? (
                       <span className="ttm-preview">
                         Makes {cardTitle ? `a “${cardTitle}”` : "a"} station check {phrase} for whichever watch is on duty, in {generatedColName}.
-                        {["WEEKLY", "NWEEKS", "MONTHLY", "QUARTERLY"].includes(form.sched) ? " It stays on every shift until it's done." : ` If it isn't done that ${form.sched === "SHIFT" ? "shift" : "day"} it's marked missed — it doesn't carry over.`}
+                        {["WEEKLY", "NWEEKS", "MONTHLY", "QUARTERLY"].includes(form.sched) ? " It stays on every shift until it's done." : ` If it isn't done that ${form.sched === "SHIFT" ? "shift" : "day"} it's marked missed. It doesn't carry over.`}
                       </span>
                     ) : (
                       <span className="ttm-preview" style={{ color: "var(--cal-danger-fg)" }}>Pick at least one day.</span>
@@ -847,7 +789,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                       <button
                         type="button"
                         className="ttm-del cal-focus"
-                        aria-label="Delete template"
+                        aria-label="Delete this check"
                         onClick={() => handleDelete(editing)}
                         disabled={deleteMutation.isPending}
                       >
@@ -857,7 +799,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
                     )}
                     <button type="button" className="ttm-btn cal-focus" onClick={() => setMode("list")}>Cancel</button>
                     <button type="button" className="ttm-primary cal-focus" onClick={handleSave} disabled={isSaving}>
-                      {isSaving ? "Saving…" : mode === "create" ? "Create template" : "Save template"}
+                      {isSaving ? "Saving…" : mode === "create" ? "Add check" : "Save"}
                     </button>
                   </div>
                 </>
@@ -878,11 +820,13 @@ const TTM_CSS = `
 .ttm-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,10,20,.45)}
 .ttm-dialog{position:relative;width:min(1240px,100%);height:min(900px,calc(100dvh - 48px));display:flex;flex-direction:column;overflow:hidden;background:var(--cal-surface);color:var(--cal-ink);border:1px solid var(--cal-line);border-radius:28px;box-shadow:var(--cal-pop);outline:none}
 .ttm-dialog[data-narrow]{width:min(600px,100%);height:auto;max-height:min(900px,calc(100dvh - 48px))}
+.ttm-dialog[data-form]{width:min(760px,100%);height:auto;max-height:min(900px,calc(100dvh - 48px))}
 .ttm-grab{display:none}
 .ttm-head{flex:none;display:flex;align-items:center;gap:16px;padding:22px 28px;border-bottom:1px solid var(--cal-line)}
 .ttm-eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cal-muted)}
 .ttm-h1{margin:0;font-size:26px;line-height:1.2;font-weight:600;color:var(--cal-ink)}
 .ttm-sub{font-size:13px;color:var(--cal-ink-2)}
+@media (max-width:639px){:root[data-keyboard] .ttm-sub{display:none}} /* room for the form while typing */
 .ttm-pill{flex:none;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 8px 0 18px;border-radius:999px;border:none;background:var(--cal-brand);color:var(--cal-on-brand);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 .ttm-pill-plus{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
 .ttm-pill:hover,.ttm-primary:hover:not(:disabled){filter:brightness(1.08)}
@@ -893,7 +837,7 @@ const TTM_CSS = `
 .ttm-body[data-single]{grid-template-columns:minmax(0,1fr)}
 .ttm-list{min-height:0;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:var(--cal-board);border-right:1px solid var(--cal-line)}
 .ttm-body[data-single] .ttm-list{border-right:none}
-.ttm-form{min-height:0;overflow-y:auto;padding:24px 28px 0;display:flex;flex-direction:column;gap:16px;background:var(--cal-surface)}
+.ttm-form{min-height:0;overflow-y:auto;scroll-padding-bottom:calc(80px + var(--home-bar));padding:24px 28px 0;display:flex;flex-direction:column;gap:16px;background:var(--cal-surface)}
 .ttm-listbar{display:none}
 
 .ttm-card{flex:none;background:var(--cal-surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--cal-card-shadow)}
@@ -911,11 +855,6 @@ const TTM_CSS = `
 @keyframes ttm-pulse{50%{opacity:.5}}
 .ttm-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--cal-ink-2);padding:48px 20px}
 
-.ttm-switch{flex:none;position:relative;width:44px;height:26px;padding:0;border:none;border-radius:999px;background:var(--cal-line-2);cursor:pointer;transition:background-color .15s}
-.ttm-switch[data-on]{background:var(--cal-leave-dot)}
-.ttm-knob{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
-.ttm-switch[data-on] .ttm-knob{transform:translateX(18px)}
-
 .ttm-sbtn{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .ttm-sbtn:hover{background:var(--cal-surface-2)}
 .ttm-sbtn[data-ghost]{border-color:transparent;background:transparent;color:var(--cal-ink-2)}
@@ -932,25 +871,15 @@ const TTM_CSS = `
 .ttm-form-title{margin:0;font-size:18px;font-weight:600;color:var(--cal-ink)}
 .ttm-back{display:none;flex:none;width:36px;height:36px;border-radius:10px;border:none;background:var(--cal-surface-2);color:var(--cal-ink-2);place-items:center;cursor:pointer}
 .ttm-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.ttm-label,.ttm-caption{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--cal-muted)}
+.ttm-label,.ttm-caption{font-size:14px;font-weight:500;color:var(--cal-ink)}
+.ttm-hint{font-size:12px;font-weight:400;color:var(--cal-muted)}
 .ttm-label{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ttm-input{display:block;width:100%;min-width:0;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--cal-line-2);background:var(--cal-surface);color:var(--cal-ink);font:inherit;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;outline:none}
 .ttm-input::placeholder{color:var(--cal-muted);font-weight:400}
 .ttm-input:focus{border-color:var(--cal-brand);box-shadow:inset 0 0 0 1px var(--cal-brand)}
-textarea.ttm-input{height:auto;padding:10px 12px;resize:none;background:var(--cal-surface-2);font-weight:400;line-height:1.45}
+textarea.ttm-input{height:auto;padding:10px 12px;resize:none;font-weight:400;line-height:1.45}
 select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer}
-.dark .ttm-input,.dark .ttm-num{color-scheme:dark}
 .ttm-select-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--cal-muted);pointer-events:none}
-
-.ttm-seg{display:grid;gap:4px;padding:4px;border-radius:12px;background:var(--cal-surface-3)}
-.ttm-seg-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ttm-seg-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.ttm-seg-6{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ttm-seg-6 button{height:36px}
-.ttm-seg button{height:34px;padding:0 6px;border-radius:9px;border:none;background:transparent;color:var(--cal-ink-2);font:inherit;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.ttm-seg-4 button{height:36px}
-.ttm-seg button:hover{color:var(--cal-ink)}
-.ttm-seg button[aria-checked="true"]{background:var(--cal-surface);color:var(--cal-ink);font-weight:600;box-shadow:var(--cal-shadow)}
 
 .ttm-cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ttm-cl-item{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 12px;border-radius:10px;background:var(--cal-surface-2);color:var(--cal-ink);font-size:14px}
@@ -997,19 +926,19 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
 /* Phone: full-height bottom sheet, thumb-reachable action bars. */
 @media (max-width:639px){
   .ttm-overlay{align-items:flex-end;padding:0}
-  .ttm-dialog,.ttm-dialog[data-narrow]{width:100%;height:calc(100dvh - 8px - env(safe-area-inset-top));max-height:none;border-radius:24px 24px 0 0;border-bottom:none}
+  .ttm-dialog,.ttm-dialog[data-form]{width:100%;height:calc(100dvh - 8px - env(safe-area-inset-top));max-height:none;border-radius:24px 24px 0 0;border-bottom:none}
+  .ttm-dialog[data-narrow]{width:100%;max-height:calc(100dvh - 8px - env(safe-area-inset-top));border-radius:24px 24px 0 0;border-bottom:none}
   .ttm-grab{display:block;flex:none;width:40px;height:4px;margin:8px auto 0;border-radius:2px;background:var(--cal-line-2)}
   .ttm-head{padding:8px 16px 14px;gap:12px;align-items:flex-start}
   .ttm-h1{font-size:22px}
   .ttm-head .ttm-pill{display:none}
   .ttm-list{padding:16px 16px 0}
-  .ttm-body[data-single] .ttm-list{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-  .ttm-listbar{display:block;position:sticky;bottom:0;margin:auto -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--cal-board);border-top:1px solid var(--cal-line)}
+  .ttm-body[data-single] .ttm-list{padding-bottom:calc(16px + var(--home-bar))}
+  .ttm-listbar{display:block;position:sticky;bottom:0;margin:auto -16px 0;padding:12px 16px calc(12px + var(--home-bar));background:var(--cal-board);border-top:1px solid var(--cal-line)}
   .ttm-listbar .ttm-pill{width:100%;height:48px;justify-content:space-between}
   .ttm-form{padding:16px 16px 0}
   .ttm-grid2,.ttm-cl{grid-template-columns:minmax(0,1fr)}
-  .ttm-seg-4,.ttm-seg-6{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ttm-seg button,.ttm-seg-4 button,.ttm-day,.ttm-step,.ttm-num{height:40px}
+  .ttm-day,.ttm-step,.ttm-num{height:40px}
   .ttm-step{width:40px}
   .ttm-input,.ttm-num,.ttm-add-row input{font-size:16px}
   .ttm-input{height:46px}
@@ -1017,10 +946,11 @@ select.ttm-input{appearance:none;-webkit-appearance:none;padding-right:36px;curs
   .ttm-icon-btn{width:36px;height:36px}
   .ttm-cl-item{min-height:46px}
   .ttm-add,.ttm-add-row{height:46px}
-  .ttm-foot{margin:auto -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--cal-line)}
+  .ttm-foot{margin:auto -16px 0;padding:12px 16px calc(12px + var(--home-bar));border-top:1px solid var(--cal-line)}
   .ttm-foot .ttm-btn,.ttm-foot .ttm-primary{flex:1;padding:0 12px;height:48px}
   .ttm-del{height:48px;padding:0 12px;margin-right:0}
   .ttm-del-text{display:none}
 }
-@media (prefers-reduced-motion:reduce){.ttm-skel{animation:none}.ttm-knob,.ttm-switch{transition:none}}
+@media (pointer:coarse){.ttm-back{width:44px;height:44px}.ttm-cl-edit{height:40px;margin-right:0}.ttm-cl-btn{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.ttm-skel{animation:none}}
 `;

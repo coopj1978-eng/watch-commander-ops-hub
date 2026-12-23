@@ -86,6 +86,23 @@ export function answersFor(problem: Problem): { value: Answer; label: string }[]
 }
 
 /**
+ * How many are counted once an item's answer changes: all of them, unless
+ * it's missing. One already missing goes back to what the last check counted
+ * (none, if it doesn't say); a number typed in before "Missing" is kept.
+ */
+export function countFor(
+  item: { status: Answer; expected_quantity: number; quantity_checked: number; boardProblem?: Problem; lastCount?: number },
+  to: Answer,
+): number {
+  const all = item.expected_quantity;
+  if (to === "Missing") {
+    if (item.boardProblem === "Missing") return item.lastCount ?? 0;
+    return item.quantity_checked < all ? item.quantity_checked : 0;
+  }
+  return to === "Defective" && item.status === "OK" ? item.quantity_checked : all;
+}
+
+/**
  * A line's answer: kit carries it on its own row of the check, so the
  * walk-round agrees; a typed-in line has its own. Until it's answered, it's
  * what the board says.

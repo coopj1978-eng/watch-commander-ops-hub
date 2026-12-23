@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Mail, MessageSquare, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { shiftDisplay, getWatchShiftStatus } from "@/lib/shiftRota";
 
@@ -39,7 +40,7 @@ const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase() || "?";
 
 export function ProfileHero({
-  name, rank, watch, station, serviceNumber, phone, email, flags, facts, menu, own,
+  name, rank, watch, station, serviceNumber, phone, email, flags, facts, factsOnPhone = true, menu, own,
 }: {
   name: string;
   rank?: string | null;
@@ -50,6 +51,8 @@ export function ProfileHero({
   email?: string | null;
   flags: ProfileFlag[];
   facts: ProfileFact[];
+  /** Leave the figures out on a phone (still shown on a computer). */
+  factsOnPhone?: boolean;
   /** Extra actions (e.g. the admin's invite / reset links), shown as a ⋯ menu. */
   menu?: ReactNode;
   /** Your own profile: no Call / Text / Email — you don't ring yourself. */
@@ -60,21 +63,19 @@ export function ProfileHero({
   const tel = phone?.replace(/[^\d+]/g, "");
 
   return (
-    <section aria-label={`${name}'s profile`} className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+    <section aria-label={`${name}'s profile`} className="relative overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div
             aria-hidden
-            className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-foreground text-xl font-semibold tracking-tight text-background sm:h-20 sm:w-20 sm:text-2xl"
+            className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-brand-soft text-xl font-semibold tracking-tight text-brand-strong sm:h-20 sm:w-20 sm:text-2xl"
             style={{ boxShadow: `0 0 0 3px var(--card), 0 0 0 6px ${WATCH_RING[watch ?? ""] ?? "transparent"}` }}
           >
             {initials(name)}
           </div>
-          <div className="min-w-0">
-            <div className="eyebrow truncate">
-              {[serviceNumber && `Service #${serviceNumber}`, station].filter(Boolean).join(" · ") || "Profile"}
-            </div>
-            <h1 className="mt-0.5 truncate text-2xl font-semibold tracking-tight sm:text-3xl">{name}</h1>
+          {/* On a phone the ⋯ menu sits in the corner, so the name leaves it room. */}
+          <div className="min-w-0 flex-1">
+            <h1 className={cn("text-2xl font-semibold leading-tight tracking-tight sm:text-3xl", menu && "max-md:pr-10")}>{name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
               {rank && <span className="font-medium">{rank}</span>}
               {watch && (
@@ -87,8 +88,8 @@ export function ProfileHero({
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                   {/* web-design-ok: on shift right now, driven by the clock */}
                   {onShift && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground motion-reduce:animate-none" />}
-                  <span className="font-medium text-foreground">{onShift ? `On shift · ${shift.main}` : shift.main}</span>
-                  {shift.sub && <span className="hidden sm:inline">· {shift.sub}</span>}
+                  <span className="font-medium text-foreground">{onShift ? `On shift, ${shift.main}` : shift.main}</span>
+                  {shift.sub && <span className="hidden sm:inline">{shift.sub}</span>}
                 </span>
               )}
               {flags.map((f) => (
@@ -96,8 +97,8 @@ export function ProfileHero({
                   key={f.key}
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs font-medium",
-                    f.tone === "critical" ? "bg-red-500/10 text-red-700 dark:text-red-400"
-                      : f.tone === "warning" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                    f.tone === "critical" ? "bg-red-500/10 text-destructive"
+                      : f.tone === "warning" ? "bg-amber-500/10 text-warning"
                       : "bg-muted text-foreground"
                   )}
                 >
@@ -105,6 +106,11 @@ export function ProfileHero({
                 </span>
               ))}
             </div>
+            {(serviceNumber || station) && (
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {[serviceNumber && `Service number ${serviceNumber}`, station].filter(Boolean).join(", ")}
+              </p>
+            )}
           </div>
         </div>
 
@@ -112,19 +118,19 @@ export function ProfileHero({
           <div className="flex items-center gap-2">
             {!own && (
               <>
-                <QuickAction href={tel ? `tel:${tel}` : undefined} icon={<Phone className="h-4 w-4" />} label="Call" />
-                <QuickAction href={tel ? `sms:${tel}` : undefined} icon={<MessageSquare className="h-4 w-4" />} label="Text" />
-                <QuickAction href={email ? `mailto:${email}` : undefined} icon={<Mail className="h-4 w-4" />} label="Email" />
+                <QuickAction href={tel ? `tel:${tel}` : undefined} icon={<Phone />} label="Call" />
+                <QuickAction href={tel ? `sms:${tel}` : undefined} icon={<MessageSquare />} label="Text" />
+                <QuickAction href={email ? `mailto:${email}` : undefined} icon={<Mail />} label="Email" />
               </>
             )}
-            {menu}
+            {menu && <div className="max-md:absolute max-md:right-1.5 max-md:top-1.5">{menu}</div>}
           </div>
         )}
       </div>
 
       {facts.length > 0 && (
-        <dl className="flex flex-wrap gap-px border-t border-border/60 bg-border/60">
-          {facts.map((f) => <Fact key={f.key} fact={f} />)}
+        <dl className={cn("@container flex flex-wrap gap-px border-t border-border/60 bg-border/60", !factsOnPhone && "max-md:hidden")}>
+          {facts.map((f) => <Fact key={f.key} fact={f} width={A_ROW[facts.length] ?? "basis-[150px]"} />)}
         </dl>
       )}
     </section>
@@ -132,22 +138,29 @@ export function ProfileHero({
 }
 
 function QuickAction({ href, icon, label }: { href?: string; icon: ReactNode; label: string }) {
-  const cls = "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-3 text-sm font-medium md:flex-none";
+  const cls = "min-w-0 flex-1 rounded-xl px-2 max-md:gap-1.5 md:flex-none md:px-3";
   return href ? (
-    <a href={href} className={cn(cls, "hover:bg-muted")}>{icon}{label}</a>
+    <Button asChild variant="outline" size="lg" className={cls}><a href={href}>{icon}{label}</a></Button>
   ) : (
-    <span aria-disabled className={cn(cls, "cursor-not-allowed opacity-40")} title={`No ${label === "Email" ? "email" : "phone number"} on file`}>{icon}{label}</span>
+    <Button variant="outline" size="lg" disabled className={cn(cls, "disabled:pointer-events-auto disabled:cursor-not-allowed")} title={`No ${label === "Email" ? "email" : "phone number"} on file`}>{icon}{label}</Button>
   );
 }
 
-function Fact({ fact }: { fact: ProfileFact }) {
+/** How wide each fact starts, by how many there are, so the rows come out even: six go 2, 3 or 6 to a row, never 4 and 2. */
+const A_ROW: Record<number, string> = {
+  6: "basis-[40%] @lg:basis-[28%] @4xl:basis-[14%]",
+  5: "basis-[40%] @3xl:basis-[17%]",
+  4: "basis-[40%] @xl:basis-[21%]",
+};
+
+function Fact({ fact, width }: { fact: ProfileFact; width: string }) {
   const body = (
     <>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{fact.label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{fact.label}</dt>
       <dd
         className={cn(
           "mt-1 text-lg font-semibold tabular-nums leading-tight",
-          fact.tone === "critical" ? "text-red-600 dark:text-red-400" : fact.tone === "warning" ? "text-amber-700 dark:text-amber-300" : "text-foreground"
+          fact.tone === "critical" ? "text-destructive" : fact.tone === "warning" ? "text-warning" : "text-foreground"
         )}
       >
         {fact.value}
@@ -157,7 +170,8 @@ function Fact({ fact }: { fact: ProfileFact }) {
   );
   const cls = cn(
     // Each fact grows to fill its row, so the 1px gaps read as dividers whatever the count.
-    "relative min-w-0 flex-[1_1_150px] bg-card px-4 py-3 text-left",
+    "relative flex min-w-0 grow flex-col bg-card px-4 py-3 text-left",
+    width,
     fact.tone && fact.tone !== "neutral" && "before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r",
     fact.tone === "critical" && "before:bg-red-500",
     fact.tone === "warning" && "before:bg-amber-500"

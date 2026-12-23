@@ -65,6 +65,10 @@ export default function LineEditInput({ value, onCommit, onCancel, ariaLabel = "
  * It sits beside the tick box, not inside it, so the box still ticks.
  */
 export function LineLinkText({ label, url, done, className, style }: { label: string; url: string; done?: boolean; className?: string; style?: React.CSSProperties }) {
+  // The last word keeps hold of the little arrow, so it never sits on a line of
+  // its own. (Not a very long last word: that has to be able to break.)
+  const cut = label.lastIndexOf(" ") + 1;
+  const last = label.slice(cut);
   return (
     <a
       href={url}
@@ -80,15 +84,18 @@ export function LineLinkText({ label, url, done, className, style }: { label: st
         ...style,
       }}
     >
-      {label}
-      <ExternalLink aria-hidden="true" size={12} style={{ display: "inline", marginLeft: 5, verticalAlign: "-1px", opacity: 0.75 }} />
+      {label.slice(0, cut)}
+      <span style={{ whiteSpace: last.length <= 16 ? "nowrap" : undefined }}>
+        {last}
+        <ExternalLink aria-hidden="true" size={12} style={{ display: "inline", marginLeft: 5, verticalAlign: "-1px", opacity: 0.75 }} />
+      </span>
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }
 
 /** The hint in a line's link box. */
-export const LINK_PLACEHOLDER = "Paste a web address — leave empty for no link";
+export const LINK_PLACEHOLDER = "Paste a web address, or leave empty for no link";
 /** Long enough for a SharePoint address. */
 export const LINK_MAX = 2000;
 
@@ -103,7 +110,7 @@ export function LineLinkButton({ label, url, onClick, size = 22 }: { label: stri
       type="button"
       onClick={onClick}
       aria-label={url ? `Change the link on "${label}" (${linkHost(url)})` : `Add a link to "${label}"`}
-      title={url ? `Opens ${linkHost(url)} — change or remove` : "Add a link"}
+      title={url ? `Opens ${linkHost(url)}. Press to change or remove it` : "Add a link"}
       className="cal-focus"
       style={{
         width: size, height: size, flex: "none", borderRadius: 6, border: "none", padding: 0, cursor: "pointer",

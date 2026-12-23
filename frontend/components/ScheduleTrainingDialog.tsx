@@ -2,48 +2,21 @@ import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
-import { GraduationCap, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { localTodayIso } from "@/lib/absences";
 import { refreshCalendar } from "@/lib/calendarQueries";
+import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
 
-// Shared lookup tables — kept in sync with Training page.
-export const TRAINING_TYPE_LABELS: Record<string, string> = {
-  ba_drill: "BA Drill",
-  rtc: "RTC / Extrication",
-  ladder: "Ladder Drill",
-  water: "Water / Rescue",
-  hazmat: "HAZMAT",
-  first_aid: "First Aid",
-  driver: "Driver Training",
-  debrief: "Debrief",
-  physical: "Physical Training",
-  station_drill: "Station Drill",
-  lecture: "Lecture / Theory",
-  assessment: "Assessment",
-  other: "Other",
-};
-
-const SHIFT_TYPES = [
-  { value: "1st Day", label: "1st Day" },
-  { value: "2nd Day", label: "2nd Day" },
-  { value: "1st Night", label: "1st Night" },
-  { value: "2nd Night", label: "2nd Night" },
-];
+const SHIFT_TYPES = ["1st Day", "2nd Day", "1st Night", "2nd Night"];
+/** Radix won't take an empty value, so "any shift" needs a name of its own. */
+const ANY = "any";
 
 interface ScheduleForm {
   training_date: string;
@@ -52,14 +25,12 @@ interface ScheduleForm {
   shift_type: string;
 }
 
-function emptyForm(defaultDate?: string): ScheduleForm {
-  return {
-    training_date: defaultDate ?? new Date().toISOString().split("T")[0],
-    training_type: "",
-    topic: "",
-    shift_type: "",
-  };
-}
+const emptyForm = (defaultDate?: string): ScheduleForm => ({
+  training_date: defaultDate ?? localTodayIso(),
+  training_type: "",
+  topic: "",
+  shift_type: ANY,
+});
 
 interface Props {
   open: boolean;
@@ -72,16 +43,11 @@ interface Props {
   onScheduled?: () => void;
 }
 
-export default function ScheduleTrainingDialog({
-  open,
-  onOpenChange,
-  watch,
-  defaultDate,
-  onScheduled,
-}: Props) {
+export default function ScheduleTrainingDialog({ open, onOpenChange, watch, defaultDate, onScheduled }: Props) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<ScheduleForm>(emptyForm(defaultDate));
+  const set = (change: Partial<ScheduleForm>) => setForm((f) => ({ ...f, ...change }));
 
   // Reset form whenever the dialog opens so each scheduling starts clean.
   useEffect(() => {
@@ -94,11 +60,11 @@ export default function ScheduleTrainingDialog({
         watch,
         training_date: data.training_date,
         training_type: data.training_type,
-        topic: data.topic,
-        shift_type: data.shift_type || undefined,
+        topic: data.topic.trim(),
+        shift_type: data.shift_type === ANY ? undefined : data.shift_type,
       }),
     onSuccess: () => {
-      toast({ title: "Training scheduled", description: "Added to the watch calendar." });
+      toast({ title: "Training planned", description: "It's on the watch calendar." });
       // Invalidate both training lists and calendar queries so the new event
       // appears everywhere without a page reload.
       queryClient.invalidateQueries({ queryKey: ["training"] });
@@ -107,98 +73,58 @@ export default function ScheduleTrainingDialog({
       onScheduled?.();
     },
     onError: (e: any) => {
-      toast({
-        title: "Could not schedule",
-        description: e?.message ?? "Please try again.",
-        variant: "destructive",
-      });
+      toast({ title: "Couldn't plan it", description: e?.message ?? "Please try again.", variant: "destructive" });
     },
   });
 
-  const valid =
-    !!watch && !!form.training_date && !!form.training_type && !!form.topic;
+  const valid = !!watch && !!form.training_date && !!form.training_type && !!form.topic.trim();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent pinned>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <GraduationCap className="h-5 w-5 text-success" />
-            Schedule Training
-          </DialogTitle>
+          <DialogTitle>Plan training</DialogTitle>
+          <DialogDescription>
+            {watch ? `It goes on ${watch} Watch's calendar.` : "You need to be on a watch before you can plan training."}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 pt-2">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Training Date *</Label>
-              <Input
-                type="date"
-                value={form.training_date}
-                onChange={(e) => setForm((f) => ({ ...f, training_date: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Shift (optional)</Label>
-              <Select
-                value={form.shift_type}
-                onValueChange={(v) => setForm((f) => ({ ...f, shift_type: v }))}
-              >
-                <SelectTrigger><SelectValue placeholder="Any shift" /></SelectTrigger>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !createMutation.isPending) createMutation.mutate(form); }}>
+          <DialogBody>
+            <Field label="Topic">
+              <Input placeholder="e.g. Pump to open water" value={form.topic} onChange={(e) => set({ topic: e.target.value })} />
+            </Field>
+            <Field label="Type">
+              <Select value={form.training_type} onValueChange={(v) => set({ training_type: v })}>
+                <SelectTrigger><SelectValue placeholder="Pick a type" /></SelectTrigger>
                 <SelectContent>
-                  {SHIFT_TYPES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                  ))}
+                  {Object.entries(TRAINING_TYPE_LABELS).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Date">
+                <Input type="date" value={form.training_date} onChange={(e) => set({ training_date: e.target.value })} />
+              </Field>
+              <Field label="Shift">
+                <Select value={form.shift_type} onValueChange={(v) => set({ shift_type: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ANY}>Any shift</SelectItem>
+                    {SHIFT_TYPES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Training Type *</Label>
-            <Select
-              value={form.training_type}
-              onValueChange={(v) => setForm((f) => ({ ...f, training_type: v }))}
-            >
-              <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(TRAINING_TYPE_LABELS).map(([key, label]) => (
-                  <SelectItem key={key} value={key}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Topic *</Label>
-            <Input
-              placeholder="e.g. Pump to open water"
-              value={form.topic}
-              onChange={(e) => setForm((f) => ({ ...f, topic: e.target.value }))}
-            />
-          </div>
-
-          {!watch && (
-            <p className="text-xs text-amber-600">
-              You need a watch assigned before you can schedule training.
-            </p>
-          )}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button
-              className="bg-teal-600 hover:bg-teal-700"
-              disabled={!valid || createMutation.isPending}
-              onClick={() => createMutation.mutate(form)}
-            >
-              {createMutation.isPending ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving…</>
-              ) : (
-                "Schedule"
-              )}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={!valid || createMutation.isPending}>
+              {createMutation.isPending && <Loader2 className="animate-spin" />}
+              {createMutation.isPending ? "Adding…" : "Add to calendar"}
             </Button>
-          </div>
-        </div>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

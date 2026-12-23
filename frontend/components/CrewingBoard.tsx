@@ -18,6 +18,7 @@
 
 import {
   useState, useMemo, useEffect, useRef, createContext, useContext,
+  type ReactNode,
 } from "react";
 import {
   DndContext,
@@ -32,7 +33,6 @@ import {
   type DragEndEvent,
   type DragStartEvent,
   type CollisionDetection,
-  pointerWithin,
   rectIntersection,
   type Modifier,
 } from "@dnd-kit/core";
@@ -41,12 +41,18 @@ import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/rea
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
 import { useSickOn } from "@/lib/absences";
-import { getTodayShift, getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
+import { getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
-import { drivingShort, isDriver } from "@/lib/qualifications";
+import { isDriver } from "@/lib/qualifications";
+import { DidntLoad } from "@/components/DidntLoad";
+import { didntLoad } from "@/lib/loads";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { initialsOf } from "@/lib/taskUi";
 import { PersonPicker } from "@/components/crewing/PersonPicker";
 import { ShiftNavigator } from "@/components/crewing/ShiftNavigator";
+import { AddToBoardDialog } from "@/components/crewing/AddToBoardDialog";
 import { AutoCrewDialog } from "@/components/crewing/AutoCrewDialog";
+import { DetachDialog, type Detachment } from "@/components/crewing/DetachDialog";
 import { QuickQualsDialog, type QuickQualsTarget } from "@/components/crewing/QuickQualsDialog";
 import { CanteenCard, CanteenContext, CanteenToggle, useCanteen } from "@/components/crewing/CanteenCard";
 import { MySeatStrip } from "@/components/crewing/MySeatStrip";
@@ -60,23 +66,12 @@ import { ToastAction } from "@/components/ui/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  AlertTriangle, CheckCircle2, ChefHat, Copy, GripVertical, Loader2,
+  AlertTriangle, CheckCircle2, ChefHat, GripVertical, Loader2,
   MapPin, Plus, Truck, Users, X,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useConfirm } from "@/components/ConfirmBox";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -147,14 +142,8 @@ const APPLIANCE_LABELS: Record<Appliance, string> = {
   detached: "Detached / Other",
 };
 
-const ROLE_BADGE: Record<CrewRole, string> = {
-  oic:      "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
-  driver:   "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-  ba:       "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
-  baeco:    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
-  ff:       "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-  detached: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-};
+/** A small quiet tag: which pump, which seat. */
+const PLACE_TAG = "shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -226,8 +215,11 @@ function getNowShift(watchName: string): { shiftDate: string; shiftType: ShiftTy
   return live && !live.upcoming ? { shiftDate: live.shiftDate, shiftType: live.shiftType } : getSmartDefaults(watchName);
 }
 
-function initials(name: string) {
-  return name.split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase();
+/** "Crew Commander" → "CC": the tile is narrow, and every watch writes it that way. */
+function shortRank(m: { rank?: string | null; system_role?: string | null }): string {
+  const r = (m.rank || m.system_role || "").trim();
+  const known: Record<string, string> = { "watch commander": "WC", "crew commander": "CC", firefighter: "FF", "station commander": "SC" };
+  return known[r.toLowerCase()] ?? r;
 }
 
 /**
@@ -259,7 +251,7 @@ function memberMeetsSlotRole(
 
 /** What's wrong with someone in a seat they don't hold the qualification for, or null. */
 function seatWarning(member: RosterMember, role: CrewRole): string | null {
-  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "Passed LGV, not ERD yet — not a Driver" : "Not a Driver (hasn't passed ERD)";
+  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "Passed LGV but not ERD, so not a Driver yet" : "Not a Driver (hasn't passed ERD)";
   if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
   if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
   return null;
@@ -297,21 +289,23 @@ function matchSlots(
 // ─────────────────────────────────────────────────────────────────────────────
 
 function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?: "normal" | "small" }) {
+  // Nearly everyone holds BA and PRPS, so those are plain. A Driver and a
+  // hooklift operator are what a WC scans the list for, so those have a tint.
   const skills = [
-    member.ba         && { label: "BA",   cls: "bg-orange-500" },
-    member.prps       && { label: "PRPS", cls: "bg-green-500"  },
-    isDriver(member) && { label: "Driver", cls: "bg-blue-500"  },
-    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-600" },
+    member.ba         && { label: "BA",   cls: "bg-muted text-muted-foreground" },
+    member.prps       && { label: "PRPS", cls: "bg-muted text-muted-foreground" },
+    isDriver(member) && { label: "Driver", cls: "bg-brand-soft text-brand-strong" },
+    member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-500/10 text-foreground" },
   ].filter(Boolean) as { label: string; cls: string }[];
 
   if (!skills.length) return null;
 
-  const textCls = size === "small" ? "text-[9px]" : "text-[10px]";
+  const textCls = size === "small" ? "text-[10px]" : "text-[11px]";
 
   return (
-    <div className="flex flex-wrap gap-0.5 min-w-0">
+    <div className="flex min-w-0 flex-wrap gap-1">
       {skills.map(s => (
-        <span key={s.label} className={`${textCls} font-bold px-1 py-px rounded text-white leading-tight ${s.cls}`}>
+        <span key={s.label} className={`${textCls} rounded-full px-1.5 py-px font-medium leading-tight ${s.cls}`}>
           {s.label}
         </span>
       ))}
@@ -329,10 +323,10 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
 type ShiftAdjType = "flexi" | "training" | "h4h" | "toil";
 const OUTBOUND_ADJ_TYPES: ShiftAdjType[] = ["flexi", "training", "h4h", "toil"];
 const ADJ_BADGE: Record<ShiftAdjType, { label: string; cls: string }> = {
-  flexi:    { label: "Flexi",    cls: "text-amber-600"   },
-  training: { label: "Training", cls: "text-blue-600"    },
-  h4h:      { label: "H4H Away", cls: "text-purple-600"  },
-  toil:     { label: "TOIL",     cls: "text-emerald-600" },
+  flexi:    { label: "Flexi",    cls: "text-warning"   },
+  training: { label: "Training", cls: "text-info"    },
+  h4h:      { label: "H4H away", cls: "text-purple-700 dark:text-purple-300" },
+  toil:     { label: "TOIL",     cls: "text-success" },
 };
 
 interface TileCardProps {
@@ -356,62 +350,55 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
   const onCanteen = !!useContext(CanteenContext)?.byUser.has(member.id);
   const isAssigned = !!assignedEntry;
   const free = !isAssigned && !isAbsent && !adjustment;
+  const where = adjustment ? (
+    <span className={`text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`}>{ADJ_BADGE[adjustment].label}</span>
+  ) : isAbsent ? (
+    <span className="text-[11px] font-medium text-destructive">{sickIds.has(member.id) ? "Off sick" : "Absent"}</span>
+  ) : assignedEntry ? (
+    <span className={PLACE_TAG}>{assignedEntry.appliance === "detached" ? "Detached" : assignedEntry.appliance.toUpperCase()}</span>
+  ) : null;
 
   return (
     <div
       className={`
-        flex items-center gap-2 rounded-lg border select-none transition-all px-2 py-1.5
-        ${isOverlay ? "w-[230px]" : "w-full"}
+        flex items-center gap-2.5 rounded-xl border select-none transition-colors px-2.5 py-2
+        ${isOverlay ? "w-[260px]" : "w-full"}
         ${isOverlay
-          ? "shadow-xl ring-2 ring-brand/70 bg-white dark:bg-gray-900 rotate-2"
+          ? "shadow-lg ring-2 ring-brand/70 bg-card rotate-2"
           : isAbsent || adjustment
-          ? "border-border bg-muted/40 opacity-60"
+          ? "border-border bg-muted/60"
           : isAssigned
-          ? "border-border bg-muted/50"
+          ? "border-transparent bg-muted/70"
           : isDragging
-          ? "border-brand/40 bg-brand/5 dark:bg-brand/10 opacity-50"
-          : "border-border bg-card hover:border-brand/60 hover:shadow-sm"
+          ? "border-brand/40 bg-brand-soft opacity-50"
+          : "border-border-strong bg-card hover:border-brand/60"
         }
       `}
     >
-      <div className={`
-        h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0
-        ${isAbsent || adjustment ? "bg-muted-foreground/40 text-white" : isAssigned ? "bg-teal-700 text-white" : "bg-brand text-brand-foreground"}
-      `}>
-        {initials(member.name)}
-      </div>
+      <PersonAvatar name={member.name} tone={isAbsent || adjustment ? "away" : "person"} className="print:hidden" />
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-tight truncate">{member.name}</p>
-        <div className="mt-0.5 flex items-center gap-1 min-w-0">
-          <span className="text-[10px] text-muted-foreground leading-tight shrink-0">{member.rank || member.system_role}</span>
+        <p className="flex items-baseline gap-1.5 leading-tight">
+          <span className={`truncate text-[13px] font-semibold print:whitespace-normal ${isAbsent || adjustment ? "text-muted-foreground" : ""}`}>{member.name}</span>
+          <span className="shrink-0 text-[11px] text-muted-foreground" title={member.rank || undefined}>{shortRank(member)}</span>
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
+          {where}
           <SkillBadges member={member} size="small" />
         </div>
         {tag && (
-          <span className={`block text-[9px] font-bold uppercase tracking-wide leading-tight mt-0.5 truncate ${tag.cls}`}>{tag.label}</span>
+          <span className={`mt-1 block truncate text-[11px] font-medium leading-tight ${tag.cls}`}>{tag.label}</span>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 empty:hidden">
         {onCanteen && (
-          <span className="grid h-5 w-5 place-items-center rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="On canteen">
+          <span className="grid h-5 w-5 place-items-center rounded-sm bg-amber-500/10 text-warning" title="On canteen">
             <ChefHat className="h-3 w-3" />
           </span>
         )}
-        {adjustment ? (
-          <span className={`text-[9px] font-bold uppercase tracking-wide ${ADJ_BADGE[adjustment].cls}`}>
-            {ADJ_BADGE[adjustment].label}
-          </span>
-        ) : isAbsent ? (
-          <span className="text-[9px] font-bold text-destructive uppercase tracking-wide">
-            {sickIds.has(member.id) ? "Off sick" : "Absent"}
-          </span>
-        ) : isAssigned ? (
-          <span className={`text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[assignedEntry!.crew_role]}`}>
-            {assignedEntry!.appliance.toUpperCase()}
-          </span>
-        ) : free && !isOverlay ? (
-          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" aria-hidden />
+        {free && !isOverlay ? (
+          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40 print:hidden" aria-hidden />
         ) : null}
       </div>
     </div>
@@ -582,10 +569,10 @@ function ExternalRosterTile({
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
       aria-label={placedOn ? `${pending.name}, ${kind}, on ${placedOn}` : `${pending.name}, ${kind}. Tap, then tap a seat`}
-      className={`relative w-full flex items-center gap-2 rounded-lg border-2 border-dashed px-2 py-1.5 pr-8 select-none ${
+      className={`relative w-full flex items-center gap-2.5 rounded-xl border border-dashed px-2.5 py-2 pr-9 select-none ${
         placedOn
           ? "border-border bg-muted/40 opacity-70"
-          : `border-amber-400 bg-amber-50 dark:bg-amber-950/30 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
+          : `border-amber-500/50 bg-amber-500/10 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
       {canEdit && (
@@ -594,22 +581,20 @@ function ExternalRosterTile({
           onPointerDown={e => e.stopPropagation()}
           onClick={e => { e.stopPropagation(); onDismiss(pending.tempId); }}
           aria-label={`Take ${pending.name} off the list`}
-          className="absolute top-1/2 right-1 -translate-y-1/2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/30 before:absolute before:-inset-2.5 before:content-['']"
+          className="absolute top-1/2 right-1 -translate-y-1/2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center hover:bg-red-500/10 before:absolute before:-inset-2.5 before:content-['']"
         >
           <X className="h-3 w-3 text-muted-foreground" />
         </button>
       )}
-      <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-        {initials(pending.name)}
-      </div>
+      <PersonAvatar name={pending.name} tone="visitor" className="print:hidden" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-tight truncate">{pending.name}</p>
-        <div className="mt-0.5 flex items-center gap-1 min-w-0">
-          <span className="text-[9px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400 shrink-0">{kind}</span>
+        <p className="truncate text-[13px] font-semibold leading-tight">{pending.name}</p>
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+          <span className="shrink-0 text-[11px] font-medium text-warning">{kind}</span>
           {member && <SkillBadges member={member} size="small" />}
         </div>
       </div>
-      {placedOn && <span className="shrink-0 text-[9px] font-bold text-muted-foreground">On {placedOn}</span>}
+      {placedOn && <span className={PLACE_TAG}>{placedOn}</span>}
     </div>
   );
 }
@@ -617,11 +602,9 @@ function ExternalRosterTile({
 /** The ghost that follows the finger while an External / CoS tile is dragged. */
 function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
   return (
-    <div className="w-[230px] flex items-center gap-2 rounded-lg border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950 px-2 py-1.5 shadow-xl ring-2 ring-brand/70 rotate-2">
-      <div className="h-7 w-7 rounded-full bg-amber-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-        {initials(ext.name)}
-      </div>
-      <p className="text-xs font-semibold leading-tight truncate">{ext.name}</p>
+    <div className="flex w-[260px] rotate-2 items-center gap-2.5 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-2.5 py-2 shadow-lg ring-2 ring-brand/70 dark:bg-amber-950">
+      <PersonAvatar name={ext.name} tone="visitor" />
+      <p className="truncate text-[13px] font-semibold leading-tight">{ext.name}</p>
     </div>
   );
 }
@@ -665,20 +648,18 @@ function CoverNameTile({
       {...(usable ? attributes : {})}
       onClick={usable ? onTap : undefined}
       aria-label={placed ? `${name}, ${kind} cover, on the board` : `${name}, ${kind} cover. Tap, then tap a seat`}
-      className={`w-full flex items-center gap-2 rounded-lg border px-2 py-1.5 select-none ${
+      className={`w-full flex items-center gap-2.5 rounded-xl border px-2.5 py-2 select-none ${
         placed
           ? "border-border bg-muted/40 opacity-60"
-          : `border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
+          : `border-purple-500/30 bg-purple-500/10 ${usable ? "cursor-grab active:cursor-grabbing touch-none" : ""}`
       } ${isTapSelected ? "ring-2 ring-brand" : ""} ${isDragging ? "opacity-40" : ""}`}
     >
-      <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
-        {initials(name)}
-      </div>
+      <PersonAvatar name={name} tone="visitor" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-tight truncate">{name}</p>
-        <span className="block text-[9px] font-bold text-purple-600 uppercase tracking-wide leading-tight mt-0.5">{kind} Cover</span>
+        <p className="truncate text-[13px] font-semibold leading-tight">{name}</p>
+        <span className="mt-1 block text-[11px] font-medium leading-tight text-purple-700 dark:text-purple-300">{kind} cover</span>
       </div>
-      <span className="shrink-0 text-[9px] text-muted-foreground">
+      <span className="shrink-0 text-[11px] text-muted-foreground">
         {placed ? "On the board" : usable ? null : "Not in the app"}
       </span>
     </div>
@@ -727,17 +708,19 @@ function SlotDropZone({
   const qualLabel     = qualLabelForRole(slot.role);
 
   return (
-    <div ref={setNodeRef} className="flex-1 flex items-stretch gap-2 min-w-0">
+    <div ref={setNodeRef} className="@container flex-1 flex items-stretch gap-2 min-w-0 @max-[19rem]:gap-1.5">
       {canEdit && suggestion && onQuickAssign && !isDragActive && (
         <button
           type="button"
           onClick={onQuickAssign}
           title={`Put ${suggestion.name} in ${slot.label}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-300/80 bg-emerald-50/70 px-2.5 py-1.5 text-left text-xs text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
+          // Not on the board yet, so not on the printed one either.
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20 @max-[14rem]:gap-1 @max-[14rem]:px-2 print:hidden"
         >
           <Plus className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate font-semibold">{suggestion.name}</span>
-          <span className="ml-auto hidden shrink-0 text-[10px] font-medium uppercase tracking-wider opacity-70 sm:inline">Suggested</span>
+          {/* The name matters more: the word goes first when the row's narrow. */}
+          <span className="ml-auto hidden shrink-0 text-[10px] font-medium uppercase tracking-wider opacity-70 @min-[22rem]:inline">Suggested</span>
         </button>
       )}
       {canEdit ? (
@@ -745,20 +728,20 @@ function SlotDropZone({
           onClick={onClick}
           aria-label={`Choose someone for ${slot.label}`}
           className={`
-            ${suggestion && !isDragActive ? "shrink-0 w-auto" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
-            py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10
+            ${suggestion && !isDragActive ? "shrink-0 w-auto @max-[14rem]:px-2 @max-[14rem]:[&>svg]:hidden" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
+            py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10 print:w-full print:[&>*]:invisible
             ${highlight && dragQualifies === false
-              ? "border-red-500 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 scale-[1.02] shadow-sm"
+              ? "border-red-500 bg-red-500/15 text-destructive scale-[1.02] shadow-sm"
               : highlight
-              ? "border-green-500 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 scale-[1.02] shadow-sm"
+              ? "border-emerald-500 bg-emerald-500/15 text-success scale-[1.02] shadow-sm"
               : unqualForDrag
-              ? "border-red-300/70 bg-red-50/40 dark:bg-red-950/20 text-red-500/80"
+              ? "border-red-500/30 bg-red-500/10 text-destructive"
               : isDragActive
               // web-design-ok: seats pulse only while someone is being dragged: it answers the drag
               ? "border-brand/40 bg-brand/10 text-brand animate-pulse"
               : slot.required
-              ? "border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/10 text-amber-600/70 dark:text-amber-400/60 hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/20 hover:text-amber-700 dark:hover:text-amber-400"
-              : "border-muted-foreground/20 text-muted-foreground/40 hover:border-brand/50 hover:text-brand hover:bg-brand/5"
+              ? "border-amber-500/50 bg-amber-500/[0.07] text-warning hover:border-amber-500 hover:bg-amber-500/15"
+              : "border-border-strong text-muted-foreground hover:border-brand/50 hover:bg-brand/5 hover:text-brand"
             }
           `}
         >
@@ -770,19 +753,19 @@ function SlotDropZone({
           }
           <span className="font-medium">
             {highlight && dragQualifies === false && qualLabel
-              ? `Not ${qualLabel} qualified — drop to assign anyway`
+              ? `Not ${qualLabel} qualified. Drop to assign anyway`
               : highlight
               ? "Drop here"
               : suggestion
               ? "Other…"
               : slot.required
               ? "Assign (required)"
-              : "Optional — assign"}
+              : "Assign (optional)"}
           </span>
         </button>
       ) : (
         // Read-only (firefighters): no warning colour — filling it isn't theirs to do.
-        <div className="flex items-center py-2 px-3 text-xs text-muted-foreground/60">
+        <div className="flex items-center py-2 px-3 text-xs text-muted-foreground">
           <span>{slot.required ? "Not set" : "Not set (optional)"}</span>
         </div>
       )}
@@ -797,18 +780,9 @@ function SlotDropZone({
 function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
   const name = entry.user_name ?? entry.external_name ?? "Unknown";
   return (
-    <div className="rounded-xl border border-brand/70 ring-2 ring-brand/70 shadow-xl bg-white dark:bg-gray-900 rotate-1 scale-105 px-3 py-2 min-w-[160px] select-none">
-      <div className="flex items-center gap-2">
-        <div className="h-7 w-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[10px] font-bold shrink-0">
-          {initials(name)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate leading-tight">{name}</p>
-          <span className={`text-[9px] font-bold px-1 py-px rounded ${ROLE_BADGE[entry.crew_role]}`}>
-            {entry.crew_role.toUpperCase()}
-          </span>
-        </div>
-      </div>
+    <div className="flex min-w-[180px] rotate-1 select-none items-center gap-2.5 rounded-xl border border-brand/70 bg-card px-3 py-2 shadow-lg ring-2 ring-brand/70">
+      <PersonAvatar name={name} size="sm" />
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">{name}</p>
     </div>
   );
 }
@@ -816,8 +790,9 @@ function SlotDragOverlay({ entry }: { entry: CrewingEntry }) {
 // The ✕ that takes someone off a seat. Always showing — a phone has no hover —
 // and a full finger-sized target on touch screens.
 const REMOVE_BTN =
-  "h-7 w-7 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 rounded-md flex items-center justify-center shrink-0 " +
-  "text-muted-foreground/70 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors";
+  // To a finger it's 44px tall without making the row any taller.
+  "h-7 w-7 pointer-coarse:-my-2 pointer-coarse:h-11 pointer-coarse:w-10 rounded-md flex items-center justify-center shrink-0 " +
+  "text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors print:hidden";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DraggableFilledSlot — a placed crew member that can be re-dragged to a new slot
@@ -864,15 +839,14 @@ function DraggableFilledSlot({
       {...(canEdit ? listeners : {})}
       {...(canEdit ? attributes : {})}
       className={`
-        flex-1 flex items-center gap-2 min-w-0 rounded-lg px-2 py-1.5
-        ${mine ? "bg-brand/10 ring-1 ring-inset ring-brand/40" : "bg-muted/40"}
+        flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1
+        ${mine ? "bg-brand-soft" : "bg-muted/70"}
         ${canEdit ? "cursor-grab active:cursor-grabbing touch-none" : ""}
         ${isDragging ? "opacity-40 ring-2 ring-brand/50" : ""}
       `}
     >
-      <div className="h-6 w-6 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
-        {initials(name)}
-      </div>
+      {/* A phone hasn't the width for both, and the name matters more. */}
+      <PersonAvatar name={name} size="xs" tone={mine ? "you" : "person"} className="max-sm:hidden print:hidden" />
       <div className="flex-1 min-w-0">
         <p className="flex items-center gap-1.5 text-sm font-medium leading-tight">
           {openQuals ? (
@@ -880,22 +854,22 @@ function DraggableFilledSlot({
               type="button"
               onClick={openQuals}
               title={`${name}: qualifications and profile`}
-              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline"
+              className="truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3 print:whitespace-normal"
             >
               {name}
             </button>
           ) : (
-            <span className="truncate">{name}</span>
+            <span className="truncate print:whitespace-normal">{name}</span>
           )}
-          {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
+          {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground @max-[19rem]:hidden print:hidden">You</span>}
         </p>
         {entry.is_change_of_shift && (
-          <span className="text-[9px] font-semibold text-amber-600 dark:text-amber-400">External / CoS</span>
+          <span className="text-[11px] font-medium text-warning">External / CoS</span>
         )}
         {isSick && (
-          <p className="text-[10px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 leading-tight mt-0.5">
-            <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-            <span className="truncate">Off sick — needs replacing</span>
+          <p className="mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive">
+            <AlertTriangle className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+            <span className="min-w-0">Off sick, needs replacing</span>
           </p>
         )}
         {/* Visible qualification warning — replaces the old tooltip-only
@@ -903,28 +877,26 @@ function DraggableFilledSlot({
             Still just a warning (not a block) — acting-up assignments
             happen and the WC needs to retain override. */}
         {qualWarning && (
-          <p className="text-[10px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 leading-tight mt-0.5">
-            <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-            <span className="min-w-0 truncate">{qualWarning}</span>
-            {openQuals && (
-              <button
-                type="button"
-                onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
-                onClick={openQuals}
-                className="ml-0.5 shrink-0 rounded px-1 py-px underline underline-offset-2 hover:bg-red-500/10 pointer-coarse:py-1"
-              >
-                Update
-              </button>
-            )}
+          <p className="mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive">
+            <AlertTriangle className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+            {/* "Update" follows the words, so a long reason takes two lines and not five. */}
+            <span className="min-w-0">
+              {qualWarning}
+              {openQuals && (
+                <button
+                  type="button"
+                  onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
+                  onClick={openQuals}
+                  className="tap ml-1.5 rounded underline underline-offset-2 hover:bg-red-500/10 print:hidden"
+                >
+                  Update
+                </button>
+              )}
+            </span>
           </p>
         )}
       </div>
       <CanteenToggle userId={entry.user_id} role={entry.user_system_role} />
-      {/* The row already names the seat in full; the chip stays short so it
-          never squeezes the person's name off a phone. */}
-      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap ${ROLE_BADGE[entry.crew_role]}`}>
-        {entry.crew_role === "baeco" ? "BA ECO" : slot.label}
-      </span>
       {canEdit && (
         <button
           onPointerDown={e => e.stopPropagation()} // prevent drag starting on remove button
@@ -941,129 +913,6 @@ function DraggableFilledSlot({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// InlinePicker — click-to-assign fallback (keyboard / accessibility)
-// ─────────────────────────────────────────────────────────────────────────────
-
-function InlinePicker({
-  roster,
-  alreadyAssignedIds,
-  isPending,
-  slotRole,
-  onAssign,
-  onCancel,
-}: {
-  roster: RosterMember[];
-  alreadyAssignedIds: Set<string>;
-  isPending: boolean;
-  /** Role the slot requires — drives qualification chips + sort order. */
-  slotRole: CrewRole;
-  onAssign: (userId: string | undefined, externalName: string | undefined) => void;
-  onCancel: () => void;
-}) {
-  const [mode,     setMode]     = useState<"roster" | "external">("roster");
-  const [userId,   setUserId]   = useState("");
-  const [extName,  setExtName]  = useState("");
-
-  useEffect(() => { setMode("roster"); setUserId(""); setExtName(""); }, []);
-
-  const qualLabel = qualLabelForRole(slotRole);
-
-  // Sort: qualified members first, then unqualified, then alpha within each
-  // group. This surfaces the "right" people at the top of the dropdown.
-  const available = roster
-    .filter(m => !alreadyAssignedIds.has(m.id))
-    .slice()
-    .sort((a, b) => {
-      const aq = memberMeetsSlotRole(a, slotRole);
-      const bq = memberMeetsSlotRole(b, slotRole);
-      // qual === null means no qual requirement — treat as qualified
-      const aOk = aq === null || aq === true;
-      const bOk = bq === null || bq === true;
-      if (aOk !== bOk) return aOk ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-  const valid     = mode === "roster" ? !!userId : extName.trim().length > 0;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 py-1.5 pl-1">
-      {mode === "roster" ? (
-        <Select value={userId} onValueChange={setUserId}>
-          <SelectTrigger className="h-8 text-xs w-60 min-w-0">
-            <SelectValue placeholder="Select person…" />
-          </SelectTrigger>
-          <SelectContent>
-            {!available.length && <SelectItem value="_none" disabled>All assigned</SelectItem>}
-            {available.map(m => {
-              const meets = memberMeetsSlotRole(m, slotRole);
-              // meets === null means no qual requirement for this slot
-              const unqual = meets === false;
-              return (
-                <SelectItem key={m.id} value={m.id}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={unqual ? "text-muted-foreground" : ""}>
-                      {m.name}{m.rank ? ` — ${m.rank}` : ""}
-                    </span>
-                    {unqual && qualLabel && (
-                      <span
-                        className="text-[9px] font-semibold px-1 py-px rounded bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-                        title={`Not ${qualLabel} qualified`}
-                      >
-                        ⚠ No {qualLabel}
-                      </span>
-                    )}
-                    {/* Compact qual summary chips — shown in muted colour so
-                        qualified members at a glance read "BA·LGV·OIC" style. */}
-                    {!unqual && (
-                      <span className="text-[9px] font-mono text-muted-foreground/70">
-                        {[
-                          m.ba && "BA",
-                          drivingShort(m),
-                          m.oic && "OIC",
-                        ].filter(Boolean).join(" · ")}
-                      </span>
-                    )}
-                  </span>
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-      ) : (
-        <Input aria-label="External name"
-          className="h-8 text-xs w-48 min-w-0"
-          placeholder="e.g. FF Jones (Blue Watch)"
-          value={extName}
-          onChange={e => setExtName(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && valid && onAssign(undefined, extName.trim())}
-          autoFocus
-        />
-      )}
-
-      <button
-        onClick={() => { setMode(m => m === "roster" ? "external" : "roster"); setUserId(""); setExtName(""); }}
-        className="tap text-[11px] text-amber-600 hover:underline dark:text-amber-400 whitespace-nowrap"
-      >
-        {mode === "roster" ? "+ External / CoS" : "← Roster"}
-      </button>
-
-      <div className="flex gap-1 ml-auto">
-        <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={onCancel} disabled={isPending}>
-          Cancel
-        </Button>
-        <Button
-          size="sm" className="h-7 px-2 text-xs gap-1"
-          disabled={!valid || isPending}
-          onClick={() => onAssign(mode === "roster" ? userId : undefined, mode === "external" ? extName.trim() : undefined)}
-        >
-          {isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-          Assign
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // SlotRow — one named role row inside an appliance card
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1071,15 +920,10 @@ function SlotRow({
   slotId,
   slot,
   entry,
-  roster,
-  alreadyAssignedIds,
   isActive,
   isDragActive,
   canEdit,
-  isPending,
   onActivate,
-  onDeactivate,
-  onAssign,
   onRemove,
   isLast,
   qualWarning,
@@ -1095,32 +939,24 @@ function SlotRow({
   slotId: string;
   slot: ApplianceSlot;
   entry: CrewingEntry | undefined;
-  roster: RosterMember[];
-  alreadyAssignedIds: Set<string>;
   isActive: boolean;
   isDragActive: boolean;
   canEdit: boolean;
-  isPending: boolean;
   onActivate: () => void;
-  onDeactivate: () => void;
-  onAssign: (userId: string | undefined, externalName: string | undefined) => void;
   onRemove: (id: number) => void;
   isLast: boolean;
   qualWarning?: string | null;
   dragQualifies?: boolean | null;
 }) {
-  const borderB = !isLast ? "border-b border-border/40" : "";
+  const borderB = !isLast ? "border-b border-border/60" : "";
 
-  const labelCls = `
-    text-xs font-semibold shrink-0 pt-2
-    ${slot.required ? "text-foreground/70" : "text-muted-foreground/50"}
-    w-[80px] sm:w-[108px]
-  `;
+  // As wide as the pumps' column can spare, so the crew's names fit beside it.
+  const labelCls = "w-[74px] shrink-0 self-center text-xs font-medium leading-tight text-muted-foreground @max-[19rem]:w-[58px] @md:w-[92px]";
 
   // ── Filled slot ──────────────────────────────────────────────────────────
   if (entry) {
     return (
-      <div className={`flex items-start gap-2 px-3 py-2 ${borderB} group`}>
+      <div className={`group mx-4 flex items-center gap-2 py-1.5 @max-[19rem]:gap-1.5 ${borderB}`}>
         <span className={labelCls}>{slot.label}</span>
         <DraggableFilledSlot
           entry={entry}
@@ -1137,7 +973,7 @@ function SlotRow({
   // ── Empty slot ────────────────────────────────────────────────────────────
   // (Choosing someone opens the PersonPicker dialog — see CrewingBoard.)
   return (
-    <div className={`flex items-start gap-2 px-3 py-2 ${borderB} ${isActive ? "bg-muted/40" : ""}`}>
+    <div className={`mx-4 flex items-center gap-2 py-1.5 @max-[19rem]:gap-1.5 ${borderB} ${isActive ? "bg-muted/40" : ""}`}>
       <span className={labelCls}>{slot.label}</span>
       <SlotDropZone
         id={slotId}
@@ -1165,9 +1001,7 @@ function ApplianceSlotsCard({
   activeSlotId,
   isDragActive,
   draggingMember,
-  addPending,
   onActivateSlot,
-  onDeactivateSlot,
   onSlotAssign,
   onRemove,
   planBySlot,
@@ -1187,9 +1021,7 @@ function ApplianceSlotsCard({
    *  whether the drag would meet its role requirement. Null when dragging
    *  an already-placed entry (re-move) or when no drag is active. */
   draggingMember: RosterMember | null;
-  addPending: boolean;
   onActivateSlot: (slotId: string) => void;
-  onDeactivateSlot: () => void;
   onSlotAssign: (slotId: string, userId: string | undefined, extName: string | undefined, role: CrewRole) => void;
   onRemove: (id: number) => void;
 }) {
@@ -1219,8 +1051,6 @@ function ApplianceSlotsCard({
   if (canEdit && hasAnyCrewed && !hasMassDeconCover) specialismWarnings.push("No Mass Decon operator");
   if (canEdit && hasAnyCrewed && !hasHookliftCover)  specialismWarnings.push("No Hooklift / Prime Mover operator");
 
-  const assignedInAppliance = new Set(entries.filter(e => e.user_id).map(e => e.user_id!));
-
   const reqCount  = slots.filter(s => s.required).length;
   const reqFilled = slotEntries.filter((e, i) => e && slots[i].required).length;
   const full      = reqFilled >= reqCount;
@@ -1231,25 +1061,21 @@ function ApplianceSlotsCard({
 
   // Amber "part crewed" is a cue for whoever crews it; read-only stays neutral.
   const part = canEdit && reqFilled > 0;
-  const borderCls = full
-    ? "border-green-400 dark:border-green-700"
-    : part
-    ? "border-amber-400 dark:border-amber-700"
-    : "border-border";
+  const [pump, pumpName] = APPLIANCE_LABELS[appliance].split(" — ");
 
   return (
-    <Card className={`gap-0 py-0 hover:translate-y-0 transition-colors ${borderCls}`}>
+    <Card className={`h-full gap-0 py-0 transition-colors ${part && !full ? "border-amber-500/50" : ""}`}>
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-brand shrink-0" />
-            <CardTitle className="text-sm font-semibold">{APPLIANCE_LABELS[appliance]}</CardTitle>
+            <Truck className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <CardTitle className="text-[15px]">{pump}<span className="ml-2 text-sm font-normal text-muted-foreground">{pumpName}</span></CardTitle>
           </div>
           <Badge
             variant="secondary"
             className={`text-xs tabular-nums shrink-0 ${
-              full ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400"
-                   : part ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400" : ""
+              full ? "bg-emerald-500/10 text-success"
+                   : part ? "bg-amber-500/10 text-warning" : ""
             }`}
           >
             {slotEntries.filter(Boolean).length} / {reqCount}
@@ -1257,15 +1083,15 @@ function ApplianceSlotsCard({
           </Badge>
         </div>
         {missingLabels.length > 0 && (
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1">
+          <p className="mt-1 flex items-center gap-1 text-[11px] text-warning">
             <AlertTriangle className="h-3 w-3 shrink-0" />
             Missing: {missingLabels.join(", ")}
           </p>
         )}
         {specialismWarnings.length > 0 && (
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1">
+          <p className="mt-1 flex items-center gap-1 text-[11px] text-warning">
             <AlertTriangle className="h-3 w-3 shrink-0" />
-            {specialismWarnings.join(" · ")}
+            {specialismWarnings.join(", ")}
           </p>
         )}
       </CardHeader>
@@ -1284,15 +1110,10 @@ function ApplianceSlotsCard({
               slotId={slotId}
               slot={slot}
               entry={slotEntries[idx]}
-              roster={roster}
-              alreadyAssignedIds={assignedInAppliance}
               isActive={activeSlotId === slotId}
               isDragActive={isDragActive}
               canEdit={canEdit}
-              isPending={addPending}
               onActivate={() => onActivateSlot(slotId)}
-              onDeactivate={onDeactivateSlot}
-              onAssign={(uid, ext) => onSlotAssign(slotId, uid, ext, slot.role)}
               onRemove={onRemove}
               isLast={idx === slots.length - 1}
               qualWarning={qualWarnings[idx]}
@@ -1315,32 +1136,13 @@ function ApplianceSlotsCard({
 // DetachedCard — free-form list, no slots
 // ─────────────────────────────────────────────────────────────────────────────
 
-function DetachedCard({
-  entries,
-  roster,
-  canEdit,
-  showPicker,
-  isPending,
-  isDragActive,
-  allAssignedIds,
-  onShowPicker,
-  onHidePicker,
-  onAssign,
-  onRemove,
-  me,
-}: {
+function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }: {
   /** The viewer's user id — their own line is highlighted. */
   me?: string;
   entries: CrewingEntry[];
-  roster: RosterMember[];
   canEdit: boolean;
-  showPicker: boolean;
-  isPending: boolean;
   isDragActive: boolean;
-  allAssignedIds: Set<string>;
-  onShowPicker: () => void;
-  onHidePicker: () => void;
-  onAssign: (uid: string | undefined, ext: string | undefined) => void;
+  onAdd: () => void;
   onRemove: (id: number) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -1355,18 +1157,18 @@ function DetachedCard({
 
   return (
     <div ref={setNodeRef}>
-    <Card className={`gap-0 py-0 hover:translate-y-0 border-dashed transition-all duration-150 ${
-      isHighlighted ? "border-amber-400 bg-amber-50/50 dark:bg-amber-900/10 shadow-md"
-      : isDropTarget ? "border-muted-foreground/50 bg-muted/20"
-      : "border-muted-foreground/30"
+    <Card className={`h-full gap-0 border-dashed py-0 transition-colors duration-150 ${
+      isHighlighted ? "border-amber-500 bg-amber-500/10 shadow-md"
+      : isDropTarget ? "border-input bg-muted/40"
+      : "border-border-strong bg-transparent shadow-none"
     }`}>
       <CardHeader className="pt-4 pb-2 px-4">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-            <MapPin className={`h-4 w-4 ${isHighlighted ? "text-amber-500" : ""}`} />
+            <MapPin className={`h-4 w-4 ${isHighlighted ? "text-warning" : ""}`} />
             Detached / Other
             {isDragActive && (
-              <span className={`text-[10px] font-normal ${isHighlighted ? "text-amber-600" : "text-muted-foreground/60"}`}>
+              <span className={`text-[10px] font-normal ${isHighlighted ? "text-warning" : "text-muted-foreground"}`}>
                 {isHighlighted ? "↓ Drop to record detachment" : "drag here to detach"}
               </span>
             )}
@@ -1375,23 +1177,21 @@ function DetachedCard({
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-4 space-y-1">
-        {entries.length === 0 && !showPicker && (
-          <p className="text-xs text-muted-foreground/50 italic py-1">No detached crew</p>
+        {entries.length === 0 && (
+          <p className="py-1 text-xs text-muted-foreground">Nobody is detached.</p>
         )}
         {entries.map(e => {
           const name = e.user_name ?? e.external_name ?? "Unknown";
           const mine = !!me && e.user_id === me;
           return (
-            <div key={e.id} className={`flex items-center gap-2 py-1 px-2 rounded-lg group ${mine ? "bg-brand/10 ring-1 ring-inset ring-brand/40" : "bg-muted/30"}`}>
-              <div className="h-6 w-6 rounded-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
-                {initials(name)}
-              </div>
+            <div key={e.id} className={`flex items-center gap-2 py-1 px-2 rounded-lg group ${mine ? "bg-brand-soft" : "bg-muted/70"}`}>
+              <PersonAvatar name={name} size="xs" className="print:hidden" />
               <span className="text-sm flex-1 min-w-0 flex items-center gap-1.5">
                 <span className="truncate">{name}</span>
-                {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">You</span>}
+                {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground print:hidden">You</span>}
               </span>
               {e.is_change_of_shift && (
-                <Badge variant="outline" className="text-[9px] py-0 px-1 border-amber-400 text-amber-600 shrink-0">CoS</Badge>
+                <Badge variant="outline" className="text-[9px] py-0 px-1 border-amber-500/30 text-warning shrink-0">CoS</Badge>
               )}
               {canEdit && (
                 <button
@@ -1406,22 +1206,10 @@ function DetachedCard({
             </div>
           );
         })}
-        {showPicker && (
-          <div className="pt-2 border-t border-border/40">
-            <InlinePicker
-              roster={roster}
-              alreadyAssignedIds={allAssignedIds}
-              isPending={isPending}
-              slotRole="detached"
-              onAssign={onAssign}
-              onCancel={onHidePicker}
-            />
-          </div>
-        )}
-        {canEdit && !showPicker && (
-          <Button variant="ghost" size="sm" className="mt-1 w-full h-7 text-xs text-muted-foreground gap-1.5" onClick={onShowPicker}>
-            <Plus className="h-3.5 w-3.5" />
-            Add Detached / Other
+        {canEdit && (
+          <Button variant="ghost" size="sm" className="mt-1 w-full text-muted-foreground print:hidden" onClick={onAdd}>
+            <Plus />
+            Record a detachment
           </Button>
         )}
       </CardContent>
@@ -1478,7 +1266,7 @@ const followFinger: Modifier = ({ transform, activatorEvent }) => {
 };
 
 /** Roster rows: one column beside the pumps; two across on a wider phone screen. */
-const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
+const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 print:grid-cols-3 print:[&>*]:break-inside-avoid";
 
 function RosterPanel({
   roster,
@@ -1488,6 +1276,7 @@ function RosterPanel({
   adjustmentByUserId,
   h4hCovers,
   inboundCovers,
+  problem,
   isLoading,
   watch,
   canEdit,
@@ -1507,6 +1296,8 @@ function RosterPanel({
   adjustmentByUserId: Map<string, ShiftAdjType>;
   h4hCovers: { name: string; userId?: string; kind: CoverKind }[];
   inboundCovers: { name: string; userId: string; type: "flexi_payback" | "orange_day" | "overtime"; shiftDayNight?: "Day" | "Night"; watchUnit: string }[];
+  /** Said above the list when it, or who's off, didn't load. */
+  problem?: ReactNode;
   isLoading: boolean;
   watch: string;
   canEdit: boolean;
@@ -1537,26 +1328,27 @@ function RosterPanel({
   const adjusted   = roster.filter(m => adjustmentByUserId.has(m.id));
 
   return (
-    <Card className="gap-0 py-0 hover:translate-y-0 md:sticky md:top-[4.5rem] md:flex md:max-h-[calc(100dvh-5.5rem)] md:flex-col">
+    <Card className="gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col print:static print:block print:max-h-none">
       <CardHeader className="pt-4 pb-3 px-4 shrink-0">
-        <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <Users className="h-4 w-4 text-brand" />
-          {watch} Watch Roster
+        <CardTitle className="flex items-center gap-2 text-[15px]">
+          <Users className="h-4 w-4 text-muted-foreground" />
+          {watch} Watch roster
           {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
         </CardTitle>
         {canEdit && (
-          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+          <p className="mt-1 text-xs text-muted-foreground print:hidden">
             Drag onto a seat, or tap then tap a seat
           </p>
         )}
       </CardHeader>
 
-      <CardContent className="px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+      <CardContent className="px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain print:overflow-visible print:[&>*]:break-inside-avoid">
+        {problem}
         {isLoading ? (
           <div className={ROSTER_LIST}>
             {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-11 w-full rounded-lg" />)}
           </div>
-        ) : roster.length === 0 ? (
+        ) : roster.length === 0 ? problem ? null : (
           <div className="text-center py-4">
             <Users className="h-7 w-7 text-muted-foreground/30 mx-auto mb-2" />
             <p className="text-xs text-muted-foreground">No {watch} Watch members found</p>
@@ -1567,7 +1359,7 @@ function RosterPanel({
             {/* Unassigned tiles */}
             {unassigned.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Available ({unassigned.length})
                 </p>
                 <div className={ROSTER_LIST}>
@@ -1587,7 +1379,7 @@ function RosterPanel({
             {/* Assigned tiles */}
             {assigned.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Assigned ({assigned.length})
                 </p>
                 <div className={ROSTER_LIST}>
@@ -1601,7 +1393,7 @@ function RosterPanel({
             {/* Absent tiles */}
             {absent.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Absent ({absent.length})
                 </p>
                 <div className={ROSTER_LIST}>
@@ -1615,8 +1407,8 @@ function RosterPanel({
             {/* Shift adjustment tiles (Flexi / Training / H4H Away) */}
             {adjusted.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  Shift Adjusted ({adjusted.length})
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  Not on this shift ({adjusted.length})
                 </p>
                 <div className={ROSTER_LIST}>
                   {adjusted.map(m => (
@@ -1635,8 +1427,8 @@ function RosterPanel({
                 watch, covering a member of THIS watch who is off). */}
             {h4hCovers.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  H4H / TOIL Cover ({h4hCovers.length})
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  H4H / TOIL cover ({h4hCovers.length})
                 </p>
                 <div className={ROSTER_LIST}>
                   {h4hCovers.map((cover, i) => {
@@ -1649,7 +1441,7 @@ function RosterPanel({
                           assignedEntry={assignedByUserId.get(cover.userId)}
                           isAbsent={absentIds.has(cover.userId)}
                           isPending={pendingAssignIds.has(cover.userId)}
-                          tag={{ label: `${cover.kind} Cover`, cls: "text-purple-600" }}
+                          tag={{ label: `${cover.kind} cover`, cls: "text-purple-700 dark:text-purple-300" }}
                           {...tapProps(cover.userId)}
                         />
                       );
@@ -1674,16 +1466,16 @@ function RosterPanel({
             {/* Inbound cover (Flexi Payback / Orange Day — person from another watch covering this watch) */}
             {inboundCovers.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  Extra Cover ({inboundCovers.length})
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  Extra cover ({inboundCovers.length})
                 </p>
-                <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
+                <p className="mb-2 text-[11px] text-muted-foreground print:hidden">Drag onto a seat, or tap then tap a seat</p>
                 <div className={ROSTER_LIST}>
                   {inboundCovers.map((cover) => {
                     const isOrange = cover.type === "orange_day";
                     const isOvertime = cover.type === "overtime";
                     const label    = INBOUND_LABEL[cover.type];
-                    const textCls  = isOvertime ? "text-sky-600" : isOrange ? "text-orange-600" : "text-teal-600";
+                    const textCls  = isOvertime ? "text-sky-700 dark:text-sky-300" : isOrange ? "text-orange-700 dark:text-orange-300" : "text-teal-700 dark:text-teal-300";
                     return (
                       <DraggableTile
                         key={cover.userId}
@@ -1691,7 +1483,7 @@ function RosterPanel({
                         assignedEntry={assignedByUserId.get(cover.userId)}
                         isAbsent={absentIds.has(cover.userId)}
                         isPending={pendingAssignIds.has(cover.userId)}
-                        tag={{ label: `${label} · ${cover.watchUnit}`, cls: textCls }}
+                        tag={{ label: `${label}, ${cover.watchUnit}`, cls: textCls }}
                         {...tapProps(cover.userId)}
                       />
                     );
@@ -1704,24 +1496,19 @@ function RosterPanel({
 
         {/* Skill legend */}
         {roster.length > 0 && (
-          <div className="pt-2 border-t border-border/40">
-            <p className="text-[10px] text-muted-foreground flex flex-wrap gap-2">
-              <span className="font-semibold text-warning">BA</span>
-              <span className="font-semibold text-success">PRPS</span>
-              <span className="font-semibold text-blue-500">Driver = passed ERD</span>
-              <span className="font-semibold text-amber-600">Hooklift</span>
-            </p>
+          <div className="pt-2 border-t border-border/40 print:hidden">
+            <p className="text-[11px] text-muted-foreground">A Driver has passed ERD.</p>
           </div>
         )}
 
         {/* Pending external tiles */}
         {pendingExternal.length > 0 && (
           <div>
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
               External / CoS ({pendingExternal.length})
             </p>
             {canEdit && pendingExternal.some(p => !extPlacedOn.has(p.tempId)) && (
-              <p className="text-[10px] text-muted-foreground mb-2">Tap, then tap a seat — or drag</p>
+              <p className="mb-2 text-[11px] text-muted-foreground print:hidden">Drag onto a seat, or tap then tap a seat</p>
             )}
             <div className={ROSTER_LIST}>
               {pendingExternal.map(p => (
@@ -1743,11 +1530,11 @@ function RosterPanel({
 
       {/* External / CoS — outside the scrolling list, so it's always there */}
       {canEdit && (
-        <div className="shrink-0 border-t border-border/60 px-4 py-3">
+        <div className="shrink-0 border-t border-border/60 px-4 py-3 print:hidden">
           <Button
             variant="outline"
             size="sm"
-            className="w-full gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-700 dark:hover:bg-amber-950/30"
+            className="w-full"
             onClick={onExternalClick}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -1756,266 +1543,6 @@ function RosterPanel({
         </div>
       )}
     </Card>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ExternalDialog — add crew from another watch / station
-// Supports two modes:
-//   "roster"   — pick a real person from another watch's roster (links to their profile)
-//   "freetext" — type a name manually (for external stations / agency staff)
-// ─────────────────────────────────────────────────────────────────────────────
-
-function ExternalDialog({
-  open,
-  onClose,
-  onAdd,
-  currentWatch,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onAdd: (userId: string | undefined, name: string | undefined, isCoS: boolean, fromWatch?: string) => void;
-  currentWatch: string;
-}) {
-  const [mode,          setMode]         = useState<"roster" | "freetext">("roster");
-  const [selectedWatch, setSelectedWatch] = useState<string>("");
-  const [userId,        setUserId]        = useState("");
-  const [name,          setName]          = useState("");
-
-  // Other watches the user can borrow from
-  const otherWatches = WATCHES.filter(w => w !== currentWatch);
-
-  // Fetch that watch's roster when selected
-  const { data: otherRosterData, isLoading: rosterLoading } = useQuery({
-    queryKey: ["crewing-roster", selectedWatch],
-    queryFn:  () => backend.crewing.roster({ watch: selectedWatch }),
-    enabled:  mode === "roster" && !!selectedWatch,
-  });
-  const otherRoster = otherRosterData?.members ?? [];
-
-  const valid =
-    mode === "roster"
-      ? !!selectedWatch && !!userId
-      : name.trim().length > 0;
-
-  const reset = () => {
-    setMode("roster"); setSelectedWatch(""); setUserId(""); setName("");
-  };
-
-  const handleAdd = () => {
-    if (!valid) return;
-    if (mode === "roster") {
-      const member = otherRoster.find(m => m.id === userId);
-      onAdd(userId, member?.name, true, selectedWatch);
-    } else {
-      onAdd(undefined, name.trim(), false);
-    }
-    reset();
-  };
-
-  const handleClose = () => { reset(); onClose(); };
-
-  return (
-    <Dialog open={open} onOpenChange={v => !v && handleClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Add External / Change of Shift</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 pt-1">
-
-          {/* Mode toggle */}
-          <div className="flex rounded-md border overflow-hidden text-xs bg-border gap-px">
-            <button
-              onClick={() => { setMode("roster"); setName(""); }}
-              className={`flex-1 py-2 font-medium transition-colors ${
-                mode === "roster" ? "bg-brand text-brand-foreground" : "bg-background text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              From Another Watch
-            </button>
-            <button
-              onClick={() => { setMode("freetext"); setSelectedWatch(""); setUserId(""); }}
-              className={`flex-1 py-2 font-medium transition-colors ${
-                mode === "freetext" ? "bg-amber-600 text-white" : "bg-background text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              Free-text / External
-            </button>
-          </div>
-
-          {/* ── Roster mode ── */}
-          {mode === "roster" && (
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs">Watch</Label>
-                <Select
-                  value={selectedWatch}
-                  onValueChange={v => { setSelectedWatch(v); setUserId(""); }}
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Select watch…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {otherWatches.map(w => (
-                      <SelectItem key={w} value={w}>{w} Watch</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {selectedWatch && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Person</Label>
-                  <Select value={userId} onValueChange={setUserId} disabled={rosterLoading || !otherRoster.length}>
-                    <SelectTrigger className="h-9">
-                      {rosterLoading
-                        ? <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Loading…</span>
-                        : <SelectValue placeholder={otherRoster.length ? "Select person…" : "No members found"} />
-                      }
-                    </SelectTrigger>
-                    <SelectContent>
-                      {otherRoster.map(m => (
-                        <SelectItem key={m.id} value={m.id}>
-                          {m.name}{m.rank ? ` — ${m.rank}` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-[11px] text-muted-foreground">
-                    Covers as Change of Shift — linked to their profile. Then tap a seat to put them in.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── Free-text mode ── */}
-          {mode === "freetext" && (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Name</Label>
-              <Input aria-label="Name"
-                placeholder="e.g. FF Jones (Blue Watch)"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && valid && handleAdd()}
-                autoFocus
-              />
-              <p className="text-[11px] text-muted-foreground">
-                For external stations or agency staff not in the system
-              </p>
-            </div>
-          )}
-
-          <div className="flex gap-2 pt-1">
-            <Button variant="outline" className="flex-1" onClick={handleClose}>Cancel</Button>
-            <Button className="flex-1 gap-1.5" onClick={handleAdd} disabled={!valid}>
-              <Plus className="h-3.5 w-3.5" />
-              Add to the board
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DetachmentModal — confirm destination + reason when dragging to detached zone
-// ─────────────────────────────────────────────────────────────────────────────
-
-const DETACHMENT_REASONS = [
-  "Operational cover",
-  "Mutual aid",
-  "Training",
-  "Secondment",
-  "Special duty",
-  "Other",
-];
-
-function DetachmentModal({
-  open,
-  name,
-  shiftDate,
-  isPending,
-  onConfirm,
-  onCancel,
-}: {
-  open: boolean;
-  name: string;
-  shiftDate: string;
-  isPending: boolean;
-  onConfirm: (toStation: string, reason: string, notes: string) => void;
-  onCancel: () => void;
-}) {
-  const [toStation, setToStation] = useState("");
-  const [reason,    setReason]    = useState("Operational cover");
-  const [notes,     setNotes]     = useState("");
-
-  // Reset fields whenever the modal opens
-  useEffect(() => {
-    if (open) { setToStation(""); setReason("Operational cover"); setNotes(""); }
-  }, [open]);
-
-  const valid = toStation.trim().length > 0;
-
-  return (
-    <Dialog open={open} onOpenChange={v => { if (!v) onCancel(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-warning" />
-            Record Detachment
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 pt-1">
-          <p className="text-sm text-muted-foreground">
-            Recording <span className="font-medium text-foreground">{name}</span> as detached on{" "}
-            <span className="font-medium text-foreground">{format(parseISO(shiftDate), "dd MMM yyyy")}</span>.
-          </p>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Detached to (station)</Label>
-            <Input aria-label="Detached to (station)"
-              placeholder="e.g. Stn 08 — Tollcross"
-              value={toStation}
-              onChange={e => setToStation(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && valid && onConfirm(toStation, reason, notes)}
-              autoFocus
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Reason</Label>
-            <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {DETACHMENT_REASONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Notes <span className="text-muted-foreground/60">(optional)</span></Label>
-            <Input aria-label="Notes"
-              placeholder="Any additional context…"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-            />
-          </div>
-
-          <div className="flex gap-2 pt-1">
-            <Button variant="outline" className="flex-1" onClick={onCancel} disabled={isPending}>Cancel</Button>
-            <Button
-              className="flex-1 gap-1.5 bg-amber-600 hover:bg-amber-700"
-              onClick={() => onConfirm(toStation, reason, notes)}
-              disabled={!valid || isPending}
-            >
-              {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
-              Record &amp; Assign
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -2049,7 +1576,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const [shiftType,      setShiftType]      = useState<ShiftType>(asked?.shiftType ?? smartDefaults.shiftType);
   const [watch,          setWatch]          = useState<string>(asked && askedWatch && hasRotaConfig(askedWatch) ? askedWatch : userWatch);
   const [activeSlotId,   setActiveSlotId]   = useState<string | null>(null);
-  const [showDetached,   setShowDetached]   = useState(false);
   const [showExtDialog,  setShowExtDialog]  = useState(false);
   const [autoOpen,       setAutoOpen]       = useState(false);
   const [autoBusy,       setAutoBusy]       = useState(false);
@@ -2065,7 +1591,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // Detachment modal — opened when a tile is dropped onto the detached zone
   const [pendingDetach,  setPendingDetach]  = useState<{ member?: RosterMember; entry?: CrewingEntry } | null>(null);
   // "Copy last" replaces the whole board, so it asks first when there's anyone on it.
-  const [copyAsk,        setCopyAsk]        = useState(false);
+  const confirm = useConfirm();
 
   // Pending external tiles waiting to be dragged onto a slot
   // Crew added with "External / CoS", per board, kept on this device.
@@ -2103,36 +1629,50 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const crewingKey = ["crewing", watch, shiftDate, shiftType];
 
   // ── Queries ───────────────────────────────────────────────────────────────
-  const { data: crewingData, isLoading: crewingLoading } = useQuery({
+  const crewingQ = useQuery({
     queryKey: crewingKey,
     queryFn: () => backend.crewing.list({ watch, shift_date: shiftDate, shift_type: shiftType }),
     enabled: !!watch,
   });
 
-  const { data: rosterData, isLoading: rosterLoading } = useQuery({
+  const rosterQ = useQuery({
     queryKey: ["crewing-roster", watch],
     queryFn: () => backend.crewing.roster({ watch }),
     enabled: !!watch,
   });
 
-  const { data: absenceData } = useQuery({
+  const absenceQ = useQuery({
     queryKey: ["absences-date", shiftDate],
     queryFn: () => backend.absence.list({ status: "approved" as any, start_date: shiftDate, end_date: shiftDate, limit: 200 }),
     retry: false,
   });
 
-  const { data: shiftAdjData } = useQuery({
+  const adjQ = useQuery({
     queryKey: ["shift-adjustments", watch, shiftDate],
     queryFn: () => backend.shift_adjustments.list({ watch_unit: watch, start_date: shiftDate, end_date: shiftDate }),
     retry: false,
   });
 
-  const { data: inboundAdjData } = useQuery({
+  const inboundQ = useQuery({
     queryKey: ["shift-adjustments-inbound", watch, shiftDate],
     queryFn: () => backend.shift_adjustments.list({ covering_watch: watch, start_date: shiftDate, end_date: shiftDate }),
     enabled: !!watch,
     retry: false,
   });
+  const sickOnQ = useSickOn(shiftDate);
+
+  // On a bad signal the board isn't empty, it's unknown: no seats are drawn,
+  // nothing is offered to fill them, and until who's off is in too nobody is
+  // put forward as free.
+  const boardIn = !!crewingQ.data;
+  const offs = [absenceQ, adjQ, inboundQ, sickOnQ];
+  const known = boardIn && !!rosterQ.data && offs.every(q => q.data);
+  // Said wherever people are picked from: the side list and a seat's own.
+  const crewLoading = [rosterQ, ...offs].some(q => q.isLoading && !didntLoad(q));
+  const crewProblem =
+    didntLoad(rosterQ) ? <DidntLoad what={`${watch} Watch`} of={rosterQ} />
+      : didntLoad(...offs) ? <DidntLoad what="Who's off" so="so someone here may not be free" of={offs} />
+        : null;
 
   // A firefighter's own shifts — why they're off, where they're detached to,
   // an extra they're in for — for the "your seat" line. Same cache as Home.
@@ -2157,7 +1697,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     onSuccess: () => {
       refreshBoard();
       setActiveSlotId(null);
-      setShowDetached(false);
+      setPendingDetach(null);
       setShowExtDialog(false);
     },
     onError: (_err, req) => {
@@ -2169,7 +1709,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           return next;
         });
       }
-      toast({ title: "Error", description: "Failed to add crew member.", variant: "destructive" });
+      toast({ title: "They didn't go on the board", description: "Check your connection and try again.", variant: "destructive" });
     },
     onSettled: (_data, _err, req) => {
       // Always clear pending after query refetch completes
@@ -2186,7 +1726,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const removeMut = useMutation({
     mutationFn: (id: number) => backend.crewing.remove(id),
     onSuccess: () => refreshBoard(),
-    onError: () => toast({ title: "Error", description: "Failed to remove crew member.", variant: "destructive" }),
+    onError: () => toast({ title: "They're still on the board", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   // Move a placed entry to a different slot (remove old → add to new)
@@ -2196,7 +1736,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       return backend.crewing.add(addReq);
     },
     onSuccess: () => refreshBoard(),
-    onError: () => toast({ title: "Error", description: "Failed to move crew member.", variant: "destructive" }),
+    // It comes off one seat, then goes on the other, so it may have stopped half-way.
+    onError: () => {
+      refreshBoard();
+      toast({ title: "The move didn't finish", description: "Check the board. They may need putting back on.", variant: "destructive" });
+    },
   });
 
   // Record a detachment event + add crewing entry in one go
@@ -2237,9 +1781,9 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       refreshBoard();
       qc.invalidateQueries({ queryKey: ["detachments-rota"] });
       setPendingDetach(null);
-      toast({ title: "Detachment recorded", description: "Crew member added to detached list and detachment logged." });
+      toast({ title: "Detachment recorded", description: "It's on the board, and it counts on the detachment rota." });
     },
-    onError: () => toast({ title: "Error", description: "Failed to record detachment.", variant: "destructive" }),
+    onError: () => toast({ title: "It didn't save", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   const copyMut = useMutation({
@@ -2247,17 +1791,17 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     onSuccess: (data) => {
       refreshBoard();
       if (!data.entries.length) {
-        toast({ title: "No previous shift found", description: "No earlier crewing record to copy from." });
+        toast({ variant: "info", title: "Nothing to copy", description: `There's no earlier ${shiftType} with a crew on it.` });
       } else {
-        toast({ title: "Crewing copied", description: `Copied ${data.entries.length} crew from the last ${shiftType} shift.` });
+        toast({ title: "Crew copied", description: `${data.entries.length} from the last ${shiftType}.` });
       }
     },
-    onError: () => toast({ title: "Error", description: "Failed to copy previous crewing.", variant: "destructive" }),
+    onError: () => toast({ title: "It didn't copy", description: "Check your connection and try again.", variant: "destructive" }),
   });
 
   // ── Derived data ──────────────────────────────────────────────────────────
-  const entries  = crewingData?.entries ?? [];
-  const roster   = rosterData?.members  ?? [];
+  const entries  = crewingQ.data?.entries ?? [];
+  const roster   = rosterQ.data?.members  ?? [];
 
   const b10p1    = entries.filter(e => e.appliance === "b10p1");
   const b10p2    = entries.filter(e => e.appliance === "b10p2");
@@ -2293,7 +1837,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // "Your seat" — read-only viewers (firefighters) only; managers are
   // building the board, not reading it.
   const seatLine = useMemo(() => {
-    if (canEdit || !me || crewingLoading) return null;
+    if (canEdit || !me || !boardIn) return null;
     let seat: BoardSeat = null;
     for (const appl of ["b10p1", "b10p2"] as const) {
       const slots = APPLIANCE_SLOTS[appl];
@@ -2311,18 +1855,17 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       // Days start at 08:00, nights at 18:00.
       started: Date.now() >= new Date(`${shiftDate}T${shiftType.includes("Night") ? "18" : "08"}:00:00`).getTime(),
     });
-  }, [canEdit, me, crewingLoading, entries, myShifts.data, shiftDate, shiftType, watch, user?.watch_unit]);
+  }, [canEdit, me, boardIn, entries, myShifts.data, shiftDate, shiftType, watch, user?.watch_unit]);
 
-  const { data: sickOn } = useSickOn(shiftDate);
-  const sickIds = sickOn?.ids;
+  const sickIds = sickOnQ.data?.ids;
 
   const absentIds = useMemo(() => {
     const ids = new Set<string>(sickIds ?? []);
-    (absenceData?.absences ?? []).forEach((a: any) => {
+    (absenceQ.data?.absences ?? []).forEach((a: any) => {
       if (a.status === "approved") ids.add(a.firefighter_id ?? a.user_id ?? "");
     });
     return ids;
-  }, [absenceData, sickIds]);
+  }, [absenceQ.data, sickIds]);
 
   // Day vs Night for the currently-displayed shift. shiftType is one of
   // "1st Day" / "2nd Day" / "1st Night" / "2nd Night" — we only care
@@ -2340,7 +1883,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   const adjustmentByUserId = useMemo(() => {
     const map = new Map<string, ShiftAdjType>();
-    (shiftAdjData?.adjustments ?? [])
+    (adjQ.data?.adjustments ?? [])
       .filter(adjMatchesShift)
       .forEach((a: any) => {
         // Only outbound types (flexi, training, h4h, toil) remove the
@@ -2353,7 +1896,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         }
       });
     return map;
-  }, [shiftAdjData, currentShiftDN]);
+  }, [adjQ.data, currentShiftDN]);
 
   // Cover people for THIS watch — H4H + TOIL share this section because
   // they're conceptually identical (someone off this watch, someone else
@@ -2369,7 +1912,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const h4hCovers = useMemo(() => {
     const seen = new Set<string>();
     const result: { name: string; userId?: string; kind: CoverKind }[] = [];
-    for (const a of (shiftAdjData?.adjustments ?? []) as any[]) {
+    for (const a of (adjQ.data?.adjustments ?? []) as any[]) {
       if (!adjMatchesShift(a)) continue;
       if (a.type !== "h4h" && a.type !== "toil") continue;
       if (!a.covering_name && !a.covering_user_id) continue;
@@ -2383,7 +1926,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       });
     }
     return result;
-  }, [shiftAdjData, currentShiftDN]);
+  }, [adjQ.data, currentShiftDN]);
 
   // Inbound covers (flexi_payback / orange_day) — people covering this
   // watch from another watch. Deduped by user_id for the same reason.
@@ -2396,7 +1939,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       shiftDayNight: "Day" | "Night" | undefined;
       watchUnit: string;
     }[] = [];
-    for (const a of (inboundAdjData?.adjustments ?? []) as any[]) {
+    for (const a of (inboundQ.data?.adjustments ?? []) as any[]) {
       if (!adjMatchesShift(a)) continue;
       if (!a.user_id) continue;
       // Overtime with your own watch: you're on its roster already.
@@ -2412,7 +1955,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       });
     }
     return result;
-  }, [inboundAdjData, currentShiftDN]);
+  }, [inboundQ.data, currentShiftDN]);
 
   // ── People on this board who aren't on the watch's roster ───────────────
   // Someone added from another watch, an H4H / TOIL cover, extra cover.
@@ -2442,7 +1985,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       if (p.userId) add(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
     }
     for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, `${c.kind} cover`, false);
-    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]} · ${c.watchUnit}`, false, c.watchUnit);
+    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, false, c.watchUnit);
     return out;
   }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);
   const boardMembers = useMemo(() => [...roster, ...[...extras.values()].map(x => x.member)], [roster, extras]);
@@ -2482,7 +2025,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   // Empty seats on both pumps, and auto-crew's proposal for them — the same
   // proposal shows as the one-tap suggestion in each empty seat.
-  const { openSeats, plan, planBySlot } = useMemo(() => {
+  const { plan, planBySlot } = useMemo(() => {
     const seats: Seat[] = [];
     (["b10p1", "b10p2"] as const).forEach(appl => {
       APPLIANCE_SLOTS[appl].forEach((slot, idx) => {
@@ -2492,15 +2035,15 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         }
       });
     });
-    const free = boardMembers.filter(m => !unavailable.has(m.id));
+    const free = known ? boardMembers.filter(m => !unavailable.has(m.id)) : [];
     const p = suggestCrew(seats, free);
     const bySlot = new Map<string, RosterMember>();
     p.picks.forEach(({ seat, member }) => {
       const m = memberById.get(member.id);
       if (m) bySlot.set(seat.key, m);
     });
-    return { openSeats: seats, plan: p, planBySlot: bySlot };
-  }, [boardMembers, memberById, unavailable, slotEntryMap]);
+    return { plan: p, planBySlot: bySlot };
+  }, [known, boardMembers, memberById, unavailable, slotEntryMap]);
 
   const applyAutoCrew = async () => {
     setAutoBusy(true);
@@ -2520,7 +2063,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     setAutoOpen(false);
     toast({
       title: `Crewed ${ok} seat${ok === 1 ? "" : "s"}`,
-      description: ok < plan.picks.length ? `${plan.picks.length - ok} couldn't be added — check the board.` : "Swap anyone by dragging, or remove with ✕.",
+      description: ok < plan.picks.length ? `${plan.picks.length - ok} couldn't be added, so check the board.` : "Swap anyone by dragging them, or take them off with the X.",
     });
   };
 
@@ -2585,27 +2128,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       // Prevent double-assign if the mutation is still in flight
       if (allAssignedIds.has(member.id)) return;
 
-      if ((meta.role === "ba" || meta.role === "baeco") && !member.ba) {
-        toast({
-          title: "BA qualification warning",
-          description: `${member.name} is not BA qualified for this slot. Review before turnout.`,
-          action: updateAction(member, seatWarning(member, meta.role)),
-        });
-      } else if (meta.role === "driver" && !isDriver(member)) {
-        toast({
-          title: "Driver qualification warning",
-          description: member.driver_lgv
-            ? `${member.name} has passed LGV but not ERD yet, so isn't a Driver. Review before turnout.`
-            : `${member.name} isn't a Driver (hasn't passed ERD). Review before turnout.`,
-          action: updateAction(member, seatWarning(member, meta.role)),
-        });
-      } else if (meta.role === "oic" && !canTakeCharge(member)) {
-        toast({
-          title: "OIC qualification warning",
-          description: `${member.name} is not OIC qualified for this slot. Review before turnout.`,
-          action: updateAction(member, seatWarning(member, meta.role)),
-        });
-      }
+      warnIfUnqualified(member.id, meta.role);
       addMut.mutate({
         watch, shift_date: shiftDate, shift_type: shiftType,
         appliance: meta.appliance, crew_role: meta.role,
@@ -2664,7 +2187,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
     // No tap selection → open the inline picker as before.
     setActiveSlotId(slotId);
-    setShowDetached(false);
   };
 
   const handleSlotAssign = (
@@ -2686,12 +2208,12 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   const warnIfUnqualified = (userId: string, role: CrewRole) => {
     const member = memberById.get(userId);
-    const qual = qualLabelForRole(role);
-    if (member && qual && memberMeetsSlotRole(member, role) === false) {
-      const why = seatWarning(member, role);
+    const why = member && seatWarning(member, role);
+    if (member && why) {
       toast({
-        title: `${role === "driver" ? "Driver" : qual} qualification warning`,
-        description: `${member.name}: ${why ?? `not ${qual} qualified`}. Review before turnout.`,
+        variant: "warning",
+        title: "Check this seat before turnout",
+        description: `${member.name}: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`,
         // Their record is updated by their own watch's managers.
         action: rosterIds.has(member.id) ? updateAction(member, why) : undefined,
       });
@@ -2734,6 +2256,29 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     if (!already) setPendingExternal(prev => [...prev, ext]);
     // Ready to place: the banner says "tap an empty slot".
     if (!(ext.userId && allAssignedIds.has(ext.userId))) setTapSelectedId(extTapId(ext.tempId));
+  };
+
+  /** Off to another station: the box says where, and who if nobody was dropped on the list. */
+  const handleDetach = ({ userId, name, toStation, reason, notes }: Detachment) => {
+    const member = pendingDetach?.member ?? (userId ? memberById.get(userId) : undefined);
+    const entry  = pendingDetach?.entry;
+    if (!member && !entry) {
+      // Only a name: there's no profile to log a detachment against.
+      addMut.mutate({
+        watch, shift_date: shiftDate, shift_type: shiftType, appliance: "detached", crew_role: "detached",
+        external_name: name, is_change_of_shift: true,
+      });
+      return;
+    }
+    detachMut.mutate({
+      firefighterId:   member?.id ?? entry?.user_id ?? "",
+      firefighterName: member?.name ?? entry?.user_name ?? entry?.external_name ?? "Unknown",
+      toStation,
+      reason,
+      notes,
+      userId:       member?.id ?? entry?.user_id ?? undefined,
+      externalName: entry?.external_name         ?? undefined,
+    });
   };
 
   const dismissExternal = (tempId: string) => {
@@ -2782,10 +2327,10 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           to the appliance card and tap a slot to drop them in.  Tapping
           Cancel clears the selection. */}
       {canEdit && tapSelectedMember && (
-        <div className="sticky top-16 z-20 md:top-20 mx-auto max-w-sm mb-3">
+        <div className="sticky top-[calc(var(--topbar)+0.5rem)] z-20 mx-auto mb-3 max-w-sm">
           <div className="flex items-center gap-3 rounded-full bg-brand text-brand-foreground shadow-lg px-4 py-2.5">
             <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0">
-              {initials(tapSelectedMember.name)}
+              {initialsOf(tapSelectedMember.name)}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold truncate">{tapSelectedMember.name}</p>
@@ -2818,7 +2363,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           isNow={(() => { const d = getNowShift(watch); return d.shiftDate === shiftDate && d.shiftType === shiftType; })()}
           onNow={() => { const d = getNowShift(watch); setShiftDate(d.shiftDate); setShiftType(d.shiftType); setTapSelectedId(null); }}
           canEdit={canEdit}
-          onCopy={() => (entries.length > 0 ? setCopyAsk(true) : copyMut.mutate())}
+          ready={boardIn}
+          onCopy={async () => {
+            const n = entries.length;
+            if (n === 0 || (await confirm({ title: "Replace this board?", body: `This takes off the ${n === 1 ? "1 person" : `${n} people`} on it and puts in the crew from the last ${shiftType} shift.`, yes: "Replace it" }))) copyMut.mutate();
+          }}
           copyPending={copyMut.isPending}
           onAutoCrew={() => setAutoOpen(true)}
           openSeats={plan.picks.length}
@@ -2866,7 +2415,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         {seatLine && <MySeatStrip line={seatLine} />}
 
         {/* ── Ready to ride? ───────────────────────────────────────────────── */}
-        {!crewingLoading && (() => {
+        {boardIn && (() => {
           const pumps = (["b10p1", "b10p2"] as const).map(a => {
             const slots = APPLIANCE_SLOTS[a];
             const req = slots.filter(sl => sl.required).length;
@@ -2876,34 +2425,24 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           const toFill = pumps.reduce((n, p) => n + (p.req - p.filled), 0);
           const sickOnBoard = entries.filter(e => e.user_id && (sickIds ?? EMPTY_IDS).has(e.user_id)).length;
           return (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {pumps.map(p => {
-                const done = p.filled >= p.req;
-                return (
-                  <span
-                    key={p.a}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ${
-                      done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                      : canEdit && p.filled > 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                      : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
-                    <span className="font-mono text-xs">{p.a.toUpperCase()}</span>
-                    <span className="font-mono text-xs tabular-nums">{p.filled}/{p.req}</span>
-                  </span>
-                );
-              })}
-              {canEdit ? (
-                <span className="text-muted-foreground">
-                  {toFill === 0 ? "Both pumps crewed" : `${toFill} seat${toFill === 1 ? "" : "s"} to fill`}
-                  {plan.unfilled.some(u => u.required) && toFill > 0 && " · not enough qualified crew free — use External / CoS"}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {/* The count for each pump is on its card, so this says what's left to do. */}
+              {toFill === 0 ? (
+                <span className="inline-flex items-center gap-1.5 font-medium text-success">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Both pumps crewed
                 </span>
-              ) : toFill === 0 && (
-                <span className="text-muted-foreground">Both pumps crewed</span>
+              ) : (
+                <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                  <Truck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <span className="font-medium">{toFill} {toFill === 1 ? "seat" : "seats"} to fill</span>
+                  <span className="text-muted-foreground">
+                    {pumps.filter(p => p.filled < p.req).map(p => `${p.req - p.filled} on ${p.a.toUpperCase()}`).join(", ")}
+                    {canEdit && known && plan.unfilled.some(u => u.required) && ". Not enough qualified crew are free, so use External / CoS."}
+                  </span>
+                </span>
               )}
               {canEdit && sickOnBoard > 0 && (
-                <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
+                <span className="inline-flex items-center gap-1 font-medium text-destructive">
                   <AlertTriangle className="h-3.5 w-3.5" /> {sickOnBoard} on the board off sick
                 </span>
               )}
@@ -2911,8 +2450,10 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           );
         })()}
 
-        {/* ── Loading ───────────────────────────────────────────────────────── */}
-        {crewingLoading ? (
+        {/* ── Loading, or didn't ────────────────────────────────────────────── */}
+        {didntLoad(crewingQ) ? (
+          <DidntLoad what="This board" of={crewingQ} variant="card" />
+        ) : !boardIn ? (
           <div className="grid gap-4 md:grid-cols-2">
             {[...Array(2)].map((_, i) => (
               <Card key={i} className="gap-0 py-0">
@@ -2927,10 +2468,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           /* ── Main grid: Appliances | Roster (the roster is for crewing —
                 managers only; a firefighter's "Available" would be wrong, as
                 they can't see who else is off) ──────────────────────────── */
-          <div className={canEdit ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_230px] lg:grid-cols-[minmax(0,1fr)_260px] gap-4 lg:gap-5 [&>*]:min-w-0" : ""}>
+          <div className={canEdit ? "grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_250px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 [&>*]:min-w-0 print:block print:space-y-4" : ""}>
 
-            {/* Left column: appliance cards */}
-            <div className="space-y-4">
+            {/* The pumps, side by side once this column is wide enough (it depends on the
+                roster and the side menu, so it asks the column, not the screen). Printed,
+                they always are, with the roster under them: the board fits one sheet. */}
+            <div className="@container">
+            <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5 [&>*]:min-w-0 print:grid-cols-2 print:[&>*]:break-inside-avoid">
               <ApplianceSlotsCard
                 appliance="b10p1"
                 entries={b10p1}
@@ -2939,9 +2483,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 activeSlotId={activeSlotId}
                 isDragActive={isDragActive}
                 draggingMember={dragMember}
-                addPending={addMut.isPending}
                 onActivateSlot={handleSlotActivate}
-                onDeactivateSlot={() => setActiveSlotId(null)}
                 onSlotAssign={handleSlotAssign}
                 onRemove={id => removeMut.mutate(id)}
                 planBySlot={planBySlot}
@@ -2955,9 +2497,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 activeSlotId={activeSlotId}
                 isDragActive={isDragActive}
                 draggingMember={dragMember}
-                addPending={addMut.isPending}
                 onActivateSlot={handleSlotActivate}
-                onDeactivateSlot={() => setActiveSlotId(null)}
                 onSlotAssign={handleSlotAssign}
                 onRemove={id => removeMut.mutate(id)}
                 planBySlot={planBySlot}
@@ -2966,24 +2506,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
               <CanteenCard canteen={canteen} offDuty={offDuty} canEdit={canEdit} onOpenRota={onOpenCanteenRota} />
               <DetachedCard
                 entries={detached}
-                roster={roster}
                 canEdit={canEdit}
-                showPicker={showDetached}
-                isPending={addMut.isPending}
                 isDragActive={isDragActive}
-                allAssignedIds={allAssignedIds}
-                onShowPicker={() => { setShowDetached(true); setActiveSlotId(null); }}
-                onHidePicker={() => setShowDetached(false)}
-                onAssign={(uid, ext) => {
-                  // Someone from the watch: ask where they're going, so the
-                  // detachment is recorded (as dragging them here does).
-                  const member = uid ? roster.find(m => m.id === uid) : undefined;
-                  if (member) { setShowDetached(false); setPendingDetach({ member }); return; }
-                  addMut.mutate({ watch, shift_date: shiftDate, shift_type: shiftType, appliance: "detached", crew_role: "detached", user_id: uid, external_name: ext, is_change_of_shift: !!ext });
-                }}
+                onAdd={() => { setPendingDetach({}); setActiveSlotId(null); }}
                 onRemove={id => removeMut.mutate(id)}
                 me={me}
               />
+            </div>
             </div>
 
             {/* Right column: the roster, beside the pumps from tablet width up (stays in view) */}
@@ -2996,7 +2525,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 adjustmentByUserId={adjustmentByUserId}
                 h4hCovers={h4hCovers}
                 inboundCovers={inboundCovers}
-                isLoading={rosterLoading}
+                problem={crewProblem}
+                isLoading={crewLoading}
                 watch={watch}
                 canEdit={canEdit}
                 pendingExternal={pendingExternal}
@@ -3028,9 +2558,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
         return (
           <PersonPicker
             open
-            title={`${appl.toUpperCase()} · ${slot.label.replace(" (Optional)", "")}`}
+            title={`${slot.label.replace(" (Optional)", "")} on ${appl.toUpperCase()}`}
             role={slot.role as SeatRole}
             roster={boardMembers}
+            problem={crewProblem}
+            loading={crewLoading}
             notes={extraNotes}
             externals={unplacedExtNames}
             unavailable={unavailable}
@@ -3053,55 +2585,22 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       />
 
       {/* ── External / CoS dialog ──────────────────────────────────────── */}
-      <ExternalDialog
+      <AddToBoardDialog
         open={showExtDialog}
         onClose={() => setShowExtDialog(false)}
         onAdd={handleExternalAdd}
         currentWatch={watch}
       />
 
-      {/* ── Copy last: confirm before replacing a board with people on it ── */}
-      <AlertDialog open={copyAsk} onOpenChange={setCopyAsk}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Replace this board?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This takes off the {entries.length === 1 ? "1 person" : `${entries.length} people`} on
-              this board and puts in the crew from the last {shiftType} shift.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep this board</AlertDialogCancel>
-            <AlertDialogAction onClick={() => copyMut.mutate()}>Replace it</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       {/* ── Detachment modal — a tile dropped on the detached zone, or a name picked from "Add" ── */}
-      <DetachmentModal
+      <DetachDialog
         open={!!pendingDetach}
-        name={
-          pendingDetach?.member?.name ??
-          pendingDetach?.entry?.user_name ??
-          pendingDetach?.entry?.external_name ??
-          "Unknown"
-        }
+        who={pendingDetach?.member?.name ?? (pendingDetach?.entry && (pendingDetach.entry.user_name ?? pendingDetach.entry.external_name ?? "Unknown"))}
+        people={roster.filter(m => !allAssignedIds.has(m.id))}
         shiftDate={shiftDate}
-        isPending={detachMut.isPending}
-        onConfirm={(toStation, reason, notes) => {
-          const member = pendingDetach?.member;
-          const entry  = pendingDetach?.entry;
-          detachMut.mutate({
-            firefighterId:   member?.id ?? entry?.user_id ?? "",
-            firefighterName: member?.name ?? entry?.user_name ?? entry?.external_name ?? "Unknown",
-            toStation,
-            reason,
-            notes,
-            userId:       member?.id ?? entry?.user_id       ?? undefined,
-            externalName: entry?.external_name               ?? undefined,
-          });
-        }}
-        onCancel={() => setPendingDetach(null)}
+        busy={detachMut.isPending || addMut.isPending}
+        onSave={handleDetach}
+        onClose={() => setPendingDetach(null)}
       />
       <QuickQualsDialog target={qualsFor} onClose={() => setQualsFor(null)} />
     </DndContext>

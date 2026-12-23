@@ -4,7 +4,9 @@ import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, Clock, FilePen, Gradu
 import backend from "@/lib/backend";
 import type { assistant, shift_adjustments } from "@/client";
 import { useAuth } from "@/App";
+import { didntLoad, useRefusal } from "@/lib/loads";
 import { toilAfter } from "@/lib/toil";
+import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FORM_FILE_KEY, FormDetails, FormFileActions, type FormCardPayload } from "./FormCard";
@@ -63,9 +65,9 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     queryKey: ["assistant-card-preview", p.id],
     queryFn: () => backend.shift_adjustments.previewRequest(p.payload as shift_adjustments.RequestDraft),
     enabled: isBooking && p.status === "pending",
-    retry: false,
     staleTime: 60_000,
   });
+  const no = useRefusal(preview);
   // TOIL can be booked ahead of the hours being on the hub: say so first.
   const { user } = useAuth();
   const toil = p.kind === "toil" ? (p.payload as shift_adjustments.CreateShiftAdjustmentRequest) : null;
@@ -81,6 +83,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     : null;
 
   const warnings = [
+    ...(no ? [{ key: "no", label: "The hub won't book this", detail: no.message }] : []),
     ...(preview.data?.checks ?? []).filter((c) => c.state === "warn" || c.state === "fail"),
     ...(after?.short ? [{ key: "toil_hours", label: "TOIL hours", detail: after.text }] : []),
   ];
@@ -126,9 +129,9 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     <div
       className={cn(
         "rounded-xl border p-3 text-sm",
-        p.status === "done" ? "border-emerald-300/70 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20"
+        p.status === "done" ? "border-emerald-500/30 bg-emerald-500/5"
           : p.status === "skipped" ? "border-border/60 bg-muted/30 opacity-75"
-          : p.status === "failed" ? "border-red-300/70 bg-red-50/60 dark:border-red-900 dark:bg-red-950/20"
+          : p.status === "failed" ? "border-red-500/30 bg-red-500/5"
           : "border-brand/40 bg-card shadow-sm",
       )}
     >
@@ -152,16 +155,19 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
           {p.status === "pending" && warnings.length > 0 && (
             <ul className="mt-2 space-y-1">
               {warnings.map((w) => (
-                <li key={w.key} className="flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+                <li key={w.key} className="flex items-start gap-1.5 text-xs text-warning">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span><span className="font-medium">{w.label}:</span> {w.detail}</span>
                 </li>
               ))}
             </ul>
           )}
-          {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
-          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped — not filled in." : "Skipped — not added."}</p>}
-          {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-red-700 dark:text-red-300">Didn't work: {p.result || "the hub said no."}</p>}
+          {p.status === "pending" && !no && didntLoad(preview, hours) && (
+            <DidntLoad what={toil ? "The TOIL hours" : "The hub's checks on this"} so={toil ? "so check there are enough" : "so look it over before you confirm"} of={[preview, hours]} className="mt-1.5 text-xs" />
+          )}
+          {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-success"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
+          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped, so it wasn't filled in." : "Skipped, so it wasn't added."}</p>}
+          {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-destructive">Didn't work: {p.result || "the hub said no."}</p>}
         </div>
       </div>
       {form && p.status === "done" && <FormFileActions id={p.id} payload={form} />}

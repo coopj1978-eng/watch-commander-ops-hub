@@ -2,12 +2,16 @@ import { ReferenceHeader, RoutineHeader } from "@/components/tasks/RoutineHeader
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ArrowRightLeft, CalendarDays, Check, ChevronRight, ClipboardCheck, ExternalLink, History, Link2, MoreHorizontal, Repeat } from "lucide-react";
+import { ArrowRightLeft, CalendarDays, Check, ChevronRight, ClipboardCheck, ExternalLink, History, Link2, MoreHorizontal, Repeat, type LucideIcon } from "lucide-react";
 import { LineLinkText } from "@/components/tasks/LineEditInput";
+import { carriedOver } from "@/lib/shiftPlan";
+import { ukParts } from "@/lib/shiftStrip";
 import { taskLinks } from "@/lib/taskLinks";
+import { usePanelKeys } from "@/lib/usePanelKeys";
+import { Segmented } from "@/components/ui/segmented";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 import { getCoverStyle, getLabelById, isPictureCover } from "@/lib/taskLabels";
-import { ChecklistBar, DueChip, Initials, LabelTag, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
+import { ChecklistBar, DueChip, Initials, LabelTag, OnlyYouTag, PRIORITIES, PRIORITY_PICKS, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
 
 // Board card in the Claude Design Tasks layout: label tags + ⋯ menu on top,
 // priority dot and title, checklist bar, then due / priority / initials.
@@ -33,12 +37,6 @@ interface TaskCardProps {
   shiftStart?: string;
 }
 
-const PRIORITIES: { value: TaskPriority; label: string }[] = [
-  { value: "High", label: "High" },
-  { value: "Med", label: "Medium" },
-  { value: "Low", label: "Low" },
-];
-
 type MenuProps = {
   task: Task;
   columns: TaskColumn[];
@@ -52,11 +50,8 @@ type MenuProps = {
 /** Phone: the ⋯ actions as a bottom sheet (Open, Move to…, Set priority, Delete, Cancel). */
 function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPriority, onDelete, onClose }: MenuProps & { onClose: () => void }) {
   const [priorityOpen, setPriorityOpen] = useState(false);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const panel = useRef<HTMLElement>(null);
+  usePanelKeys(panel, true, onClose);
   const item: React.CSSProperties = {
     height: 52, border: "none", background: "transparent", borderRadius: 12, textAlign: "left", padding: "0 12px",
     font: "inherit", fontSize: 16, color: "var(--cal-ink)", display: "flex", alignItems: "center", gap: 10, cursor: "pointer", width: "100%",
@@ -68,11 +63,15 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
     <div className="cal-ui" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ position: "fixed", inset: 0, zIndex: 50 }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--cal-scrim)" }} />
       <section
+        ref={panel}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Actions for ${task.title}`}
+        // web-design-ok: the sheet itself takes the keyboard as it opens; a ring round all of it says nothing
+        className="outline-none [&>*]:shrink-0"
         style={{
-          position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "88vh", overflowY: "auto", background: "var(--cal-surface)",
+          position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "88dvh", overflowY: "auto", background: "var(--cal-surface)",
           borderRadius: "28px 28px 0 0", padding: "10px 16px calc(20px + env(safe-area-inset-bottom))",
           display: "flex", flexDirection: "column", gap: 4, boxShadow: "var(--cal-pop)",
         }}
@@ -99,7 +98,7 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
                 aria-checked={on}
                 className="cal-focus"
                 onClick={act(on ? undefined : () => onMove(c.status_key))}
-                style={{ ...item, ...(on ? { background: "var(--cal-surface)", fontWeight: 600, boxShadow: "var(--cal-shadow)" } : {}) }}
+                style={{ ...item, ...(on ? { background: "var(--raised)", fontWeight: 600, boxShadow: "var(--raised-shadow)" } : {}) }}
               >
                 <span style={{ width: 10, height: 10, borderRadius: "50%", background: c.color, flex: "none" }} />
                 {c.name}
@@ -118,29 +117,7 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
               Set priority<span style={{ marginLeft: "auto", fontSize: 13, color: "var(--cal-muted)" }}>{priorityLabel(task.priority)}</span>
             </button>
             {priorityOpen && (
-              <div role="radiogroup" aria-label="Priority" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: "0 6px 6px" }}>
-                {PRIORITIES.map((p) => {
-                  const on = p.value === task.priority;
-                  return (
-                    <button
-                      key={p.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className="cal-focus"
-                      onClick={act(on ? undefined : () => onSetPriority(p.value))}
-                      style={{
-                        height: 44, borderRadius: 12, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer",
-                        display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                        border: on ? "2px solid var(--cal-ink)" : "1px solid var(--cal-line-2)",
-                        background: `var(--cal-${priorityKey(p.value)}-bg)`, color: `var(--cal-${priorityKey(p.value)}-fg)`,
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <Segmented label="Priority" className="mx-1.5 mb-1.5" value={task.priority} onChange={(p) => act(p === task.priority ? undefined : () => onSetPriority(p))()} options={PRIORITY_PICKS} />
             )}
           </>
         )}
@@ -161,6 +138,9 @@ function CardActionSheet({ task, columns, columnCounts, onOpen, onMove, onSetPri
   );
 }
 
+/** How big the card's "…" button is. */
+const menuSizeFor = (isPhone: boolean) => (isPhone ? 36 : 28);
+
 function CardMenu(props: MenuProps) {
   const { task, columns, onOpen, onMove, onSetPriority, onDelete } = props;
   const isPhone = useIsPhone();
@@ -173,7 +153,7 @@ function CardMenu(props: MenuProps) {
   );
 
   const triggerStyle: React.CSSProperties = {
-    marginLeft: "auto", width: isPhone ? 36 : 28, height: isPhone ? 36 : 28, borderRadius: isPhone ? 10 : 8, border: "none",
+    marginLeft: "auto", width: menuSizeFor(isPhone), height: menuSizeFor(isPhone), borderRadius: isPhone ? 10 : 8, border: "none",
     background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", flex: "none", padding: 0,
   };
 
@@ -186,7 +166,7 @@ function CardMenu(props: MenuProps) {
           type="button"
           aria-label="Card actions"
           aria-haspopup="dialog"
-          className="cal-focus"
+          className="cal-focus tap"
           onClick={(e) => { e.stopPropagation(); setSheetOpen(true); }}
           onKeyDown={(e) => e.stopPropagation()}
           style={triggerStyle}
@@ -279,23 +259,28 @@ const FREQ_LABEL: Record<string, string> = {
   monthly: "Monthly", quarterly: "Quarterly", annual: "Annual", repeat: "Repeating",
 };
 
-const tagStyle = (bg: string, fg: string): React.CSSProperties => ({
+export const tagStyle = (bg: string, fg: string): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 8px", borderRadius: 7,
   fontSize: 11, fontWeight: 600, whiteSpace: "nowrap", background: bg, color: fg,
 });
 
+/** When a station check came up on the board: its shift's start, though it's made a little before. */
+const cameUp = (task: Task & { available_at?: string | Date | null }) => new Date(task.available_at ?? task.created_at);
+
 /** What the card is on the shift board: a station check, carried over, or from the calendar. */
-function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_freq?: string; handover_from?: string; reference_no?: number }; shiftStart?: string }) {
+export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_freq?: string; handover_from?: string; reference_no?: number }; shiftStart?: string }) {
   const due = task.due_at ? new Date(task.due_at) : null;
+  // Left over from an earlier shift. Not said of a job due between now and a
+  // shift looked at ahead: that one's just due.
+  const late = task.status !== "Done" && carriedOver(task.due_at, shiftStart);
   const short = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   if (task.kind === "handover") {
-    const waiting = task.status !== "Done" && due && shiftStart && due < new Date(shiftStart);
     return (
       <>
-        <span style={tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)")} title="Handed over by an earlier shift — stays until someone does it">
+        <span style={tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)")} title="Handed over by an earlier shift. It stays until someone does it">
           <ArrowRightLeft className="h-3 w-3" /> Handover{task.handover_from ? ` · ${task.handover_from}` : ""}
         </span>
-        {waiting && <span className="cal-mono" style={tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)")}>Waiting since {short(due!)}</span>}
+        {late && <span className="cal-mono" style={tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)")}>Waiting since {short(due!)}</span>}
       </>
     );
   }
@@ -303,15 +288,15 @@ function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_fr
     const long = ["weekly", "fortnightly", "monthly", "quarterly", "annual"].includes(task.check_freq ?? "");
     // A reference card is due when its tour's 2nd Night ends (08:00 the day
     // after), so it's dated by that night; one not done stays until it is.
-    const carried = task.reference_no != null && task.status !== "Done" && due && shiftStart && due < new Date(shiftStart);
+    const carried = task.reference_no != null && late;
     return (
       <>
         <span style={tagStyle("var(--cal-brand-soft)", "var(--cal-brand-text)")}>
           <ClipboardCheck className="h-3 w-3" /> Station check · {FREQ_LABEL[task.check_freq ?? ""] ?? "Repeating"}
         </span>
         {carried ? (
-          <span style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")} title="Not done on its tour — it stays on the board until it is">
-            <Repeat className="h-3 w-3" /> Carried from {short(new Date(task.created_at))}
+          <span style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")} title="Not done on its tour. It stays on the board until it is">
+            <Repeat className="h-3 w-3" /> Carried from {short(cameUp(task))}
           </span>
         ) : long && due && task.status !== "Done" && (
           <span className="cal-mono" style={tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)")}>
@@ -321,32 +306,126 @@ function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_fr
       </>
     );
   }
-  if (task.status !== "Done" && due && shiftStart && due < new Date(shiftStart)) {
+  if (late) {
     return (
       <span style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")} title="Not finished on an earlier shift">
-        <History className="h-3 w-3" /> Carried from {short(due)}
+        <History className="h-3 w-3" /> Carried from {short(due!)}
       </span>
     );
   }
   if (task.kind === "calendar") {
+    // With its day when it isn't the one this shift starts on.
+    const day = due && shiftStart && ukParts(due).date !== ukParts(new Date(shiftStart)).date ? ` · ${short(due)}` : "";
     const time = due && (due.getHours() || due.getMinutes()) ? ` · ${String(due.getHours()).padStart(2, "0")}:${String(due.getMinutes()).padStart(2, "0")}` : "";
     return (
       <span style={tagStyle("var(--cal-watch-bg)", "var(--cal-watch-fg)")}>
-        <CalendarDays className="h-3 w-3" /> Calendar{time}
+        <CalendarDays className="h-3 w-3" /> Calendar{day}{time}
       </span>
     );
   }
   return null;
 }
 
+/** A routine card stays with its watch while it isn't done; this says since when. */
+export function routineCarriedTag(task: Task & { routine_slot?: string; routine_rule?: string; available_at?: string | Date | null }, shiftStart?: string): React.ReactNode {
+  if (!task.routine_slot || task.routine_slot === "every" || task.status === "Done" || !shiftStart) return null;
+  const up = cameUp(task);
+  if (up.getTime() >= Math.min(new Date(shiftStart).getTime(), Date.now())) return null;
+  return (
+    <span
+      style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")}
+      title={`Not done yet. It stays on this watch's board until it is${task.routine_rule === "weekly" ? ", or until their 2nd Night ends" : ""}`}
+    >
+      <Repeat className="h-3 w-3" /> Carried from {up.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+    </span>
+  );
+}
+
+/** What's across the top of a card: its day or reference header, its own picture, or a thin band of its colour. */
+export function cardTop(task: Task): { header: React.ReactNode; picture?: React.CSSProperties; band: string | null } {
+  const t = task as Task & {
+    kind?: string; cover_colour?: string; routine_slot?: string; routine_rule?: string;
+    reference_no?: number; reference_cadence?: string; reference_period?: string;
+  };
+  const isCheck = t.kind === "check";
+  // A routine or reference card keeps its header words over its own cover.
+  const header = isCheck && t.routine_slot
+    ? <RoutineHeader slot={t.routine_slot} rule={t.routine_rule} name={t.title} cover={t.cover_colour} />
+    : isCheck && t.reference_no != null
+    ? <ReferenceHeader refNo={t.reference_no} cadence={t.reference_cadence} period={t.reference_period} cover={t.cover_colour} />
+    : null;
+  const own = header ? undefined : getCoverStyle(t.cover_colour);
+  // A picture keeps its full cover. A colour on its own is a thin band along
+  // the top edge (Dec 2026, John's UI review): it still marks the card without
+  // taking a block of the column. Drawn as a background layer so it follows
+  // the card's rounded corners.
+  const picture = own && isPictureCover(t.cover_colour) ? own : undefined;
+  const band = own && !picture
+    ? (own.background.includes("gradient(") ? own.background : `linear-gradient(${own.background}, ${own.background})`)
+    : null;
+  return { header, picture, band };
+}
+
+/** The page a reference / all-watches card is about, e.g. the shared targets spreadsheet. */
+export function cardPage(task: Task): { href: string; label: string } | null {
+  const { kind, link_url: href } = task as Task & { kind?: string; link_url?: string };
+  if (kind !== "check" || !href || !/^https:\/\//i.test(href)) return null;
+  return { href, label: /\.xlsx?\b|:x:|excel|spreadsheets/i.test(href) ? "Open spreadsheet" : "Open link" };
+}
+
+/** A link on a card: opens in a new tab, without opening the card. */
+export function CardLink({ href, icon: Icon, full, children }: { href: string; icon: LucideIcon; /** On a full-size card: a full-size button on a touch screen. */ full?: boolean; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      title={href}
+      className={`cal-focus min-h-8 ${full ? "pointer-coarse:min-h-11" : ""}`}
+      style={{
+        display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%", padding: "5px 10px", borderRadius: 9,
+        fontSize: full ? 13 : 12.5, fontWeight: 600, color: "var(--cal-brand-text)", background: "var(--cal-brand-soft)", textDecoration: "none",
+      }}
+    >
+      <Icon className="h-3.5 w-3.5" style={{ flex: "none" }} />
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{children}</span>
+    </a>
+  );
+}
+
 const CHECKLIST_SHOWN = 5;
 
+/** A tick box. Shut: there to be seen, but not open for ticking yet. */
+export function TickBox({ done, shut, size = 18 }: { done?: boolean; shut?: boolean; size?: number }) {
+  return (
+    <span
+      aria-hidden
+      style={{
+        width: size, height: size, borderRadius: size / 3, flex: "none", display: "grid", placeItems: "center", transition: "background-color .12s",
+        ...(done ? { background: "var(--cal-brand)" }
+          : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: shut ? "var(--cal-surface-3)" : "var(--cal-surface)" }),
+      }}
+    >
+      {done && <Check style={{ width: size * 0.66, height: size * 0.66 }} strokeWidth={3.4} color="var(--cal-on-brand)" />}
+    </span>
+  );
+}
+
 /** The card's checklist, tickable in place; ticked items show who and when. */
-function CardChecklist({ task, onToggle }: { task: Task; onToggle: (label: string, done: boolean) => void }) {
+export function CardChecklist({ task, onToggle, full, shut }: {
+  task: Pick<Task, "checklist">;
+  onToggle: (label: string, done: boolean) => void;
+  /** Every line, in type to read (a shift opened in full). */
+  full?: boolean;
+  /** Not up yet: its boxes show but can't be ticked. Pressing one still calls onToggle, to say when they can. */
+  shut?: boolean;
+}) {
   const [all, setAll] = useState(false);
   const isPhone = useIsPhone();
   const items = task.checklist ?? [];
-  const shown = all ? items : items.slice(0, CHECKLIST_SHOWN);
+  const shown = all || full ? items : items.slice(0, CHECKLIST_SHOWN);
+  const fontSize = full ? 14 : 13;
   return (
     // Ticking mustn't open the card (click) or trigger its Enter-to-open (keydown).
     <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ display: "flex", flexDirection: "column", margin: "-2px -6px 0" }}>
@@ -355,53 +434,37 @@ function CardChecklist({ task, onToggle }: { task: Task; onToggle: (label: strin
           <li key={`${i}-${item.label}`}>
             {item.url ? (
               // A line with a link: the box ticks, the wording opens the page.
+              // The box keeps the other lines' place; a bigger tap area grows round it.
               <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
                 <button
                   type="button"
                   role="checkbox"
                   aria-checked={item.done}
+                  aria-disabled={shut || undefined}
                   aria-label={item.label}
                   onClick={() => onToggle(item.label, !item.done)}
-                  className="cal-focus tc-check"
-                  style={{
-                    width: isPhone ? 40 : 30, minHeight: isPhone ? 40 : 32, flex: "none", display: "grid", placeItems: "center", padding: 0,
-                    border: "none", borderRadius: 9, background: "transparent", cursor: "pointer",
-                  }}
+                  className={`cal-focus tc-check grid w-[30px] flex-none items-center py-0 pl-1.5 pr-0 pointer-coarse:-ml-2 pointer-coarse:-mr-1.5 pointer-coarse:w-11 pointer-coarse:pl-3.5 ${full ? "min-h-8 pointer-coarse:min-h-11" : ""}`}
+                  style={{ ...(full ? {} : { minHeight: isPhone ? 40 : 32 }), border: "none", borderRadius: 9, background: "transparent", cursor: "pointer" }}
                 >
-                  <span
-                    aria-hidden
-                    style={{
-                      width: 18, height: 18, borderRadius: 6, display: "grid", placeItems: "center", transition: "background-color .12s",
-                      ...(item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }),
-                    }}
-                  >
-                    {item.done && <Check className="h-3 w-3" strokeWidth={3.4} color="var(--cal-on-brand)" />}
-                  </span>
+                  <TickBox done={item.done} shut={shut} />
                 </button>
-                <LineLinkText label={item.label} url={item.url} done={item.done} style={{ fontSize: 13, lineHeight: 1.3, padding: "6px 6px 6px 0" }} />
+                <LineLinkText label={item.label} url={item.url} done={item.done} className={`py-1.5 pr-1.5 ${full ? "pointer-coarse:py-[13px]" : ""}`} style={{ fontSize, lineHeight: 1.3 }} />
               </div>
             ) : (
             <button
               type="button"
               role="checkbox"
               aria-checked={item.done}
+              aria-disabled={shut || undefined}
               onClick={() => onToggle(item.label, !item.done)}
-              className="cal-focus tc-check"
+              className={`cal-focus tc-check ${full ? "min-h-8 pointer-coarse:min-h-11" : ""}`}
               style={{
-                width: "100%", minHeight: isPhone ? 40 : 32, display: "flex", alignItems: "center", gap: 9, padding: "4px 6px",
+                width: "100%", ...(full ? {} : { minHeight: isPhone ? 40 : 32 }), display: "flex", alignItems: "center", gap: 9, padding: "4px 6px",
                 border: "none", borderRadius: 9, background: "transparent", font: "inherit", textAlign: "left", cursor: "pointer", color: "var(--cal-ink)",
               }}
             >
-              <span
-                aria-hidden
-                style={{
-                  width: 18, height: 18, borderRadius: 6, flex: "none", display: "grid", placeItems: "center", transition: "background-color .12s",
-                  ...(item.done ? { background: "var(--cal-brand)" } : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: "var(--cal-surface)" }),
-                }}
-              >
-                {item.done && <Check className="h-3 w-3" strokeWidth={3.4} color="var(--cal-on-brand)" />}
-              </span>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, overflowWrap: "anywhere", ...(item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {}) }}>
+              <TickBox done={item.done} shut={shut} />
+              <span style={{ flex: 1, minWidth: 0, fontSize, lineHeight: 1.3, overflowWrap: "anywhere", ...(item.done ? { color: "var(--cal-muted)", textDecoration: "line-through" } : {}) }}>
                 {item.label}
               </span>
               {item.done && item.done_by_name && (
@@ -426,7 +489,7 @@ function CardChecklist({ task, onToggle }: { task: Task; onToggle: (label: strin
           </li>
         ))}
       </ul>
-      {items.length > CHECKLIST_SHOWN && (
+      {!full && items.length > CHECKLIST_SHOWN && (
         <button
           type="button"
           onClick={() => setAll(!all)}
@@ -444,9 +507,23 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(task.title);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const isPhone = useIsPhone();
+  const opening = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(opening.current), []);
+
+  /** A tap on the title opens the card, like the rest of it. With a mouse a
+      double-click still rewords it in place, so a single one waits a moment to
+      see which it is. */
+  const handleTitleClick = (e: React.MouseEvent) => {
+    if (editingTitle) { e.stopPropagation(); return; }
+    if (!onTitleEdit || isPhone) return;
+    e.stopPropagation();
+    window.clearTimeout(opening.current);
+    if (e.detail <= 1) opening.current = window.setTimeout(() => onClick?.(), 220);
+  };
 
   const handleTitleDoubleClick = (e: React.MouseEvent) => {
-    if (!onTitleEdit) return;
+    if (!onTitleEdit || isPhone) return;
     e.stopPropagation();
     setTitleValue(task.title);
     setEditingTitle(true);
@@ -460,29 +537,13 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
     setEditingTitle(false);
   };
 
+  const menuSize = menuSizeFor(isPhone);
   const isCheck = (task as Task & { kind?: string }).kind === "check";
   // A station check's tag already says it's routine work.
   const labelIds = (task.tags ?? []).filter((id) => getLabelById(id) && !(isCheck && id === "routine"));
-  const cover = (task as any).cover_colour as string | undefined;
   const routineSlot = (task as Task & { routine_slot?: string }).routine_slot;
-  const referenceNo = (task as Task & { reference_no?: number }).reference_no;
-  // A routine or reference card keeps its header words over its own cover.
-  const routineHeader = isCheck && routineSlot
-    ? <RoutineHeader slot={routineSlot} rule={(task as Task & { routine_rule?: string }).routine_rule} name={task.title} cover={cover} />
-    : isCheck && referenceNo != null
-    ? <ReferenceHeader refNo={referenceNo} cadence={(task as Task & { reference_cadence?: string }).reference_cadence} period={(task as Task & { reference_period?: string }).reference_period} cover={cover} />
-    : null;
-  const ownCover = routineHeader ? undefined : getCoverStyle(cover);
-  // A picture keeps its full cover. A colour on its own is a thin band along
-  // the top edge (Dec 2026, John's UI review): it still marks the card without
-  // taking a block of the column. Drawn as a background layer so it follows
-  // the card's rounded corners.
-  const coverStyle = ownCover && isPictureCover(cover) ? ownCover : undefined;
-  const coverBand = ownCover && !coverStyle
-    ? (ownCover.background.includes("gradient(") ? ownCover.background : `linear-gradient(${ownCover.background}, ${ownCover.background})`)
-    : null;
-  const linkUrl = (task as Task & { link_url?: string }).link_url;
-  const link = isCheck && linkUrl && /^https:\/\//i.test(linkUrl) ? linkUrl : null;
+  const { header: routineHeader, picture: coverStyle, band: coverBand } = cardTop(task);
+  const page = cardPage(task);
   // Links someone put on the card: the first two open straight from the board.
   const ownLinks = taskLinks(task.attachments);
   const assignee = task.assigned_to_user_id
@@ -490,17 +551,12 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
     : null;
   const done = task.status === "Done";
   const shiftTask = task as Task & { kind?: string; check_freq?: string; completed_by_name?: string };
-  // A routine card's header already says it's a station check and how often.
-  // A routine card stays with its watch while it isn't done; say since when.
-  const routineRule = (task as Task & { routine_rule?: string }).routine_rule;
-  const carriedSince = routineSlot && routineSlot !== "every" && !done && shiftStart && new Date(task.created_at) < new Date(shiftStart)
-    ? new Date(task.created_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
-    : null;
-  const tag = shiftTask.kind && !routineSlot ? <ShiftTag task={shiftTask} shiftStart={shiftStart} />
-    : carriedSince ? <span style={tagStyle("var(--cal-day-bg)", "var(--cal-day-fg)")} title={routineRule === "weekly" ? "Not done yet — it stays on this watch's board until it is, or until their 2nd Night ends" : "Not done yet — it stays on this watch's board until it is"}><Repeat className="h-3 w-3" /> Carried from {carriedSince}</span>
-    : null;
+  // A routine card's header already says it's a station check and how often,
+  // so it's only tagged when it has carried on from an earlier shift.
+  const tag = shiftTask.kind && !routineSlot ? <ShiftTag task={shiftTask} shiftStart={shiftStart} /> : routineCarriedTag(task, shiftStart);
   // On the shift board the tag says when it's for, so the due chip is only kept for plain watch tasks.
-  const showDue = !!task.due_at && (!shiftTask.kind || (shiftTask.kind === "watch" && !(shiftStart && new Date(task.due_at) < new Date(shiftStart))));
+  const showDue = !!task.due_at && (!shiftTask.kind || (shiftTask.kind === "watch" && !carriedOver(task.due_at, shiftStart)));
+  const tagRow = labelIds.length > 0 || !!tag || !!task.only_me;
   const footer = (done && !!shiftTask.completed_by_name) || showDue || task.priority !== "Med" || !!assignee;
   const menu = onMove && columns && columns.length > 0
     ? <CardMenu task={task} columns={columns} columnCounts={columnCounts} onOpen={onClick} onMove={onMove} onSetPriority={onSetPriority} onDelete={onDelete} />
@@ -525,17 +581,20 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
       {coverStyle && <div style={{ ...coverStyle, height: 92, borderRadius: 11, margin: "0 -4px" }} />}
       {routineHeader && <div style={{ margin: "0 -4px" }}>{routineHeader}</div>}
 
-      {(labelIds.length > 0 || tag) && (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          {tag}
-          {labelIds.map((id) => <LabelTag key={id} id={id} />)}
+      {/* The menu stays beside the first row of tags; more tags wrap under it. */}
+      {tagRow && (
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", alignContent: "flex-start", gap: 6, flexWrap: "wrap", flex: 1, minWidth: 0, ...(menu ? { minHeight: menuSize, paddingTop: (menuSize - 22) / 2 } : {}) }}>
+            {tag}
+            {task.only_me && <OnlyYouTag />}
+            {labelIds.map((id) => <LabelTag key={id} id={id} />)}
+          </div>
           {menu}
         </div>
       )}
 
-      {/* As before: clicks on the title don't open the task, so a
-          double-click can edit the title in place. */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }} onClick={(e) => (onTitleEdit || editingTitle) && e.stopPropagation()}>
+      {/* web-design-ok: the card round it is the button, and answers the keyboard */}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }} onClick={handleTitleClick}>
         <span
           aria-hidden
           title={`${task.priority === "Med" ? "Medium" : task.priority} priority`}
@@ -560,7 +619,7 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
         ) : (
           <h4
             onDoubleClick={handleTitleDoubleClick}
-            title={onTitleEdit ? "Double-click to edit" : task.title}
+            title={onTitleEdit && !isPhone ? "Double-click to reword" : task.title}
             style={{
               margin: 0, flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.35,
               display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
@@ -570,48 +629,18 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
             {task.title}
           </h4>
         )}
-        {labelIds.length === 0 && !tag && menu && <span style={{ marginTop: -4, display: "flex" }}>{menu}</span>}
+        {!tagRow && menu && <span style={{ marginTop: -4, display: "flex" }}>{menu}</span>}
       </div>
 
       <ChecklistBar task={task} />
       {onChecklistToggle && !done && (task.checklist?.length ?? 0) > 0 && (
         <CardChecklist task={task} onToggle={(label, next) => onChecklistToggle(task.id, label, next)} />
       )}
-      {/* A reference / all-watches card can link to what it's about, e.g. the shared targets spreadsheet. */}
-      {link && (
-        <a
-          href={link}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 9,
-            fontSize: 12.5, fontWeight: 600, color: "var(--cal-brand-text)", background: "var(--cal-brand-soft)", textDecoration: "none",
-          }}
-        >
-          <ExternalLink className="h-3.5 w-3.5" /> {/\.xlsx?\b|:x:|excel|spreadsheets/i.test(link) ? "Open spreadsheet" : "Open link"}
-        </a>
-      )}
+      {page && <div style={{ display: "flex" }}><CardLink href={page.href} icon={ExternalLink}>{page.label}</CardLink></div>}
 
       {ownLinks.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
-          {ownLinks.slice(0, 2).map((l) => (
-            <a
-              key={l.index}
-              href={l.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              title={l.url}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%", minHeight: 32, padding: "5px 10px", borderRadius: 9,
-                fontSize: 12.5, fontWeight: 600, color: "var(--cal-brand-text)", background: "var(--cal-brand-soft)", textDecoration: "none",
-              }}
-            >
-              <Link2 className="h-3.5 w-3.5" style={{ flex: "none" }} />
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.label}</span>
-            </a>
-          ))}
+          {ownLinks.slice(0, 2).map((l) => <CardLink key={l.index} href={l.url} icon={Link2}>{l.label}</CardLink>)}
           {ownLinks.length > 2 && (
             <span style={{ alignSelf: "center", fontSize: 12, fontWeight: 600, color: "var(--cal-ink-2)" }}>+{ownLinks.length - 2} more</span>
           )}

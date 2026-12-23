@@ -1,10 +1,13 @@
 import { Check } from "lucide-react";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { DriverPathwayStatus } from "~backend/profile/types";
 
 // The driver pathway as the steps it is (Nov 2026), from the medical to
 // passed ERD, instead of a status dropdown: where they are, what's done and
-// what's next. When editing, tap a step to move them to it.
+// what's next. When editing, tap a step to move them to it: on a phone they're
+// a list then, because seven numbered dots don't say which is which.
 //
 // It's the one place driving is recorded (Dec 2026): after LGV they drive
 // about 100 miles in normal conditions, then pass ERD (blue lights, on the
@@ -50,7 +53,8 @@ export function DriverPathway({
 
   return (
     <div className="flex flex-col gap-3">
-      <ol className="grid grid-cols-7 gap-1" aria-label="Driver pathway">
+      {editing && <p className="text-[13px] text-muted-foreground">Pick the step they're on.</p>}
+      <ol className={cn("grid grid-cols-7 gap-1", editing && "max-sm:grid-cols-1 max-sm:gap-0")} aria-label="Driver pathway">
         {DRIVER_STEPS.map((s, i) => {
           const done = at >= 0 && i < at;
           const current = i === at;
@@ -60,24 +64,27 @@ export function DriverPathway({
               <Step
                 {...(editing ? { type: "button" as const, onClick: () => onPick(s.value), "aria-pressed": current } : {})}
                 aria-current={current ? "step" : undefined}
-                className={cn("group flex w-full flex-col items-center gap-1.5 text-center", editing && "cursor-pointer")}
+                className={cn(
+                  "group flex w-full flex-col items-center gap-1.5 rounded-lg text-center",
+                  editing && "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 max-sm:flex-row max-sm:gap-3 max-sm:text-left"
+                )}
               >
-                <span className="relative flex w-full items-center">
-                  <span className={cn("h-0.5 flex-1", i === 0 ? "bg-transparent" : done || current ? "bg-foreground" : "bg-border")} />
+                <span className={cn("relative flex w-full items-center", editing && "max-sm:w-auto")}>
+                  <span className={cn("h-0.5 flex-1", editing && "max-sm:hidden", i === 0 ? "bg-transparent" : done || current ? "bg-brand" : "bg-border")} />
                   <span
                     className={cn(
                       "grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[10px] font-semibold",
-                      done && "border-foreground bg-foreground text-background",
-                      current && "border-foreground bg-background text-foreground ring-4 ring-foreground/10",
+                      done && "border-brand bg-brand text-brand-foreground",
+                      current && "border-brand bg-background text-brand ring-4 ring-brand/15",
                       !done && !current && "border-border bg-background text-muted-foreground",
-                      editing && !current && "group-hover:border-foreground"
+                      editing && !current && "group-hover:border-brand"
                     )}
                   >
                     {done ? <Check className="h-3 w-3" strokeWidth={3} /> : i + 1}
                   </span>
-                  <span className={cn("h-0.5 flex-1", i === DRIVER_STEPS.length - 1 ? "bg-transparent" : done ? "bg-foreground" : "bg-border")} />
+                  <span className={cn("h-0.5 flex-1", editing && "max-sm:hidden", i === DRIVER_STEPS.length - 1 ? "bg-transparent" : done ? "bg-brand" : "bg-border")} />
                 </span>
-                <span className={cn("hidden text-[11px] leading-tight sm:block", current ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                <span className={cn("text-[11px] leading-tight", editing ? "max-sm:text-sm" : "max-sm:sr-only", current ? "font-semibold text-foreground" : "text-muted-foreground")}>
                   {s.label}
                 </span>
               </Step>
@@ -85,48 +92,29 @@ export function DriverPathway({
           );
         })}
       </ol>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span>
-          <span className="text-muted-foreground">Now: </span>
-          <span className="font-semibold">{at >= 0 ? DRIVER_STEPS[at].label : "Not started"}</span>
-          {at >= 0 && at < DRIVER_STEPS.length - 1 && (
-            <span className="text-muted-foreground"> · next: {DRIVER_STEPS[at + 1].label}</span>
+      {!editing && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>
+            <span className="text-muted-foreground">Now: </span>
+            <span className="font-semibold">{DRIVER_STEPS[at].label}</span>
+            {at < DRIVER_STEPS.length - 1 && <span className="text-muted-foreground">. Next: {DRIVER_STEPS[at + 1].label}</span>}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {lgvDone && lgvPassedDate && <span>LGV passed {longDate(lgvPassedDate)}</span>}
+            {status === "passed" && erdPassedDate && <span>ERD passed {longDate(erdPassedDate)}</span>}
+          </span>
+        </div>
+      )}
+      {status && HINT[status] && <p className="text-[13px] text-muted-foreground">{HINT[status]}</p>}
+      {editing && lgvDone && (
+        <div className="mt-1 grid gap-4 sm:grid-cols-2">
+          <Field label="LGV passed" optional><Input type="date" value={lgvPassedDate ?? ""} onChange={(e) => onDate(e.target.value)} /></Field>
+          {status === "passed" && onErdDate && (
+            <Field label="ERD passed" optional hint="Sets when the refresher is due, on their Skills tab.">
+              <Input type="date" value={erdPassedDate ?? ""} onChange={(e) => onErdDate(e.target.value)} />
+            </Field>
           )}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {lgvDone && (editing ? (
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              LGV passed
-              <input
-                type="date"
-                value={lgvPassedDate ?? ""}
-                onChange={(e) => onDate(e.target.value)}
-                className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-              />
-            </label>
-          ) : lgvPassedDate ? (
-            <span className="text-xs text-muted-foreground">LGV passed {longDate(lgvPassedDate)}</span>
-          ) : null)}
-          {status === "passed" && (editing && onErdDate ? (
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              ERD passed
-              <input
-                type="date"
-                value={erdPassedDate ?? ""}
-                onChange={(e) => onErdDate(e.target.value)}
-                className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-              />
-            </label>
-          ) : erdPassedDate ? (
-            <span className="text-xs text-muted-foreground">ERD passed {longDate(erdPassedDate)}</span>
-          ) : null)}
-        </span>
-      </div>
-      {status && HINT[status] && <p className="text-xs text-muted-foreground">{HINT[status]}</p>}
-      {editing && (
-        <p className="text-[11px] text-muted-foreground">
-          Tap a step to move them to it.{status === "passed" ? " The ERD date sets when its refresher is due, on their Skills tab." : ""}
-        </p>
+        </div>
       )}
     </div>
   );

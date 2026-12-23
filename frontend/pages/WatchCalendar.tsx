@@ -4,6 +4,7 @@ import { useAuth } from "@/App";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useUserRole } from "@/lib/rbac";
+import { useIsFeatureEnabled } from "@/lib/feature-flags";
 import backend from "@/lib/backend";
 import type { crewing, shift_adjustments } from "@/client";
 import CalendarWidget, { viewRange, type CalendarViewType, type CalendarItem, type CalendarAnchor, type CalendarDayOpen, type RidingInfo } from "../components/CalendarWidget";
@@ -13,17 +14,18 @@ import CalendarEventPeek, { type PeekAction } from "../components/CalendarEventP
 import CalendarRidingPeek from "../components/CalendarRidingPeek";
 import CalendarDayPeek from "../components/CalendarDayPeek";
 import { CALENDAR_EVENTS_KEY, CALENDAR_STRENGTH_KEY, refreshCalendar } from "@/lib/calendarQueries";
-import EventForm, { type EventFormData } from "../components/EventForm";
+import EventForm, { type EventFormData, type EventWriting } from "../components/EventForm";
 import InspectionEventModal, { type ExistingInspectionEvent } from "../components/InspectionEventModal";
 import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import RosterDayDialog, { ROSTER_DAYS_KEY } from "@/components/RosterDayDialog";
 import WatchRosterDays from "@/components/WatchRosterDays";
 import { withRosterDays } from "@/lib/rosterDays";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ConfirmBox";
+import { DidntLoad } from "@/components/DidntLoad";
 import type { CalendarVisibility } from "~backend/calendar/types";
-import type { Task } from "~backend/task/types";
-import type { Inspection } from "~backend/inspection/types";
 import { getShiftForDate, getShiftsForDateRange, hasRotaConfig } from "@/lib/shiftRota";
+import { didntLoad, type Asked } from "@/lib/loads";
 import { myDays as buildMyDays } from "@/lib/myShifts";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 
@@ -35,6 +37,7 @@ import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 export default function UnifiedCalendar() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const userId = user?.id ?? "user_123";
 
@@ -49,6 +52,7 @@ export default function UnifiedCalendar() {
 
   const role = useUserRole();
   const isManager = role === "WC" || role === "CC";
+  const trainingOn = useIsFeatureEnabled("training");
 
   // Calendar visibility toggles. A firefighter's calendar is theirs first,
   // then the watch's (John, Nov 2026); inspections are WC/CC planning.
@@ -127,7 +131,7 @@ export default function UnifiedCalendar() {
   // Everything you may see in the range, in one go — the server applies the
   // calendar's rules (no one else's personal entries or reminders; watch
   // events for the watch shown). The calendars menu then filters on screen.
-  const { data: rangeEvents = [] } = useQuery({
+  const eventsQ = useQuery({
     queryKey: [CALENDAR_EVENTS_KEY, watchShown, startISO, endISO],
     queryFn: async () => {
       const r = await backend.calendar.list({
@@ -139,16 +143,19 @@ export default function UnifiedCalendar() {
       return r.events;
     },
   });
+  const rangeEvents = eventsQ.data ?? [];
+  const eventsFailed = didntLoad(eventsQ);
 
   // WC/CC: how many each of the watch's shifts can ride (with the rota on).
   const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const showRiding = isManager && visibleCalendars.has("shifts") && hasRotaConfig(watchShown);
-  const { data: strength } = useQuery({
+  const strengthQ = useQuery({
     queryKey: [CALENDAR_STRENGTH_KEY, watchShown, ymd(start), ymd(end)],
     queryFn: () => backend.crewing.strength({ watch: watchShown, start_date: ymd(start), end_date: ymd(end) }),
     enabled: showRiding,
     staleTime: 60_000,
   });
+  const strength = strengthQ.data;
   const [ridingPeek, setRidingPeek] = useState<{ shift: crewing.ShiftStrength; anchor: CalendarAnchor | null } | null>(null);
   const riding = useMemo<RidingInfo | undefined>(() => {
     if (!showRiding || !strength) return undefined;
@@ -162,13 +169,13 @@ export default function UnifiedCalendar() {
   // bookings say whether you're off or in (a flexi day, an orange day…), and
   // a Flexi/H4H you've asked for shows until it's decided.
   const showMine = visibleCalendars.has("personal") && !!userWatch && watchShown === userWatch;
-  const { data: myBookings } = useQuery({
+  const bookingsQ = useQuery({
     queryKey: [CALENDAR_EVENTS_KEY, "my-bookings", userId, ymd(start), ymd(end)],
     queryFn: () => backend.shift_adjustments.list({ involving_user_id: userId, start_date: ymd(start), end_date: ymd(end) }),
     enabled: showMine,
     staleTime: 60_000,
   });
-  const { data: myRequests } = useQuery({
+  const requestsQ = useQuery({
     queryKey: ["shift-requests", "mine"],
     queryFn: () => backend.shift_adjustments.listRequests({ scope: "mine" }),
     enabled: showMine,
@@ -176,12 +183,13 @@ export default function UnifiedCalendar() {
   });
   // Your own orange days and purple shifts from the yearly schedule: an
   // orange day is faint until you or your WC/CC confirm it (John, 25 Nov 2026).
-  const { data: myRoster } = useQuery({
+  const rosterQ = useQuery({
     queryKey: [ROSTER_DAYS_KEY, "mine", userId, ymd(start), ymd(end)],
     queryFn: () => backend.shift_adjustments.listRosterDays({ from: ymd(start), to: ymd(end) }),
     enabled: showMine,
     staleTime: 60_000,
   });
+  const [myBookings, myRequests, myRoster] = [bookingsQ.data, requestsQ.data, rosterQ.data];
   const [rosterDay, setRosterDay] = useState<shift_adjustments.RosterDay | null>(null);
   const myDays = useMemo(() => {
     if (!showMine) return undefined;
@@ -195,7 +203,7 @@ export default function UnifiedCalendar() {
     return withRosterDays(booked, myRoster?.days ?? [], userId);
   }, [showMine, myBookings, myRequests, myRoster, userId, userWatch, startISO, endISO]);
 
-  const { data: tasks = [] } = useQuery({
+  const tasksQ = useQuery({
     queryKey: ["cal-tasks", userId, startISO, endISO],
     queryFn: async () => {
       const r = await backend.task.list({ assigned_to: userId, limit: 500 });
@@ -208,7 +216,7 @@ export default function UnifiedCalendar() {
     enabled: visibleCalendars.has("tasks"),
   });
 
-  const { data: inspections = [] } = useQuery({
+  const inspectionsQ = useQuery({
     queryKey: ["cal-inspections", userId, startISO, endISO],
     queryFn: async () => {
       const r = await backend.inspection.list({ limit: 500 });
@@ -219,6 +227,16 @@ export default function UnifiedCalendar() {
     },
     enabled: visibleCalendars.has("inspections"),
   });
+  const [tasks, inspections] = [tasksQ.data ?? [], inspectionsQ.data ?? []];
+
+  // Whatever goes on the days shown, of what's switched on.
+  const onTheDays: Asked[] = [
+    eventsQ,
+    ...(showRiding ? [strengthQ] : []),
+    ...(showMine ? [bookingsQ, requestsQ, rosterQ] : []),
+    ...(visibleCalendars.has("tasks") ? [tasksQ] : []),
+    ...(visibleCalendars.has("inspections") ? [inspectionsQ] : []),
+  ];
 
   // ─── Mutations ───────────────────────────────────────────────────────────────
   const createMutation = useMutation({
@@ -242,10 +260,10 @@ export default function UnifiedCalendar() {
       }),
     onSuccess: () => {
       invalidateCalendarQueries();
-      toast({ title: "Event created" });
+      toast({ title: "Event added" });
       closeForm();
     },
-    onError: () => toast({ title: "Failed to create event", variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "The event wasn't added", description: e.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -267,10 +285,10 @@ export default function UnifiedCalendar() {
       }),
     onSuccess: () => {
       invalidateCalendarQueries();
-      toast({ title: "Event updated" });
+      toast({ title: "Event saved" });
       closeForm();
     },
-    onError: () => toast({ title: "Failed to update event", variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "The event wasn't saved", description: e.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -280,7 +298,7 @@ export default function UnifiedCalendar() {
       toast({ title: "Event deleted" });
       closeForm();
     },
-    onError: () => toast({ title: "Failed to delete event", variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "The event wasn't deleted", description: e.message, variant: "destructive" }),
   });
 
   // Strike through (kept on the calendar with the reason) / reinstate.
@@ -294,7 +312,7 @@ export default function UnifiedCalendar() {
       closeForm();
     },
     onError: (err: any) =>
-      toast({ title: "Couldn't cancel event", description: err?.message, variant: "destructive" }),
+      toast({ title: "The event wasn't cancelled", description: err?.message, variant: "destructive" }),
   });
 
   const reinstateMutation = useMutation({
@@ -306,20 +324,12 @@ export default function UnifiedCalendar() {
       closeForm();
     },
     onError: (err: any) =>
-      toast({ title: "Couldn't reinstate event", description: err?.message, variant: "destructive" }),
+      toast({ title: "The event wasn't reinstated", description: err?.message, variant: "destructive" }),
   });
 
   function invalidateCalendarQueries() {
     refreshCalendar(queryClient);
   }
-
-  // Escape closes the add/edit panel or the event card.
-  useEffect(() => {
-    if (!formOpen && !peek && !ridingPeek && !dayPeek) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { closeForm(); setPeek(null); setRidingPeek(null); setDayPeek(null); } };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [formOpen, peek, ridingPeek, dayPeek]);
 
   // ─── Handlers ────────────────────────────────────────────────────────────────
   const handleSlotClick = (date: Date, anchor?: CalendarAnchor) => {
@@ -359,6 +369,10 @@ export default function UnifiedCalendar() {
       return { label: "Open on the task board", icon: "open", onClick: () => routerNavigate("/tasks", { state: { openTask: item.data } }) };
     }
     const data = item.data as { shift_adjustment_id?: number | null; source_type?: string | null };
+    // The session itself lives on the Training page; this is its copy.
+    if (data?.source_type === "training") {
+      return trainingOn ? { label: "Open Training", icon: "open", onClick: () => routerNavigate("/training") } : undefined;
+    }
     const label = data?.shift_adjustment_id ? "Open booking" : data?.source_type ? "Edit inspection" : "Edit";
     return { label, onClick: () => { setPeek(null); openEditor(item, anchor ?? undefined); } };
   };
@@ -383,7 +397,7 @@ export default function UnifiedCalendar() {
         setBookingToEdit(booking);
         return;
       }
-      toast({ title: "Only they, whoever's covering, or a WC/CC can change this booking." });
+      toast({ variant: "info", title: "Only they, whoever's covering, or a WC/CC can change this booking." });
       return;
     }
 
@@ -421,13 +435,16 @@ export default function UnifiedCalendar() {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!editingEvent) return;
     const isBooking = !!(editingEvent.data as { shift_adjustment_id?: number | null })?.shift_adjustment_id;
-    const message = isBooking
-      ? `Delete "${editingEvent.title}"?\n\nThis cancels the whole booking (TOIL/H4H/Flexi): any TOIL hours are refunded and the cover entries are removed.`
-      : `Delete "${editingEvent.title}"? This cannot be undone.`;
-    if (confirm(message)) deleteMutation.mutate(editingEvent.id);
+    if (await confirm({
+      title: `Delete “${editingEvent.title}”?`,
+      body: isBooking
+        ? "This cancels the whole booking: any TOIL hours are given back and the cover comes off the calendar."
+        : "It can't be brought back.",
+      yes: "Delete",
+    })) deleteMutation.mutate(editingEvent.id);
   };
 
   const toggleCalendar = (key: string) => {
@@ -514,10 +531,10 @@ export default function UnifiedCalendar() {
   const popStyle = (anchor: CalendarAnchor | null, width: number, tall: number): React.CSSProperties => {
     const base: React.CSSProperties = {
       position: "absolute", background: "var(--cal-surface)", border: "1px solid var(--cal-line)",
-      boxShadow: "var(--cal-pop)", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", color: "var(--cal-ink)",
+      boxShadow: "var(--cal-pop)", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", color: "var(--cal-ink)", padding: 20,
     };
     if (isPhone) {
-      return { ...base, left: 0, right: 0, bottom: 0, maxHeight: "92vh", borderRadius: "24px 24px 0 0", paddingBottom: "env(safe-area-inset-bottom)" };
+      return { ...base, left: 0, right: 0, bottom: 0, maxHeight: "min(92dvh, 100dvh - 8px - env(safe-area-inset-top, 0px))", borderRadius: "24px 24px 0 0", padding: "20px 20px calc(20px + var(--home-bar))" };
     }
     if (!anchor) {
       return { ...base, left: "50%", top: "50%", transform: "translate(-50%, -50%)", width, maxHeight: "calc(100vh - 32px)", borderRadius: 22 };
@@ -528,11 +545,29 @@ export default function UnifiedCalendar() {
     const top = Math.max(16, Math.min(anchor.y - 120, vh - 16 - tall));
     return { ...base, left, top, width, maxHeight: vh - top - 16, borderRadius: 22 };
   };
-  const panelStyle = popStyle(formAnchor, 380, 620);
+  /** The same, for the event form, which is a pop-up like the others: a sheet on a phone. */
+  const besideClick = (width: number, tall: number): React.CSSProperties | undefined => {
+    if (isPhone || !formAnchor) return undefined;
+    const { left, top, maxHeight } = popStyle(formAnchor, width, tall);
+    return { left, top, width, maxHeight };
+  };
+  const writing: EventWriting | null = formOpen
+    ? { date: formDate, event: editingEvent?.data as unknown as EventWriting["event"], calendar: defaultCalendar, beside: besideClick(420, 700) }
+    : null;
 
   return (
     <div className="cal-ui">
+      {didntLoad(...onTheDays) && (
+        <DidntLoad
+          what={eventsFailed ? "The calendar" : "Some of the calendar"}
+          so="so a day may look empty when it isn't"
+          of={onTheDays}
+          className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-foreground"
+        />
+      )}
       <CalendarWidget
+        loading={!eventsQ.data && !eventsFailed}
+        failed={eventsFailed}
         events={allEvents as any}
         tasks={(visibleCalendars.has("tasks") ? tasks : []) as any}
         inspections={(visibleCalendars.has("inspections") ? inspections : []) as any}
@@ -571,33 +606,18 @@ export default function UnifiedCalendar() {
         dayLabel={currentDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
       />
 
-      {/* ── Add / edit event panel ────────────────────────────────────────── */}
-      {/* Portalled to <body> above the phone bottom bar, so its buttons aren't hidden behind it */}
-      {formOpen && createPortal(
-        // vv-fit: on a phone the sheet sits on top of the keyboard (index.css).
-        <div className="vv-fit" style={{ position: "fixed", inset: 0, zIndex: 60 }}>
-          <div
-            onClick={closeForm}
-            style={{ position: "absolute", inset: 0, background: isPhone || !formAnchor ? "var(--cal-scrim)" : "var(--cal-scrim-faint)" }}
-          />
-          <div role="dialog" aria-modal="true" aria-label={editingEvent ? "Edit event" : "New event"} style={panelStyle}>
-            <EventForm
-              key={editingEvent ? `edit-${editingEvent.id}` : `new-${formDate.getTime()}`}
-              date={formDate}
-              initialData={editingEvent?.data as any}
-              defaultCalendar={defaultCalendar}
-              watchName={watchShown}
-              onSubmit={handleFormSubmit}
-              onCancel={closeForm}
-              onDelete={editingEvent ? handleDelete : undefined}
-              onStrike={editingEvent ? (reason) => cancelMutation.mutate({ id: editingEvent.id, reason }) : undefined}
-              onReinstate={editingEvent ? () => reinstateMutation.mutate(editingEvent.id) : undefined}
-              onCalendarPick={editingEvent ? undefined : rememberCalendar}
-            />
-          </div>
-        </div>,
-        document.body
-      )}
+      {/* ── Add an event, or change one ───────────────────────────────────── */}
+      <EventForm
+        writing={writing}
+        watchName={watchShown}
+        busy={createMutation.isPending || updateMutation.isPending || cancelMutation.isPending || reinstateMutation.isPending || deleteMutation.isPending}
+        onSubmit={handleFormSubmit}
+        onClose={closeForm}
+        onDelete={handleDelete}
+        onStrike={(reason) => { if (editingEvent) cancelMutation.mutate({ id: editingEvent.id, reason }); }}
+        onReinstate={() => { if (editingEvent) reinstateMutation.mutate(editingEvent.id); }}
+        onCalendarPick={rememberCalendar}
+      />
 
       {/* ── What you clicked ─────────────────────────────────────────────────── */}
       {peek && createPortal(
@@ -638,6 +658,8 @@ export default function UnifiedCalendar() {
               if (booking) { setDayPeek(null); setBookingToEdit(booking); }
             }}
             onAdd={(kind) => { setDayPeek(null); onNew(kind, startOn(dayPeek.date), dayPeek.anchor); }}
+            loading={!eventsQ.data && !eventsFailed}
+            failed={eventsFailed}
           />
         </div>,
         document.body

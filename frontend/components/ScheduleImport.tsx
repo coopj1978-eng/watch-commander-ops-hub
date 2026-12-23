@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import type { shift_adjustments } from "@/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { FileUp, Loader2 } from "lucide-react";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { KIND_LABEL, parseScheduleCsv, type RosterKind, type ScheduleRow } from "@/lib/rosterDays";
 import { ROSTER_DAYS_KEY } from "./RosterDayDialog";
@@ -22,18 +22,18 @@ function Summary({ r }: { r: Result }) {
   const kinds = Object.entries(r.by_kind).sort((a, b) => b[1] - a[1]);
   const skipped = Object.entries(r.skipped).sort((a, b) => b[1] - a[1]);
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+    <div className="space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
       <p className="font-medium text-foreground">
         {plural(r.days, "day")} for {plural(r.people, "person", "people")}
-        {!r.dry_run && <> — {r.added} added{r.kept > 0 ? `, ${r.kept} left as they were (already confirmed or changed by hand)` : ""}</>}
+        {!r.dry_run && <>: {r.added} added{r.kept > 0 ? `, ${r.kept} left as they were (already confirmed or changed by hand)` : ""}</>}
       </p>
       {kinds.length > 0 && (
         <p className="text-muted-foreground">
-          {kinds.map(([k, n]) => `${n} ${(KIND_LABEL[k as RosterKind] ?? k).toLowerCase()}`).join(" · ")}
+          {kinds.map(([k, n]) => `${n} ${(KIND_LABEL[k as RosterKind] ?? k).toLowerCase()}`).join(", ")}
         </p>
       )}
       {r.unmatched.length > 0 && (
-        <p className="text-amber-700 dark:text-amber-400">
+        <p className="text-warning">
           Nobody in the hub has {r.unmatched.length === 1 ? "this payroll number" : "these payroll numbers"}, so their days are left out:{" "}
           <span className="font-mono">{r.unmatched.join(", ")}</span>. Add the person (or their payroll number) and load the file again.
         </p>
@@ -88,45 +88,48 @@ export function ScheduleImport() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Yearly schedule</CardTitle>
-        <CardDescription>
+    <section className="max-w-3xl space-y-4 rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-5">
+      <div>
+        <h2 className="text-sm font-semibold">Load a year's schedule</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Puts each person's orange days and purple shifts for the year on their own calendar. Orange days show faint
           until the person or their WC/CC confirms them. Loading a year again replaces what was loaded before, but never
           a day someone has already confirmed or changed.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={input}
-            type="file"
-            accept=".csv,.txt,text/csv,text/plain"
-            className="hidden"
-            onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }}
-          />
-          <Button variant="outline" onClick={() => input.current?.click()} disabled={check.isPending || load.isPending}>
-            Choose schedule file
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            {fileName ? `${fileName} · ${plural(rows.length, "line")}${unreadable ? ` (${unreadable} unreadable)` : ""}` : "One line per day: payroll number, date, code"}
-          </span>
-        </div>
-        {check.isPending && <p className="text-sm text-muted-foreground">Checking the file…</p>}
-        {checked && (
-          <>
-            <Summary r={checked} />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => load.mutate()} disabled={load.isPending || checked.days === 0}>
-                {load.isPending ? "Loading…" : `Put ${plural(checked.days, "day")} on ${plural(checked.people, "calendar")}`}
-              </Button>
-              <span className="text-xs text-muted-foreground">Nothing has been saved yet.</span>
-            </div>
-          </>
-        )}
-        {loaded && <Summary r={loaded} />}
-      </CardContent>
-    </Card>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          ref={input}
+          type="file"
+          accept=".csv,.txt,text/csv,text/plain"
+          className="hidden"
+          aria-label="Schedule file"
+          onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }}
+        />
+        <Button variant="outline" onClick={() => input.current?.click()} disabled={check.isPending || load.isPending}>
+          {check.isPending ? <Loader2 className="animate-spin" /> : <FileUp />}Choose the file
+        </Button>
+        <span className="min-w-0 break-words text-sm text-muted-foreground">
+          {check.isPending
+            ? "Checking the file…"
+            : fileName
+              ? `${fileName}: ${plural(rows.length, "line")}${unreadable ? `, ${unreadable} couldn't be read` : ""}`
+              : "One line per day: payroll number, date, code"}
+        </span>
+      </div>
+      {checked && (
+        <>
+          <Summary r={checked} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => load.mutate()} disabled={load.isPending || checked.days === 0}>
+              {load.isPending && <Loader2 className="animate-spin" />}
+              {load.isPending ? "Loading…" : `Put ${plural(checked.days, "day")} on ${plural(checked.people, "calendar")}`}
+            </Button>
+            <span className="text-sm text-muted-foreground">Nothing has been saved yet.</span>
+          </div>
+        </>
+      )}
+      {loaded && <Summary r={loaded} />}
+    </section>
   );
 }
