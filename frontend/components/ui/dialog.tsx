@@ -156,7 +156,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         // A phone's buttons share the width, and wrap if their words don't fit.
         "flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 sm:justify-end sm:pt-1",
-        "in-data-pinned:shrink-0 in-data-pinned:border-t in-data-pinned:border-border in-data-pinned:px-5 in-data-pinned:py-3",
+        "in-data-pinned:shrink-0 in-data-pinned:border-t in-data-pinned:border-border in-data-pinned:px-5 in-data-pinned:py-3 sm:in-data-pinned:pt-3",
         className
       )}
       {...props}
