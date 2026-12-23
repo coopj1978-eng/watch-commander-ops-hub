@@ -32512,6 +32512,19 @@ function applyTheme(mode, customColors) {
     root.style.setProperty("--muted-foreground", colors.mutedForeground);
   }
 }
+function lightOnPaper() {
+  const root = document.documentElement;
+  let wasDark = false;
+  window.addEventListener("beforeprint", () => {
+    if (!root.classList.contains("dark")) return;
+    root.classList.remove("dark");
+    wasDark = true;
+  });
+  window.addEventListener("afterprint", () => {
+    if (wasDark) root.classList.add("dark");
+    wasDark = false;
+  });
+}
 function getStoredTheme() {
   const stored = localStorage.getItem("theme");
   if (stored) {
@@ -33817,7 +33830,7 @@ function PageContainer({ bar, children, sidebarExpanded = false }) {
       ),
       children: [
         bar,
-        /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: cn(PAGE_WIDTH, "space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4 md:space-y-6 md:pb-10 md:pt-7"), children })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: cn(PAGE_WIDTH, "space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4 md:space-y-6 md:pb-10 md:pt-7 print:max-w-none print:p-0"), children })
       ]
     }
   );
@@ -35794,13 +35807,13 @@ function todayLeft(items) {
 }
 function fitToday(items, max2) {
   if (items.length <= max2) return items;
-  const lastFirst = [...items].reverse();
-  const giveWay = [...lastFirst.filter((i) => i.done), ...lastFirst.filter((i) => !i.done && i.kind !== "canteen")];
+  const stays = (i) => i.done ? 0 : i.time ? 2 : 1;
+  const giveWay = items.filter((i) => i.kind !== "canteen").reverse().sort((a, b) => stays(a) - stays(b));
   const folded = new Set(giveWay.slice(0, items.length - max2 + 1));
   return items.filter((i) => !folded.has(i));
 }
 const ICON = { check: ClipboardCheck, event: CalendarClock, jobs: SquareKanban, handover: NotebookPen, booking: UserRound, canteen: ChefHat };
-const MAX_ROWS = 7;
+const MAX_ROWS = 9;
 function Row$3({ item, accent, timed, canOpen }) {
   const Icon2 = ICON[item.kind];
   const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -36444,7 +36457,7 @@ function ShiftHero() {
               label
             )) })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-col rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:p-5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-3", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/60", children: (crewShift == null ? void 0 : crewShift.upcoming) ? `Riding · ${crewShift.shiftType}` : "Riding now" }),
               isManager && !!total && absencesQ.data && /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to: "/people", className: "tap text-xs text-white/60 hover:text-white", children: [
@@ -36465,7 +36478,7 @@ function ShiftHero() {
               ] })
             ] }),
             crewShift ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4", children: noCrewing ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Who's riding", of: crewingQ, onDark: true }) : /* @__PURE__ */ jsxRuntimeExports.jsx(RidingBoard, { entries, myId: user2 == null ? void 0 : user2.id, loading: crewingQ.isLoading }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4 flex-1", children: noCrewing ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Who's riding", of: crewingQ, onDark: true }) : /* @__PURE__ */ jsxRuntimeExports.jsx(RidingBoard, { entries, myId: user2 == null ? void 0 : user2.id, loading: crewingQ.isLoading }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate text-white/70", children: mine ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                   "You: ",
@@ -45735,7 +45748,7 @@ function CanteenToggle({ userId, role }) {
       "aria-label": on ? "On canteen" : "Put on canteen",
       className: cn(
         "tap grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors",
-        on ? "bg-amber-500/10 text-warning" : "text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+        on ? "bg-amber-500/10 text-warning" : "text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 print:hidden"
       ),
       children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-3.5 w-3.5" })
     }
@@ -45757,10 +45770,10 @@ function CanteenCard({
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-4 w-4 text-muted-foreground" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-semibold", children: "Canteen" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground max-sm:hidden", children: "1–2 per shift, still riding" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground max-sm:hidden print:hidden", children: "1–2 per shift, still riding" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-3", children: [
-        onOpenRota && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: onOpenRota, className: "tap whitespace-nowrap text-xs font-medium text-brand hover:underline", children: "Rota & history →" }),
+        onOpenRota && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: onOpenRota, className: "tap whitespace-nowrap text-xs font-medium text-brand hover:underline print:hidden", children: "Rota & history →" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-xs tabular-nums text-muted-foreground", children: [
           dutiesQ.data ? duties.length : "–",
           "/",
@@ -45768,7 +45781,7 @@ function CanteenCard({
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-4 pt-1 text-xs text-muted-foreground sm:hidden", children: "1–2 per shift, still riding" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-4 pt-1 text-xs text-muted-foreground sm:hidden print:hidden", children: "1–2 per shift, still riding" }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 p-4", children: [
       duties.map((d) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2 rounded-full bg-amber-500/10 py-1 pl-3 pr-1 text-sm font-medium text-foreground", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-3.5 w-3.5" }),
@@ -45778,7 +45791,7 @@ function CanteenCard({
           {
             onClick: () => remove.mutate(d.id),
             disabled: busy,
-            className: "grid h-6 w-6 place-items-center rounded-full hover:bg-amber-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+            className: "grid h-6 w-6 place-items-center rounded-full hover:bg-amber-500/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 print:hidden",
             "aria-label": `Take ${d.user_name ?? "them"} off canteen`,
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
           }
@@ -45791,7 +45804,7 @@ function CanteenCard({
           {
             onClick: () => add2.mutate(next.user_id),
             disabled: busy,
-            className: "tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-foreground transition-colors hover:bg-emerald-500/20",
+            className: "tap-chip inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-foreground transition-colors hover:bg-emerald-500/20 print:hidden",
             title: "Longest since canteen",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
@@ -45804,12 +45817,12 @@ function CanteenCard({
           "button",
           {
             onClick: () => setPicking(true),
-            className: "tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+            className: "tap-chip rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground print:hidden",
             children: next ? "Someone else" : "Choose someone"
           }
         )
       ] }),
-      dutiesQ.data && !duties.length && !canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: "Nobody on canteen yet." })
+      dutiesQ.data && !duties.length && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-sm text-muted-foreground", canEdit && "hidden print:inline"), children: "Nobody on canteen yet." })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: picking, onOpenChange: setPicking, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-md", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
@@ -74865,8 +74878,8 @@ function ShiftNavigator({
     onChange(n.date, n.type);
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex min-w-0 items-center rounded-xl border border-border/80 bg-card shadow-sm", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: () => go(-1), className: "grid h-11 w-10 place-items-center rounded-l-xl hover:bg-muted", "aria-label": "Previous shift", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex min-w-0 items-center rounded-xl border border-border/80 bg-card shadow-sm print:border-0 print:shadow-none", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: () => go(-1), className: "grid h-11 w-10 place-items-center rounded-l-xl hover:bg-muted print:hidden", "aria-label": "Previous shift", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
@@ -74879,23 +74892,23 @@ function ShiftNavigator({
               el.focus();
             }
           },
-          className: "flex min-w-0 items-center gap-2.5 border-x border-border/60 px-3 py-1.5 text-left hover:bg-muted/50",
+          className: "flex min-w-0 items-center gap-2.5 border-x border-border/60 px-3 py-1.5 text-left hover:bg-muted/50 print:border-0 print:px-0",
           "aria-label": "Choose a date",
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", night ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"), children: night ? /* @__PURE__ */ jsxRuntimeExports.jsx(Moon, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-4 w-4" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block truncate text-sm font-semibold leading-tight", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block truncate text-sm font-semibold leading-tight print:text-xl", children: [
                 format(parseISO(date2), "EEE d MMM"),
                 ", ",
                 type
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block truncate text-[11px] text-muted-foreground", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block truncate text-[11px] text-muted-foreground print:text-sm", children: [
                 watch,
                 " Watch, ",
                 night ? "18:00–08:00" : "08:00–18:00"
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "ml-1 hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "ml-1 hidden h-4 w-4 shrink-0 text-muted-foreground sm:block print:hidden" })
           ]
         }
       ),
@@ -74913,18 +74926,18 @@ function ShiftNavigator({
           "aria-hidden": true
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: () => go(1), className: "grid h-11 w-10 place-items-center rounded-r-xl hover:bg-muted", "aria-label": "Next shift", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" }) })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: () => go(1), className: "grid h-11 w-10 place-items-center rounded-r-xl hover:bg-muted print:hidden", "aria-label": "Next shift", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" }) })
     ] }),
-    !isNow && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", onClick: onNow, className: "h-9", children: "Now" }),
-    !hasRota && /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { label: "Which shift", className: "w-[300px] max-w-full", value: type, onChange: (t) => onChange(date2, t), options: TYPES.map((t) => ({ value: t, label: t })) }),
+    !isNow && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", onClick: onNow, className: "h-9 print:hidden", children: "Now" }),
+    !hasRota && /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { label: "Which shift", className: "w-[300px] max-w-full print:hidden", value: type, onChange: (t) => onChange(date2, t), options: TYPES.map((t) => ({ value: t, label: t })) }),
     canChangeWatch && /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: watch, onValueChange: onWatch, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-9 w-32", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "h-9 w-32 print:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: WATCHES$4.map((w2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectItem, { value: w2, children: [
         w2,
         " Watch"
       ] }, w2)) })
     ] }),
-    canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 sm:ml-auto", children: [
+    canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 sm:ml-auto print:hidden", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", className: "h-9 gap-1.5", onClick: onCopy, disabled: copyPending || !ready, children: [
         copyPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "h-3.5 w-3.5" }),
         "Copy last ",
@@ -75432,10 +75445,10 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
         ${isOverlay ? "shadow-lg ring-2 ring-brand/70 bg-card rotate-2" : isAbsent || adjustment ? "border-border bg-muted/60" : isAssigned ? "border-transparent bg-muted/70" : isDragging ? "border-brand/40 bg-brand-soft opacity-50" : "border-border-strong bg-card hover:border-brand/60"}
       `,
       children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: member.name, tone: isAbsent || adjustment ? "away" : "person" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: member.name, tone: isAbsent || adjustment ? "away" : "person", className: "print:hidden" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-baseline gap-1.5 leading-tight", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `truncate text-[13px] font-semibold ${isAbsent || adjustment ? "text-muted-foreground" : ""}`, children: member.name }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `truncate text-[13px] font-semibold print:whitespace-normal ${isAbsent || adjustment ? "text-muted-foreground" : ""}`, children: member.name }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[11px] text-muted-foreground", title: member.rank || void 0, children: shortRank(member) })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-1 empty:hidden", children: [
@@ -75446,7 +75459,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1 empty:hidden", children: [
           onCanteen && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-5 w-5 place-items-center rounded-sm bg-amber-500/10 text-warning", title: "On canteen", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-3 w-3" }) }),
-          free && !isOverlay ? /* @__PURE__ */ jsxRuntimeExports.jsx(GripVertical, { className: "h-3.5 w-3.5 text-muted-foreground/40", "aria-hidden": true }) : null
+          free && !isOverlay ? /* @__PURE__ */ jsxRuntimeExports.jsx(GripVertical, { className: "h-3.5 w-3.5 text-muted-foreground/40 print:hidden", "aria-hidden": true }) : null
         ] })
       ]
     }
@@ -75577,7 +75590,7 @@ function ExternalRosterTile({
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3 w-3 text-muted-foreground" })
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: pending.name, tone: "visitor" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: pending.name, tone: "visitor", className: "print:hidden" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-[13px] font-semibold leading-tight", children: pending.name }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex min-w-0 flex-wrap items-center gap-1", children: [
@@ -75655,7 +75668,7 @@ function SlotDropZone({
         type: "button",
         onClick: onQuickAssign,
         title: `Put ${suggestion.name} in ${slot.label}`,
-        className: "flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20 @max-[14rem]:gap-1 @max-[14rem]:px-2",
+        className: "flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-emerald-500/20 @max-[14rem]:gap-1 @max-[14rem]:px-2 print:hidden",
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5 shrink-0" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate font-semibold", children: suggestion.name }),
@@ -75670,7 +75683,7 @@ function SlotDropZone({
         "aria-label": `Choose someone for ${slot.label}`,
         className: `
             ${suggestion && !isDragActive ? "shrink-0 w-auto @max-[14rem]:px-2 @max-[14rem]:[&>svg]:hidden" : "w-full"} flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed
-            py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10
+            py-2 px-3 text-xs transition-all duration-150 pointer-coarse:min-h-10 print:w-full print:[&>*]:invisible
             ${highlight && dragQualifies === false ? "border-red-500 bg-red-500/15 text-destructive scale-[1.02] shadow-sm" : highlight ? "border-emerald-500 bg-emerald-500/15 text-success scale-[1.02] shadow-sm" : unqualForDrag ? "border-red-500/30 bg-red-500/10 text-destructive" : isDragActive ? "border-brand/40 bg-brand/10 text-brand animate-pulse" : slot.required ? "border-amber-500/50 bg-amber-500/[0.07] text-warning hover:border-amber-500 hover:bg-amber-500/15" : "border-border-strong text-muted-foreground hover:border-brand/50 hover:bg-brand/5 hover:text-brand"}
           `,
         children: [
@@ -75693,7 +75706,7 @@ function SlotDragOverlay({ entry }) {
 }
 const REMOVE_BTN = (
   // To a finger it's 44px tall without making the row any taller.
-  "h-7 w-7 pointer-coarse:-my-2 pointer-coarse:h-11 pointer-coarse:w-10 rounded-md flex items-center justify-center shrink-0 text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors"
+  "h-7 w-7 pointer-coarse:-my-2 pointer-coarse:h-11 pointer-coarse:w-10 rounded-md flex items-center justify-center shrink-0 text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors print:hidden"
 );
 function DraggableFilledSlot({
   entry,
@@ -75730,7 +75743,7 @@ function DraggableFilledSlot({
         ${isDragging ? "opacity-40 ring-2 ring-brand/50" : ""}
       `,
       children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name, size: "xs", tone: mine ? "you" : "person", className: "max-sm:hidden" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name, size: "xs", tone: mine ? "you" : "person", className: "max-sm:hidden print:hidden" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-sm font-medium leading-tight", children: [
             openQuals ? /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -75739,11 +75752,11 @@ function DraggableFilledSlot({
                 type: "button",
                 onClick: openQuals,
                 title: `${name}: qualifications and profile`,
-                className: "truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3",
+                className: "truncate text-left underline-offset-2 decoration-muted-foreground/50 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3 print:whitespace-normal",
                 children: name
               }
-            ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: name }),
-            mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground @max-[19rem]:hidden", children: "You" })
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate print:whitespace-normal", children: name }),
+            mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground @max-[19rem]:hidden print:hidden", children: "You" })
           ] }),
           entry.is_change_of_shift && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-medium text-warning", children: "External / CoS" }),
           isSick && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive", children: [
@@ -75760,7 +75773,7 @@ function DraggableFilledSlot({
                   type: "button",
                   onPointerDown: (e) => e.stopPropagation(),
                   onClick: openQuals,
-                  className: "tap ml-1.5 rounded underline underline-offset-2 hover:bg-red-500/10",
+                  className: "tap ml-1.5 rounded underline underline-offset-2 hover:bg-red-500/10 print:hidden",
                   children: "Update"
                 }
               )
@@ -75956,10 +75969,10 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }) {
         const name = e.user_name ?? e.external_name ?? "Unknown";
         const mine = !!me && e.user_id === me;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `flex items-center gap-2 py-1 px-2 rounded-lg group ${mine ? "bg-brand-soft" : "bg-muted/70"}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name, size: "xs" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name, size: "xs", className: "print:hidden" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-sm flex-1 min-w-0 flex items-center gap-1.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: name }),
-            mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground", children: "You" })
+            mine && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground print:hidden", children: "You" })
           ] }),
           e.is_change_of_shift && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-[9px] py-0 px-1 border-amber-500/30 text-warning shrink-0", children: "CoS" }),
           canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -75974,7 +75987,7 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }) {
           )
         ] }, e.id);
       }),
-      canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "ghost", size: "sm", className: "mt-1 w-full text-muted-foreground", onClick: onAdd, children: [
+      canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "ghost", size: "sm", className: "mt-1 w-full text-muted-foreground print:hidden", onClick: onAdd, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, {}),
         "Record a detachment"
       ] })
@@ -76012,7 +76025,7 @@ const followFinger = ({ transform, activatorEvent }) => {
   if (!start || !p || activatorEvent instanceof KeyboardEvent) return transform;
   return { ...transform, x: p.x - start.x, y: p.y - start.y };
 };
-const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5";
+const ROSTER_LIST = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 print:grid-cols-3 print:[&>*]:break-inside-avoid";
 function RosterPanel({
   roster,
   assignedByUserId,
@@ -76044,7 +76057,7 @@ function RosterPanel({
   const assigned = roster.filter((m) => assignedByUserId.has(m.id) || pendingAssignIds.has(m.id));
   const absent = roster.filter((m) => absentIds.has(m.id));
   const adjusted = roster.filter((m) => adjustmentByUserId.has(m.id));
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col print:static print:block print:max-h-none", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "pt-4 pb-3 px-4 shrink-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2 text-[15px]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-muted-foreground" }),
@@ -76052,9 +76065,9 @@ function RosterPanel({
         " Watch roster",
         isLoading && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin text-muted-foreground" })
       ] }),
-      canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-xs text-muted-foreground", children: "Drag onto a seat, or tap then tap a seat" })
+      canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-xs text-muted-foreground print:hidden", children: "Drag onto a seat, or tap then tap a seat" })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(CardContent, { className: "px-4 pb-4 space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain print:overflow-visible print:[&>*]:break-inside-avoid", children: [
       problem,
       isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: ROSTER_LIST, children: [...Array(6)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-11 w-full rounded-lg" }, i)) }) : roster.length === 0 ? problem ? null : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-center py-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-7 w-7 text-muted-foreground/30 mx-auto mb-2" }),
@@ -76100,7 +76113,7 @@ function RosterPanel({
         ] }),
         adjusted.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-2 text-xs font-medium text-muted-foreground", children: [
-            "On another shift (",
+            "Not on this shift (",
             adjusted.length,
             ")"
           ] }),
@@ -76155,7 +76168,7 @@ function RosterPanel({
             inboundCovers.length,
             ")"
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-[11px] text-muted-foreground", children: "Drag onto a seat, or tap then tap a seat" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-[11px] text-muted-foreground print:hidden", children: "Drag onto a seat, or tap then tap a seat" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: ROSTER_LIST, children: inboundCovers.map((cover) => {
             const isOrange = cover.type === "orange_day";
             const isOvertime = cover.type === "overtime";
@@ -76176,14 +76189,14 @@ function RosterPanel({
           }) })
         ] })
       ] }),
-      roster.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 border-t border-border/40", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "A Driver has passed ERD." }) }),
+      roster.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-2 border-t border-border/40 print:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-muted-foreground", children: "A Driver has passed ERD." }) }),
       pendingExternal.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-2 text-xs font-medium text-muted-foreground", children: [
           "External / CoS (",
           pendingExternal.length,
           ")"
         ] }),
-        canEdit && pendingExternal.some((p) => !extPlacedOn.has(p.tempId)) && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-[11px] text-muted-foreground", children: "Drag onto a seat, or tap then tap a seat" }),
+        canEdit && pendingExternal.some((p) => !extPlacedOn.has(p.tempId)) && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-[11px] text-muted-foreground print:hidden", children: "Drag onto a seat, or tap then tap a seat" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: ROSTER_LIST, children: pendingExternal.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           ExternalRosterTile,
           {
@@ -76198,7 +76211,7 @@ function RosterPanel({
         )) })
       ] })
     ] }),
-    canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 border-t border-border/60 px-4 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 border-t border-border/60 px-4 py-3 print:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
       Button,
       {
         variant: "outline",
@@ -76985,8 +76998,8 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
         /* ── Main grid: Appliances | Roster (the roster is for crewing —
               managers only; a firefighter's "Available" would be wrong, as
               they can't see who else is off) ──────────────────────────── */
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: canEdit ? "grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_250px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 [&>*]:min-w-0" : "", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "@container", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 @3xl:grid-cols-2 lg:gap-5 [&>*]:min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: canEdit ? "grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_250px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 [&>*]:min-w-0 print:block print:space-y-4" : "", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "@container", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 @3xl:grid-cols-2 lg:gap-5 [&>*]:min-w-0 print:grid-cols-2 print:[&>*]:break-inside-avoid", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               ApplianceSlotsCard,
               {
@@ -77551,7 +77564,7 @@ function RotaRow({ place, name, next, detail, when: when2, ago: ago2 }) {
       "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
       isNext ? "bg-amber-500/15 text-warning" : "bg-muted text-muted-foreground"
     ), children: place }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name, className: "max-sm:hidden" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name, className: "max-sm:hidden print:hidden" }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-2 gap-y-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate text-sm font-medium", children: name }),
@@ -77694,7 +77707,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
         ", newest first"
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: ROTA_LIST, children: records.map((det) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-4 py-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: det.firefighter_name }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: det.firefighter_name, className: "print:hidden" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-sm font-medium", children: det.firefighter_name }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [det.to_station, det.reason].filter(Boolean).join(", ") }),
@@ -77706,7 +77719,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
           {
             variant: "ghost",
             size: "icon",
-            className: "-mr-2 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive",
+            className: "-mr-2 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive print:hidden",
             "aria-label": `Remove ${det.firefighter_name}'s detachment on ${format(parseISO(det.detachment_date), "d MMM yyyy")}`,
             title: "Remove",
             onClick: async () => {
@@ -77753,7 +77766,7 @@ function Handover() {
       PageHeader,
       {
         title: "Shift",
-        className: "max-md:contents",
+        className: cn("max-md:contents", activeTab === "crewing" && "print:hidden"),
         actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 print:hidden", children: [
           canWrite && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", className: "hidden md:inline-flex", onClick: () => window.print(), title: "Print handover", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Printer, {}),
@@ -77797,6 +77810,10 @@ function Handover() {
       /* @__PURE__ */ jsxRuntimeExports.jsx(DetachmentsTabPanel, { initialSub: rotaSub, watch: (user2 == null ? void 0 : user2.watch_unit) || rotaWatch }, `${rotaSub}-${(user2 == null ? void 0 : user2.watch_unit) || rotaWatch}`)
     ] }),
     activeTab === "handover" && /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverNotes, { canWrite, onWrite: setWriting }),
+    canWrite && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "ghost", className: "w-full text-muted-foreground md:hidden print:hidden", onClick: () => window.print(), children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Printer, {}),
+      "Print this page"
+    ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverDialog, { writing, onClose: () => setWriting(null) })
   ] });
 }
@@ -80389,6 +80406,7 @@ function watchVisualViewport() {
   vv.addEventListener("resize", showBox);
 }
 watchVisualViewport();
+lightOnPaper();
 ReactDOM$1.createRoot(document.getElementById("root")).render(
   /* @__PURE__ */ jsxRuntimeExports.jsx(React.StrictMode, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(App, {}) })
 );

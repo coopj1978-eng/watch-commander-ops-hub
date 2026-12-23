@@ -9214,16 +9214,54 @@
   }
 
   @media print {
+    .print\:static {
+      position: static;
+    }
+
     .print\:ml-0 {
       margin-left: calc(var(--spacing) * 0);
+    }
+
+    .print\:block {
+      display: block;
     }
 
     .print\:hidden {
       display: none;
     }
 
+    .print\:inline {
+      display: inline;
+    }
+
+    .print\:max-h-none {
+      max-height: none;
+    }
+
+    .print\:w-full {
+      width: 100%;
+    }
+
     .print\:max-w-none {
       max-width: none;
+    }
+
+    .print\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .print\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    :where(.print\:space-y-4 > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)));
+    }
+
+    .print\:overflow-visible {
+      overflow: visible;
     }
 
     .print\:border-0 {
@@ -9241,6 +9279,24 @@
 
     .print\:p-0 {
       padding: calc(var(--spacing) * 0);
+    }
+
+    .print\:px-0 {
+      padding-inline: calc(var(--spacing) * 0);
+    }
+
+    .print\:text-sm {
+      font-size: var(--text-sm);
+      line-height: var(--tw-leading, var(--text-sm--line-height));
+    }
+
+    .print\:text-xl {
+      font-size: var(--text-xl);
+      line-height: var(--tw-leading, var(--text-xl--line-height));
+    }
+
+    .print\:whitespace-normal {
+      white-space: normal;
     }
 
     .print\:shadow-none {
@@ -9471,6 +9527,16 @@
   @media not all and (min-width: 40rem) {
     .max-sm\:\[\&\>\*\]\:flex-1 > * {
       flex: 1;
+    }
+  }
+
+  @media print {
+    .print\:\[\&\>\*\]\:invisible > * {
+      visibility: hidden;
+    }
+
+    .print\:\[\&\>\*\]\:break-inside-avoid > * {
+      break-inside: avoid;
     }
   }
 
@@ -10384,6 +10450,10 @@ table.plain tbody tr:last-child td {
     size: A4;
   }
 
+  html {
+    font-size: 14px;
+  }
+
   body, main {
     background: #fff !important;
   }
@@ -10394,6 +10464,24 @@ table.plain tbody tr:last-child td {
 
   .handover-card-actions, .handover-create-form {
     display: none !important;
+  }
+
+  .seg {
+    background: none;
+    height: auto;
+    padding: 0;
+  }
+
+  .seg > button:not([data-on="true"], [aria-checked="true"]) {
+    display: none;
+  }
+
+  .seg > button:is([data-on="true"], [aria-checked="true"]) {
+    text-align: left;
+    box-shadow: none;
+    background: none;
+    padding: 0;
+    font-size: 1rem;
   }
 }
 
