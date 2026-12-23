@@ -256,7 +256,8 @@ text floor) and which CSS it ignored because nothing loads it.
   messages", but "a similar question can be saved … and used as a short cut"). "Save as a shortcut",
   under a question of your own, opens a box that starts with it in general terms: only what's asked,
   with [name], [date], [email] or [phone] where it says one (`backend/lib/shortcutRules.ts`). You put
-  it as you like, and it's a button for every WC, CC and admin. Only the words in the box are kept.
+  it as you like, and it's a button for every WC, CC and admin, first on the screen so a phone needs
+  no scroll; what the assistant's for and the examples come after. Only the words in the box are kept.
   Nothing records the message or chat they came from, the page doesn't say who saved it (the activity
   log does, as for anything shared), and a full name from the station is turned down. Pressing one
   puts it in the message box with its first blank picked out; nothing's sent. Whoever saved it, or the

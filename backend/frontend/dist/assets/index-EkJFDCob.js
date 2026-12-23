@@ -79194,16 +79194,16 @@ const MAX = 200;
 const CARD = "tap rounded-xl border border-border/70 bg-card px-3 py-2.5 text-left text-sm text-foreground hover:border-brand/50 hover:bg-muted/40";
 const GRID = "grid gap-2 sm:grid-cols-2";
 const wide = (i, all) => i === all.length - 1 && all.length % 2 === 1 && "sm:col-span-2";
-function ShortcutButtons({ onPick, onChange }) {
+function ShortcutButtons({ onPick, onChange, children }) {
   var _a3;
   const saved = useShortcuts();
   if (!saved.data && !didntLoad(saved)) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-busy": "true", className: GRID, children: [...Array(4)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-14 rounded-xl" }, i)) });
   }
   const shortcuts = saved.data ?? [];
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 text-left", children: [
-    shortcuts.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "mb-2 text-sm font-semibold", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    shortcuts.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "mb-10 text-left", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "mb-2 text-sm font-semibold", children: [
         "Shortcuts ",
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "for every WC and CC" })
       ] }),
@@ -79222,11 +79222,9 @@ function ShortcutButtons({ onPick, onChange }) {
         )
       ] }, s.id)) })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
-      shortcuts.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mb-2 text-sm font-semibold", children: "Examples" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: GRID, children: EXAMPLES.map((q, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: cn(wide(i, EXAMPLES)), children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => onPick(q), className: cn(CARD, "h-full w-full"), children: q }) }, q)) })
-    ] }),
-    ((_a3 = saved.data) == null ? void 0 : _a3.length) === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-center text-[13px] text-muted-foreground", children: "Asked something useful? Press “Save as a shortcut” under your message, and every WC and CC gets it as a button here." })
+    children,
+    /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: GRID, children: EXAMPLES.map((q, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: cn(wide(i, EXAMPLES)), children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => onPick(q), className: cn(CARD, "h-full w-full"), children: q }) }, q)) }),
+    ((_a3 = saved.data) == null ? void 0 : _a3.length) === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[13px] text-muted-foreground", children: "Asked something useful? Press “Save as a shortcut” under your message, and every WC and CC gets it as a button here." })
   ] });
 }
 function SaveShortcut({ question, saved, onSave }) {
@@ -79649,14 +79647,13 @@ function AssistantPage() {
   const empty = !chatId && !sentPreview;
   let body;
   if (empty) {
-    body = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-xl space-y-4 py-6 text-center", children: [
+    body = /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto max-w-xl space-y-4 py-6 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(ShortcutButtons, { onPick: startWith, onChange: (s) => setShortcut({ id: s.id, question: s.question }), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquareText, { className: "h-6 w-6" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-lg font-semibold", children: "Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm text-muted-foreground", children: "Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm." })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ShortcutButtons, { onPick: startWith, onChange: (s) => setShortcut({ id: s.id, question: s.question }) })
-    ] });
+      ] })
+    ] }) });
   } else {
     body = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 pb-2", children: [
       noChat ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm text-muted-foreground", children: "That chat isn't here any more. They're kept for 90 days." }) : didntLoad(chat) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The chat", of: chat }) : !chat.data && chatId && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-2 text-sm text-muted-foreground", children: [

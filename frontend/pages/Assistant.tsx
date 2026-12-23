@@ -456,14 +456,15 @@ export default function AssistantPage() {
   if (empty) {
     body = (
       <div className="mx-auto max-w-xl space-y-4 py-6 text-center">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand"><MessageSquareText className="h-6 w-6" /></span>
-        <div>
-          <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
-          </p>
-        </div>
-        <ShortcutButtons onPick={startWith} onChange={(s) => setShortcut({ id: s.id, question: s.question })} />
+        <ShortcutButtons onPick={startWith} onChange={(s) => setShortcut({ id: s.id, question: s.question })}>
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand"><MessageSquareText className="h-6 w-6" /></span>
+          <div>
+            <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
+            </p>
+          </div>
+        </ShortcutButtons>
       </div>
     );
   } else {

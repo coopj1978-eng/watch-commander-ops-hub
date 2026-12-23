@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Zap } from "lucide-react";
 import type { assistant } from "@/client";
@@ -40,10 +40,12 @@ const GRID = "grid gap-2 sm:grid-cols-2";
 /** The last of an odd number has the row to itself. */
 const wide = (i: number, all: unknown[]) => i === all.length - 1 && all.length % 2 === 1 && "sm:col-span-2";
 
-/** The buttons on the new-chat screen: what's been saved, then the examples. */
-export function ShortcutButtons({ onPick, onChange }: {
+/** The new-chat screen: the shortcuts first, since they're there to save time, then what it's for with some examples. */
+export function ShortcutButtons({ onPick, onChange, children }: {
   onPick: (question: string) => void;
   onChange: (shortcut: assistant.Shortcut) => void;
+  /** What it's for. It goes with the examples: both are for a first go. */
+  children: ReactNode;
 }) {
   const saved = useShortcuts();
   // Everything comes up together, so nothing moves from under a finger.
@@ -52,10 +54,10 @@ export function ShortcutButtons({ onPick, onChange }: {
   }
   const shortcuts = saved.data ?? [];
   return (
-    <div className="space-y-5 text-left">
+    <>
       {shortcuts.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-sm font-semibold">Shortcuts <span className="font-normal text-muted-foreground">for every WC and CC</span></h3>
+        <section className="mb-10 text-left">
+          <h2 className="mb-2 text-sm font-semibold">Shortcuts <span className="font-normal text-muted-foreground">for every WC and CC</span></h2>
           <ul className={GRID}>
             {shortcuts.map((s, i) => (
               <li key={s.id} className={cn("relative", wide(i, shortcuts))}>
@@ -75,22 +77,20 @@ export function ShortcutButtons({ onPick, onChange }: {
           </ul>
         </section>
       )}
-      <section>
-        {shortcuts.length > 0 && <h3 className="mb-2 text-sm font-semibold">Examples</h3>}
-        <ul className={GRID}>
-          {EXAMPLES.map((q, i) => (
-            <li key={q} className={cn(wide(i, EXAMPLES))}>
-              <button type="button" onClick={() => onPick(q)} className={cn(CARD, "h-full w-full")}>{q}</button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {children}
+      <ul className={GRID}>
+        {EXAMPLES.map((q, i) => (
+          <li key={q} className={cn(wide(i, EXAMPLES))}>
+            <button type="button" onClick={() => onPick(q)} className={cn(CARD, "h-full w-full")}>{q}</button>
+          </li>
+        ))}
+      </ul>
       {saved.data?.length === 0 && (
-        <p className="text-center text-[13px] text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           Asked something useful? Press “Save as a shortcut” under your message, and every WC and CC gets it as a button here.
         </p>
       )}
-    </div>
+    </>
   );
 }
 
