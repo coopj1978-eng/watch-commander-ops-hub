@@ -1,15 +1,14 @@
 # The Station Hub — design record
 
-Written from the code on 4 Dec 2026 with the `web-design` skill (`.claude/skills/web-design/`).
-It records what IS; the "Open" list records where the code does not yet follow it. Read this
-before changing any screen.
+First written from the code on 4 Dec 2026 with the `web-design` skill
+(`.claude/skills/web-design/`); rewritten on 23 Dec 2026 after the visual refresh. It records
+what IS; the "Open" list records where the code does not yet follow it. Read this before
+changing any screen.
 
-**How this first review was done:** from the code only. The app needs a Clerk sign-in and the
-Encore backend, neither of which the cloud session can run, so there are no screenshots yet and
-the five-area scores below are provisional. Every finding was confirmed by opening the file at
-the line given — but not against the app-wide CSS, which is how three findings (W-01, W-05,
-W-07) turned out to be wrong; see "Withdrawn" under Fixed. The next review should start on
-John's phone, from the home screen.
+**How the refresh was checked:** every page, pop-up and inner screen was photographed in a real
+browser over the live hub's data (reading only, nothing saved), light and dark, at 390, 360 and
+320 px and at 1440, 1100, 820 and 768 px, and swept by script for the things listed under
+"Finishing a screen". It has not been tried on John's own iPhone, or with VoiceOver.
 
 ## The app in one line
 Watch managers and crews at a fire station use it on the station PC and on their own phones
@@ -18,135 +17,173 @@ checks, hydrants, training and reports.
 
 ## Platforms
 React 19 + Vite, Tailwind v4 (`frontend/index.css`), shadcn / Radix building blocks in
-`frontend/components/ui`, Encore backend, Clerk sign-in. 29 pages, routes in `frontend/App.tsx`.
+`frontend/components/ui`, Encore backend, the hub's own sign-in. Routes in `frontend/App.tsx`.
 Installable: `public/manifest.json` ("The Station Hub", standalone, 192 / 512 / maskable icons),
-`index.html` has `viewport-fit=cover`, a black-translucent iPhone status bar, `theme-color`
-`#4f46e5` and `lang="en"`. Light and dark mode (`.dark` class).
+`index.html` has `viewport-fit=cover`, a black-translucent iPhone status bar (so the home-screen
+app draws under the clock and the home bar), `theme-color` and `lang="en"`. Light and dark mode
+(`.dark` class, `color-scheme` set for both).
 
 ## Theme (roles, not swatches)
+One look since the refresh: the cool greys, soft corners and tinted page that Calendar and Tasks
+already had. The values are at the top of `index.css`; the `--cal-*` names point back to them.
+
 | Role | Variable | Light | Dark | Use for |
 |---|---|---|---|---|
-| Page | --background | oklch(1 0 0) white | oklch(0.145 0 0) | page |
-| Raised | --card / --popover | white | 0.205 / 0.269 | cards, menus |
-| Text | --foreground | 0.145 | 0.985 | all body text |
-| Quiet text | --muted-foreground | 0.52 | 0.708 | secondary text |
-| Action / selected | --brand | indigo 0.48 0.16 268 | 0.62 0.16 268 | the one "act here" colour |
-| Text on action | --brand-foreground | 0.98 (white) | 0.145 (dark ink) | words on a brand button |
-| Bright action | --brand-bright | 0.68 0.16 268 | same | only on the always-dark sidebar chrome |
-| Neutral button | --primary | near-black | near-white | shadcn default button |
-| Danger | --destructive | 0.577 0.245 27 | 0.704 0.191 22 | delete, errors |
-| Focus | --ring | brand indigo 0.48 | brand indigo 0.62 | focus ring, solid, 2 px |
-| Field border | --input | 0.62 | 0.5 | input borders (3 : 1 needed) |
-| Success | --success | 0.52 0.13 150 | 0.78 0.15 155 | done, in date, settled (text and icons) |
-| Warning | --warning | 0.55 0.14 60 | 0.82 0.15 80 | due soon, pending, attention |
-| Info | --info | 0.52 0.13 240 | 0.78 0.11 235 | neutral notices, leave |
-| Danger | --destructive | (as above) | | errors, overdue, delete |
+| Page | --page | #f5f6fa | #0b0d18 | behind the cards |
+| Surface | --background / --card | white | #141728 | cards, fields, pop-ups |
+| Menu | --popover | white | #1b1f35 | menus, pickers |
+| Text | --foreground | #111427 | #eceefa | all body text |
+| Quiet text | --muted-foreground | #5a6180 | #989eb9 | secondary text |
+| Quiet fill | --muted | #f2f3f8 | #1f243c | group headings, a hovered row |
+| Groove | --track | #e7e9f1 | #242943 | behind a switch or a progress bar |
+| Chosen tile | --raised | white | #363c5e | the picked answer in a switch |
+| Hairline | --border / --border-strong | #e3e5ee / #cfd3e0 | #2a2f4a / #3b4166 | card edges / a white button or chip |
+| Field edge | --input | #878ea8 | #6a7296 | fields (3 : 1 needed, W-08) |
+| Action | --brand = --primary | indigo 0.48 0.16 268 | 0.62 0.16 268 | the one "act here" colour, every main button |
+| Text on action | --brand-foreground | near-white | dark ink | words on a brand button |
+| Picked, pale | --brand-soft / --brand-strong | #eceefe / #3730a3 | #22254a / #c7cbff | a chosen filter, day or row, and its words |
+| Danger | --destructive (+ -foreground) | 0.53 0.215 27, white | 0.704 0.191 22, dark ink | errors, overdue, High priority, over a limit, delete |
+| Success / Warning / Info | --success / --warning / --info | 0.52 / 0.55 / 0.52 | 0.78 / 0.82 / 0.78 | done / due soon, waiting / neutral notices |
+| Focus | --ring | brand indigo | brand indigo | solid, 2 px |
+| Dark frame | --chrome / --chrome-2 | #10132a / #191d3a | #0f1226 / #181c37 | side menu, Home's shift panel, messages |
 
-Status colour (Dec 2026): `text-success`, `text-warning`, `text-info`, `text-destructive` — never
-`text-green-500` and friends, which are 2-3.8 : 1 on white. A pale tint behind them is fine
-(`bg-green-500/10 text-success`).
+- Status words and icons use the role (`text-success` …), never `text-green-500` and friends. A
+  pale tint behind them is fine (`bg-emerald-500/10`, edge `/30`). A solid count is
+  `bg-red-600 text-white`, a solid tick `bg-emerald-600 text-white`.
+- On the dark frame, words are `text-white/55` or stronger (`/60` on the shift panel, whose
+  corner glows); `/50` is for icons only.
+- Colour is for problems: cards have no coloured tops, targets on pace are plain. Deliberate
+  palettes (task labels, watches, event types, routine days) are marked `web-design-palette`.
 
-**The Calendar and Tasks screens have their own look** (`--cal-*` variables in `index.css`, the
-"v2" style, inline styles). Its roles include `--cal-on-brand` (white on the indigo fill),
-`--cal-danger-solid` (a red that white text can sit on), `--cal-scrim` / `--cal-scrim-faint`
-(the dimmed backdrop behind pop-ups). Deliberate palettes (task label colours, routine-day
-header colours, watch colours, event-type colours) are marked `web-design-palette`.
-
-Contrast (`contrast.cjs --theme frontend/index.css`): 4 Dec 36 pairs, 6 fail → 5 Dec **50 pairs,
-all pass** (status roles included).
+Contrast (`contrast.cjs`, 23 Dec): every pair passes in both themes. Quiet text 5.0 to 6.1 in
+light and 5.4 to 7.3 in dark; field edges 3.0 to 3.3 and 3.8 to 4.1; red 5.1 or better on its own tint.
 
 ## Type
-IBM Plex Sans for everything, IBM Plex Mono for codes, times and small group labels. Tailwind's
-scale for most text; `text-[11px]` for badges and table headings. **Desk-only compact sizes:**
-`text-[9px]`, `text-[10px]` and `text-[10.5px]` exist for dense desk labels, and the Nov 2026
-phone pass (`index.css`, `@media (max-width: 767px)`) lifts every one of them — plus `.eyebrow`,
-`.divider-label` and the calendar's small labels — to 11 px on phones. Nothing is under 11 px on
-a phone. The Calendar / Tasks look sets sizes inline (`fontSize: 13`), which is most of the
-remaining "arbitrary-size" drift.
+IBM Plex Sans for everything; IBM Plex Mono for codes, times and small group labels. Page
+heading 28 px on a computer, 26 on a phone; card heading `text-sm font-semibold`; body 14;
+hints 13. **Desk-only compact sizes** (`text-[9px]` to `[10.5px]`) are lifted to 11 px on a phone
+by `index.css`; nothing is under 11 there. Small capitals are for group labels only, never form
+labels, headings, table heads or statuses.
 
 ## Spacing, radius, depth
-Tailwind 4-px steps, plus three app variables: `--pad-block` 12 px, `--pad-row` 8 px,
-`--gap-section` 32 px. One radius, `--radius` 6 px (sm 2, md 4, lg 6, xl 10). Shadows are the
-shadcn `shadow-xs` / `shadow-sm` / `shadow-lg` for dialogs. Cards no longer lift on hover
-(5 Dec): hover changes colour, never position.
+Tailwind 4-px steps, plus `--pad-block` 12 px, `--pad-row` 8 px and `--gap-section` 24 px.
+Corners: `rounded-2xl` (20) a card, `rounded-xl` (14) a panel inside one, `rounded-lg` /
+`rounded-md` (12 / 10) controls, `rounded-full` tags. `shadow-card` for a card, `shadow-raised`
+for the picked tile. Cards never lift on hover: hover changes colour, not position.
 
 ## Building blocks
-- **Button** (`components/ui/button.tsx`): variants default / destructive / outline / secondary
-  / ghost / link; sizes default 36 px, `sm` 32, `lg` 40, `icon` 36, `icon-sm` 32 **on a mouse**.
-  On a touch screen the Nov 2026 phone pass makes every Button, Input, Select trigger and tab
-  list at least 44 px (`@media (pointer: coarse)` in `index.css`). Hand-made `<button>`s don't
-  get that: give them `pointer-coarse:min-h-11 pointer-coarse:min-w-11`, `.tap` (a 44 px hit area
-  for one that stands alone), or `before:absolute before:-inset-2.5 before:content-['']` for a
-  small corner button.
-- **Input**: 36 px, `text-base md:text-sm`. On touch screens every typing field is 16 px
-  (Nov 2026 phone pass), so iPhone never zooms whatever size a screen sets.
-- **Focus**: every building block shows a solid 2 px `ring-ring` (brand indigo) on keyboard
-  focus. Hand-made fields add `focus-visible:ring-2 focus-visible:ring-ring`.
-- **Labels**: every field has a visible label AND a name a screen reader can read (`<Label
-  htmlFor>` + `id`, or `aria-label`). Placeholders are examples only.
-- **Dialog**: sized to the visible viewport (`--vvh`), safe-area aware, scrolls inside itself.
-- **Sheet**: the More sheet and the TopBar side panel are safe-area aware.
-- **Toast**: Radix toast, top on phones with safe-area padding, a live region; its close
-  button shows on touch screens.
-- **OfflineBar** (`components/OfflineBar.tsx`): under the top bar on every page when the phone
-  is offline.
-- Table, Card, Badge, Select, Popover: shadcn defaults.
+- **PageHeader** (20 pages): title, a line of what the page is for, the main button at the right.
+  Home, Calendar, Tasks and a person's page have their own. On a phone the top bar already says
+  the title, so it isn't said twice, but it's always there for a screen reader: one main heading
+  and one `<main>` per page, and the top bar sits outside it. **PageTabs** for tabs,
+  **SectionJumps** for a long page on a phone.
+- **Grouped list**: records that used to be tall cards (documents, hydrants, contacts, training,
+  bulletins, reports, admin) are one card of rows: `rounded-2xl border border-border/70 bg-card
+  shadow-card`, `divide-y`, group headings on `bg-muted/50`. A row opens in place, one at a time in
+  a pop-up. Unread things have a dot at the left.
+- **Button**: default / outline / ghost / link / destructive / `destructive-ghost` (a quiet delete
+  beside a main button). 36 px on a mouse (`sm` 32, `lg` 40), 44 on a touch screen. One filled
+  button per screen, named after what it does ("Post bulletin", not "Submit"). A phone's pop-up
+  buttons share the width.
+- **Field** (`ui/field`): label above in sentence case, hint below, an error replaces the hint and
+  is read out. **Segmented** for two to five answers (a watch, Day or Night, OK / Defect /
+  Missing), **Switch** for on and off, **Chip** for filters, **HoursInput** for hours (`exact`
+  when odd amounts are real), **WatchPerson** to pick someone, **CopyLink**, **Select** for more.
+  Hand-made controls add `focus-visible:ring-2 focus-visible:ring-ring`.
+- **Dialog**: from the bottom on a phone, centred on a computer. `pinned` keeps the heading and
+  buttons still while the middle scrolls; `beside` puts it next to what was pressed. It never
+  puts the keyboard up by itself on a phone, starts in the first empty box on a computer, and
+  gives the keyboard back to whatever opened it. **ConfirmBox** (`useConfirm`) is the one "are you
+  sure?": the title is the question, the button says what happens. Leaving a half-done form asks.
+- **Toast**: one at a time, on navy, with a mark for done, notice or warning; red when it failed.
+  Since only one shows, a warning goes in the last one, never before it.
+- **DidntLoad** and **OfflineBar**: see "Loading, and a bad signal".
+- **EmptyState**, **PersonAvatar** (solid, never a gradient), **WatchBadge**, **Badge**,
+  **LineMenu** (one "…" per checklist line where there are fingers, a button each with a mouse:
+  `useFingers()`).
 
 ## Navigation
-- **Desktop:** `SidebarNav` (grouped, dark chrome) + `TopBar` (sticky, blurred, safe-area aware).
-- **Phone:** `MobileBottomNav` (below `md`): four tabs for the pages used every shift — Home,
-  Calendar, Tasks, Handover — and **More**, a sheet with every other page, search and the
-  account. John's choice, Nov 2026; People lives under More. Tabs are 64 px tall with safe-area
-  padding; the sheet's Close button is 44 px.
-- Rows that go somewhere are links (`<Link>`), so they work with a keyboard and open in a new tab.
-- Pages reached from inside another page need their own Back (there is no browser Back from the
-  home screen) — not yet checked screen by screen.
+- **Computer:** `SidebarNav` (grouped, dark) and `TopBar` (search, shift, bell).
+- **Phone:** `MobileBottomNav`: Home, Calendar, Tasks, Shift, and **More** for every other page
+  (John's choice, Nov 2026). The round "+" adds a card or an event; hidden on Admin.
+- Rows that go somewhere are links. An address with nothing at it says so; a page that isn't
+  switched on yet says that; a page that gets no answer isn't "signed out".
+- The signed-out pages share one frame (`SignedOutPage`). Password boxes have a show / hide eye.
 
 ## Phone and home screen
-- Safe areas: handled on TopBar, bottom nav, More sheet, dialogs, toasts and the TopBar panel.
-- Full-height screens use `dvh`, not `vh` (5 Dec).
-- Tap size, field text and small print: the Nov 2026 phone pass in `index.css` (above).
-- Service worker (`public/sw.js`): network-first for the app's own files, never caches API
-  calls, deletes old caches on activate: crewing is never served from yesterday's cache.
-- Offline: the OfflineBar says since when, and that changes won't save until back online.
-- Dragging: every drag has a tap alternative (person picker on the crewing board, the card menu
-  on the task board, Move up / Move down on checklists). Marked `web-design-drag-alternative`.
-- Pinch-zoom is allowed; Reduced Motion is honoured, including the "now" markers on the hero.
-- `frontend/a11y.css` is **not imported anywhere**, so it does nothing. Keep it unloaded or
-  delete it: loading it now would draw an outline AND a ring on every control.
+- 16 px fields, 44 px controls (40 in a menu), nothing under 11 px. `tap` gives a small link that
+  stands alone a 44 px area; rows use `pointer-coarse:min-h-11`.
+- `lib/visualViewport` keeps `--vvh` / `--vvt` (what can be seen) and `data-keyboard`;
+  `--home-bar` and `--topbar` cover the iPhone's strips. Nothing sits under the clock or the home
+  bar, and with the keyboard up a pop-up shrinks to what's visible, buttons included, with the box
+  being typed in brought back into view.
+- No page is wider than a phone, down to 320 px. A table that must scroll sideways keeps its name
+  column still and shades that edge (`lib/sideScroll`).
+- A name, a reason or a file name is never cut to less than about two-thirds: it wraps instead.
+  A calendar square is the exception, since it opens. Drop-downs and hints end in "…".
+- With Reduce Motion on, nothing slides, grows, turns or fills (one rule in `index.css`).
+- Every drag has a tap alternative. Pinch-zoom is allowed. `sw.js` never caches API data.
+- `frontend/a11y.css` is not imported anywhere. Keep it unloaded.
+
+## Loading, and a bad signal
+Nothing may read as "none", "0" or "all done" because it didn't load, or hasn't yet.
+- Ask in this order: `didntLoad(q)`, then loading, then empty. `<DidntLoad>` is the one message;
+  one "Try again" asks for everything missing on the page.
+- A failed refresh never clears what's on screen. The bar under the top bar covers whatever
+  doesn't say so itself, and says when a page is old. `meta: { extra: true }` marks what a page is
+  whole without (weather, badges).
+- "It's gone" and "not yours to see" are answers, said in their own words and not asked twice.
+- Anything whose save replaces what's there (the weekly routine, a reference's duties, the page
+  switches, "Copy last" on the crewing board) can't be changed until it's in.
+- "Show more" adds to a list, never swaps it. A counting-up number ends on the exact figure.
+
+## Whose is it?
+- An entry you made on someone else's calendar isn't yours: it shows with their name, from the
+  watch's calendar. Your own booking shows once.
+- A day off, a cover or overtime is worth knowing, not a job to do: it isn't counted.
+- An all-day entry says "All day", never a made-up time.
+- One-to-ones, absence triggers and private notes are for the WC and CC, and the person's own.
+- Edits, links and half-written notes belong to one person: they never follow you to the next.
 
 ## Words
-Sentence case for buttons and labels ("Save handover", "Add person"). The crew's words: watch,
-appliance, rider, crewing, handover, hydrant, TOIL. One "…" character. Errors say what to do
-("Check your connection and try again."), never "An error occurred". Dates and numbers are
-formatted for the UK on purpose (`'en-GB'`).
+Sentence case. The crew's words: watch, appliance, rider, crewing, handover, hydrant, TOIL,
+"strike through"; the printed forms copy the paper. A code never shows: `station_drill` reads
+"Station drill". One "…" character; no long dashes or "A · B · C" strings in a sentence. Errors
+say what to do. Days lost are "working days" everywhere. Dates and numbers are UK, times 09:00.
+A number a phone can't ring is plain text.
 
-## Scores (provisional, from code — redo on the phone)
-| Area | 4 Dec | 5 Dec | Why |
-|---|---|---|---|
-| Accessibility | 2 | 3 | Names, labels, focus, keyboard rows, drag alternatives fixed; not yet tried with VoiceOver |
-| Phone fit | 3 | 3 | (corrected: the Nov phone pass already covered zoom, tap size and small print) + offline bar |
-| Consistency | 2 | 3 | Status roles, palettes named, drift 1.0 → 0.7; the Calendar / Tasks look is still separate |
-| States | ? | ? | Needs eyes on the screens |
-| Words | 3 | 4 | Ellipses, error wording, UK formats, sentence case |
+## Finishing a screen
+Check each of these before calling it done, in light and dark:
+1. widths 390, 360, 320, 820, 768 and 1440: nothing cut off, nothing off the side;
+2. everything tapped is 40 px or more on a phone;
+3. every box typed in with the keyboard up, on a tall iPhone and the smallest one;
+4. the iPhone's clock and home bar pretended: nothing under them;
+5. each request failing, then all of them, then no signal: no "none", "0" or "all done";
+6. Reduce Motion on: nothing moves;
+7. opened and closed with the keyboard: it goes back to what opened it.
+
+## Scores (from the screens, not from John's phone)
+| Area | 4 Dec | 5 Dec | 23 Dec | Why |
+|---|---|---|---|---|
+| Accessibility | 2 | 3 | 3 | Every pair of colours passes, one heading a page, the keyboard comes back; VoiceOver still untried |
+| Phone fit | 3 | 3 | 4 | Down to 320 px, keyboard up, clock and home bar |
+| Consistency | 2 | 3 | 4 | One set of colours, corners, headings, lists, pop-ups and forms |
+| States | ? | ? | 4 | Loading, empty, failed and old each say what they are |
+| Words | 3 | 4 | 4 | Plain sentences, no codes |
 
 ## Open
-- **W-16 [P3 · consistency]** The Calendar / Tasks look sets 291 font sizes inline and has its
-  own colour variables. It is consistent within itself; moving it onto the shared scale is a
-  restyle to judge on screen, not blind.
-- **W-17 [P3 · look]** 28 small uppercase section labels inside widgets and lists. Kept as the
-  app's house style for group labels (like the sidebar); not for form labels or headings.
-- **To check on a phone:** the dark-ink brand buttons in dark mode, the darker field borders,
-  cards without the hover lift, the offline bar (turn on Aeroplane mode), Move up / Move down
-  on a routine card, solid avatar colours.
+- **W-16 [P3 · consistency]** Calendar and Tasks still set many sizes inline. Their colours and
+  corners now come from the shared roles, so this is tidying, not something anyone sees.
+- **W-17 [P3 · look]** Small uppercase group labels: kept as house style.
+- **To check on a phone:** the bell's red count under the status bar, VoiceOver through a pop-up,
+  and the keyboard on John's own iPhone.
+- `CCDashboardWidgets.tsx` isn't shown to anyone; it still has the old look.
 
 ## Good — keep these
-- The Nov 2026 phone pass in `index.css`: 16 px fields, 44 px controls, 11 px minimum text on
-  phones. It is the reason three of the first review's findings were wrong.
-- The phone bottom nav: four shift tabs + More, safe areas right, 44 px Close.
-- Dialogs and sheets sized to the visible screen, safe-area aware, scrolling inside themselves.
+- The phone's four tabs and More; the side menu; ⌘K search.
+- Each profile card is edited where it sits, with Save and Cancel in its header (John, Nov 2026).
 - The service worker never caches API data and clears old caches.
-- Complete home-screen install files; pinch-zoom left on; `lang="en"`.
+- Complete home-screen install files; pinch-zoom left on.
 - No gradient text, no blocked paste, no positive tabIndex, every dialog has a title.
 
 ## Fixed
@@ -164,7 +201,7 @@ formatted for the UK on purpose (`'en-GB'`).
 - **W-11** (5 Dec) Theme roles for success / warning / info; 77 pale status texts and icons moved
   to them; the calendar's white-on-indigo, backdrops and red Delete button named in the theme
   (the Delete button's white text was 3.8 : 1, now 4.8 : 1); deliberate palettes marked.
-- **W-12** (5 Dec) Offline bar.
+- **W-12** (5 Dec) Offline bar; since 23 Dec it also says when part of a page is missing or old.
 - **W-13** (5 Dec) 66 fields got a name a screen reader reads; sign-in, sign-up and reset fields
   got the right autofill (`email`, `current-password`, `new-password`), and fields about
   someone else are `autoComplete="off"`; checklists got Move up / Move down.
@@ -183,7 +220,7 @@ formatted for the UK on purpose (`'en-GB'`).
 ## How to check
 ```
 node .claude/skills/web-design/scripts/audit.cjs --root frontend --ignore client.ts --ignore dist
-node .claude/skills/web-design/scripts/contrast.cjs --theme frontend/index.css --pair brand:background --pair brand-foreground:brand --pair success:background --pair warning:background --pair info:background
+node .claude/skills/web-design/scripts/contrast.cjs --theme frontend/index.css --pair brand:background --pair brand-foreground:brand --pair success:background --pair warning:background --pair info:background --pair muted-foreground:page --pair muted-foreground:track --pair destructive-foreground:destructive --pair brand-strong:brand-soft
 ```
 The audit's first lines say which global rules it found (16 px fields, 44 px controls, phone
 text floor) and which CSS it ignored because nothing loads it.
@@ -193,8 +230,20 @@ text floor) and which CSS it ignored because nothing loads it.
   clean, build clean. The "look at" items left are: autofocus (36, all inside a dialog or after
   a tap — reviewed), input-zooms (covered by the phone pass), arbitrary-size and small-desk-text
   (W-16 and the desk-only decision), eyebrow-label (W-17).
+- 23 Dec 2026, after the refresh: **0 to fix, 645 to look at, 155 accepted with a reason**. Every
+  colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 23 Dec 2026 — The visual refresh (John: "can you make the app visually better?"). Every page
+  brought to the look Calendar and Tasks already had, in separate commits so any one can be
+  dropped, then every pop-up and inner screen. Decisions, each in its section above: one set of
+  roles; tall cards of records become grouped lists (Hydrants 12,367 px to about 1,000 on a
+  computer, Documents 3,632 to 1,466, Contacts 4,218 to 1,941); pop-ups come from the bottom on a
+  phone; one shared form field, switch, question box and message; the page's own words when
+  something doesn't load; a person's page never carries edits to the next person; Home doesn't
+  count a day off as a job; the notifications panel left as it was (John: not yet). Ideas looked
+  at on 21st.dev, no code copied: page-header-5, app-dashboard-shell, app-1, team-directory.
+  Error messages had no `--destructive-foreground` (dark on red, 2.8 to 4.2 : 1): now 5.9 and 6.8.
 - 22 Dec 2026 — A shift picked on the Tasks page opens in full, and a task you give yourself is
   yours alone (John: "click on the tomorrow button or next shift and it should bring everything
   up in full, tick box, calendar entries, training etc."; "when a user I assign a task to myself I

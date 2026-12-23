@@ -15,18 +15,19 @@ export function PageContainer({ bar, children, sidebarExpanded = false }: {
   sidebarExpanded?: boolean;
 }) {
   return (
-    <main
+    <div
       className={cn(
         "min-h-dvh bg-page transition-[margin] duration-300 ease-in-out print:ml-0 print:bg-white",
         sidebarExpanded ? "md:ml-56" : "md:ml-20",
       )}
     >
       {bar}
-      {/* Phones: room to scroll the last card clear of the bottom bar and the "+" above it. */}
-      <div className={cn(PAGE_WIDTH, "space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4 md:space-y-6 md:pb-10 md:pt-7")}>
+      {/* The page itself, past the bar: where a screen reader's "skip to main" lands. On a phone
+          there's room to scroll the last card clear of the bottom bar and the "+" above it. */}
+      <main className={cn(PAGE_WIDTH, "space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4 md:space-y-6 md:pb-10 md:pt-7")}>
         {children}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 

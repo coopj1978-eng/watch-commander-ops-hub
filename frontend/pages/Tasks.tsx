@@ -503,7 +503,7 @@ export default function Tasks() {
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
         {/* ════════════════ Main ════════════════ */}
-        <main style={{ flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: isPhone ? 72 : 0 }}>
+        <div style={{ flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: isPhone ? 72 : 0 }}>
           {/* ── Header ─────────────────────────────────────────────────────── */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -737,7 +737,7 @@ export default function Tasks() {
               onTaskClick={setSelectedTask}
             />
           )}
-        </main>
+        </div>
 
         {/* ═══════════ Missed checks + Upcoming (desktop, folds away) ═══════════ */}
         {showCalPanel && (
