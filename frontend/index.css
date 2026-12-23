@@ -949,8 +949,8 @@ input:placeholder-shown { text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bento-item, .viz-bar, .viz-seg, .viz-dot { animation: none; }
-  /* Sheets, pop-ups and menus fade in where they are instead of sliding or growing. */
-  [data-state] {
+  /* Sheets, pop-ups, menus and cards fade in where they are instead of sliding or growing. */
+  [data-state], .animate-in, .animate-out {
     --tw-enter-translate-x: 0 !important;
     --tw-enter-translate-y: 0 !important;
     --tw-enter-scale: 1 !important;
@@ -958,5 +958,7 @@ input:placeholder-shown { text-overflow: ellipsis; }
     --tw-exit-translate-y: 0 !important;
     --tw-exit-scale: 1 !important;
   }
-  [data-slot="dialog-content"] { transition: none !important; }
+  /* Whatever would glide (a bar filling, an arrow turning, a switch, a pop-up
+     making room for the keyboard) is simply there. */
+  *, ::before, ::after { transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
