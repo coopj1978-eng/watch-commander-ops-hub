@@ -310,7 +310,7 @@ export default function Tasks() {
       const back = { checklist: task.checklist, status: task.status };
       toast({
         duration: 10_000, // long enough to reach Undo
-        title: "All ticked — moved to Done",
+        title: "All ticked, so it's in Done",
         description: task.title,
         action: (
           <ToastAction altText="Undo" onClick={() => { patchCachedTask(taskId, { ...back, completed_by_name: undefined } as Partial<Task>); updateTaskMutation.mutate({ id: taskId, ...back }); }}>

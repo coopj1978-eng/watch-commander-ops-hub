@@ -135,7 +135,7 @@ export default function Hydrants() {
   const importBooks = useMutation({
     mutationFn: async (files: File[]) => {
       const list = await readHydrantWorkbooks(files);
-      if (list.length === 0) throw new Error("No route sheets found — pick the 'COG Hydrant Records' workbooks.");
+      if (list.length === 0) throw new Error("No route sheets found. Pick the 'COG Hydrant Records' workbooks.");
       const res = await backend.hydrants.importHydrants({ hydrants: list });
       return { ...res, routes: new Set(list.map((h) => h.route)).size };
     },

@@ -37,7 +37,7 @@ export function NavCount({ badge, on = "light", className }: { badge: Badge; on?
       title={badge.hint}
     >
       {badge.count > 99 ? "99+" : badge.count}
-      <span className="sr-only"> — {badge.hint}</span>
+      <span className="sr-only">, {badge.hint}</span>
     </span>
   );
 }

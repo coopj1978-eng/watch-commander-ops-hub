@@ -119,7 +119,7 @@ export function FormDetails({ payload, folded }: { payload: FormCardPayload; fol
             </button>
           </p>
         ) : (
-          <p className="text-muted-foreground">No email address yet — tell the assistant who it goes to, or add it in your email app.</p>
+          <p className="text-muted-foreground">No email address yet. Tell the assistant who it goes to, or add it in your email app.</p>
         )}
         {subject && <p className="break-words"><span className="text-muted-foreground">Subject </span>{subject}</p>}
       </div>
@@ -197,8 +197,8 @@ export function FormFileActions({ id, payload }: { id: number; payload: FormCard
       </div>
       <p className="text-xs text-muted-foreground">
         {phone
-          ? `Opens your email app with the form attached${email.to.length ? ` — ${email.to.join(", ")} is copied so you can paste it into To` : ""}${email.cc.length ? `, and CC ${email.cc.join(", ")}` : ""}.`
-          : "Downloads the form and opens a new email in your email app — attach the form from Downloads."}
+          ? `Opens your email app with the form attached${email.to.length ? `. ${email.to.join(", ")} is copied, so you can paste it into To` : ""}${email.cc.length ? `, and CC ${email.cc.join(", ")}` : ""}.`
+          : "Downloads the form and opens a new email in your email app. Attach the form from Downloads."}
         {" "}It's sent from your own email, not the hub.
       </p>
     </div>

@@ -5,7 +5,9 @@ import backend from "@/lib/backend";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 
@@ -21,8 +23,8 @@ const KEY = ["calendar-keys"];
 
 const SCOPES: { value: string; label: string; hint: string }[] = [
   { value: "calendar", label: "Calendar entries", hint: "Add, change and remove calendar entries, as you can." },
-  { value: "bookings", label: "Bookings — H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." },
-  { value: "full", label: "Full access — everything you can do, Admin included", hint: "People, Admin, tasks, sickness — the lot. Never keys, passwords, sign-in links or anyone's email." },
+  { value: "bookings", label: "Bookings: H4H, flexi, TOIL, orange days", hint: "Book, change and remove them for people, as you can." },
+  { value: "full", label: "Full access: everything you can do, Admin included", hint: "People, Admin, tasks, sickness and the rest. Never keys, passwords, sign-in links or anyone's email." },
 ];
 const SCOPE_LABEL: Record<string, string> = { calendar: "Calendar", bookings: "Bookings", full: "Full access" };
 const DAYS = [7, 30, 90];
@@ -89,7 +91,7 @@ export function CalendarKeySettings() {
           <KeyRound className="h-4 w-4 text-brand" /> Helper key
         </CardTitle>
         <CardDescription>
-          Lets your helper (Claude) do things for you from a screenshot or a message — like putting your appraisal in the
+          Lets your helper (Claude) do things for you from a screenshot or a message, like putting your appraisal in the
           calendar or booking a batch of Head for Heads. It works like your own login, but only for what you tick, and
           stops when it runs out or you remove it. Everything it does is logged.
         </CardDescription>
@@ -97,7 +99,7 @@ export function CalendarKeySettings() {
       <CardContent className="space-y-4">
         {shown && (
           <div role="status" className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-foreground">
-            <p className="font-semibold">Copy your key now — it won't be shown again.</p>
+            <p className="font-semibold">Copy your key now. It won't be shown again.</p>
             <code className="block select-all break-all rounded-lg bg-background/80 px-3 py-2 font-mono text-xs text-foreground">{shown}</code>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" onClick={copy}>
@@ -107,7 +109,7 @@ export function CalendarKeySettings() {
               <Button type="button" size="sm" variant="ghost" onClick={() => setShown(null)}>Done</Button>
             </div>
             <p className="text-xs opacity-80">
-              Paste it only into the secure form Claude shows you when it asks for it — never into a chat or an email.
+              Paste it only into the secure form Claude shows you when it asks for it, never into a chat or an email.
             </p>
           </div>
         )}
@@ -155,6 +157,7 @@ export function CalendarKeySettings() {
                   type="button"
                   size="sm"
                   variant="destructive-ghost"
+                  className="pointer-coarse:min-w-11"
                   disabled={revoke.isPending}
                   onClick={async () => { if (await confirm({ title: `Remove the key “${k.name}”?`, body: "Anything using it stops working.", yes: "Remove" })) revoke.mutate(k.id); }}
                   aria-label={`Remove the key ${k.name}`}
@@ -167,11 +170,11 @@ export function CalendarKeySettings() {
         )}
 
         <form
-          className="space-y-3 rounded-xl border border-border/70 p-3"
+          className="space-y-4 rounded-xl border border-border/70 p-3 sm:p-4"
           onSubmit={(e) => { e.preventDefault(); if (!make.isPending && scopes.length) make.mutate(); }}
         >
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-medium">It may</legend>
+            <legend className="mb-1 text-sm font-medium">What it may do</legend>
             {SCOPES.map((s) => (
               <label key={s.value} className="flex cursor-pointer items-start gap-3 rounded-lg p-1.5 hover:bg-muted/50">
                 <Checkbox checked={scopes.includes(s.value)} onCheckedChange={() => toggle(s.value)} className="mt-0.5" aria-label={s.label} />
@@ -182,23 +185,18 @@ export function CalendarKeySettings() {
               </label>
             ))}
           </fieldset>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={60}
-              aria-label="What the key is for"
-              placeholder="What it's for, e.g. Claude"
-              className="h-10 min-w-0 flex-1 basis-40"
-            />
-            <select
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              aria-label="How long it lasts"
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              {DAYS.map((d) => <option key={d} value={d}>Lasts {d} days</option>)}
-            </select>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Who or what it's for">
+              <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Claude" />
+            </Field>
+            <Field label="How long it lasts">
+              <Select value={String(days)} onValueChange={(v) => { if (v) setDays(Number(v)); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {DAYS.map((d) => <SelectItem key={d} value={String(d)}>{d} days</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
           </div>
           <Button type="submit" disabled={make.isPending || scopes.length === 0} className="w-full sm:w-auto">
             <KeyRound className="mr-1.5 h-4 w-4" /> {keys.length ? "Make another key" : "Make a key"}

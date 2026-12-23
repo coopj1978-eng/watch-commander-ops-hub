@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowRight, ChevronDown, Moon, Sun } from "lucide-react"
 import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { getWatchShiftStatus, hasRotaConfig } from "@/lib/shiftRota";
-import { buildUpcoming, dayKey, daysFromToday, type CalEvent, type UpcomingItem } from "@/lib/taskUpcoming";
+import { buildUpcoming, dayKey, type CalEvent, type UpcomingItem } from "@/lib/taskUpcoming";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import type { Task } from "~backend/task/types";
 
@@ -131,7 +131,7 @@ export default function TaskSidePanel({ watch, tasks, onOpenTask, compact }: Pan
           <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>Tasks, watch and station events</span>
         </div>
         {upcoming.length === 0 && (
-          <span style={{ fontSize: 13, color: "var(--cal-muted)", padding: "4px" }}>Nothing due — the watch is all clear.</span>
+          <span style={{ fontSize: 13, color: "var(--cal-muted)", padding: "4px" }}>Nothing due. The watch is all clear.</span>
         )}
         {upcoming.map((u) => {
           const body = (

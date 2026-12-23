@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/App";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
@@ -270,7 +271,7 @@ function AssistantMessage({ item, onChanged, onOpenNote }: { item: assistant.Cha
         </div>
       )}
       {item.backup_model && (
-        <p className="text-[11px] text-muted-foreground">Answered by Claude's backup model — the main one declined this request.</p>
+        <p className="text-[11px] text-muted-foreground">Answered by Claude's backup model, because the main one declined this request.</p>
       )}
     </div>
   );
@@ -491,7 +492,7 @@ export default function AssistantPage() {
         {(working || send.isPending) && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {send.isPending ? "Sending…" : "Thinking — checking the SOPs and the hub…"}
+            {send.isPending ? "Sending…" : "Checking the SOPs and the hub…"}
           </p>
         )}
         {chat.data?.chat.status === "failed" && (
@@ -576,19 +577,18 @@ export default function AssistantPage() {
                 </div>
                 {canSaveDocs ? (
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6 text-xs">
-                    <label className="flex cursor-pointer items-center gap-2 py-1">
+                    <label className="flex cursor-pointer items-center gap-2 py-1 pointer-coarse:min-h-11 pointer-coarse:py-0">
                       <Checkbox checked={d.save} onCheckedChange={(v) => updateDoc(i, { save: v === true })} />
                       Save to Documents for everyone
                     </label>
                     {d.save && (
-                      <select
-                        value={d.category} onChange={(e) => updateDoc(i, { category: e.target.value })}
-                        aria-label={`Category for ${d.name}`}
-                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                      >
-                        <option value="">No category</option>
-                        {DOC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                      </select>
+                      <Select value={d.category || "none"} onValueChange={(v) => { if (v) updateDoc(i, { category: v === "none" ? "" : v }); }}>
+                        <SelectTrigger size="sm" aria-label={`Category for ${d.name}`} className="max-w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No category</SelectItem>
+                          {DOC_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     )}
                     {!d.save && <span className="text-muted-foreground">Only read in this chat</span>}
                   </div>

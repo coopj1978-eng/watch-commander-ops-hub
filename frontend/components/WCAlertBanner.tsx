@@ -241,8 +241,8 @@ export function WCAlertBanner() {
     const rest = sickOnCrew.length - 1;
 
     const label = rest === 0
-      ? `crew gap — ${firstName} (${firstSlot}) is off sick`
-      : `crew gaps — ${firstName} (${firstSlot}) and ${rest} other${rest > 1 ? "s" : ""} off sick`;
+      ? `crew gap: ${firstName} (${firstSlot}) is off sick`
+      : `crew gaps: ${firstName} (${firstSlot}) and ${rest} other${rest > 1 ? "s" : ""} off sick`;
 
     alerts.push({
       id:       "sick-crew-gap",

@@ -422,7 +422,7 @@ export default function TaskBoard({
         const isDone = colKey === "Done";
         toast({
           title: isDone ? "Inspection complete" : "Inspection reverted",
-          description: `${task.title} — targets updated.`,
+          description: `${task.title}. The targets are up to date.`,
         });
       }
     }

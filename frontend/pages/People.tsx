@@ -959,7 +959,7 @@ function CertBadge({ certs, compact }: { certs?: { expired: string[]; due: strin
     >
       <Icon className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} aria-hidden="true" />
       {expired ? "Cert expired" : "Cert due"}
-      <span className="sr-only"> — {detail}</span>
+      <span className="sr-only">, {detail}</span>
     </Badge>
   );
 }

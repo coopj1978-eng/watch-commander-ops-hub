@@ -84,7 +84,7 @@ export default function Targets() {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-sm">
           <span>
             Viewing <span className="font-semibold">{watch} Watch</span>
-            <span className="text-muted-foreground"> — read only; their WC or CC logs their targets.</span>
+            <span className="text-muted-foreground">. You can look, but their WC or CC logs their targets.</span>
           </span>
           <span className="flex gap-3 text-xs font-medium">
             <button className="text-brand hover:underline" onClick={() => select({ view: "station" })}>← Station</button>

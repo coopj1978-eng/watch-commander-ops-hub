@@ -144,7 +144,7 @@ export function HydrantCard({ watch, fq, id }: { watch: string; fq: FyQuarter; i
         <>
           <PaceLines pace={p} noun="hydrants" shifts={null} watch={watch} />
           {!!mine?.faults && (
-            <p className="mt-2 text-sm font-medium text-destructive">{mine.faults} not fully functional — fault report on the route</p>
+            <p className="mt-2 text-sm font-medium text-destructive">{mine.faults} not fully functional. The fault report is on the route.</p>
           )}
         </>
       )}

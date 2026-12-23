@@ -160,7 +160,7 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
             </ul>
           )}
           {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-success"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
-          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped — not filled in." : "Skipped — not added."}</p>}
+          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped, so it wasn't filled in." : "Skipped, so it wasn't added."}</p>}
           {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-destructive">Didn't work: {p.result || "the hub said no."}</p>}
         </div>
       </div>

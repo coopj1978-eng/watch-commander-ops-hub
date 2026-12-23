@@ -39,7 +39,7 @@ export function OurReference() {
         <span className="min-w-0">
           <span className="block text-sm font-semibold">Secondary: Reference {mine.secondary}</span>
           <span className="block text-xs text-muted-foreground">
-            {title(mine.secondary) ? `${title(mine.secondary)} — ` : ""}covers it when {coverFor} Watch is off
+            {title(mine.secondary) ? `${title(mine.secondary)}. We cover` : "We cover"} it when {coverFor} Watch is off
           </span>
         </span>
       </Link>

@@ -88,9 +88,9 @@ export function weatherIcon(code: number, isDay = true): LucideIcon {
 
 /** Wind that matters for aerial work. */
 export function windWarning(mph: number): { text: string; severe: boolean } | null {
-  if (mph >= 60) return { text: "Severe gale — aerial ops restricted", severe: true };
-  if (mph >= 40) return { text: "Strong winds — aerial ops caution", severe: false };
-  if (mph >= 25) return { text: "Moderate wind — monitor", severe: false };
+  if (mph >= 60) return { text: "Severe gale: aerial ops restricted", severe: true };
+  if (mph >= 40) return { text: "Strong winds: aerial ops caution", severe: false };
+  if (mph >= 25) return { text: "Moderate wind: monitor", severe: false };
   return null;
 }
 
