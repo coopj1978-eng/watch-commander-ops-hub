@@ -1,7 +1,10 @@
-import { filtersFromUrl, openingFilters, peopleFiltersKey } from "@/lib/peopleFilters";
+import { DEFAULT_PEOPLE_FILTERS, filtersFromUrl, startingFilters, tidyFilters, type PeopleFilters } from "@/lib/peopleFilters";
+import { DEFAULT_PEOPLE_COLUMNS, tidyColumns } from "@/lib/peopleColumns";
+import { keepUntilClosed, settingsKey, untilClosed } from "@/lib/pageSettings";
+import { usePageSettings } from "@/lib/usePageSettings";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useBackend, useCanViewPeople, useCanCreatePerson, useIsCrewCommander } from "@/lib/rbac";
 import { useAuth } from "@/App";
 import { STATION_OPTIONS } from "@/lib/constants";
@@ -46,11 +49,11 @@ import { useIsPhone } from "@/lib/taskUi";
 import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { didntLoad } from "@/lib/loads";
+import { stillOn } from "@/lib/stillOn";
 
 type SortField = "name" | "watch" | "rank" | "email" | "phone" | "staffNumber" | "lastConversation";
 /** "?certs=expired" / "?certs=due": just the people with a certification in that state (from the Home alerts). */
 type CertFilter = "expired" | "due";
-type SortDirection = "asc" | "desc";
 
 const WATCH_OPTIONS = ["Green", "Red", "White", "Blue", "Amber"];
 const RANK_OPTIONS = ["Watch Commander", "Crew Commander", "Leading Firefighter", "Firefighter"];
@@ -72,22 +75,22 @@ export default function People() {
   const { toast } = useToast();
   const confirm = useConfirm();
 
+  const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  
-  // Opens on the filters this person last left it on (kept on this device);
-  // a link that carries its own filters wins. See lib/peopleFilters.
   const { user: authUser } = useAuth();
-  const filtersKey = peopleFiltersKey(authUser?.id);
-  const [{ opening, firstVisit }] = useState(() => {
-    let saved: string | null = null;
-    try { saved = localStorage.getItem(filtersKey); } catch { /* private window */ }
-    // First visit on this device (nothing saved, nothing in the link): start on your own station.
-    return { opening: openingFilters(searchParams, saved), firstVisit: !saved && !filtersFromUrl(searchParams) };
-  });
 
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  // Opens as this person last left it, on any computer or phone; a link that
+  // carries its own filters wins. See lib/peopleFilters and lib/usePageSettings.
+  const [link] = useState(() => filtersFromUrl(searchParams));
+  const keptFilters = usePageSettings("people-filters", tidyFilters, link);
+  const keptColumns = usePageSettings("people-columns", tidyColumns);
+  const visibleColumns = keptColumns.value ?? DEFAULT_PEOPLE_COLUMNS;
+
+  // A search is still there when you come back from someone's page. A link (an
+  // alert on Home) starts without it.
+  const searchKey = settingsKey("people-search", authUser?.id);
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") ?? (searchParams.toString() ? "" : untilClosed(searchKey)));
   const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">(opening.status);
   const [certFilter, setCertFilter] = useState<CertFilter | null>(() => {
     const c = searchParams.get("certs");
     return c === "expired" || c === "due" ? c : null;
@@ -95,28 +98,8 @@ export default function People() {
   // Station / rank / skills / driver filters fold away; the watch chips and
   // status switch stay in view.
   const [showFilterPanel, setShowFilterPanel] = useState(false);
-  const [watchFilters, setWatchFilters] = useState<string[]>(opening.watch);
-  const [rankFilters, setRankFilters] = useState<string[]>(opening.rank);
-  const [skillFilters, setSkillFilters] = useState<string[]>(opening.skills.filter((s) => !drivingSkill(s)));
-  const [driverPathwayFilter, setDriverPathwayFilter] = useState(opening.driverPathway.trim());
-  const [stationFilter, setStationFilter] = useState<string>(opening.station);
-  const [sortField, setSortField] = useState<SortField>((opening.sortBy as SortField) || "watch");
-  const [sortDirection, setSortDirection] = useState<SortDirection>(opening.sortDir);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showColumnsDrawer, setShowColumnsDrawer] = useState(false);
-  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
-    name: true,
-    watch: true,
-    phone: true,
-    email: true,
-    rank: true,
-    staffNumber: true,
-    niNumber: false,
-    skills: true,
-    driverPathway: true,
-    absence: true,
-    lastConversation: true,
-  });
 
   const [logSickOpen, setLogSickOpen] = useState(false);
   const [logSickPerson, setLogSickPerson] = useState<{ id: string; name: string } | null>(null);
@@ -140,36 +123,49 @@ export default function People() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
+  useEffect(() => keepUntilClosed(searchKey, searchTerm), [searchKey, searchTerm]);
+
+  const statusFilter = (keptFilters.value ?? DEFAULT_PEOPLE_FILTERS).status;
+  const peopleQ = useQuery({
+    queryKey: ["people", statusFilter],
+    queryFn: async () => {
+      return await backend.profile.listWithUsers({ limit: 500, status: statusFilter });
+    },
+    enabled: keptFilters.ready,
+  });
+  const peopleData = peopleQ.data;
+  const loading = !peopleData || !keptColumns.ready;
+
+  // What they last chose or, until they've changed anything, their own watch and station.
+  const myProfile = peopleData?.people.find((p) => p.user.id === authUser?.id)?.profile;
+  const myWatch = authUser?.watch_unit || myProfile?.watch;
+  const filters = useMemo(() => keptFilters.value ?? startingFilters(myWatch, myProfile?.station), [keptFilters.value, myWatch, myProfile?.station]);
+  const { watch: watchFilters, rank: rankFilters, station: stationFilter } = filters;
+  const skillFilters = useMemo(() => filters.skills.filter((s) => !drivingSkill(s)), [filters.skills]);
+  const driverPathwayFilter = filters.driverPathway.trim();
+  // The order is picked on the table's headings. A phone has none, so there it's always by watch.
+  const sortField = isPhone ? "watch" : (filters.sortBy as SortField);
+  const sortDirection = isPhone ? "asc" : filters.sortDir;
+  /** Every change goes through here, once for each thing done, and is kept as it's made. */
+  const change = (to: Partial<PeopleFilters>) => keptFilters.keep({ ...filters, ...to });
+
   useEffect(() => {
+    if (!keptFilters.ready || !stillOn(pathname)) return;
     const params: Record<string, string> = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (statusFilter !== "all") params.status = statusFilter;
     if (watchFilters.length) params.watch = watchFilters.join(",");
     if (rankFilters.length) params.rank = rankFilters.join(",");
     if (skillFilters.length) params.skills = skillFilters.join(",");
-    if (driverPathwayFilter.trim()) params.driverPathway = driverPathwayFilter.trim();
+    if (driverPathwayFilter) params.driverPathway = driverPathwayFilter;
     if (stationFilter) params.station = stationFilter;
-    if (sortField !== "watch") params.sortBy = sortField;
-    if (sortDirection !== "asc") params.sortDir = sortDirection;
+    if (filters.sortBy !== "watch") params.sortBy = filters.sortBy;
+    if (filters.sortDir !== "asc") params.sortDir = filters.sortDir;
     // Kept in the link while it's on, but never saved as the filters you left.
     if (certFilter) params.certs = certFilter;
 
     setSearchParams(params, { replace: true });
-    try {
-      localStorage.setItem(filtersKey, JSON.stringify({
-        status: statusFilter, watch: watchFilters, rank: rankFilters, skills: skillFilters,
-        driverPathway: driverPathwayFilter, station: stationFilter, sortBy: sortField, sortDir: sortDirection,
-      }));
-    } catch { /* private window: it just won't be remembered */ }
-  }, [filtersKey, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, sortField, sortDirection, certFilter, setSearchParams]);
-
-  const peopleQ = useQuery({
-    queryKey: ["people", statusFilter],
-    queryFn: async () => {
-      return await backend.profile.listWithUsers({ limit: 500, status: statusFilter });
-    },
-  });
-  const peopleData = peopleQ.data;
+  }, [keptFilters.ready, debouncedSearch, statusFilter, watchFilters, rankFilters, skillFilters, driverPathwayFilter, stationFilter, filters.sortBy, filters.sortDir, certFilter, pathname, setSearchParams]);
 
   const { data: skillsData } = useQuery({
     queryKey: ["dictionaries", "skills"],
@@ -224,22 +220,6 @@ export default function People() {
   });
 
   const people = peopleData?.people || [];
-
-  // The first time only, start on your own station and your own watch (on a
-  // phone the whole station is 39 cards before you reach your crew). After
-  // that it's whatever you last left — including "all stations".
-  useEffect(() => {
-    if (firstVisit && peopleData && authUser && !stationFilter && !searchParams.get("station")) {
-      const myProfile = peopleData.people?.find((p: any) => p.user.id === authUser.id);
-      if (myProfile?.profile?.station) {
-        setStationFilter(myProfile.profile.station);
-      }
-      const myWatch = authUser.watch_unit || myProfile?.profile?.watch;
-      if (myWatch && watchFilters.length === 0 && !searchParams.get("watch")) {
-        setWatchFilters([myWatch]);
-      }
-    }
-  }, [peopleData, authUser]);
 
   const availableSkills = useMemo(() => {
     if (skillsData?.items && skillsData.items.length > 0) {
@@ -329,26 +309,12 @@ export default function People() {
   const profileHref = (id: string) => `/people/${id}${certFilter ? "?tab=skills" : ""}`;
 
   const activeFiltersCount =
-    [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter.trim(), !!(stationFilter && stationFilter.trim())].filter(Boolean).length +
+    [watchFilters.length > 0, rankFilters.length > 0, skillFilters.length > 0, !!driverPathwayFilter, !!(stationFilter && stationFilter.trim())].filter(Boolean).length +
     (statusFilter !== "active" ? 1 : 0);
 
-  const clearFilters = () => {
-    setWatchFilters([]);
-    setRankFilters([]);
-    setSkillFilters([]);
-    setDriverPathwayFilter("");
-    setStationFilter("");
-    setStatusFilter("active");
-  };
+  const clearFilters = () => change({ status: "active", watch: [], rank: [], skills: [], driverPathway: "", station: "" });
 
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortDirection("asc");
-    }
-  };
+  const handleSort = (field: SortField) => change({ sortBy: field, sortDir: sortField === field && sortDirection === "asc" ? "desc" : "asc" });
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return null;
@@ -374,13 +340,8 @@ export default function People() {
   // And the email under the phone number, so every column fits on a laptop.
   const emailWithPhone = visibleColumns.phone && visibleColumns.email;
 
-  const toggleFilter = (value: string, filters: string[], setFilters: (f: string[]) => void) => {
-    if (filters.includes(value)) {
-      setFilters(filters.filter(f => f !== value));
-    } else {
-      setFilters([...filters, value]);
-    }
-  };
+  /** The list with one more in it, or one fewer. */
+  const toggled = (list: string[], one: string) => (list.includes(one) ? list.filter((x) => x !== one) : [...list, one]);
 
   return (
     <div className="space-y-6">
@@ -401,7 +362,7 @@ export default function People() {
           </>
         }
       >
-        {didntLoad(peopleQ) ? null : !peopleData ? "Loading…" : (
+        {didntLoad(peopleQ) ? null : loading ? "Loading…" : (
           <>
             {filteredAndSortedPeople.length} {filteredAndSortedPeople.length === 1 ? "person" : "people"}
             {activeFiltersCount > 0 && (
@@ -432,7 +393,7 @@ export default function People() {
               <Chip
                 key={watch}
                 on={watchFilters.includes(watch)}
-                onClick={() => toggleFilter(watch, watchFilters, setWatchFilters)}
+                onClick={() => change({ watch: toggled(watchFilters, watch) })}
                 className="max-sm:justify-center max-sm:gap-1 max-sm:px-1"
               >
                 <WatchDot watch={watch} size="sm" />
@@ -446,7 +407,7 @@ export default function People() {
               label="Who to show"
               className="min-w-0 max-sm:flex-1 sm:w-[260px]"
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(status) => change({ status })}
               options={[
                 { value: "active", label: "Current" },
                 { value: "all", label: "All" },
@@ -465,7 +426,7 @@ export default function People() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="mb-1.5 text-sm font-medium">Station</p>
-              <Select value={stationFilter} onValueChange={setStationFilter}>
+              <Select value={stationFilter} onValueChange={(station) => change({ station })}>
                 <SelectTrigger aria-label="Station">
                   <SelectValue placeholder="All stations" />
                 </SelectTrigger>
@@ -485,7 +446,7 @@ export default function People() {
                   <label key={rank} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 rounded">
                     <Checkbox
                       checked={rankFilters.includes(rank)}
-                      onCheckedChange={() => toggleFilter(rank, rankFilters, setRankFilters)}
+                      onCheckedChange={() => change({ rank: toggled(rankFilters, rank) })}
                     />
                     <span className="text-sm leading-tight">{rank}</span>
                   </label>
@@ -500,7 +461,7 @@ export default function People() {
                   <label key={skill} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 rounded">
                     <Checkbox
                       checked={skillFilters.includes(skill)}
-                      onCheckedChange={() => toggleFilter(skill, skillFilters, setSkillFilters)}
+                      onCheckedChange={() => change({ skills: toggled(skillFilters, skill) })}
                     />
                     <span className="text-sm">{skill}</span>
                   </label>
@@ -510,7 +471,7 @@ export default function People() {
 
             <div>
               <p className="mb-1.5 text-sm font-medium">Driver pathway</p>
-              <Select value={driverPathwayFilter} onValueChange={(v) => setDriverPathwayFilter(v.trim())}>
+              <Select value={driverPathwayFilter} onValueChange={(v) => change({ driverPathway: v.trim() })}>
                 <SelectTrigger aria-label="Driver pathway">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
@@ -559,7 +520,7 @@ export default function People() {
 
       {didntLoad(peopleQ) ? (
         <DidntLoad what="The people list" of={peopleQ} variant="card" />
-      ) : !peopleData ? (
+      ) : loading ? (
         <div className="space-y-2">
           {[...Array(5)].map((_, i) => (
             <Skeleton key={i} className="h-16 w-full" />
@@ -893,7 +854,7 @@ export default function People() {
         </>
       )}
 
-      {peopleData && filteredAndSortedPeople.length === 0 && (
+      {!loading && filteredAndSortedPeople.length === 0 && (
         activeFiltersCount > 0 || searchTerm.trim() || certFilter ? (
           <EmptyState
             icon={SearchX}
@@ -923,7 +884,7 @@ export default function People() {
         isOpen={showColumnsDrawer}
         onClose={() => setShowColumnsDrawer(false)}
         visibleColumns={visibleColumns}
-        setVisibleColumns={setVisibleColumns}
+        setVisibleColumns={keptColumns.keep}
       />
 
       {/* Log Sick — shared with CrewOnWatchTable. One endpoint, one UX,

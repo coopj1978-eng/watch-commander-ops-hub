@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import backend from "@/lib/backend";
 import { docTitle } from "@/lib/docTitle";
+import { useDocuments } from "@/lib/useLibrary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -12,15 +11,11 @@ import { ShieldCheck, AlertTriangle, ChevronRight } from "lucide-react";
 // acknowledge". Only rendered when the caller has outstanding required-but-
 // unacked policies. Keeps the dashboard quiet when there's nothing to chase.
 //
-// Shares the `["policies"]` query cache with the Policies page so there's
-// no extra network request — we're just reading a different slice of the
-// same list payload.
+// It reads the same copy of the list as Library → Documents, so there's no
+// extra network request.
 // ──────────────────────────────────────────────────────────────────────────────
 export function PolicyAcksTile() {
-  const q = useQuery({
-    queryKey: ["policies"],
-    queryFn: () => backend.policy.list({ limit: 100 }),
-  });
+  const q = useDocuments();
 
   if (q.isLoading) {
     return (

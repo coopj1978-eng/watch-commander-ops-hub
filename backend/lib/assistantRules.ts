@@ -397,7 +397,7 @@ export function checkNoteProposal(input: Record<string, unknown>): CheckedPropos
   const tags = Array.isArray(input.tags) ? [...new Set(input.tags.map((t) => str(t, 40).toLowerCase()).filter(Boolean))].slice(0, 8) : [];
   return {
     kind: "note",
-    summary: `Save "${title}" to the knowledge base`,
+    summary: `Save the note "${title}" in Documents`,
     payload: { title, body, source: source || undefined, tags },
   };
 }

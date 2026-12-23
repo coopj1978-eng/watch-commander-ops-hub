@@ -23,7 +23,7 @@ const KIND: Record<string, { label: string; Icon: typeof CalendarPlus }> = {
   flexi: { label: "Flexi day", Icon: Sun },
   toil: { label: "TOIL", Icon: Clock },
   training: { label: "Training session", Icon: GraduationCap },
-  note: { label: "Knowledge base note", Icon: BookmarkPlus },
+  note: { label: "Note", Icon: BookmarkPlus },
   form: { label: "Form to fill in", Icon: FilePen },
 };
 

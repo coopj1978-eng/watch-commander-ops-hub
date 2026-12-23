@@ -75,7 +75,7 @@ export interface NavGroup {
 export const LIBRARY_TABS: NavItem[] = [
   { name: "Guides",    path: "/guides",   icon: ListChecks, featureKey: "guides",   keywords: "how to process procedure steps defect report sickness overtime" },
   { name: "Links",     path: "/links",    icon: Link2,      featureKey: "links",    keywords: "systems websites kronos itrent sharepoint intranet pdr hfsv" },
-  { name: "Documents", path: "/policies", icon: FileText,   featureKey: "policies", keywords: "docs policies guidance resources" },
+  { name: "Documents", path: "/policies", icon: FileText,   featureKey: "policies", keywords: "docs policies procedures sops handbooks forms guidance resources notes knowledge" },
 ];
 
 export const NAV_GROUPS: NavGroup[] = [

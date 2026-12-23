@@ -27,6 +27,7 @@ import { didntLoad } from "@/lib/loads";
 import { carriedOver, patchPlanItems } from "@/lib/shiftPlan";
 import { neighbourShift, nextShiftOf, sameWatch, shiftAt, shiftFromKey, shiftWhen as shiftTime, shiftsToShow, type StripShift } from "@/lib/shiftStrip";
 import { autoStatusFor, canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
+import { stillOn } from "@/lib/stillOn";
 import { SHIFT_PLAN_KEY, useShiftPlan } from "@/lib/useShiftPlan";
 import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
@@ -268,7 +269,7 @@ export default function Tasks() {
 
   // "?new=1" (the quick-add button) opens a new card once the board has loaded.
   useEffect(() => {
-    if (searchParams.get("new") !== "1" || !boardIn) return;
+    if (searchParams.get("new") !== "1" || !boardIn || !stillOn(location.pathname)) return;
     setSearchParams((p) => { p.delete("new"); return p; }, { replace: true });
     handleNewTask();
   }, [searchParams, boardIn]);
@@ -276,7 +277,7 @@ export default function Tasks() {
   // "?task=12" (a "Task for you" notification) opens that card once it's loaded.
   const linkedTask = Number(searchParams.get("task")) || null;
   useEffect(() => {
-    if (!linkedTask) return;
+    if (!linkedTask || !stillOn(location.pathname)) return;
     const found = filteredTasks.find((t) => t.id === linkedTask);
     if (!found && !(tasksQ.data && shiftQ.data)) return;
     setSearchParams((p) => { p.delete("task"); return p; }, { replace: true });

@@ -23,7 +23,7 @@ const KINDS: Record<string, { a: string; list: string }> = {
   guide: { a: "a guide", list: "Guides" },
   handover: { a: "a handover", list: "Handovers" },
   inspection: { a: "an inspection", list: "Inspections" },
-  knowledge_note: { a: "something the assistant knows", list: "What the assistant knows" },
+  knowledge_note: { a: "a note in Documents", list: "Notes in Documents" },
   note: { a: "a note", list: "Your notes" },
   policy: { a: "a document", list: "Documents" },
   policy_query: { a: "a question", list: "Questions about documents" },

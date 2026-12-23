@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ShieldAlert, X } from "lucide-react";
@@ -8,6 +8,8 @@ import { STATION_OPTIONS } from "@/lib/constants";
 import { PATHWAY_STAGES, pathwayGroup, pathwayLabel } from "@/lib/driverPathway";
 import { drivingSkill } from "@/lib/qualifications";
 import { didntLoad } from "@/lib/loads";
+import { keepUntilClosed, settingsKey, untilClosed } from "@/lib/pageSettings";
+import { usePageSettings } from "@/lib/usePageSettings";
 import { ukDate } from "@/lib/ukDate";
 import { Chip } from "@/components/ui/chip";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -48,12 +50,32 @@ interface Row {
   erdFlag?: "expired" | "warning";
 }
 
+/** The station last chosen here ("" for all of them), kept on their account. */
+function tidyStation(kept: unknown): { station: string } | null {
+  const station = (kept as { station?: unknown } | null)?.station;
+  return typeof station === "string" ? { station } : null;
+}
+
+/** The number last tapped in the table: whose, and which stage. Null is everyone's, or every stage. */
+interface Pick { watch: string | null; stage: string | null }
+const EVERYONE: Pick = { watch: null, stage: null };
+function readPick(raw: string): Pick {
+  try {
+    const { watch, stage } = JSON.parse(raw);
+    return { watch: typeof watch === "string" ? watch : null, stage: typeof stage === "string" ? stage : null };
+  } catch { return EVERYONE; }
+}
+
 export default function DriverPathwayPage() {
   const backend = useBackend();
   const canView = useCanViewPeople();
   const { user: me } = useAuth();
-  const [station, setStation] = useState<string | null>(null);
-  const [pick, setPick] = useState<{ watch: string | null; stage: string | null }>({ watch: null, stage: null });
+  // The station is kept for next time; what's tapped is still there when you
+  // come back from someone's page (lib/pageSettings).
+  const kept = usePageSettings("driver-pathway", tidyStation);
+  const pickKey = settingsKey("driver-pathway-pick", me?.id);
+  const [pick, setPick] = useState(() => readPick(untilClosed(pickKey)));
+  useEffect(() => keepUntilClosed(pickKey, pick.watch === null && pick.stage === null ? "" : JSON.stringify(pick)), [pickKey, pick]);
 
   // The same list (and cache) as People on "Current".
   const peopleQ = useQuery({
@@ -61,7 +83,7 @@ export default function DriverPathwayPage() {
     queryFn: () => backend.profile.listWithUsers({ limit: 500, status: "active" }),
     enabled: canView,
   });
-  const data = peopleQ.data;
+  const data = kept.ready ? peopleQ.data : undefined;
   // ERD refreshers expired or due within 30 days (the same cache as the Home alerts).
   const { data: expiring } = useQuery({
     queryKey: ["wc-skills-expiring"],
@@ -72,7 +94,7 @@ export default function DriverPathwayPage() {
   const people = data?.people ?? [];
   const myStation = people.find((p) => p.user.id === me?.id)?.profile?.station ?? "";
   // Your own station to start with; "All stations" is a choice.
-  const stationShown = station ?? myStation;
+  const stationShown = kept.value?.station ?? myStation;
   const stations = useMemo(() => {
     const present = new Set(people.map((p) => p.profile?.station).filter(Boolean) as string[]);
     return STATION_OPTIONS.map((o) => o.value).filter((v) => present.has(v));
@@ -156,7 +178,7 @@ export default function DriverPathwayPage() {
         title="Driver pathway"
         back={{ to: "/people", label: "People" }}
         actions={stations.length > 1 && (
-          <Select value={stationShown || ALL} onValueChange={(v) => { setStation(v === ALL ? "" : v); setPick({ watch: null, stage: null }); }}>
+          <Select value={stationShown || ALL} onValueChange={(v) => { kept.keep({ station: v === ALL ? "" : v }); setPick(EVERYONE); }}>
             <SelectTrigger className="w-full sm:w-56" aria-label="Station">
               <SelectValue />
             </SelectTrigger>
@@ -251,7 +273,7 @@ export default function DriverPathwayPage() {
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
             <CardTitle>{pickText || "On the pathway, and the drivers"}</CardTitle>
             {pickText && (
-              <Button variant="outline" size="sm" onClick={() => setPick({ watch: null, stage: null })}><X />Show everyone</Button>
+              <Button variant="outline" size="sm" onClick={() => setPick(EVERYONE)}><X />Show everyone</Button>
             )}
           </div>
         </CardHeader>
