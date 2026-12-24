@@ -23,7 +23,7 @@ const EXTRAS: { key: keyof Prefs; label: string; hint: string; managers?: boolea
   { key: "bookings", label: "Bookings logged", hint: "When someone on your watch logs TOIL, an orange day, training or overtime. They're on the calendar either way.", managers: true },
 ];
 
-const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Reminders you set on calendar entries", "Your own certificates running out", "Your TOIL being approved"];
+const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Reminders you set on calendar entries", "Your own certificates running out", "The reminder day of one of your skills", "Your TOIL being approved"];
 const ALWAYS_MANAGERS = [
   "Crewing gaps (no OIC or driver)", "Someone booked sick, or back fit", "Back-to-work interviews due", "Absence triggers hit",
   "TOIL to approve", "Flagged Flexi and Head for Head", "Someone changing their own orange or purple day", "An expired certificate on your watch",
@@ -56,7 +56,10 @@ export function AlertSettings() {
     },
   });
 
-  const always = isManager ? [...ALWAYS_MANAGERS, ...ALWAYS_CREW] : ALWAYS_CREW;
+  const always = [
+    ...(isManager ? [...ALWAYS_MANAGERS, `The reminder day of a skill on your watch${role === "CC" ? ", if it has no Watch Commander" : ""}`] : []),
+    ...ALWAYS_CREW,
+  ];
   const extras = EXTRAS.filter((e) => !e.managers || isManager);
 
   return (

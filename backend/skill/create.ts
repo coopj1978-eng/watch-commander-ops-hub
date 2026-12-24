@@ -6,6 +6,7 @@ import { logActivity } from "../logging/logger";
 import { syncQualificationsFromSkills } from "../lib/qualifications";
 import type { CreateSkillRenewalRequest, SkillRenewal } from "./types";
 import { DRIVING_SKILL_MESSAGE, isDrivingSkill } from "../lib/driving";
+import { syncSkillReminders } from "../lib/skillReminders";
 
 interface DBSkillRenewal {
   id: number;
@@ -63,6 +64,8 @@ export const create = api<CreateSkillRenewalRequest, SkillRenewal>(
     }
     // A crewing qualification's skill ticks it on their Overview.
     await syncQualificationsFromSkills(req.profile_id);
+    // Its reminder goes on their calendar.
+    await syncSkillReminders(req.profile_id);
 
     await logActivity({
       user_id: auth.userID,

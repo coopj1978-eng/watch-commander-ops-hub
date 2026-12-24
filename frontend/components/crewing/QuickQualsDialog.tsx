@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import backend from "@/lib/backend";
 import type { DriverPathwayStatus, UpdateProfileRequest } from "~backend/profile/types";
+import { refreshCalendar } from "@/lib/calendarQueries";
 import { didntLoad, useRefusal } from "@/lib/loads";
 import { QUALIFICATIONS, type QualificationKey } from "@/lib/qualifications";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -104,6 +105,7 @@ export function QuickQualsDialog({ target, onClose }: { target: QuickQualsTarget
       qc.invalidateQueries({ queryKey: ["people"] });
       qc.invalidateQueries({ queryKey: ["skill-renewals"] });
       qc.invalidateQueries({ queryKey: ["profile-history"] });
+      refreshCalendar(qc); // a skill taken off takes its reminder with it
       toast({ title: "Saved to their profile", description: `${shown?.name}: ${summary(driving, quals)}.` });
       onClose();
     },

@@ -252,6 +252,17 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 24 Dec 2026 — A skill's reminder is on the calendar of the person whose skill it is, and nobody
+  else's (John: "this should flag up to the users watch commander as well as the user"). It used to
+  be asked for once, when a skill was added, as an entry for the whole station with a job for the
+  watch, and it never followed the skill. Now the server keeps one entry a skill, "Renew …", which
+  moves, changes its name and goes with it, and can't be changed on the calendar: its card opens your
+  skills instead. At 07:00 that day the bell tells the person and their Watch Commander, and opens
+  the Skills tab. Decisions: a watch with no Watch Commander has its Crew Commanders told; a Watch
+  Commander's own only tells them; it never says again what "expiring soon" has just said; a day
+  that's gone puts nothing on. The form fills in 30 days before it expires (today, if that's gone)
+  and says under the box what will happen and who's told. One with no expiry date is "Due for
+  renewal" once its day comes, not "Expires today". The reminders already set were put on.
 - 24 Dec 2026 — "Give a task to several people" (a Crew Commander's Home) had never saved one: it
   left out who gave it. It saves all of them or none now, for a WC, a CC or the admin only, and each
   person is told as they are for a single task. Everyone's due the same day unless you space them out,

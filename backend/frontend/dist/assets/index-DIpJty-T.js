@@ -42035,7 +42035,7 @@ function WCSkillsExpiryWidget() {
               /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2.5 pr-4 font-medium", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Link,
                 {
-                  to: `/people/${entry.user_id}`,
+                  to: `/people/${entry.user_id}?tab=skills`,
                   className: "hover:underline hover:text-primary transition-colors",
                   children: entry.user_name
                 }
@@ -42046,11 +42046,11 @@ function WCSkillsExpiryWidget() {
                 month: "short",
                 year: "numeric"
               }) : "—" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2.5", children: isExpired ? /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "danger", children: entry.days_until_expiry !== void 0 ? `Expired ${daysAbs} day${daysAbs === 1 ? "" : "s"} ago` : "Expired" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "warning", children: entry.days_until_expiry !== void 0 ? entry.days_until_expiry === 0 ? "Expires today" : `${entry.days_until_expiry} day${entry.days_until_expiry === 1 ? "" : "s"} left` : "Expiring soon" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2.5", children: isExpired ? /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "danger", children: entry.days_until_expiry !== void 0 ? `Expired ${daysAbs} day${daysAbs === 1 ? "" : "s"} ago` : "Expired" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "warning", children: entry.days_until_expiry !== void 0 ? entry.days_until_expiry === 0 ? "Expires today" : `${entry.days_until_expiry} day${entry.days_until_expiry === 1 ? "" : "s"} left` : "Due for renewal" }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-2.5 pl-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Link,
                 {
-                  to: `/people/${entry.user_id}`,
+                  to: `/people/${entry.user_id}?tab=skills`,
                   className: "text-muted-foreground hover:text-primary transition-colors",
                   children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
                 }
@@ -46034,13 +46034,143 @@ function CanteenCard({
     ] }) })
   ] });
 }
+const WATCHES$a = ["Amber", "Green", "Blue", "Red", "White"];
+const UK$2 = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23"
+});
+function ukParts$1(now) {
+  const parts = UK$2.formatToParts(now);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+}
+function ukInstant$1(dateIso, hour) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const guess = new Date(Date.UTC(y, m - 1, d, hour));
+  const shown = ukParts$1(guess);
+  const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
+  return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
+}
+function addDaysIso$1(dateIso, n) {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+function watchOnShift(date2, type) {
+  const [y, m, d] = date2.split("-").map(Number);
+  const day2 = new Date(y, m - 1, d);
+  for (const watch of WATCHES$a) {
+    const s = getShiftForDate(watch, day2);
+    if (!(s == null ? void 0 : s.isWorking)) continue;
+    const isNight = s.shiftType.endsWith("Night");
+    if (type === "night" === isNight) return { watch, label: s.shiftType };
+  }
+  return null;
+}
+function stripShift(date2, type) {
+  const on = watchOnShift(date2, type);
+  return {
+    key: `${date2}-${type}`,
+    date: date2,
+    type,
+    watch: (on == null ? void 0 : on.watch) ?? null,
+    label: (on == null ? void 0 : on.label) ?? null,
+    start: type === "day" ? ukInstant$1(date2, 8) : ukInstant$1(date2, 18),
+    end: type === "day" ? ukInstant$1(date2, 18) : ukInstant$1(addDaysIso$1(date2, 1), 8)
+  };
+}
+const DAYS_AHEAD = 92;
+function shiftFromKey(key2, now) {
+  const [, date2, type] = /^(\d{4}-\d{2}-\d{2})-(day|night)$/.exec(key2 ?? "") ?? [];
+  if (!date2 || addDaysIso$1(date2, 0) !== date2) return null;
+  const today = ukParts$1(now).date;
+  if (date2 < addDaysIso$1(today, -62) || date2 > addDaysIso$1(today, DAYS_AHEAD)) return null;
+  return stripShift(date2, type);
+}
+function shiftAt(now) {
+  const { date: date2, hour } = ukParts$1(now);
+  if (hour >= 8 && hour < 18) return stripShift(date2, "day");
+  return stripShift(hour < 8 ? addDaysIso$1(date2, -1) : date2, "night");
+}
+function stripShifts(now, back = 3, ahead = 14) {
+  const today = ukParts$1(now).date;
+  const out = [];
+  for (let i = -back; i <= ahead; i++) {
+    const date2 = addDaysIso$1(today, i);
+    out.push(stripShift(date2, "day"), stripShift(date2, "night"));
+  }
+  return out;
+}
+const sameWatch$1 = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+function shiftsToShow(now, myWatch, onlyMine) {
+  if (!onlyMine || !myWatch) return stripShifts(now);
+  const on = shiftAt(now).key;
+  return stripShifts(now, 7, 42).filter((s) => s.key === on || sameWatch$1(s.watch, myWatch));
+}
+function nextShiftOf(watch, now) {
+  return stripShifts(now, 0, 14).find((s) => s.start > now && sameWatch$1(s.watch, watch)) ?? null;
+}
+function neighbourShift(list2, from, dir) {
+  const at2 = from.start.getTime();
+  return dir > 0 ? list2.find((s) => s.start.getTime() > at2) ?? null : list2.filter((s) => s.start.getTime() < at2).at(-1) ?? null;
+}
+function shiftWhen(s, now) {
+  return now >= s.end ? "past" : now >= s.start ? "now" : "ahead";
+}
+function chipDay(date2, now) {
+  const today = ukParts$1(now).date;
+  if (date2 === today) return "Today";
+  if (date2 === addDaysIso$1(today, 1)) return "Tomorrow";
+  if (date2 === addDaysIso$1(today, -1)) return "Yesterday";
+  const [y, m, d] = date2.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    ...date2.slice(0, 7) !== today.slice(0, 7) ? { month: "short" } : {},
+    timeZone: "UTC"
+  });
+}
+function isWholeDay(at2) {
+  return at2.getTime() % 864e5 === 0 || ukInstant$1(ukParts$1(at2).date, 0).getTime() === at2.getTime();
+}
+function dateOnShift(at2, s) {
+  const d = new Date(at2);
+  return isWholeDay(d) ? ukParts$1(d).date === s.date : d >= s.start && d < s.end;
+}
+function eventOnShift(e, s) {
+  const start = new Date(e.start_time);
+  const end = new Date(e.end_time);
+  if (e.all_day) {
+    const first = ukParts$1(start).date;
+    const last = ukParts$1(new Date(Math.max(start.getTime(), end.getTime() - 1))).date;
+    return first <= s.date && s.date <= last;
+  }
+  return start < s.end && end > s.start;
+}
+const thirtyBefore = (expires) => addDaysIso$1(expires, -30);
+function reminderFor(expires, today) {
+  if (!expires || expires < today) return "";
+  const day2 = thirtyBefore(expires);
+  return day2 < today ? today : day2;
+}
+function reminderHint(dates, today, { own, wc }) {
+  if (dates.remind && dates.remind < today) return "That day has gone. Pick a later one for an alert.";
+  const them = own ? "you" : "they";
+  const told = wc ? `${them} get an alert` : `${them} and ${own ? "your" : "their"} Watch Commander get an alert`;
+  const calendar2 = own ? "your calendar" : "their calendar";
+  if (!dates.remind) return `Pick a day to put it on ${calendar2}: ${told} that morning.`;
+  const when2 = dates.expires && dates.remind === thirtyBefore(dates.expires) ? "30 days before it expires. " : "";
+  return `${when2}It goes on ${calendar2}, and ${told} ${dates.remind === today ? "today" : "that morning"}.`;
+}
+function runningOut(daysLeft) {
+  if (daysLeft == null) return "Due for renewal";
+  return daysLeft <= 0 ? "Expires today" : daysLeft === 1 ? "Expires tomorrow" : `Expires in ${daysLeft} days`;
+}
 const BLANK$3 = { pick: "", name: "", acquired: "", expires: "", remind: "", notes: "" };
 const isoDay$2 = (d) => d ? new Date(d).toISOString().split("T")[0] : "";
-function thirtyDaysBefore(iso2) {
-  const d = new Date(iso2);
-  d.setDate(d.getDate() - 30);
-  return isoDay$2(d);
-}
 function datesLine(s) {
   const line2 = [
     s.acquired_date && `acquired ${ukDate(s.acquired_date)}`,
@@ -46054,7 +46184,7 @@ function summary$1(skills) {
   const soon = skills.filter((s) => s.status === "warning").length;
   return [`${skills.length} on record`, out && `${out} out of date`, soon && `${soon} running out`, !out && !soon && "all in date"].filter(Boolean).join(", ");
 }
-function SkillsTab({ profileId, userId }) {
+function SkillsTab({ profileId, whose }) {
   var _a3;
   const backend = useBackend();
   const { toast: toast2 } = useToast();
@@ -46083,33 +46213,14 @@ function SkillsTab({ profileId, userId }) {
     queryClient2.invalidateQueries({ queryKey: ["skill-renewals", profileId] });
     queryClient2.invalidateQueries({ queryKey: ["profile"] });
     queryClient2.invalidateQueries({ queryKey: ["people"] });
+    refreshCalendar(queryClient2);
   };
   const failed = (title) => (error) => {
     console.error(`${title}:`, error);
     toast2({ title, description: error instanceof Error ? error.message : "Check your connection and try again.", variant: "destructive" });
   };
   const createSkill = useMutation({
-    mutationFn: async (data) => {
-      const result = await backend.skill.create({ profile_id: profileId, ...data });
-      if (data.reminder_date && userId) {
-        try {
-          await backend.calendar.create({
-            title: `Skill Renewal Reminder: ${data.skill_name}`,
-            description: `Reminder to renew ${data.skill_name} skill. Expires on ${data.expiry_date || "N/A"}.`,
-            event_type: "training",
-            start_time: data.reminder_date,
-            end_time: data.reminder_date,
-            all_day: true,
-            user_id: userId,
-            is_watch_event: false,
-            created_by: userId
-          });
-        } catch (error) {
-          console.error("Failed to create calendar reminder:", error);
-        }
-      }
-      return result;
-    },
+    mutationFn: async (data) => backend.skill.create({ profile_id: profileId, ...data }),
     onSuccess: () => {
       invalidateSkills();
       toast2({ title: "Skill added" });
@@ -46152,7 +46263,7 @@ function SkillsTab({ profileId, userId }) {
     setForm(s);
   };
   const remove = async (s) => {
-    if (await confirm({ title: `Delete the skill “${s.skill_name}”?`, body: "Its dates and notes go with it.", yes: "Delete" })) deleteSkill.mutate(s.id);
+    if (await confirm({ title: `Delete the skill “${s.skill_name}”?`, body: "Its dates, reminder and notes go with it.", yes: "Delete" })) deleteSkill.mutate(s.id);
   };
   const save = (draft) => {
     const skill_name = nameOf$1(draft);
@@ -46193,7 +46304,7 @@ function SkillsTab({ profileId, userId }) {
                 s.notes && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 line-clamp-2 text-xs text-muted-foreground", children: s.notes })
               ] }),
               s.status === "expired" && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "danger", children: "Expired" }),
-              s.status === "warning" && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "warning", children: !s.days_until_expiry ? "Expires today" : s.days_until_expiry === 1 ? "Expires tomorrow" : `Expires in ${s.days_until_expiry} days` }),
+              s.status === "warning" && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "warning", children: runningOut(s.days_until_expiry) }),
               canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", className: "shrink-0 text-muted-foreground", "aria-label": `Change or delete ${s.skill_name}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ellipsis, {}) }) }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenuContent, { align: "end", children: [
@@ -46225,6 +46336,7 @@ function SkillsTab({ profileId, userId }) {
         editing: shown.editing,
         skills: skillChoices.map((s) => s.value),
         certs: certChoices.map((c) => c.value),
+        whose,
         busy: createSkill.isPending || updateSkill.isPending,
         onSave: save,
         onClose: close
@@ -46233,11 +46345,12 @@ function SkillsTab({ profileId, userId }) {
   ] });
 }
 const nameOf$1 = (d) => (d.pick === "custom" ? d.name : d.pick).trim();
-function SkillForm({ start, editing, skills, certs, busy, onSave, onClose }) {
+function SkillForm({ start, editing, skills, certs, whose, busy, onSave, onClose }) {
   const [draft, setDraft] = reactExports.useState(start);
   const set = (part) => setDraft((d) => ({ ...d, ...part }));
   const nameFixed = !!editing && !!drivingSkill(editing.skill_name);
   const valid2 = nameOf$1(draft) !== "";
+  const today = ukParts$1(/* @__PURE__ */ new Date()).date;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: "flex min-h-0 flex-1 flex-col", onSubmit: (e) => {
     e.preventDefault();
     if (valid2 && !busy) onSave(draft);
@@ -46265,9 +46378,9 @@ function SkillForm({ start, editing, skills, certs, busy, onSave, onClose }) {
       !nameFixed && draft.pick === "custom" && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Its name", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: draft.name, onChange: (e) => set({ name: e.target.value }), autoComplete: "off" }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Acquired", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: draft.acquired, onChange: (e) => set({ acquired: e.target.value }) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Expires", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: draft.expires, onChange: (e) => set({ expires: e.target.value, remind: e.target.value ? thirtyDaysBefore(e.target.value) : "" }) }) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Expires", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: draft.expires, onChange: (e) => set({ expires: e.target.value, remind: reminderFor(e.target.value, today) }) }) })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Reminder", hint: editing ? "Set to 30 days before it expires. Change it if you like." : "Set to 30 days before it expires, and put on their calendar. Change it if you like.", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: draft.remind, onChange: (e) => set({ remind: e.target.value }) }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Reminder", hint: reminderHint(draft, today, whose), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: draft.remind, onChange: (e) => set({ remind: e.target.value }) }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Notes", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { value: draft.notes, onChange: (e) => set({ notes: e.target.value }) }) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
@@ -46756,7 +46869,7 @@ const SHIFT_TYPES$2 = {
 };
 const MEGA_CYCLE = 70;
 const LEAVE_START = 52;
-const WATCHES$a = ["Amber", "Green", "Blue", "Red", "White"];
+const WATCHES$9 = ["Amber", "Green", "Blue", "Red", "White"];
 const REFERENCE_MONDAYS = {
   Amber: "2026-02-09",
   Green: "2026-02-23",
@@ -46784,7 +46897,7 @@ function computeShiftForDate(date2, refMonday) {
   if (inRepeat === 3) return "2nd Night";
   return "Rest";
 }
-function ukParts$1(now = /* @__PURE__ */ new Date()) {
+function ukParts(now = /* @__PURE__ */ new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     year: "numeric",
@@ -46796,19 +46909,19 @@ function ukParts$1(now = /* @__PURE__ */ new Date()) {
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
-function ukInstant$1(dateIso, hour) {
+function ukInstant(dateIso, hour) {
   const [y, m, d] = dateIso.split("-").map(Number);
   const guess = new Date(Date.UTC(y, m - 1, d, hour));
-  const shown = ukParts$1(guess);
+  const shown = ukParts(guess);
   const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
   return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
 }
-function addDaysIso$1(dateIso, n) {
+function addDaysIso(dateIso, n) {
   const [y, m, d] = dateIso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 function shiftSlot(date2, type) {
-  return type === "day" ? { date: date2, type, start: ukInstant$1(date2, 8), end: ukInstant$1(date2, 18) } : { date: date2, type, start: ukInstant$1(date2, 18), end: ukInstant$1(addDaysIso$1(date2, 1), 8) };
+  return type === "day" ? { date: date2, type, start: ukInstant(date2, 8), end: ukInstant(date2, 18) } : { date: date2, type, start: ukInstant(date2, 18), end: ukInstant(addDaysIso(date2, 1), 8) };
 }
 function watchShiftOn(watch, dateIso) {
   const key2 = Object.keys(REFERENCE_MONDAYS).find((w2) => w2.toLowerCase() === watch.toLowerCase());
@@ -46817,7 +46930,7 @@ function watchShiftOn(watch, dateIso) {
 }
 const works = (s, type) => type === "day" ? s === "1st Day" || s === "2nd Day" : s === "1st Night" || s === "2nd Night";
 function watchForSlot(slot) {
-  for (const watch of WATCHES$a) {
+  for (const watch of WATCHES$9) {
     const s = watchShiftOn(watch, slot.date);
     if (works(s, slot.type)) return { watch, label: s };
   }
@@ -49210,18 +49323,18 @@ const glide = () => {
   var _a3;
   return ((_a3 = window.matchMedia) == null ? void 0 : _a3.call(window, "(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth";
 };
-const sameWatch$1 = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+const sameWatch = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 function mayIssueResetLink(caller, target) {
   if (caller.id === target.id) return false;
   if (caller.isAdmin) return true;
   if (target.isAdmin) return false;
-  if (!sameWatch$1(caller.watch, target.watch)) return false;
+  if (!sameWatch(caller.watch, target.watch)) return false;
   if (caller.role === "WC") return target.role === "CC" || target.role === "FF";
   if (caller.role === "CC") return target.role === "FF";
   return false;
 }
 const RANKS$1 = ["Watch Commander", "Crew Commander", "Leading Firefighter", "Firefighter"];
-const WATCHES$9 = ["Green", "Red", "White", "Blue", "Amber"];
+const WATCHES$8 = ["Green", "Red", "White", "Blue", "Amber"];
 const shortDate$2 = (d) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
 const dayMonth = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function Pick({ value, onPick, options, hint }) {
@@ -49354,6 +49467,7 @@ function ProfileDetail() {
       queryClient2.invalidateQueries({ queryKey: ["skill-renewals"] });
       queryClient2.invalidateQueries({ queryKey: ["people"] });
       queryClient2.invalidateQueries({ queryKey: ["profile-history"] });
+      refreshCalendar(queryClient2);
       toast2({ title: "Saved" });
       if (whose.userId !== userId) return;
       setEditing(null);
@@ -49805,7 +49919,7 @@ function ProfileDetail() {
             {
               value: watchValue || "_none",
               onPick: (watch) => set({ watch }),
-              options: [{ value: "_none", label: "No watch" }, ...WATCHES$9.map((w2) => ({ value: w2, label: w2 }))]
+              options: [{ value: "_none", label: "No watch" }, ...WATCHES$8.map((w2) => ({ value: w2, label: w2 }))]
             }
           )),
           line2("details", "station", "Station", profile2.station || "—", /* @__PURE__ */ jsxRuntimeExports.jsx(Pick, { value: getDisplayValue("station") || "", onPick: (station) => set({ station }), hint: "Choose a station or area", options: STATION_OPTIONS })),
@@ -49873,7 +49987,7 @@ function ProfileDetail() {
         )
       ] })
     ] }),
-    tab === "skills" && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(SkillsTab, { profileId: profile2.id, userId }, userId),
+    tab === "skills" && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsx(SkillsTab, { profileId: profile2.id, whose: { own: isViewingOwnProfile, wc: (user2 == null ? void 0 : user2.role) === "WC" } }, userId),
     tab === "notes" && isManager && profile2 && // Keyed by person, so nothing half done goes with you to the next one.
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       ProfileNotes,
@@ -51692,7 +51806,7 @@ function CalendarWidget({
     ] })
   ] }) }) }) });
 }
-const WATCHES$8 = ["Red", "White", "Green", "Blue", "Amber"];
+const WATCHES$7 = ["Red", "White", "Green", "Blue", "Amber"];
 const CALENDAR_LAYERS = [
   { key: "personal", label: "My calendar", sub: "Only you, plus your shifts and bookings", dot: "var(--cal-personal-dot)" },
   { key: "watch", label: "Watch calendar", sub: "", dot: "var(--cal-watch-dot)" },
@@ -51778,7 +51892,7 @@ function CalendarFilters({
       isManager && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuSeparator, {}),
         /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuLabel, { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Whose watch calendar" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuRadioGroup, { value: watchShown, onValueChange: onWatchChange, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-5 gap-1 px-1 pb-1", children: WATCHES$8.map((w2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuRadioGroup, { value: watchShown, onValueChange: onWatchChange, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-5 gap-1 px-1 pb-1", children: WATCHES$7.map((w2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           DropdownMenuRadioItem,
           {
             value: w2,
@@ -52197,6 +52311,7 @@ function CalendarEventPeek({
   var _a3;
   const panel = reactExports.useRef(null);
   usePanelKeys(panel, true, onClose);
+  const role = useUserRole();
   const k = calKey(item);
   const ev = item.type === "event" || item.type === "training" ? item.data : null;
   const task2 = item.type === "task" ? item.data : null;
@@ -52264,7 +52379,8 @@ function CalendarEventPeek({
       /* @__PURE__ */ jsxRuntimeExports.jsx(BellRing, { className: "h-4 w-4 shrink-0", style: { marginTop: 2 } }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
         "Reminder: ",
-        ((_a3 = REMINDER_OPTIONS.find((o) => o.value === ev.reminder)) == null ? void 0 : _a3.label.toLowerCase()) ?? "set"
+        ((_a3 = REMINDER_OPTIONS.find((o) => o.value === ev.reminder)) == null ? void 0 : _a3.label.toLowerCase()) ?? "set",
+        ev.source_type === "skill" && role !== "WC" && ", to you and your Watch Commander"
       ] })
     ] }),
     (task2 || insp) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { ...row, margin: 0 }, children: [
@@ -53516,6 +53632,9 @@ function UnifiedCalendar() {
     if ((data == null ? void 0 : data.source_type) === "training") {
       return trainingOn ? { label: "Open Training", icon: "open", onClick: () => routerNavigate("/training") } : void 0;
     }
+    if ((data == null ? void 0 : data.source_type) === "skill") {
+      return { label: "Open your skills", icon: "open", onClick: () => routerNavigate("/profile?tab=skills") };
+    }
     const label = (data == null ? void 0 : data.shift_adjustment_id) ? "Open booking" : (data == null ? void 0 : data.source_type) ? "Edit inspection" : "Edit";
     return { label, onClick: () => {
       setPeek(null);
@@ -53890,125 +54009,9 @@ function UnifiedCalendar() {
     )
   ] });
 }
-const WATCHES$7 = ["Amber", "Green", "Blue", "Red", "White"];
-const UK$2 = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  hourCycle: "h23"
-});
-function ukParts(now) {
-  const parts = UK$2.formatToParts(now);
-  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
-}
-function ukInstant(dateIso, hour) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  const guess = new Date(Date.UTC(y, m - 1, d, hour));
-  const shown = ukParts(guess);
-  const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
-  return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
-}
-function addDaysIso(dateIso, n) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-function watchOnShift(date2, type) {
-  const [y, m, d] = date2.split("-").map(Number);
-  const day2 = new Date(y, m - 1, d);
-  for (const watch of WATCHES$7) {
-    const s = getShiftForDate(watch, day2);
-    if (!(s == null ? void 0 : s.isWorking)) continue;
-    const isNight = s.shiftType.endsWith("Night");
-    if (type === "night" === isNight) return { watch, label: s.shiftType };
-  }
-  return null;
-}
-function stripShift(date2, type) {
-  const on = watchOnShift(date2, type);
-  return {
-    key: `${date2}-${type}`,
-    date: date2,
-    type,
-    watch: (on == null ? void 0 : on.watch) ?? null,
-    label: (on == null ? void 0 : on.label) ?? null,
-    start: type === "day" ? ukInstant(date2, 8) : ukInstant(date2, 18),
-    end: type === "day" ? ukInstant(date2, 18) : ukInstant(addDaysIso(date2, 1), 8)
-  };
-}
-const DAYS_AHEAD = 92;
-function shiftFromKey(key2, now) {
-  const [, date2, type] = /^(\d{4}-\d{2}-\d{2})-(day|night)$/.exec(key2 ?? "") ?? [];
-  if (!date2 || addDaysIso(date2, 0) !== date2) return null;
-  const today = ukParts(now).date;
-  if (date2 < addDaysIso(today, -62) || date2 > addDaysIso(today, DAYS_AHEAD)) return null;
-  return stripShift(date2, type);
-}
-function shiftAt(now) {
-  const { date: date2, hour } = ukParts(now);
-  if (hour >= 8 && hour < 18) return stripShift(date2, "day");
-  return stripShift(hour < 8 ? addDaysIso(date2, -1) : date2, "night");
-}
-function stripShifts(now, back = 3, ahead = 14) {
-  const today = ukParts(now).date;
-  const out = [];
-  for (let i = -back; i <= ahead; i++) {
-    const date2 = addDaysIso(today, i);
-    out.push(stripShift(date2, "day"), stripShift(date2, "night"));
-  }
-  return out;
-}
-const sameWatch = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
-function shiftsToShow(now, myWatch, onlyMine) {
-  if (!onlyMine || !myWatch) return stripShifts(now);
-  const on = shiftAt(now).key;
-  return stripShifts(now, 7, 42).filter((s) => s.key === on || sameWatch(s.watch, myWatch));
-}
-function nextShiftOf(watch, now) {
-  return stripShifts(now, 0, 14).find((s) => s.start > now && sameWatch(s.watch, watch)) ?? null;
-}
-function neighbourShift(list2, from, dir) {
-  const at2 = from.start.getTime();
-  return dir > 0 ? list2.find((s) => s.start.getTime() > at2) ?? null : list2.filter((s) => s.start.getTime() < at2).at(-1) ?? null;
-}
-function shiftWhen(s, now) {
-  return now >= s.end ? "past" : now >= s.start ? "now" : "ahead";
-}
-function chipDay(date2, now) {
-  const today = ukParts(now).date;
-  if (date2 === today) return "Today";
-  if (date2 === addDaysIso(today, 1)) return "Tomorrow";
-  if (date2 === addDaysIso(today, -1)) return "Yesterday";
-  const [y, m, d] = date2.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    ...date2.slice(0, 7) !== today.slice(0, 7) ? { month: "short" } : {},
-    timeZone: "UTC"
-  });
-}
-function isWholeDay(at2) {
-  return at2.getTime() % 864e5 === 0 || ukInstant(ukParts(at2).date, 0).getTime() === at2.getTime();
-}
-function dateOnShift(at2, s) {
-  const d = new Date(at2);
-  return isWholeDay(d) ? ukParts(d).date === s.date : d >= s.start && d < s.end;
-}
-function eventOnShift(e, s) {
-  const start = new Date(e.start_time);
-  const end = new Date(e.end_time);
-  if (e.all_day) {
-    const first = ukParts(start).date;
-    const last = ukParts(new Date(Math.max(start.getTime(), end.getTime() - 1))).date;
-    return first <= s.date && s.date <= last;
-  }
-  return start < s.end && end > s.start;
-}
 function overBy(due, at2) {
   const d = new Date(due);
-  return isWholeDay(d) ? ukInstant(addDaysIso(ukParts(d).date, 1), 0).getTime() <= at2 : d.getTime() < at2;
+  return isWholeDay(d) ? ukInstant$1(addDaysIso$1(ukParts$1(d).date, 1), 0).getTime() <= at2 : d.getTime() < at2;
 }
 function carriedOver(due, shiftStart2, now = /* @__PURE__ */ new Date()) {
   return !!due && !!shiftStart2 && overBy(due, Math.min(new Date(shiftStart2).getTime(), now.getTime()));
@@ -54092,13 +54095,13 @@ function entryWhen(e, shift2) {
   const end = new Date(e.end_time);
   if (e.all_day) {
     const last = new Date(Math.max(s.getTime(), end.getTime() - 1));
-    return ukParts(s).date === ukParts(last).date ? "All day" : `${day$2(s)} – ${day$2(last)}`;
+    return ukParts$1(s).date === ukParts$1(last).date ? "All day" : `${day$2(s)} – ${day$2(last)}`;
   }
-  const from = ukParts(s).date;
-  const to = ukParts(end).date;
+  const from = ukParts$1(s).date;
+  const to = ukParts$1(end).date;
   const times = end > s ? `${hhmm$3(s)}–${hhmm$3(end)}` : hhmm$3(s);
   if (from === to) return from === shift2.date ? times : `${day$2(s)}, ${times}`;
-  if (from === shift2.date && to === addDaysIso(from, 1)) return times;
+  if (from === shift2.date && to === addDaysIso$1(from, 1)) return times;
   return `${day$2(s)} ${hhmm$3(s)} – ${day$2(end)} ${hhmm$3(end)}`;
 }
 function calendarName(e, watch) {
@@ -58319,7 +58322,7 @@ function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
     ] });
   }
   if (task2.kind === "calendar") {
-    const day2 = due && shiftStart2 && ukParts(due).date !== ukParts(new Date(shiftStart2)).date ? ` · ${short2(due)}` : "";
+    const day2 = due && shiftStart2 && ukParts$1(due).date !== ukParts$1(new Date(shiftStart2)).date ? ` · ${short2(due)}` : "";
     const time2 = due && (due.getHours() || due.getMinutes()) ? ` · ${String(due.getHours()).padStart(2, "0")}:${String(due.getMinutes()).padStart(2, "0")}` : "";
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-watch-bg)", "var(--cal-watch-fg)"), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-3 w-3" }),
@@ -63582,7 +63585,7 @@ function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, myNext, onlyMine, on
           children: shifts.map((s) => {
             const picked = s.key === (selectedKey ?? nowKey);
             const isNow = s.key === nowKey;
-            const own = sameWatch(s.watch, myWatch);
+            const own = sameWatch$1(s.watch, myWatch);
             const past = now >= s.end;
             const Icon2 = s.type === "night" ? Moon : Sun;
             const tone = s.type === "night" ? "night" : "day";
@@ -63964,7 +63967,7 @@ function ShiftPlanView({ shift: shift2, plan, me, myWatch, isManager, cardDoes, 
   const { toast: toast2 } = useToast();
   const isPhone = useIsPhone();
   const past = (((_a3 = plan.data) == null ? void 0 : _a3.when) ?? shiftWhen(shift2, /* @__PURE__ */ new Date())) === "past";
-  const own = sameWatch(shift2.watch, myWatch);
+  const own = sameWatch$1(shift2.watch, myWatch);
   const watchCalendar = !!shift2.watch && (own || isManager);
   const canOpenCalendar = useIsFeatureEnabled("calendar");
   const hasTraining = useIsFeatureEnabled("training") && !!shift2.watch;
@@ -64428,7 +64431,7 @@ function Tasks() {
       openShift(s);
       return;
     }
-    setBoardView(sameWatch(s.watch, user2 == null ? void 0 : user2.watch_unit) ? "mine" : "duty");
+    setBoardView(sameWatch$1(s.watch, user2 == null ? void 0 : user2.watch_unit) ? "mine" : "duty");
     backToBoard();
   };
   const columnsQ = useQuery({
@@ -64497,7 +64500,7 @@ function Tasks() {
       toast2({ title: "That change wasn't saved", description: err2.message || "Check your connection and try again.", variant: "destructive" });
     }
   });
-  const onOpenShift = viewMode === "board" && (planShift == null ? void 0 : planShift.watch) && planWhen !== "past" && (canAssignTasks || sameWatch(planShift.watch, user2 == null ? void 0 : user2.watch_unit));
+  const onOpenShift = viewMode === "board" && (planShift == null ? void 0 : planShift.watch) && planWhen !== "past" && (canAssignTasks || sameWatch$1(planShift.watch, user2 == null ? void 0 : user2.watch_unit));
   const goesOn = onOpenShift ? { watch_unit: planShift.watch ?? void 0, due_date: planShift.start } : { watch_unit: boardWatch, due_date: shift2 ? new Date(shift2.start) : void 0 };
   const handleTaskCreate = (title, statusKey) => {
     const colTasks = filteredTasks.filter((t) => t.status === statusKey);
@@ -72490,7 +72493,7 @@ const EXTRAS = [
   { key: "certs_soon", label: "Certificates expiring soon", hint: "Anyone on your watch within 30 days of a certificate running out. You're always told once one has expired.", managers: true },
   { key: "bookings", label: "Bookings logged", hint: "When someone on your watch logs TOIL, an orange day, training or overtime. They're on the calendar either way.", managers: true }
 ];
-const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Reminders you set on calendar entries", "Your own certificates running out", "Your TOIL being approved"];
+const ALWAYS_CREW = ["A task given to you", "Bulletins and policies to read", "Changes someone makes to your calendar", "Reminders you set on calendar entries", "Your own certificates running out", "The reminder day of one of your skills", "Your TOIL being approved"];
 const ALWAYS_MANAGERS = [
   "Crewing gaps (no OIC or driver)",
   "Someone booked sick, or back fit",
@@ -72527,7 +72530,10 @@ function AlertSettings() {
       qc.invalidateQueries({ queryKey: ["notifications"] });
     }
   });
-  const always = isManager ? [...ALWAYS_MANAGERS, ...ALWAYS_CREW] : ALWAYS_CREW;
+  const always = [
+    ...isManager ? [...ALWAYS_MANAGERS, `The reminder day of a skill on your watch${role === "CC" ? ", if it has no Watch Commander" : ""}`] : [],
+    ...ALWAYS_CREW
+  ];
   const extras = EXTRAS.filter((e) => !e.managers || isManager);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { children: [
@@ -74624,7 +74630,7 @@ function QuickAssignTasks() {
     setSelectedFFs(/* @__PURE__ */ new Set());
   };
   const spaced = formData.stagger_days > 0;
-  const lastDue = spaced && selectedFFs.size > 1 && formData.start_date ? addDaysIso(formData.start_date, formData.stagger_days * (selectedFFs.size - 1)) : null;
+  const lastDue = spaced && selectedFFs.size > 1 && formData.start_date ? addDaysIso$1(formData.start_date, formData.stagger_days * (selectedFFs.size - 1)) : null;
   const gapHint = !spaced ? "0 makes them all due on the same day." : `In the order you pick them.${lastDue ? ` The last one's due ${format(/* @__PURE__ */ new Date(`${lastDue}T12:00:00`), "EEE d MMM")}.` : ""}`;
   const crewQ = useMyCrew();
   const users = crewQ.data;
@@ -75366,6 +75372,7 @@ function QuickQualsDialog({ target, onClose }) {
       qc.invalidateQueries({ queryKey: ["people"] });
       qc.invalidateQueries({ queryKey: ["skill-renewals"] });
       qc.invalidateQueries({ queryKey: ["profile-history"] });
+      refreshCalendar(qc);
       toast2({ title: "Saved to their profile", description: `${shown == null ? void 0 : shown.name}: ${summary(driving, quals)}.` });
       onClose();
     },

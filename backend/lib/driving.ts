@@ -1,4 +1,5 @@
 import db from "../db";
+import { syncSkillReminders } from "./skillReminders";
 
 // Driving (John, Dec 2026). A firefighter passes their LGV, drives about 100
 // miles in normal conditions, then passes ERD — blue-light emergency response
@@ -123,8 +124,9 @@ export function erdExpiry(passed: string): string {
 
 /**
  * Brings the LGV/ERD ticks and Skills-tab entries into line with the
- * person's pathway step. A new ERD entry gets the date ERD was passed and its
- * refresher date; dates already on an entry are left alone.
+ * person's pathway step. A new ERD entry gets the date ERD was passed, its
+ * refresher date and a reminder 30 days before, as the Skills tab gives any
+ * other; dates already on an entry are left alone.
  */
 export async function syncDriving(profileId: number): Promise<void> {
   const p = await db.rawQueryRow<{ status: string | null; erd_passed: Date | null }>(
@@ -150,9 +152,11 @@ export async function syncDriving(profileId: number): Promise<void> {
   const passed = dayString(p.erd_passed);
   if (erd && passed) {
     await db.rawExec(
-      `UPDATE skill_renewals SET acquired_date = COALESCE(acquired_date, $3::date), expiry_date = COALESCE(expiry_date, $4::date), updated_at = NOW()
+      `UPDATE skill_renewals SET acquired_date = COALESCE(acquired_date, $3::date), expiry_date = COALESCE(expiry_date, $4::date),
+         reminder_date = CASE WHEN expiry_date IS NULL THEN COALESCE(reminder_date, $4::date - 30) ELSE reminder_date END, updated_at = NOW()
        WHERE profile_id = $1 AND lower(trim(skill_name)) = ANY($2::text[])`,
       profileId, ERD_SKILL.names, passed, erdExpiry(passed)
     );
   }
+  await syncSkillReminders(profileId);
 }

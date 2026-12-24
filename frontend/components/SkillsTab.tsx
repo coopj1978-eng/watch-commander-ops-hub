@@ -16,8 +16,11 @@ import { useConfirm } from "@/components/ConfirmBox";
 import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { Award, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { refreshCalendar } from "@/lib/calendarQueries";
 import { didntLoad } from "@/lib/loads";
 import { drivingSkill } from "@/lib/qualifications";
+import { ukParts } from "@/lib/shiftStrip";
+import { reminderFor, reminderHint, runningOut, type Whose } from "@/lib/skillDates";
 import { ukDate } from "@/lib/ukDate";
 
 // Skills and certifications on a profile (Dec 2026): a name each, with its
@@ -26,7 +29,8 @@ import { ukDate } from "@/lib/ukDate";
 
 interface SkillsTabProps {
   profileId: number;
-  userId?: string;
+  /** Whose they are, so the form can say who a reminder goes to. */
+  whose: Whose;
 }
 
 /** What the form holds, as typed. `pick` is the list's choice, or "custom" for a name of their own. */
@@ -34,13 +38,6 @@ interface Draft { pick: string; name: string; acquired: string; expires: string;
 const BLANK: Draft = { pick: "", name: "", acquired: "", expires: "", remind: "", notes: "" };
 
 const isoDay = (d?: Date | string) => (d ? new Date(d).toISOString().split("T")[0] : "");
-
-/** The reminder is filled in for 30 days before it runs out; it can be changed. */
-function thirtyDaysBefore(iso: string): string {
-  const d = new Date(iso);
-  d.setDate(d.getDate() - 30);
-  return isoDay(d);
-}
 
 /** "Acquired 2 Jan 2024, expires 2 Jan 2029, reminder 3 Dec 2028", or nothing. */
 function datesLine(s: SkillRenewal): string {
@@ -59,7 +56,7 @@ function summary(skills: SkillRenewal[]): string {
   return [`${skills.length} on record`, out && `${out} out of date`, soon && `${soon} running out`, !out && !soon && "all in date"].filter(Boolean).join(", ");
 }
 
-export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
+export default function SkillsTab({ profileId, whose }: SkillsTabProps) {
   const backend = useBackend();
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -90,11 +87,13 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
   const certChoices = certNames?.items || [];
   const skills = (skillsQ.data?.skills || []) as unknown as SkillRenewal[];
 
-  // A crewing qualification's skill also ticks it on Overview, and the People list shows skills.
+  // A crewing qualification's skill also ticks it on Overview, the People list
+  // shows skills, and a reminder is on their calendar.
   const invalidateSkills = () => {
     queryClient.invalidateQueries({ queryKey: ["skill-renewals", profileId] });
     queryClient.invalidateQueries({ queryKey: ["profile"] });
     queryClient.invalidateQueries({ queryKey: ["people"] });
+    refreshCalendar(queryClient);
   };
   const failed = (title: string) => (error: unknown) => {
     console.error(`${title}:`, error);
@@ -102,27 +101,8 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
   };
 
   const createSkill = useMutation({
-    mutationFn: async (data: { skill_name: string; acquired_date?: string; expiry_date?: string; reminder_date?: string; notes?: string }) => {
-      const result = await backend.skill.create({ profile_id: profileId, ...data });
-      if (data.reminder_date && userId) {
-        try {
-          await backend.calendar.create({
-            title: `Skill Renewal Reminder: ${data.skill_name}`,
-            description: `Reminder to renew ${data.skill_name} skill. Expires on ${data.expiry_date || 'N/A'}.`,
-            event_type: "training",
-            start_time: data.reminder_date,
-            end_time: data.reminder_date,
-            all_day: true,
-            user_id: userId,
-            is_watch_event: false,
-            created_by: userId,
-          });
-        } catch (error) {
-          console.error("Failed to create calendar reminder:", error);
-        }
-      }
-      return result;
-    },
+    mutationFn: async (data: { skill_name: string; acquired_date?: string; expiry_date?: string; reminder_date?: string; notes?: string }) =>
+      backend.skill.create({ profile_id: profileId, ...data }),
     onSuccess: () => { invalidateSkills(); toast({ title: "Skill added" }); close(); },
     onError: failed("Couldn't add the skill"),
   });
@@ -151,7 +131,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
     setForm(s);
   };
   const remove = async (s: SkillRenewal) => {
-    if (await confirm({ title: `Delete the skill “${s.skill_name}”?`, body: "Its dates and notes go with it.", yes: "Delete" })) deleteSkill.mutate(s.id);
+    if (await confirm({ title: `Delete the skill “${s.skill_name}”?`, body: "Its dates, reminder and notes go with it.", yes: "Delete" })) deleteSkill.mutate(s.id);
   };
 
   const save = (draft: Draft) => {
@@ -205,11 +185,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
                     {s.notes && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{s.notes}</p>}
                   </div>
                   {s.status === "expired" && <Badge variant="danger">Expired</Badge>}
-                  {s.status === "warning" && (
-                    <Badge variant="warning">
-                      {!s.days_until_expiry ? "Expires today" : s.days_until_expiry === 1 ? "Expires tomorrow" : `Expires in ${s.days_until_expiry} days`}
-                    </Badge>
-                  )}
+                  {s.status === "warning" && <Badge variant="warning">{runningOut(s.days_until_expiry)}</Badge>}
                   {canEdit && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -241,6 +217,7 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
             editing={shown.editing}
             skills={skillChoices.map((s) => s.value)}
             certs={certChoices.map((c) => c.value)}
+            whose={whose}
             busy={createSkill.isPending || updateSkill.isPending}
             onSave={save}
             onClose={close}
@@ -255,11 +232,12 @@ export default function SkillsTab({ profileId, userId }: SkillsTabProps) {
 const nameOf = (d: Draft) => (d.pick === "custom" ? d.name : d.pick).trim();
 
 /** Add a skill, or change one's name, dates and notes. */
-function SkillForm({ start, editing, skills, certs, busy, onSave, onClose }: {
+function SkillForm({ start, editing, skills, certs, whose, busy, onSave, onClose }: {
   start: Draft;
   editing: SkillRenewal | null;
   skills: string[];
   certs: string[];
+  whose: Whose;
   busy: boolean;
   onSave: (draft: Draft) => void;
   onClose: () => void;
@@ -269,6 +247,7 @@ function SkillForm({ start, editing, skills, certs, busy, onSave, onClose }: {
   // LGV and ERD keep their name; the pathway decides whether they're held.
   const nameFixed = !!editing && !!drivingSkill(editing.skill_name);
   const valid = nameOf(draft) !== "";
+  const today = ukParts(new Date()).date;
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) onSave(draft); }}>
       <DialogHeader>
@@ -307,10 +286,10 @@ function SkillForm({ start, editing, skills, certs, busy, onSave, onClose }: {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Acquired"><Input type="date" value={draft.acquired} onChange={(e) => set({ acquired: e.target.value })} /></Field>
           <Field label="Expires">
-            <Input type="date" value={draft.expires} onChange={(e) => set({ expires: e.target.value, remind: e.target.value ? thirtyDaysBefore(e.target.value) : "" })} />
+            <Input type="date" value={draft.expires} onChange={(e) => set({ expires: e.target.value, remind: reminderFor(e.target.value, today) })} />
           </Field>
         </div>
-        <Field label="Reminder" hint={editing ? "Set to 30 days before it expires. Change it if you like." : "Set to 30 days before it expires, and put on their calendar. Change it if you like."}>
+        <Field label="Reminder" hint={reminderHint(draft, today, whose)}>
           <Input type="date" value={draft.remind} onChange={(e) => set({ remind: e.target.value })} />
         </Field>
         <Field label="Notes" optional><Textarea value={draft.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>

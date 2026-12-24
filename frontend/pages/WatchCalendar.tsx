@@ -373,6 +373,10 @@ export default function UnifiedCalendar() {
     if (data?.source_type === "training") {
       return trainingOn ? { label: "Open Training", icon: "open", onClick: () => routerNavigate("/training") } : undefined;
     }
+    // Yours, and it follows the date on the skill.
+    if (data?.source_type === "skill") {
+      return { label: "Open your skills", icon: "open", onClick: () => routerNavigate("/profile?tab=skills") };
+    }
     const label = data?.shift_adjustment_id ? "Open booking" : data?.source_type ? "Edit inspection" : "Edit";
     return { label, onClick: () => { setPeek(null); openEditor(item, anchor ?? undefined); } };
   };

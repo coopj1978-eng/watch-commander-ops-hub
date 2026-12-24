@@ -106,7 +106,7 @@ export function WCSkillsExpiryWidget() {
                     >
                       <td className="py-2.5 pr-4 font-medium">
                         <Link
-                          to={`/people/${entry.user_id}`}
+                          to={`/people/${entry.user_id}?tab=skills`}
                           className="hover:underline hover:text-primary transition-colors"
                         >
                           {entry.user_name}
@@ -137,13 +137,13 @@ export function WCSkillsExpiryWidget() {
                               ? entry.days_until_expiry === 0
                                 ? "Expires today"
                                 : `${entry.days_until_expiry} day${entry.days_until_expiry === 1 ? "" : "s"} left`
-                              : "Expiring soon"}
+                              : "Due for renewal"}
                           </Badge>
                         )}
                       </td>
                       <td className="py-2.5 pl-2">
                         <Link
-                          to={`/people/${entry.user_id}`}
+                          to={`/people/${entry.user_id}?tab=skills`}
                           className="text-muted-foreground hover:text-primary transition-colors"
                         >
                           <ChevronRight className="h-4 w-4" />
