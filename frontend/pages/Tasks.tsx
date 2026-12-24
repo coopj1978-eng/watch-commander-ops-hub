@@ -17,6 +17,7 @@ import TaskList from "@/components/TaskList";
 import TaskDetailDrawer from "@/components/TaskDetailDrawer";
 import TaskTemplateManager from "@/components/TaskTemplateManager";
 import TaskSidePanel, { TaskUpcomingCard } from "@/components/TaskSidePanel";
+import FilterLine, { type FilterOn } from "@/components/tasks/FilterLine";
 import RoutinePlanner from "@/components/tasks/RoutinePlanner";
 import ShiftProgress from "@/components/tasks/ShiftProgress";
 import ShiftStrip from "@/components/tasks/ShiftStrip";
@@ -27,7 +28,9 @@ import { carriedOver, patchPlanItems } from "@/lib/shiftPlan";
 import { neighbourShift, nextShiftOf, sameWatch, shiftAt, shiftFromKey, shiftWhen as shiftTime, shiftsToShow, type StripShift } from "@/lib/shiftStrip";
 import { autoStatusFor, canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
 import { stillOn } from "@/lib/stillOn";
+import { useKeptSearch, usePageSettings } from "@/lib/usePageSettings";
 import { SHIFT_PLAN_KEY, useShiftPlan } from "@/lib/useShiftPlan";
+import { NO_BOARD_FILTERS, NO_LIST_FILTERS, boardFiltersFromUrl, showsOnBoard, tidyBoardFilters, tidyListFilters, tidyShiftRow, type BoardFilters } from "@/lib/taskFilters";
 import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
 import type { task } from "~backend/client";
@@ -40,8 +43,15 @@ export default function Tasks() {
   const userRole = useUserRole();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigateTo = useNavigate();
 
-  const [viewMode, setViewMode] = useState<"board" | "list">("board");
+  // The shift board, or every task. Which one is in the address (?view=list),
+  // so Back returns to it; the menu, and every "Shift board" link, open the board.
+  const viewMode = searchParams.get("view") === "list" ? "list" : "board";
+  const setViewMode = (view: "board" | "list") =>
+    setSearchParams((p) => { if (view === "list") p.set("view", view); else p.delete("view"); return p; }, { replace: true, state: location.state });
   const [showTemplateManager, setShowTemplateManager] = useState(false);
   const [showRoutines, setShowRoutines] = useState(false);
   // The panel beside the board (missed checks, Upcoming) folds away (remembered per device).
@@ -53,15 +63,16 @@ export default function Tasks() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isNewTask, setIsNewTask] = useState(false);
 
-  // ── Background ───────────────────────────────────────────────────────────
-
   // ── Filters ──────────────────────────────────────────────────────────────
-  const [filterSearch, setFilterSearch] = useState("");
-  const [filterLabels, setFilterLabels] = useState<string[]>([]);
-  const [filterOverdue, setFilterOverdue] = useState(false);
-  const [filterAssignee, setFilterAssignee] = useState("");
-  const hasActiveFilters = !!(filterSearch || filterLabels.length > 0 || filterOverdue || filterAssignee);
-  const clearFilters = () => { setFilterSearch(""); setFilterLabels([]); setFilterOverdue(false); setFilterAssignee(""); };
+  // The board, the list and the row of shifts each open as this person last
+  // left them, on any computer or phone; a link that asks for its own wins
+  // (lib/taskFilters, lib/usePageSettings).
+  const [link] = useState(() => boardFiltersFromUrl(searchParams));
+  const keptBoard = usePageSettings("tasks-board", tidyBoardFilters, link);
+  const keptList = usePageSettings("tasks-list", tidyListFilters);
+  const keptRow = usePageSettings("tasks-shifts", tidyShiftRow);
+  const [search, setSearch] = useKeptSearch("tasks-search", !!link);
+  const [listSearch, setListSearch] = useKeptSearch("tasks-list-search");
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [showFilterPop, setShowFilterPop] = useState(false);
   const isPhone = useIsPhone();
@@ -105,21 +116,16 @@ export default function Tasks() {
   // everything it has on the one page: "click on the tomorrow button or next
   // shift and it should bring everything up in full". It's in the page's
   // address (?shift=2026-12-23-day), so the phone's Back goes to the board.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
-  const navigateTo = useNavigate();
   const shiftKey = searchParams.get("shift");
   const planShift = useMemo(() => shiftFromKey(shiftKey, new Date()), [shiftKey]);
   const planWhen = planShift && shiftTime(planShift, new Date());
   const plan = useShiftPlan(planShift);
   const planTasks = useMemo(() => (plan.data?.items ?? []).flatMap((i) => (i.task ? [i.task as unknown as Task] : [])), [plan.data]);
 
-  // The row can be kept to your own watch's shifts (remembered per device).
-  const [onlyMine, setOnlyMine] = useState(() => { try { return localStorage.getItem("tasks-strip-mine") === "yes"; } catch { return false; } });
-  const keepToMine = (on: boolean) => {
-    try { localStorage.setItem("tasks-strip-mine", on ? "yes" : "no"); } catch { /* private mode */ }
-    setOnlyMine(on);
-  };
+  // The row can be kept to your own watch's shifts. Until that's changed it's as
+  // this device had it, from before it was kept on the account.
+  const [hadOnlyMine] = useState(() => { try { return localStorage.getItem("tasks-strip-mine") === "yes"; } catch { return false; } });
+  const onlyMine = keptRow.value?.onlyMine ?? hadOnlyMine;
   const nowShift = shiftAt(new Date());
   const strip = useMemo(() => shiftsToShow(new Date(), user?.watch_unit, onlyMine), [nowShift.key, user?.watch_unit, onlyMine]);
   const myNext = useMemo(() => nextShiftOf(user?.watch_unit, new Date()), [nowShift.key, user?.watch_unit]);
@@ -179,6 +185,20 @@ export default function Tasks() {
       .sort((a, b) => (a.id === user?.id ? -1 : b.id === user?.id ? 1 : a.name.localeCompare(b.name)));
   }, [peopleData, user?.id, user?.watch_unit]);
 
+  // What the board is filtered to. Someone who has left the watch isn't filtered on any more.
+  const keptPerson = keptBoard.value?.person;
+  const gone = !!keptPerson && !!peopleData && !people.some((p) => p.id === keptPerson);
+  const filters: BoardFilters = { ...(keptBoard.value ?? NO_BOARD_FILTERS), ...(gone && { person: "" }) };
+  /** Every change goes through here, once for each thing done, and is kept as it's made. */
+  const change = (to: Partial<BoardFilters>) => {
+    keptBoard.keep({ ...filters, ...to });
+    // What a link asked for is over once it's been changed: Back shouldn't put it on again.
+    if (searchParams.has("overdue")) setSearchParams((p) => { p.delete("overdue"); return p; }, { replace: true, state: location.state });
+  };
+  const clearFilters = () => { setSearch(""); change(NO_BOARD_FILTERS); };
+  const toggleLabel = (id: string) => change({ labels: filters.labels.includes(id) ? filters.labels.filter((l) => l !== id) : [...filters.labels, id] });
+  const shows = (t: Task) => showsOnBoard(t, filters, search, shift?.start);
+
   // Which watch each person is on: a task given to someone is their watch's to tick as well.
   const watchOf = useMemo(() => new Map((peopleData ?? []).map((p) => [p.user.id, p.user.watch_unit])), [peopleData]);
 
@@ -230,7 +250,15 @@ export default function Tasks() {
   const handleTaskCreate = (title: string, statusKey: string) => {
     const colTasks = filteredTasks.filter((t) => t.status === statusKey);
     const maxPos = colTasks.reduce((max, t) => Math.max(max, t.position ?? 0), 0);
-    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, ...goesOn });
+    createTaskMutation.mutate({ title, category: "Other", priority: "Med", status: statusKey, position: maxPos + 1, ...goesOn }, {
+      onSuccess: (made) => {
+        if (shows(made as unknown as Task)) return;
+        toast({
+          variant: "info", title: "Added, but your filters hide it", description: title,
+          action: <ToastAction altText="Show every card" onClick={clearFilters}>Show all</ToastAction>,
+        });
+      },
+    });
   };
 
   const handleNewTask = () => {
@@ -392,17 +420,24 @@ export default function Tasks() {
   };
 
   const syncedSelectedTask = selectedTask ? (filteredTasks.find((t) => t.id === selectedTask.id) ?? selectedTask) : null;
-  const boardFilters = { search: filterSearch, labels: filterLabels, overdueOnly: filterOverdue, assignee: filterAssignee };
-  const activeFilterCount = [filterSearch, filterLabels.length, filterOverdue, filterAssignee].filter(Boolean).length;
+  // Everything that's on, each with its own way off. On a computer the search
+  // box is in sight and has its own; on a phone it's in the sheet.
+  const filtersOn: FilterOn[] = [
+    ...(isPhone && search.trim() ? [{ key: "search", label: `“${search.trim()}”`, off: () => setSearch("") }] : []),
+    ...(filters.person ? [{ key: "person", label: people.find((p) => p.id === filters.person)?.name ?? "One person", off: () => change({ person: "" }) }] : []),
+    ...filters.labels.map((id) => ({ key: id, label: TASK_LABELS.find((l) => l.id === id)?.name ?? id, off: () => toggleLabel(id) })),
+    ...(filters.overdue ? [{ key: "overdue", label: "Overdue and carried over", off: () => change({ overdue: false }) }] : []),
+  ];
+  const filtering = filtersOn.length > 0 || !!search.trim();
+  const boardReady = !!shiftQ.data && !!columnsQ.data && keptBoard.ready;
   const shiftWhen = shift
     ? shift.on_duty ? `${shift.label} · on duty` : `next shift ${new Date(shift.start).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`
     : "";
-  const toggleLabel = (id: string) => setFilterLabels(filterLabels.includes(id) ? filterLabels.filter((l) => l !== id) : [...filterLabels, id]);
 
   const iconBtn: React.CSSProperties = { width: 44, height: 44, padding: 0, position: "relative" };
 
   const personButton = (p: { id: string; name: string; initials: string }, size: number) => {
-    const on = filterAssignee === p.id;
+    const on = filters.person === p.id;
     const k = personTint(p.id);
     return (
       <button
@@ -411,7 +446,7 @@ export default function Tasks() {
         aria-pressed={on}
         aria-label={`Show ${p.id === user?.id ? "my" : `${p.name}'s`} tasks`}
         title={p.name}
-        onClick={() => setFilterAssignee(on ? "" : p.id)}
+        onClick={() => change({ person: on ? "" : p.id })}
         className="cal-focus cal-mono"
         style={{
           width: size, height: size, borderRadius: size > 36 ? 12 : 9, border: "none", fontSize: size > 36 ? 12 : 11, fontWeight: 600, cursor: "pointer",
@@ -459,7 +494,7 @@ export default function Tasks() {
       <span style={sheetCaption}>Labels</span>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
         {TASK_LABELS.map((label) => {
-          const on = filterLabels.includes(label.id);
+          const on = filters.labels.includes(label.id);
           return (
             <button
               key={label.id}
@@ -481,17 +516,10 @@ export default function Tasks() {
       </div>
       <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-sm font-medium pointer-coarse:min-h-12">
         Overdue and carried over only
-        <Switch checked={filterOverdue} onCheckedChange={setFilterOverdue} />
+        <Switch checked={filters.overdue} onCheckedChange={(overdue) => change({ overdue })} />
       </label>
     </>
   );
-
-  // Active filters as removable chips under the toolbar.
-  const activeChips: { key: string; label: string; clear: () => void }[] = [
-    ...(filterAssignee ? [{ key: "p", label: people.find((p) => p.id === filterAssignee)?.name ?? "Person", clear: () => setFilterAssignee("") }] : []),
-    ...filterLabels.map((id) => ({ key: `l-${id}`, label: TASK_LABELS.find((l) => l.id === id)?.name ?? id, clear: () => toggleLabel(id) })),
-    ...(filterOverdue ? [{ key: "o", label: "Overdue / carried over", clear: () => setFilterOverdue(false) }] : []),
-  ];
 
   /** A shift is open in full, in the board's place. */
   const inShift = viewMode === "board" && !!planShift;
@@ -521,12 +549,12 @@ export default function Tasks() {
 
             {isPhone ? (
               <div style={{ display: "flex", gap: 6, position: "relative" }}>
-                {!inShift && (
-                  <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${activeFilterCount ? `${activeFilterCount} active` : "none active"}`} className="cal-btn" style={iconBtn}>
+                {viewMode === "board" && !inShift && (
+                  <button type="button" onClick={() => setShowFilterSheet(true)} aria-label={`Filters, ${filtersOn.length || "none"} on`} className="cal-btn" style={iconBtn}>
                     <Filter className="h-[18px] w-[18px]" />
-                    {activeFilterCount > 0 && (
+                    {filtersOn.length > 0 && (
                       <span className="cal-mono" style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, background: "var(--cal-brand)", color: "var(--cal-on-brand)", fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center", padding: "0 4px" }}>
-                        {activeFilterCount}
+                        {filtersOn.length}
                       </span>
                     )}
                   </button>
@@ -612,7 +640,7 @@ export default function Tasks() {
               myWatch={user?.watch_unit}
               myNext={myNext}
               onlyMine={onlyMine}
-              onOnlyMine={keepToMine}
+              onOnlyMine={(on) => keptRow.keep({ onlyMine: on })}
               onSelect={pickShift}
               compact={isPhone}
             />
@@ -638,7 +666,7 @@ export default function Tasks() {
 
           {/* ── This shift: done against the clock ───────────────────────────── */}
           {viewMode === "board" && !planShift && shift && (
-            <ShiftProgress shift={shift} stats={shiftStats} carriedOnly={filterOverdue} onToggleCarried={() => setFilterOverdue(!filterOverdue)} compact={isPhone} />
+            <ShiftProgress shift={shift} stats={shiftStats} carriedOnly={filters.overdue} onToggleCarried={() => change({ overdue: !filters.overdue })} compact={isPhone} />
           )}
 
           {/* ── Phone: Upcoming and missed checks (tap to open) ──────────────── */}
@@ -654,12 +682,12 @@ export default function Tasks() {
                 <input
                   aria-label="Search tasks"
                   placeholder="Search the board…"
-                  value={filterSearch}
-                  onChange={(e) => setFilterSearch(e.target.value)}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
                   style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", font: "inherit", fontSize: 14, color: "var(--cal-ink)", outline: "none" }}
                 />
-                {filterSearch && (
-                  <button type="button" aria-label="Clear search" onClick={() => setFilterSearch("")} style={{ border: "none", background: "transparent", color: "var(--cal-muted)", cursor: "pointer", padding: 0, display: "grid" }}>
+                {search && (
+                  <button type="button" aria-label="Clear search" onClick={() => setSearch("")} style={{ border: "none", background: "transparent", color: "var(--cal-muted)", cursor: "pointer", padding: 0, display: "grid" }}>
                     <XIcon className="h-4 w-4" />
                   </button>
                 )}
@@ -670,16 +698,16 @@ export default function Tasks() {
                   onClick={() => setShowFilterPop(!showFilterPop)}
                   aria-expanded={showFilterPop}
                   className="cal-btn"
-                  style={{ height: 40, padding: "0 14px", fontSize: 14, ...(showFilterPop || activeChips.length ? { borderColor: "var(--cal-brand)", color: "var(--cal-brand-text)" } : {}) }}
+                  style={{ height: 40, padding: "0 14px", fontSize: 14, ...(showFilterPop || filtersOn.length ? { borderColor: "var(--cal-brand)", color: "var(--cal-brand-text)" } : {}) }}
                 >
                   <Filter className="h-4 w-4" />
-                  Filter{activeChips.length ? ` · ${activeChips.length}` : ""}
+                  Filter{filtersOn.length > 0 && ` (${filtersOn.length})`}
                 </button>
                 {showFilterPop && (
                   <Popover onClose={() => setShowFilterPop(false)}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                       <span style={{ fontSize: 15, fontWeight: 600 }}>Filter the board</span>
-                      <button type="button" onClick={clearFilters} disabled={!hasActiveFilters} className="cal-focus" style={{ height: 32, padding: "0 8px", border: "none", background: "transparent", color: hasActiveFilters ? "var(--cal-brand-text)" : "var(--cal-muted)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: hasActiveFilters ? "pointer" : "default" }}>
+                      <button type="button" onClick={clearFilters} disabled={!filtering} className="cal-focus" style={{ height: 32, padding: "0 8px", border: "none", background: "transparent", color: filtering ? "var(--cal-brand-text)" : "var(--cal-muted)", font: "inherit", fontSize: 13, fontWeight: 600, cursor: filtering ? "pointer" : "default" }}>
                         Clear all
                       </button>
                     </div>
@@ -688,15 +716,11 @@ export default function Tasks() {
                 )}
               </div>
               {viewSwitch && <div style={{ marginLeft: "auto" }}>{viewSwitch}</div>}
-              {activeChips.map((c) => (
-                <span key={c.key} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 32, padding: "0 4px 0 11px", borderRadius: 999, fontSize: 13, fontWeight: 600, background: "var(--cal-brand-soft)", color: "var(--cal-brand-text)" }}>
-                  {c.label}
-                  <button type="button" aria-label={`Remove ${c.label} filter`} onClick={c.clear} className="cal-focus" style={{ width: 24, height: 24, borderRadius: "50%", border: "none", background: "transparent", color: "inherit", display: "grid", placeItems: "center", cursor: "pointer", padding: 0 }}>
-                    <XIcon className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-              ))}
             </div>
+          )}
+
+          {viewMode === "board" && !planShift && filtering && boardReady && (
+            <FilterLine shown={shiftTasks.filter(shows).length} of={shiftTasks.length} on={filtersOn} onClear={clearFilters} />
           )}
 
           {/* ── Board / List ─────────────────────────────────────────────────── */}
@@ -712,7 +736,7 @@ export default function Tasks() {
             >
               <TaskBoard
                 tasks={shiftTasks}
-                isLoading={!shiftQ.data || !columnsQ.data}
+                isLoading={!boardReady}
                 shiftStart={shift?.start}
                 onTaskClick={setSelectedTask}
                 onChecklistToggle={handleChecklistToggle}
@@ -721,7 +745,7 @@ export default function Tasks() {
                 onTitleEdit={handleTitleEdit}
                 canEdit={canEditStatus}
                 canManageColumns={canAssignTasks}
-                filters={boardFilters}
+                shows={shows}
                 userMap={userMap}
               />
             </section>
@@ -730,8 +754,12 @@ export default function Tasks() {
           ) : (
             <TaskList
               tasks={tasks}
-              isLoading={!tasksQ.data}
+              isLoading={!tasksQ.data || !keptList.ready}
               onTaskClick={setSelectedTask}
+              filters={keptList.value ?? NO_LIST_FILTERS}
+              onFilters={keptList.keep}
+              search={listSearch}
+              onSearch={setListSearch}
             />
           )}
         </div>
@@ -769,7 +797,7 @@ export default function Tasks() {
         <DialogContent pinned aria-describedby={undefined}>
           <DialogHeader><DialogTitle>Filters</DialogTitle></DialogHeader>
           <DialogBody className="cal-ui flex flex-col gap-3.5 space-y-0">
-            <SearchField aria-label="Search tasks" placeholder="Search tasks…" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} />
+            <SearchField aria-label="Search tasks" placeholder="Search tasks…" value={search} onChange={(e) => setSearch(e.target.value)} />
             {filterBody(true)}
           </DialogBody>
           <DialogFooter>

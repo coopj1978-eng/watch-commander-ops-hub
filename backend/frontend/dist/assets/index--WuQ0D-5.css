@@ -4567,6 +4567,18 @@
     white-space: pre-wrap;
   }
 
+  .text-\(--cal-brand-text\) {
+    color: var(--cal-brand-text);
+  }
+
+  .text-\(--cal-ink\) {
+    color: var(--cal-ink);
+  }
+
+  .text-\(--cal-ink-2\) {
+    color: var(--cal-ink-2);
+  }
+
   .text-amber-300 {
     color: var(--color-amber-300);
   }
@@ -7111,6 +7123,10 @@
 
     .max-md\:min-h-11 {
       min-height: calc(var(--spacing) * 11);
+    }
+
+    .max-md\:basis-full {
+      flex-basis: 100%;
     }
 
     .max-md\:flex-wrap {

@@ -6,7 +6,11 @@
  * tidies whatever comes back. A page that wants to keep something adds its
  * name here. No Encore imports, so it can be unit-tested directly.
  */
-export const PAGE_SETTINGS = ["people-filters", "people-columns", "driver-pathway"] as const;
+export const PAGE_SETTINGS = [
+  "people-filters", "people-columns", "driver-pathway",
+  "tasks-board", "tasks-list", "tasks-shifts", "training", "hydrants",
+] as const;
+export type PageSettingName = (typeof PAGE_SETTINGS)[number];
 
 /** Far more than any page's filters need, and too little to fill the database with. */
 export const MOST_LETTERS = 4000;

@@ -13,19 +13,22 @@ import { Loader2 } from "lucide-react";
 import { localTodayIso } from "@/lib/absences";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
+import { WATCHES, watchNamed } from "@/lib/watches";
 
 const SHIFT_TYPES = ["1st Day", "2nd Day", "1st Night", "2nd Night"];
 /** Radix won't take an empty value, so "any shift" needs a name of its own. */
 const ANY = "any";
 
 interface ScheduleForm {
+  watch: string;
   training_date: string;
   training_type: string;
   topic: string;
   shift_type: string;
 }
 
-const emptyForm = (defaultDate?: string): ScheduleForm => ({
+const emptyForm = (watch: string, defaultDate?: string): ScheduleForm => ({
+  watch: watchNamed(watch),
   training_date: defaultDate ?? localTodayIso(),
   training_type: "",
   topic: "",
@@ -35,7 +38,7 @@ const emptyForm = (defaultDate?: string): ScheduleForm => ({
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Watch the training will be scheduled under. */
+  /** The watch it starts on. The form says whose it is, and can change it. */
   watch: string;
   /** Optional date to pre-fill (YYYY-MM-DD). */
   defaultDate?: string;
@@ -46,25 +49,25 @@ interface Props {
 export default function ScheduleTrainingDialog({ open, onOpenChange, watch, defaultDate, onScheduled }: Props) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<ScheduleForm>(emptyForm(defaultDate));
+  const [form, setForm] = useState<ScheduleForm>(emptyForm(watch, defaultDate));
   const set = (change: Partial<ScheduleForm>) => setForm((f) => ({ ...f, ...change }));
 
   // Reset form whenever the dialog opens so each scheduling starts clean.
   useEffect(() => {
-    if (open) setForm(emptyForm(defaultDate));
-  }, [open, defaultDate]);
+    if (open) setForm(emptyForm(watch, defaultDate));
+  }, [open, watch, defaultDate]);
 
   const createMutation = useMutation({
     mutationFn: (data: ScheduleForm) =>
       backend.training.create({
-        watch,
+        watch: data.watch,
         training_date: data.training_date,
         training_type: data.training_type,
         topic: data.topic.trim(),
         shift_type: data.shift_type === ANY ? undefined : data.shift_type,
       }),
-    onSuccess: () => {
-      toast({ title: "Training planned", description: "It's on the watch calendar." });
+    onSuccess: (_, planned) => {
+      toast({ title: "Training planned", description: `It's on ${planned.watch} Watch's calendar.` });
       // Invalidate both training lists and calendar queries so the new event
       // appears everywhere without a page reload.
       queryClient.invalidateQueries({ queryKey: ["training"] });
@@ -77,7 +80,7 @@ export default function ScheduleTrainingDialog({ open, onOpenChange, watch, defa
     },
   });
 
-  const valid = !!watch && !!form.training_date && !!form.training_type && !!form.topic.trim();
+  const valid = !!form.watch && !!form.training_date && !!form.training_type && !!form.topic.trim();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -85,7 +88,7 @@ export default function ScheduleTrainingDialog({ open, onOpenChange, watch, defa
         <DialogHeader>
           <DialogTitle>Plan training</DialogTitle>
           <DialogDescription>
-            {watch ? `It goes on ${watch} Watch's calendar.` : "You need to be on a watch before you can plan training."}
+            It goes on {form.watch ? `${form.watch} Watch's` : "the watch's"} calendar.
           </DialogDescription>
         </DialogHeader>
 
@@ -116,6 +119,12 @@ export default function ScheduleTrainingDialog({ open, onOpenChange, watch, defa
                 </Select>
               </Field>
             </div>
+            <Field label="Watch">
+              <Select value={form.watch} onValueChange={(w) => set({ watch: w })}>
+                <SelectTrigger><SelectValue placeholder="Pick a watch" /></SelectTrigger>
+                <SelectContent>{WATCHES.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

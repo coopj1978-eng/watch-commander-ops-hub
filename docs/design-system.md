@@ -252,6 +252,20 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 24 Dec 2026 — Tasks, Training and Hydrants open as you left them, as People does (John: "it should
+  auto save to your preference"). Each page's filters are on your account, so a phone and a computer
+  match and nobody gets anyone else's; a search stays until the hub's closed. Something left on must
+  never hide or decide a thing without a word, so: the board says "Showing 3 of 15 cards" with each
+  filter there to press off (`tasks/FilterLine`), and a card you add that they'd hide says so, with
+  "Show all"; a person who's left the watch isn't filtered on; Hydrants always opens on this year and
+  your own route, so a tick can't land on one left open (someone with no watch gets the one they last
+  picked), and says when nothing matches instead of showing nothing; "Plan training" has a Watch box
+  that starts on your own, or on one you've picked on this visit. A link that's about something wins
+  and isn't kept until you change it: Home's overdue tasks and hydrant faults open on just those, and
+  a session opens on its own watch's training. Tasks still opens on your own watch's board; "All
+  tasks" is in the address, so Back returns to it. "Overdue" in All tasks leaves out what's done and
+  what has no date. A new page does the same with `lib/usePageSettings`, its rules in a file of their
+  own with tests (`lib/taskFilters`, `lib/watchFilters`).
 - 24 Dec 2026 — A skill's reminder is on the calendar of the person whose skill it is, and nobody
   else's (John: "this should flag up to the users watch commander as well as the user"). It used to
   be asked for once, when a skill was added, as an entry for the whole station with a job for the

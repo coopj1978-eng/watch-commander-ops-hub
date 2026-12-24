@@ -3,8 +3,9 @@ import { DidntLoad } from "@/components/DidntLoad";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import backend from "@/lib/backend";
 import { didntLoad } from "@/lib/loads";
+import { WATCHES } from "@/lib/watches";
 
-export const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
+export { WATCHES };
 
 /** Everyone on a watch, for picking one of them. */
 export function useWatchRoster(watch: string) {

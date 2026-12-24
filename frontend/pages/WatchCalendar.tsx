@@ -27,6 +27,7 @@ import type { CalendarVisibility } from "~backend/calendar/types";
 import { getShiftForDate, getShiftsForDateRange, hasRotaConfig } from "@/lib/shiftRota";
 import { didntLoad, type Asked } from "@/lib/loads";
 import { myDays as buildMyDays } from "@/lib/myShifts";
+import { trainingLink } from "@/lib/watchFilters";
 import ScheduleTrainingDialog from "@/components/ScheduleTrainingDialog";
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -368,10 +369,10 @@ export default function UnifiedCalendar() {
     if (item.type === "task") {
       return { label: "Open on the task board", icon: "open", onClick: () => routerNavigate("/tasks", { state: { openTask: item.data } }) };
     }
-    const data = item.data as { shift_adjustment_id?: number | null; source_type?: string | null };
+    const data = item.data as { shift_adjustment_id?: number | null; source_type?: string | null; watch?: string | null };
     // The session itself lives on the Training page; this is its copy.
     if (data?.source_type === "training") {
-      return trainingOn ? { label: "Open Training", icon: "open", onClick: () => routerNavigate("/training") } : undefined;
+      return trainingOn ? { label: "Open Training", icon: "open", onClick: () => routerNavigate(trainingLink(data.watch)) } : undefined;
     }
     // Yours, and it follows the date on the skill.
     if (data?.source_type === "skill") {
