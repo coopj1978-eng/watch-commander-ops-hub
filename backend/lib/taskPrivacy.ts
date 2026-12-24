@@ -9,8 +9,8 @@
  *   - a task for nobody in particular;
  *   - one given to somebody else;
  *   - a job somebody else put up, taken on by whoever has it now;
- *   - the watch's own work, whoever's name is on it: station checks, handover
- *     lines, and the calendar's and inspections' tasks.
+ *   - the watch's own work, whoever's name is on it: station checks, and the
+ *     calendar's and inspections' tasks.
  *
  * It's kept on the task rather than worked out from who made it and who has
  * it: when a WC hands a task back to the person who made it, the WC must
@@ -62,11 +62,13 @@ export function onlyMeAfterChange(
 
 /**
  * SQL: tasks this person may see. `me` is the placeholder holding their id,
- * `t` the tasks table's alias ("" for none).
+ * `t` the tasks table's alias ("" for none). A card made by a handover's
+ * "needs doing" line, as they were until Dec 2026, is on nobody's list: that
+ * stays on the handover (handover/items.ts).
  */
 export function taskVisibleSql(me: string, t = "t"): string {
   const col = t ? `${t}.` : "";
-  return `(NOT ${col}only_me OR ${col}assigned_to_user_id = ${me})`;
+  return `((NOT ${col}only_me OR ${col}assigned_to_user_id = ${me}) AND ${col}source_type IS DISTINCT FROM 'handover')`;
 }
 
 /**

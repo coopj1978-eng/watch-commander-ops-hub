@@ -23,11 +23,9 @@ const PLACEHOLDER: Record<Kind, string> = {
  * be known. An empty line waits at the end of each, so there's nothing to
  * press to add one, and Enter goes to the next.
  */
-export function HandoverLines({ lines, onChange, forWatch }: {
+export function HandoverLines({ lines, onChange }: {
   lines: Line[];
   onChange: (change: (lines: Line[]) => Line[]) => void;
-  /** The watch on next, if the rota says. */
-  forWatch: string | null;
 }) {
   const boxes = useRef(new Map<number, HTMLTextAreaElement>());
   /** Where the keyboard goes once a line's menu has closed, when the line itself has gone. */
@@ -62,8 +60,8 @@ export function HandoverLines({ lines, onChange, forWatch }: {
 
   return (
     <>
-      {list("action", "Needs doing", "Each one goes on the board for whoever's on duty, and stays until someone does it.")}
-      {list("info", "For info", `Shows on ${forWatch ? `${forWatch} Watch's` : "the next watch's"} Tasks page until they mark it read. With a date, every watch sees it until then.`)}
+      {list("action", "Needs doing", "It stays on this handover. A job for the board goes in Tasks.")}
+      {list("info", "For info", "With a date, it's at the top for every watch until then.")}
     </>
   );
 }
@@ -85,7 +83,7 @@ function LineRow({ line, name, placeholder, boxes, goTo, onWrite, onSet, onNext,
   const [dating, setDating] = useState(false);
   useGrowing(box);
   const written = !!line.text.trim();
-  const done = line.task_status === "Done";
+  const done = !!line.done;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -123,7 +121,7 @@ function LineRow({ line, name, placeholder, boxes, goTo, onWrite, onSet, onNext,
     </DropdownMenu>
   );
 
-  // Someone's done it, so its words stay as they were.
+  // Someone did it when these were cards on the board, so its words stay as they were.
   if (done) {
     return (
       <li className="flex items-start gap-2.5 pl-3 text-sm">

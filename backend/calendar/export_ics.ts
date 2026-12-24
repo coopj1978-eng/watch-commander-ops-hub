@@ -65,6 +65,7 @@ export const exportICS = api<ExportICSRequest, ExportICSResponse>(
     const tasks = await db.queryAll<ExportTask>`
       SELECT id, title, description, category, priority, status, due_at FROM tasks
       WHERE assigned_to_user_id = ${userId}
+        AND source_type IS DISTINCT FROM 'handover'
         AND due_at IS NOT NULL
         AND due_at >= ${startDate}
         AND due_at <= ${endDate}

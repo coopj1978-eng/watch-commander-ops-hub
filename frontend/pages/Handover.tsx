@@ -22,6 +22,7 @@ import CrewingBoard from "@/components/CrewingBoard";
 import { useConfirm } from "@/components/ConfirmBox";
 import { HandoverDialog, type Writing } from "@/components/handover/HandoverDialog";
 import { HandoverNotes } from "@/components/handover/HandoverNotes";
+import { useHandoverNews } from "@/lib/useHandoverNews";
 import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
 import { didntLoad } from "@/lib/loads";
@@ -323,6 +324,7 @@ export default function Handover() {
   const [rotaWatch, setRotaWatch]     = useState<string>("");
   // The handover being written or changed, in its pop-up.
   const [writing, setWriting] = useState<Writing>(null);
+  const toRead = useHandoverNews(user?.watch_unit).data?.unread.length;
 
   // ?tab=handover opens the notes; &new=1 (the "+" button) starts a new one.
   const wantsNew = searchParams.get("new") === "1";
@@ -366,9 +368,10 @@ export default function Handover() {
         label="Shift"
         value={activeTab}
         onChange={setActiveTab}
+        ready={toRead}
         tabs={[
           { key: "crewing", label: "Crewing board", icon: <Users /> },
-          { key: "handover", label: "Handover notes", icon: <ClipboardList /> },
+          { key: "handover", label: "Handover notes", icon: <ClipboardList />, count: toRead, waiting: true },
           { key: "detachments", label: "Rotas", icon: <MapPin /> },
         ]}
       />

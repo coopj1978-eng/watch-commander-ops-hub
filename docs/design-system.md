@@ -252,6 +252,16 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 24 Dec 2026 — A handover stays on the handover (John: it "goes on the calendar and the next watch
+  ons tasks section, this should stay on the handover only as a quick note for the next watch"). A
+  "Needs doing" line used to make a card, which sat on the next watch's board and on every shift
+  ahead until somebody ticked it off. It makes none now, and a card left over from before is off
+  every list, download and alert that shows tasks; one already done still says who did it, on its
+  note. The notes are only in Shift → Handover notes. Decisions: Home says "Handover to read" and
+  opens them, and the tab has an amber count, until anyone on the watch it's for presses "Mark as
+  read" on the note itself, for the whole watch; the newest note is open, and so is any your watch
+  hasn't read; a line kept up until a date is at the top for every watch until then, not on Tasks;
+  the form says a job for the board goes in Tasks.
 - 23 Dec 2026 — Shortcuts on the Assistant's new-chat screen (John: nobody else should "see the exact
   messages", but "a similar question can be saved … and used as a short cut"). "Save as a shortcut",
   under a question of your own, opens a box that starts with it in general terms: only what's asked,

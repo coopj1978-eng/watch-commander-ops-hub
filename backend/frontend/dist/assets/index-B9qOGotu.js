@@ -18072,24 +18072,11 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2s = [
+const __iconNode$2r = [
   ["path", { d: "M12 5v14", key: "s699le" }],
   ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$2s);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2r = [
-  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
-  ["path", { d: "M4 7h16", key: "6tx8e3" }],
-  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
-  ["path", { d: "M20 17H4", key: "h6l3hr" }]
-];
-const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2r);
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18097,10 +18084,12 @@ const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2q = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+  ["path", { d: "M4 7h16", key: "6tx8e3" }],
+  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+  ["path", { d: "M20 17H4", key: "h6l3hr" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2q);
+const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18108,12 +18097,10 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2p = [
-  ["path", { d: "m16 3 4 4-4 4", key: "1x1c3m" }],
-  ["path", { d: "M20 7H4", key: "zbl0bi" }],
-  ["path", { d: "m8 21-4-4 4-4", key: "h9nckh" }],
-  ["path", { d: "M4 17h16", key: "g4d7ey" }]
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowRightLeft = createLucideIcon("arrow-right-left", __iconNode$2p);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -25961,16 +25948,16 @@ var handover;
       this.getLatest = this.getLatest.bind(this);
       this.list = this.list.bind(this);
       this.update = this.update.bind(this);
-      this.boardNotes = this.boardNotes.bind(this);
+      this.forWatch = this.forWatch.bind(this);
       this.markRead = this.markRead.bind(this);
     }
-    async boardNotes(params) {
+    async forWatch(params) {
       const query = makeRecord({ watch: params.watch });
       const resp = await this.baseClient.callTypedAPI("GET", `/handovers/notes`, void 0, { query });
       return await resp.json();
     }
-    async markRead(id, params) {
-      const resp = await this.baseClient.callTypedAPI("POST", `/handovers/${encodeURIComponent(id)}/read`, JSON.stringify(params));
+    async markRead(id) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/handovers/${encodeURIComponent(id)}/read`);
       return await resp.json();
     }
     async create(params) {
@@ -35818,8 +35805,13 @@ function shiftToday(i) {
   if (jobs2.length) {
     items.push({ key: "jobs", kind: "jobs", label: `${jobs2.length} job${jobs2.length === 1 ? "" : "s"} on the board`, to: "/tasks" });
   }
-  if (i.handoverToRead && i.handoverToRead > 0) {
-    items.push({ key: "handover", kind: "handover", label: "Handover to read", note: String(i.handoverToRead), to: "/tasks" });
+  if (i.handoverToRead) {
+    items.push({
+      key: "handover",
+      kind: "handover",
+      label: i.handoverToRead === 1 ? "Handover to read" : `${i.handoverToRead} handovers to read`,
+      to: "/handover?tab=handover"
+    });
   }
   items.push(...bookings);
   const names = i.canteen.map(shortName$1).filter(Boolean);
@@ -35836,6 +35828,11 @@ function fitToday(items, max2) {
   const folded = new Set(giveWay.slice(0, items.length - max2 + 1));
   return items.filter((i) => !folded.has(i));
 }
+const useHandoverNews = (watch) => useQuery({
+  queryKey: ["handover-notes", watch ?? ""],
+  queryFn: () => backendClient.handover.forWatch({ watch }),
+  refetchInterval: 6e4
+});
 const ICON = { check: ClipboardCheck, event: CalendarClock, jobs: SquareKanban, handover: NotebookPen, booking: UserRound, canteen: ChefHat };
 const MAX_ROWS = 9;
 function Row$3({ item, accent, timed, canOpen }) {
@@ -35898,22 +35895,17 @@ function HeroToday({ watch, accent }) {
     queryFn: () => backendClient.crewing.listCanteen({ watch, shift_date: shift2.date, shift_type: shift2.label }),
     enabled: !!watch && !!shift2
   });
-  const notesQ = useQuery({
-    queryKey: ["handover-notes", watch],
-    queryFn: () => backendClient.handover.boardNotes({ watch }),
-    enabled: !!watch,
-    refetchInterval: 6e4
-  });
+  const notesQ = useHandoverNews(watch);
   if (!watch) return null;
-  const handoverToRead = (((_b3 = notesQ.data) == null ? void 0 : _b3.notes) ?? []).filter((n) => n.unread).reduce((sum, n) => sum + n.items.filter((i) => i.kind === "info").length, 0);
   const heading = !shift2 ? "This shift" : shift2.on_duty ? "This shift" : `Next shift · ${new Date(shift2.start).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
   const items = shift2 ? shiftToday({
     shift: shift2,
-    tasks: ((_c2 = boardQ.data) == null ? void 0 : _c2.tasks) ?? [],
+    tasks: ((_b3 = boardQ.data) == null ? void 0 : _b3.tasks) ?? [],
     templates: templatesQ.data ?? [],
-    events: ((_d2 = eventsQ.data) == null ? void 0 : _d2.events) ?? [],
-    canteen: (((_e2 = canteenQ.data) == null ? void 0 : _e2.duties) ?? []).map((d) => d.user_name ?? "").filter(Boolean),
-    handoverToRead
+    events: ((_c2 = eventsQ.data) == null ? void 0 : _c2.events) ?? [],
+    canteen: (((_d2 = canteenQ.data) == null ? void 0 : _d2.duties) ?? []).map((d) => d.user_name ?? "").filter(Boolean),
+    // Only for someone who can open it.
+    handoverToRead: canOpen("/handover") ? (_e2 = notesQ.data) == null ? void 0 : _e2.unread.length : 0
   }) : [];
   const parts = [templatesQ, eventsQ, canteenQ, notesQ];
   const partial = didntLoad(...parts);
@@ -53898,102 +53890,6 @@ function UnifiedCalendar() {
     )
   ] });
 }
-const HANDOVER_TAGS = [
-  { id: "incident", label: "Incident" },
-  { id: "equipment", label: "Equipment" },
-  { id: "road", label: "Road" },
-  { id: "call", label: "Call to make" },
-  { id: "staff", label: "Staff" }
-];
-const tagLabel = (id) => {
-  var _a3;
-  return ((_a3 = HANDOVER_TAGS.find((t) => t.id === id)) == null ? void 0 : _a3.label) ?? id;
-};
-const blankLine = (kind, key2) => ({ key: key2, kind, text: "" });
-const highest = (lines) => lines.reduce((most, l) => Math.max(most, l.key), 0);
-function withBlanks$1(lines) {
-  let key2 = highest(lines);
-  return ["action", "info"].flatMap((kind) => {
-    var _a3;
-    const list2 = lines.filter((l) => l.kind === kind);
-    return ((_a3 = list2.at(-1)) == null ? void 0 : _a3.text) === "" ? list2 : [...list2, blankLine(kind, ++key2)];
-  });
-}
-const startLines = (items) => withBlanks$1(items.map((item, i) => ({ ...item, key: i + 1 })));
-const unmarked = (line2) => line2.trim().replace(/^(?:[-*•–]|\d{1,2}[.)])\s+/, "");
-function writeLine(lines, key2, text2) {
-  const said = /\n/.test(text2) ? text2.split(/\r?\n/).map(unmarked).filter(Boolean) : [text2];
-  let next = highest(lines);
-  return withBlanks$1(lines.flatMap((l) => l.key !== key2 ? [l] : [{ ...l, text: said[0] ?? "" }, ...said.slice(1).map((t) => ({ ...blankLine(l.kind, ++next), text: t }))]));
-}
-const removeLine = (lines, key2) => withBlanks$1(lines.filter((l) => l.key !== key2));
-const moveLine = (lines, key2) => {
-  const line2 = lines.find((l) => l.key === key2);
-  if (!line2) return lines;
-  const kind = line2.kind === "action" ? "info" : "action";
-  const others = lines.filter((l) => l.key !== key2);
-  const place = others.findLastIndex((l) => l.kind === kind && l.text.trim()) + 1;
-  return withBlanks$1([...others.slice(0, place), { ...line2, kind, show_until: void 0 }, ...others.slice(place)]);
-};
-const savedLines = (lines) => lines.filter((l) => l.text.trim()).map(({ key: _key, ...item }) => ({ ...item, text: item.text.trim() }));
-function jobsOn(items) {
-  const jobs2 = items.filter((i) => i.kind === "action");
-  const done = jobs2.filter((i) => i.task_status === "Done").length;
-  return { jobs: jobs2, done, left: jobs2.filter((i) => i.task_status !== "Done" && i.task_id).length };
-}
-const day$3 = (iso2) => format(parseISO(iso2), "EEE d MMM");
-function NotesToRead({ watch }) {
-  var _a3;
-  const { toast: toast2 } = useToast();
-  const queryClient2 = useQueryClient();
-  const q = useQuery({
-    queryKey: ["handover-notes", watch],
-    queryFn: () => backendClient.handover.boardNotes({ watch }),
-    refetchInterval: 6e4
-  });
-  const markRead = useMutation({
-    mutationFn: (id) => backendClient.handover.markRead(id, { watch }),
-    onSuccess: () => {
-      queryClient2.invalidateQueries({ queryKey: ["handover-notes"] });
-      queryClient2.invalidateQueries({ queryKey: ["handovers"] });
-    },
-    onError: (e) => toast2({ title: "It wasn't marked as read", description: e.message, variant: "destructive" })
-  });
-  const notes = ((_a3 = q.data) == null ? void 0 : _a3.notes) ?? [];
-  if (didntLoad(q)) return /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The handover notes", of: q });
-  if (notes.length === 0) return null;
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("section", { "aria-label": "Handover notes", className: "divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card", children: notes.map((n) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-3 px-4 py-3.5 sm:px-5", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", className: cn("mt-1.5 size-2 shrink-0 rounded-full", n.unread && "bg-brand") }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 flex-wrap items-start gap-x-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "text-sm font-semibold", children: [
-          "Handover from ",
-          n.from_watch,
-          " Watch",
-          n.unread && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: ", not read yet" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-[13px] text-muted-foreground", children: [
-          day$3(n.shift_date),
-          ", ",
-          n.shift_type.toLowerCase(),
-          " shift",
-          n.written_by_name && `, by ${n.written_by_name}`
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-2.5 basis-full space-y-2 sm:order-1", children: n.items.map((i) => {
-        const under2 = [tagLabel(i.tag), i.show_until && `Up until ${day$3(i.show_until)}`].filter(Boolean).join(". ");
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "text-sm", children: [
-          i.text,
-          under2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[13px] text-muted-foreground", children: under2 })
-        ] }, i.id);
-      }) }),
-      n.unread && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", className: "max-sm:mt-3", disabled: markRead.isPending, onClick: () => markRead.mutate(n.handover_id), children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, {}),
-        "Mark as read"
-      ] })
-    ] })
-  ] }, n.handover_id)) });
-}
 const WATCHES$7 = ["Amber", "Green", "Blue", "Red", "White"];
 const UK$2 = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
@@ -54130,7 +54026,7 @@ function planParts(items, shift2, onEvents = /* @__PURE__ */ new Set()) {
     if (i.kind === "watch") {
       const place = jobPlace(i.due_at, shift2);
       parts[place === "on" ? "jobs" : place].push(i);
-    } else if (i.carried || i.kind === "handover") {
+    } else if (i.carried) {
       parts.before.push(i);
     } else {
       parts.checks.push(i);
@@ -58396,19 +58292,6 @@ function ShiftTag({ task: task2, shiftStart: shiftStart2 }) {
   const due = task2.due_at ? new Date(task2.due_at) : null;
   const late = task2.status !== "Done" && carriedOver(task2.due_at, shiftStart2);
   const short2 = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  if (task2.kind === "handover") {
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)"), title: "Handed over by an earlier shift. It stays until someone does it", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRightLeft, { className: "h-3 w-3" }),
-        " Handover",
-        task2.handover_from ? ` · ${task2.handover_from}` : ""
-      ] }),
-      late && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)"), children: [
-        "Waiting since ",
-        short2(due)
-      ] })
-    ] });
-  }
   if (task2.kind === "check") {
     const long = ["weekly", "fortnightly", "monthly", "quarterly", "annual"].includes(task2.check_freq ?? "");
     const carried = task2.reference_no != null && late;
@@ -65012,7 +64895,6 @@ function Tasks() {
               },
               planShift.key
             ),
-            viewMode === "board" && !planShift && boardWatch && /* @__PURE__ */ jsxRuntimeExports.jsx(NotesToRead, { watch: boardWatch }),
             isPhone && viewMode === "board" && !planShift && viewSwitch,
             viewMode === "board" && !planShift && shift2 && /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftProgress, { shift: shift2, stats: shiftStats, carriedOnly: filterOverdue, onToggleCarried: () => setFilterOverdue(!filterOverdue), compact: isPhone }),
             isPhone && watchName !== "Watch" && !planShift && /* @__PURE__ */ jsxRuntimeExports.jsx(TaskUpcomingCard, { watch: watchName, tasksQ, onOpenTask: setSelectedTask }),
@@ -77507,11 +77389,49 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     /* @__PURE__ */ jsxRuntimeExports.jsx(QuickQualsDialog, { target: qualsFor, onClose: () => setQualsFor(null) })
   ] }) }) }) });
 }
+const HANDOVER_TAGS = [
+  { id: "incident", label: "Incident" },
+  { id: "equipment", label: "Equipment" },
+  { id: "road", label: "Road" },
+  { id: "call", label: "Call to make" },
+  { id: "staff", label: "Staff" }
+];
+const tagLabel = (id) => {
+  var _a3;
+  return ((_a3 = HANDOVER_TAGS.find((t) => t.id === id)) == null ? void 0 : _a3.label) ?? id;
+};
+const blankLine = (kind, key2) => ({ key: key2, kind, text: "" });
+const highest = (lines) => lines.reduce((most, l) => Math.max(most, l.key), 0);
+function withBlanks$1(lines) {
+  let key2 = highest(lines);
+  return ["action", "info"].flatMap((kind) => {
+    var _a3;
+    const list2 = lines.filter((l) => l.kind === kind);
+    return ((_a3 = list2.at(-1)) == null ? void 0 : _a3.text) === "" ? list2 : [...list2, blankLine(kind, ++key2)];
+  });
+}
+const startLines = (items) => withBlanks$1(items.map((item, i) => ({ ...item, key: i + 1 })));
+const unmarked = (line2) => line2.trim().replace(/^(?:[-*•–]|\d{1,2}[.)])\s+/, "");
+function writeLine(lines, key2, text2) {
+  const said = /\n/.test(text2) ? text2.split(/\r?\n/).map(unmarked).filter(Boolean) : [text2];
+  let next = highest(lines);
+  return withBlanks$1(lines.flatMap((l) => l.key !== key2 ? [l] : [{ ...l, text: said[0] ?? "" }, ...said.slice(1).map((t) => ({ ...blankLine(l.kind, ++next), text: t }))]));
+}
+const removeLine = (lines, key2) => withBlanks$1(lines.filter((l) => l.key !== key2));
+const moveLine = (lines, key2) => {
+  const line2 = lines.find((l) => l.key === key2);
+  if (!line2) return lines;
+  const kind = line2.kind === "action" ? "info" : "action";
+  const others = lines.filter((l) => l.key !== key2);
+  const place = others.findLastIndex((l) => l.kind === kind && l.text.trim()) + 1;
+  return withBlanks$1([...others.slice(0, place), { ...line2, kind, show_until: void 0 }, ...others.slice(place)]);
+};
+const savedLines = (lines) => lines.filter((l) => l.text.trim()).map(({ key: _key, ...item }) => ({ ...item, text: item.text.trim() }));
 const PLACEHOLDER = {
   action: "e.g. Kitbag to Stn 12 for the next shift",
   info: "e.g. A82 closed at the bridge until Friday"
 };
-function HandoverLines({ lines, onChange, forWatch }) {
+function HandoverLines({ lines, onChange }) {
   const boxes = reactExports.useRef(/* @__PURE__ */ new Map());
   const goTo = reactExports.useRef(null);
   const change = (key2, to) => onChange((all) => all.map((l) => l.key === key2 ? { ...l, ...to } : l));
@@ -77548,8 +77468,8 @@ function HandoverLines({ lines, onChange, forWatch }) {
     )) }) });
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    list2("action", "Needs doing", "Each one goes on the board for whoever's on duty, and stays until someone does it."),
-    list2("info", "For info", `Shows on ${forWatch ? `${forWatch} Watch's` : "the next watch's"} Tasks page until they mark it read. With a date, every watch sees it until then.`)
+    list2("action", "Needs doing", "It stays on this handover. A job for the board goes in Tasks."),
+    list2("info", "For info", "With a date, it's at the top for every watch until then.")
   ] });
 }
 function LineRow({ line: line2, name, placeholder, boxes, goTo, onWrite, onSet, onNext, onLeave, onRemove, onMove }) {
@@ -77557,7 +77477,7 @@ function LineRow({ line: line2, name, placeholder, boxes, goTo, onWrite, onSet, 
   const [dating, setDating] = reactExports.useState(false);
   useGrowing(box);
   const written = !!line2.text.trim();
-  const done = line2.task_status === "Done";
+  const done = !!line2.done;
   const onKeyDown = (e) => {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
@@ -77657,7 +77577,7 @@ const OLD_BOXES = [
   ["staff_notes", "Staff notes"]
 ];
 function refreshHandovers(queryClient2) {
-  for (const key2 of ["handovers", "handover-notes", "tasks"]) queryClient2.invalidateQueries({ queryKey: [key2] });
+  for (const key2 of ["handovers", "handover-notes"]) queryClient2.invalidateQueries({ queryKey: [key2] });
 }
 const shiftWords = (h, day2 = "EEE d MMM") => `${format(parseISO(h.shift_date), day2)}, ${h.shift_type.toLowerCase()} shift`;
 function shiftToHandOver(watch) {
@@ -77719,7 +77639,7 @@ function HandoverForm({ note: note2, onChanged, onLeave, onDone }) {
     mutationFn: () => note2 ? backendClient.handover.update(note2.id, { ...notes, items }) : backendClient.handover.create({ watch: shift2.watch, shift_type: shift2.shift_type, shift_date: shift2.shift_date, general_notes: notes.general_notes || void 0, items }),
     onSuccess: () => {
       refreshHandovers(queryClient2);
-      toast2({ title: "Handover saved", description: items.some((i) => i.kind === "action" && i.task_status !== "Done") ? "What needs doing is on the board." : void 0 });
+      toast2({ title: "Handover saved", description: !note2 && forWatch ? `${forWatch} Watch will see on Home that it's there to read.` : void 0 });
       onDone();
     },
     onError: (e) => toast2({ title: "The handover wasn't saved", description: e.message, variant: "destructive" })
@@ -77748,7 +77668,7 @@ function HandoverForm({ note: note2, onChanged, onLeave, onDone }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Shift", group: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { value: shift2.shift_type, onChange: (shift_type) => setShift((s) => ({ ...s, shift_type })), options: DAY_NIGHT }) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverLines, { lines, onChange: setLines, forWatch }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverLines, { lines, onChange: setLines }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Anything else", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 2, placeholder: "A longer note, if one's needed", value: notes.general_notes, onChange: write("general_notes") }) }),
         OLD_BOXES.filter(([box]) => note2 == null ? void 0 : note2[box]).map(([box, label]) => /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 2, value: notes[box], onChange: write(box) }) }, box))
       ] }),
@@ -77764,19 +77684,28 @@ function HandoverForm({ note: note2, onChanged, onLeave, onDone }) {
 }
 const PAGE_SIZE$1 = 20;
 function HandoverNotes({ canWrite, onWrite }) {
-  var _a3, _b3, _c2;
+  var _a3, _b3, _c2, _d2;
+  const { user: user2 } = useAuth();
   const [watch, setWatch] = reactExports.useState("");
   const [limit, setLimit] = reactExports.useState(PAGE_SIZE$1);
-  const [picked, setPicked] = reactExports.useState();
+  const [turned, setTurned] = reactExports.useState({});
   const q = useQuery({
     queryKey: ["handovers", watch, limit],
     queryFn: () => backendClient.handover.list({ watch: watch || void 0, limit, offset: 0 }),
     // "Show more" adds to what's there; another watch starts again.
     placeholderData: (was, before) => (before == null ? void 0 : before.queryKey[1]) === watch ? was : void 0
   });
-  const notes = ((_a3 = q.data) == null ? void 0 : _a3.handovers) ?? [];
-  const total = ((_b3 = q.data) == null ? void 0 : _b3.total) ?? 0;
-  const open = picked === void 0 ? (_c2 = notes[0]) == null ? void 0 : _c2.id : picked;
+  const newsQ = useHandoverNews(user2 == null ? void 0 : user2.watch_unit);
+  const unread = ((_a3 = newsQ.data) == null ? void 0 : _a3.unread) ?? [];
+  const [fresh, setFresh] = reactExports.useState([]);
+  if (unread.some((id) => !fresh.includes(id))) setFresh([.../* @__PURE__ */ new Set([...fresh, ...unread])]);
+  const notes = ((_b3 = q.data) == null ? void 0 : _b3.handovers) ?? [];
+  const total = ((_c2 = q.data) == null ? void 0 : _c2.total) ?? 0;
+  const startsOpen = (id) => {
+    var _a4;
+    return id === ((_a4 = notes[0]) == null ? void 0 : _a4.id) || fresh.includes(id);
+  };
+  const standing = watch ? [] : (((_d2 = newsQ.data) == null ? void 0 : _d2.standing) ?? []).filter((l) => !startsOpen(l.handover_id));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5", children: [
     canWrite && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { className: "w-full md:hidden print:hidden", onClick: () => onWrite("new"), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, {}),
@@ -77785,12 +77714,12 @@ function HandoverNotes({ canWrite, onWrite }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center gap-2 print:hidden", role: "group", "aria-label": "Whose handovers", children: ["", ...WATCHES$c].map((w2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(Chip, { on: watch === w2, onClick: () => {
       setWatch(w2);
       setLimit(PAGE_SIZE$1);
-      setPicked(void 0);
+      setTurned({});
     }, children: [
       w2 && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchDot, { watch: w2, size: "sm" }),
       w2 || "All watches"
     ] }, w2)) }),
-    didntLoad(q) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The handover notes", of: q, variant: "card" }) : !q.data ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-72 w-full rounded-2xl" }) : notes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+    didntLoad(q) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The handover notes", of: q, variant: "card" }) : !q.data || newsQ.isPending ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-72 w-full rounded-2xl" }) : notes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
       {
         icon: ClipboardList,
@@ -77798,22 +77727,50 @@ function HandoverNotes({ canWrite, onWrite }) {
         description: "What needs doing and what the next watch should know, written before you go off."
       }
     ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card print:border-0 print:shadow-none", children: notes.map((n) => /* @__PURE__ */ jsxRuntimeExports.jsx(NoteRow, { note: n, open: open === n.id, onToggle: () => setPicked(open === n.id ? null : n.id), onEdit: () => onWrite(n) }, n.id)) }),
+      standing.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-labelledby": "handover-standing", className: "rounded-2xl border border-border/70 bg-card px-4 py-4 shadow-card sm:px-5 print:hidden", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "handover-standing", className: "text-sm font-semibold", children: "For every watch" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Lines, { items: standing })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card print:border-0 print:shadow-none", children: notes.map((n) => {
+        const open = turned[n.id] ?? startsOpen(n.id);
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          NoteRow,
+          {
+            note: n,
+            open,
+            toRead: unread.includes(n.id),
+            onToggle: () => setTurned((t) => ({ ...t, [n.id]: !open })),
+            onEdit: () => onWrite(n)
+          },
+          n.id
+        );
+      }) }),
       notes.length < total && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-center print:hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: q.isFetching, onClick: () => setLimit((l) => l + PAGE_SIZE$1), children: q.isFetching ? "Loading…" : `Show more (${total - notes.length} older)` }) })
     ] })
   ] });
 }
-function NoteRow({ note: n, open, onToggle, onEdit }) {
+function NoteRow({ note: n, open, toRead, onToggle, onEdit }) {
   const { user: user2 } = useAuth();
   const role = useUserRole();
   const { toast: toast2 } = useToast();
   const confirm = useConfirm();
   const queryClient2 = useQueryClient();
+  const heading = reactExports.useRef(null);
   const canChange = role === "WC" || n.written_by_user_id === (user2 == null ? void 0 : user2.id);
-  const { jobs: jobs2, done, left } = jobsOn(n.items);
+  const jobs2 = n.items.filter((i) => i.kind === "action");
   const info = n.items.filter((i) => i.kind === "info");
   const id = `handover-${n.id}`;
   const edited = parseISO(n.updated_at).getTime() - parseISO(n.created_at).getTime() > 6e4;
+  const markRead = useMutation({
+    mutationFn: () => backendClient.handover.markRead(n.id),
+    onSuccess: () => {
+      var _a3;
+      refreshHandovers(queryClient2);
+      toast2({ title: "Marked as read" });
+      (_a3 = heading.current) == null ? void 0 : _a3.focus({ preventScroll: true });
+    },
+    onError: (e) => toast2({ title: "It wasn't marked as read", description: e.message, variant: "destructive" })
+  });
   const remove = useMutation({
     mutationFn: () => backendClient.handover.deleteHandover(n.id),
     onSuccess: () => {
@@ -77826,6 +77783,7 @@ function NoteRow({ note: n, open, onToggle, onEdit }) {
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "button",
       {
+        ref: heading,
         type: "button",
         "aria-expanded": open,
         "aria-controls": id,
@@ -77836,16 +77794,13 @@ function NoteRow({ note: n, open, onToggle, onEdit }) {
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-wrap items-center gap-x-2 gap-y-1", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm font-medium", children: shiftWords(n, "EEE d MMM yyyy") }),
-              left > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Badge, { variant: "warning", children: [
-                left,
-                " still to do"
-              ] }) : done > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "success", children: done === 1 ? "Done" : `All ${done} done` })
+              toRead && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "info", className: "print:hidden", children: "To read" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mt-0.5 block text-[13px] text-muted-foreground", children: [
               n.watch,
               " Watch",
               n.next_watch && ` to ${n.next_watch} Watch`,
-              n.read_at ? `, read${n.read_by_name ? ` by ${n.read_by_name}` : ""}` : info.length > 0 && n.next_watch ? ", not read yet" : ""
+              n.read_at ? `, read${n.read_by_name ? ` by ${n.read_by_name}` : ""}` : n.next_watch ? ", not read yet" : ""
             ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { "aria-hidden": "true", className: cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform print:hidden", open && "rotate-180") })
@@ -77853,11 +77808,8 @@ function NoteRow({ note: n, open, onToggle, onEdit }) {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { id, className: cn("handover-card-body space-y-4 border-t border-border/60 bg-muted/30 px-4 py-4 sm:px-5 print:bg-transparent", !open && "hidden"), children: [
-      jobs2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "Needs doing", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1.5 space-y-2", children: jobs2.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx(JobLine, { item: i }, i.id)) }) }),
-      info.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "For info", children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1.5 space-y-2", children: info.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "text-sm", children: [
-        i.text,
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Under, { words: [tagLabel(i.tag), i.show_until && `Every watch sees it until ${format(parseISO(i.show_until), "EEE d MMM")}`] })
-      ] }, i.id)) }) }),
+      jobs2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "Needs doing", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Lines, { items: jobs2 }) }),
+      info.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "For info", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Lines, { items: info }) }),
       n.general_notes && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: "Anything else", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Said, { children: n.general_notes }) }),
       OLD_BOXES.map(([box, label]) => n[box] && /* @__PURE__ */ jsxRuntimeExports.jsx(Part, { title: label, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Said, { children: n[box] }) }, box)),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-2", children: [
@@ -77868,46 +77820,49 @@ function NoteRow({ note: n, open, onToggle, onEdit }) {
           formatDistanceToNowStrict(parseISO(n.created_at), { addSuffix: true }),
           edited && `, changed ${format(parseISO(n.updated_at), "d MMM 'at' HH:mm")}`
         ] }),
-        canChange && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "handover-card-actions ml-auto flex gap-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "ghost", onClick: onEdit, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, {}),
-            "Change"
+        (toRead || canChange) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "handover-card-actions ml-auto flex flex-wrap justify-end gap-1", children: [
+          canChange && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "ghost", onClick: onEdit, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, {}),
+              "Change"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              Button,
+              {
+                size: "sm",
+                variant: "destructive-ghost",
+                disabled: remove.isPending,
+                onClick: async () => {
+                  if (await confirm({ title: "Delete this handover?", body: "It goes for every watch. It can't be brought back.", yes: "Delete" })) remove.mutate();
+                },
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}),
+                  "Delete"
+                ]
+              }
+            )
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            Button,
-            {
-              size: "sm",
-              variant: "destructive-ghost",
-              disabled: remove.isPending,
-              onClick: async () => {
-                if (await confirm({ title: "Delete this handover?", body: `It goes for every watch${left > 0 ? `, and ${left === 1 ? "the job" : `the ${left} jobs`} still to do ${left === 1 ? "comes" : "come"} off the board` : ""}. It can't be brought back.`, yes: "Delete" })) remove.mutate();
-              },
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}),
-                "Delete"
-              ]
-            }
-          )
+          toRead && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", disabled: markRead.isPending, onClick: () => markRead.mutate(), children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, {}),
+            "Mark as read"
+          ] })
         ] })
       ] })
     ] })
   ] });
 }
-function JobLine({ item }) {
-  const done = item.task_status === "Done";
-  const Mark2 = done ? Check$1 : item.task_id ? Circle : Minus;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2.5 text-sm", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Mark2, { "aria-hidden": "true", className: cn("mt-0.5 h-4 w-4 shrink-0", done ? "text-success" : "text-muted-foreground") }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0", children: [
-      item.text,
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Under, { words: [tagLabel(item.tag), done ? `Done${item.done_by_name ? ` by ${item.done_by_name}` : ""}` : item.task_id ? "On the board" : "Taken off the board"] })
-    ] })
-  ] });
-}
-const Under = ({ words: words2 }) => {
-  const said = words2.filter(Boolean).join(". ");
-  return said ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[13px] text-muted-foreground", children: said }) : null;
-};
+const Lines = ({ items }) => /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-1.5 space-y-2", children: items.map((i) => {
+  const under2 = [
+    tagLabel(i.tag),
+    i.from_watch && `From ${i.from_watch} Watch`,
+    i.show_until && `Kept up until ${format(parseISO(i.show_until), "EEE d MMM")}`,
+    i.done && `Done${i.done_by_name ? ` by ${i.done_by_name}` : ""}`
+  ].filter(Boolean).join(". ");
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "text-sm", children: [
+    i.text,
+    under2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[13px] text-muted-foreground", children: under2 })
+  ] }, i.id);
+}) });
 const Part = ({ title, children }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
   /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-[13px] font-medium text-muted-foreground", children: title }),
   children
@@ -78104,6 +78059,7 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
   ] });
 }
 function Handover() {
+  var _a3;
   const { user: user2 } = useAuth();
   const role = useUserRole();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -78114,6 +78070,7 @@ function Handover() {
   );
   const [rotaWatch, setRotaWatch] = reactExports.useState("");
   const [writing, setWriting] = reactExports.useState(null);
+  const toRead = (_a3 = useHandoverNews(user2 == null ? void 0 : user2.watch_unit).data) == null ? void 0 : _a3.unread.length;
   const wantsNew = searchParams.get("new") === "1";
   reactExports.useEffect(() => {
     if (searchParams.get("tab") === "handover") setActiveTab("handover");
@@ -78151,9 +78108,10 @@ function Handover() {
         label: "Shift",
         value: activeTab,
         onChange: setActiveTab,
+        ready: toRead,
         tabs: [
           { key: "crewing", label: "Crewing board", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Users, {}) },
-          { key: "handover", label: "Handover notes", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardList, {}) },
+          { key: "handover", label: "Handover notes", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardList, {}), count: toRead, waiting: true },
           { key: "detachments", label: "Rotas", icon: /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, {}) }
         ]
       }

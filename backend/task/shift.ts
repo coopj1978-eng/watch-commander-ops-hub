@@ -9,11 +9,11 @@ import { taskVisibleSql } from "../lib/taskPrivacy";
 import type { Task } from "./types";
 
 // The shift board (Oct 2026): everything the watch on duty should see this
-// shift — station checks (from templates), "needs doing" handover lines from
-// earlier shifts, the watch's own tasks due by the end of the shift
-// (unfinished ones from earlier shifts roll on by themselves) and the
-// calendar's tasks for the day. Done shows only this shift's work. A task
-// somebody gave themselves is on nobody's board but theirs (lib/taskPrivacy).
+// shift — station checks (from templates), the watch's own tasks due by the
+// end of the shift (unfinished ones from earlier shifts roll on by themselves)
+// and the calendar's tasks for the day. Done shows only this shift's work. A
+// task somebody gave themselves is on nobody's board but theirs, and what one
+// shift hands over to the next stays on the handover (lib/taskPrivacy).
 
 interface ShiftBoardRequest {
   /** A watch's own board (its current or next shift). Default: the watch on duty now. */
@@ -34,9 +34,7 @@ export interface ShiftInfo {
 }
 
 export interface ShiftTask extends Task {
-  kind: "check" | "handover" | "watch" | "calendar";
-  /** Handover lines: who handed it over, e.g. "Blue Watch · Night 25 Oct". */
-  handover_from?: string;
+  kind: "check" | "watch" | "calendar";
   /** Station checks: shift | routine | daily | weekly | fortnightly | monthly | quarterly | repeat. */
   check_freq?: string;
   /** Weekly routine cards: their planner slot, e.g. 'MO-day' or 'every'. */
@@ -73,18 +71,15 @@ function checkFreq(perShift: boolean | null, rrule: string | null, routineSlot?:
   return "repeat";
 }
 
-/** A task and what its card needs: who's on it, the template it came from and who handed it over. */
+/** A task and what its card needs: who's on it and the template it came from. */
 const CARD_ROWS = `SELECT t.* /* tasks v104 */, u.name AS completed_by_name, giv.name AS assigned_to_name,
               tt.per_shift, tt.rrule AS template_rrule, tt.routine_slot, tt.routine_rule, tt.reference_no, tt.reference_cadence, tt.link_url,
-              i.template_id AS instance_template, i.generated_for_date AS instance_date, i.generated_for_shift AS instance_shift,
-              ho.watch AS ho_watch, ho.shift_type AS ho_type, ho.shift_date AS ho_date
+              i.template_id AS instance_template, i.generated_for_date AS instance_date, i.generated_for_shift AS instance_shift
        FROM tasks t
        LEFT JOIN task_template_instances i ON i.task_id = t.id
        LEFT JOIN task_templates tt ON tt.id = i.template_id
        LEFT JOIN users u ON u.id = t.completed_by
-       LEFT JOIN users giv ON giv.id = t.assigned_to_user_id
-       LEFT JOIN handover_items hi ON hi.task_id = t.id
-       LEFT JOIN handovers ho ON ho.id = hi.handover_id`;
+       LEFT JOIN users giv ON giv.id = t.assigned_to_user_id`;
 
 interface BoardFor {
   start: Date;
@@ -92,7 +87,7 @@ interface BoardFor {
   watch: string | null;
   /** Whose board: a task somebody gave themselves is only on theirs. */
   me: string;
-  /** With the station's own checks and handover lines. A watch's next shift has them once it's near. */
+  /** With the station's own checks. A watch's next shift has them once it's near. */
   station: boolean;
   /**
    * Looking ahead: the watch's jobs due from here to the end of the shift are
@@ -106,19 +101,19 @@ async function boardRows(b: BoardFor): Promise<any[]> {
   return db.rawQueryAll<any>(
     `${CARD_ROWS}
        WHERE ${taskVisibleSql("$5")} AND (
-         -- The station's checks and handover lines: on the board of the watch on
-         -- duty, and of the watch coming on once its shift is near (its checks
-         -- are made ahead). A card shows from its shift's start (available_at),
-         -- so the next shift's checks aren't on the watch going off's board (not
-         -- even once ticked off early), and a check due by the start isn't on
-         -- the board of the watch coming on.
-         ($1::boolean AND t.source_type IN ('template', 'handover') AND t.watch_unit IS NULL AND (
+         -- The station's checks: on the board of the watch on duty, and of the
+         -- watch coming on once its shift is near (they're made ahead). A card
+         -- shows from its shift's start (available_at), so the next shift's
+         -- checks aren't on the watch going off's board (not even once ticked
+         -- off early), and a check due by the start isn't on the board of the
+         -- watch coming on.
+         ($1::boolean AND t.source_type = 'template' AND t.watch_unit IS NULL AND (
             (t.status NOT IN ('Done', 'Missed') AND COALESCE(t.available_at, t.created_at) < $3
-               AND (t.source_type <> 'template' OR t.due_at IS NULL OR t.due_at > $2))
+               AND (t.due_at IS NULL OR t.due_at > $2))
             OR (t.status = 'Done' AND COALESCE(t.available_at, t.created_at) < $3
                AND (t.completed_at >= $2 OR t.available_at >= $2))))
          OR
-         ($4::text IS NOT NULL AND LOWER(t.watch_unit) = LOWER($4::text) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover' AND (
+         ($4::text IS NOT NULL AND LOWER(t.watch_unit) = LOWER($4::text) AND t.source_type IS DISTINCT FROM 'template' AND (
             (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
             OR (t.status = 'Done' AND (t.completed_at >= $2 OR (t.due_at >= $6::timestamptz AND t.due_at < $3)))))
          OR
@@ -126,7 +121,7 @@ async function boardRows(b: BoardFor): Promise<any[]> {
          -- shows on theirs too (John, Nov 2026).
          ($4::text IS NOT NULL AND t.assigned_to_user_id IS NOT NULL
             AND LOWER(COALESCE(t.watch_unit, '')) <> LOWER($4::text)
-            AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'
+            AND t.source_type IS DISTINCT FROM 'template'
             AND EXISTS (SELECT 1 FROM users au WHERE au.id = t.assigned_to_user_id AND LOWER(au.watch_unit) = LOWER($4::text))
             AND (
               (t.status NOT IN ('Done', 'Missed') AND (t.due_at IS NULL OR t.due_at < $3))
@@ -146,12 +141,10 @@ async function boardRows(b: BoardFor): Promise<any[]> {
 
 /** A row read out as the card the pages draw. */
 function toShiftTask(t: any): ShiftTask {
-  const { per_shift, template_rrule, routine_slot, routine_rule, reference_no, reference_cadence, link_url, instance_template, instance_date, instance_shift, ho_watch, ho_type, ho_date, ...rest } = t;
+  const { per_shift, template_rrule, routine_slot, routine_rule, reference_no, reference_cadence, link_url, instance_template, instance_date, instance_shift, ...rest } = t;
   const kind: ShiftTask["kind"] =
     t.source_type === "template" ? "check"
-    : t.source_type === "handover" ? "handover"
     : t.source_type === "station_event" || t.calendar_event_id ? "calendar" : "watch";
-  const hoDate = ho_date ? new Date(ho_date instanceof Date ? ho_date.toISOString().slice(0, 10) + "T12:00:00Z" : String(ho_date).slice(0, 10) + "T12:00:00Z") : null;
   return {
     ...rest,
     checklist: typeof t.checklist === "string" ? JSON.parse(t.checklist) : t.checklist,
@@ -169,9 +162,6 @@ function toShiftTask(t: any): ShiftTask {
       ? (instance_date instanceof Date ? instance_date.toISOString() : String(instance_date)).slice(0, 10)
       : undefined,
     link_url: kind === "check" ? (link_url ?? undefined) : undefined,
-    handover_from: kind === "handover" && ho_watch
-      ? `${ho_watch} Watch · ${ho_type} ${hoDate ? hoDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }) : ""}`.trim()
-      : undefined,
   };
 }
 
@@ -228,7 +218,7 @@ interface ShiftPlanRequest {
 }
 
 export interface PlanItem {
-  kind: "check" | "routine" | "reference" | "watch" | "handover";
+  kind: "check" | "routine" | "reference" | "watch";
   title: string;
   /** NotStarted / InProgress / Done / Missed (or a board column) for a card that's been made; "Coming" for one still to come up. */
   status: string;
@@ -288,12 +278,11 @@ const isRoutine = (slot: string | null | undefined) => !!slot && slot !== "every
 /** One card on the plan: which list it goes in, and whether it's left from before the shift. */
 function planItem(t: ShiftTask & { available_at?: Date | null }, start: Date): PlanItem {
   const kind: PlanItem["kind"] =
-    t.kind === "handover" ? "handover"
-    : t.kind !== "check" ? "watch"
+    t.kind !== "check" ? "watch"
     : t.reference_no != null ? "reference"
     : isRoutine(t.routine_slot) ? "routine" : "check";
-  // A watch's job is left from before once its due date is; a check or a
-  // handover line once it came up on an earlier shift.
+  // A watch's job is left from before once its due date is; a check once it
+  // came up on an earlier shift.
   const since = kind === "watch" ? t.due_at : t.available_at ?? t.created_at;
   return {
     kind, title: t.title, status: t.status, task_id: Number(t.id), check_freq: t.check_freq, due_at: t.due_at ?? null,
@@ -394,7 +383,7 @@ async function itemsPast(slot: ShiftSlot, watch: string | null, me: string): Pro
   if (watch) {
     const done = await db.rawQueryAll<any>(
       `${CARD_ROWS}
-         WHERE LOWER(t.watch_unit) = LOWER($1) AND t.source_type IS DISTINCT FROM 'template' AND t.source_type IS DISTINCT FROM 'handover'
+         WHERE LOWER(t.watch_unit) = LOWER($1) AND t.source_type IS DISTINCT FROM 'template'
            AND ${taskVisibleSql("$4")} AND t.status = 'Done' AND t.completed_at >= $2 AND t.completed_at < $3
          ORDER BY t.completed_at LIMIT 100`,
       watch, slot.start, slot.end, me

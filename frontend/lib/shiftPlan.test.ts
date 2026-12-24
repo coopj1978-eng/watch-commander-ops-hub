@@ -71,7 +71,7 @@ describe("a shift's cards, sorted", () => {
       item({ kind: "check", title: "Start of shift", status: "Coming", check_freq: "shift" }),
       item({ kind: "routine", title: "Wednesday weekly checks", status: "Coming", check_freq: "routine" }),
       item({ id: 4, kind: "routine", title: "Tuesday weekly checks", carried: true, due_at: "2026-12-26T08:00:00Z" }),
-      item({ id: 5, kind: "handover", title: "Ring the workshop", due_at: "2026-12-22T08:00:00Z" }),
+      item({ id: 5, title: "Ring the workshop", due_at: "2026-12-22T08:00:00Z" }),
       item({ id: 6, title: "TTR", due_at: "2026-12-23T10:30:00Z" }),
     ], wednesdayDay);
     expect(parts.jobs.map((i) => i.title)).toEqual(["Appraisals", "TTR"]);

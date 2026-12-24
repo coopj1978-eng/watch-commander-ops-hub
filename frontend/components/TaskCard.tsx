@@ -2,7 +2,7 @@ import { ReferenceHeader, RoutineHeader } from "@/components/tasks/RoutineHeader
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ArrowRightLeft, CalendarDays, Check, ChevronRight, ClipboardCheck, ExternalLink, History, Link2, MoreHorizontal, Repeat, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, ClipboardCheck, ExternalLink, History, Link2, MoreHorizontal, Repeat, type LucideIcon } from "lucide-react";
 import { LineLinkText } from "@/components/tasks/LineEditInput";
 import { carriedOver } from "@/lib/shiftPlan";
 import { ukParts } from "@/lib/shiftStrip";
@@ -268,22 +268,12 @@ export const tagStyle = (bg: string, fg: string): React.CSSProperties => ({
 const cameUp = (task: Task & { available_at?: string | Date | null }) => new Date(task.available_at ?? task.created_at);
 
 /** What the card is on the shift board: a station check, carried over, or from the calendar. */
-export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_freq?: string; handover_from?: string; reference_no?: number }; shiftStart?: string }) {
+export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_freq?: string; reference_no?: number }; shiftStart?: string }) {
   const due = task.due_at ? new Date(task.due_at) : null;
   // Left over from an earlier shift. Not said of a job due between now and a
   // shift looked at ahead: that one's just due.
   const late = task.status !== "Done" && carriedOver(task.due_at, shiftStart);
   const short = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  if (task.kind === "handover") {
-    return (
-      <>
-        <span style={tagStyle("var(--cal-insp-bg)", "var(--cal-insp-fg)")} title="Handed over by an earlier shift. It stays until someone does it">
-          <ArrowRightLeft className="h-3 w-3" /> Handover{task.handover_from ? ` · ${task.handover_from}` : ""}
-        </span>
-        {late && <span className="cal-mono" style={tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)")}>Waiting since {short(due!)}</span>}
-      </>
-    );
-  }
   if (task.kind === "check") {
     const long = ["weekly", "fortnightly", "monthly", "quarterly", "annual"].includes(task.check_freq ?? "");
     // A reference card is due when its tour's 2nd Night ends (08:00 the day

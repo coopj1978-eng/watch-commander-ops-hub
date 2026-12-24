@@ -8,6 +8,7 @@ import { didntLoad } from "@/lib/loads";
 import { useCanOpen } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { fitToday, shiftToday, todayLeft, type TodayItem, type TodayKind } from "@/lib/shiftToday";
+import { useHandoverNews } from "@/lib/useHandoverNews";
 
 // The short "this shift" list in the Home hero (John, 26 Nov 2026): the
 // routine cards, timed jobs and calendar events, the jobs on the board and
@@ -94,19 +95,9 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
     enabled: !!watch && !!shift,
   });
 
-  // The last watch's "for info" handover lines not read yet (same query as the Tasks page).
-  const notesQ = useQuery({
-    queryKey: ["handover-notes", watch],
-    queryFn: () => backend.handover.boardNotes({ watch }),
-    enabled: !!watch,
-    refetchInterval: 60_000,
-  });
+  const notesQ = useHandoverNews(watch);
 
   if (!watch) return null;
-
-  const handoverToRead = (notesQ.data?.notes ?? [])
-    .filter((n) => n.unread)
-    .reduce((sum, n) => sum + n.items.filter((i) => i.kind === "info").length, 0);
 
   const heading = !shift
     ? "This shift"
@@ -121,7 +112,8 @@ export function HeroToday({ watch, accent }: { watch: string; accent: string }) 
         templates: templatesQ.data ?? [],
         events: eventsQ.data?.events ?? [],
         canteen: (canteenQ.data?.duties ?? []).map((d) => d.user_name ?? "").filter(Boolean),
-        handoverToRead,
+        // Only for someone who can open it.
+        handoverToRead: canOpen("/handover") ? notesQ.data?.unread.length : 0,
       })
     : [];
   // Parts of the list that didn't arrive: nothing is "not set" or "all done" without them.

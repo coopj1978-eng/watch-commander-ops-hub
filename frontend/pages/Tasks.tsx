@@ -7,7 +7,6 @@ import { CalendarRange, Check, Filter, LayoutGrid, List, PanelRightClose, PanelR
 import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NotesToRead } from "@/components/handover/NotesToRead";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
@@ -634,9 +633,6 @@ export default function Tasks() {
               onBack={backToBoard}
             />
           )}
-
-          {/* ── Handover notes for this watch ───────────────────────────────── */}
-          {viewMode === "board" && !planShift && boardWatch && <NotesToRead watch={boardWatch} />}
 
           {isPhone && viewMode === "board" && !planShift && viewSwitch}
 

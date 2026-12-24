@@ -111,7 +111,7 @@ describe("which checks will be gone by a shift still to come", () => {
 
   it("not one that's done, nor anything that isn't a station check", () => {
     expect(retiredBy(check({ status: "Done" }), night)).toBe(false);
-    expect(retiredBy(check({ source_type: "handover" }), night)).toBe(false);
+    expect(retiredBy(check({ source_type: "station_event" }), night)).toBe(false);
     expect(retiredBy(check({ source_type: null }), night)).toBe(false);
     expect(retiredBy(check({ due_at: null }), night)).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobsOn, moveLine, removeLine, savedLines, startLines, writeLine, type Line } from "./handoverLines";
+import { moveLine, removeLine, savedLines, startLines, writeLine, type Line } from "./handoverLines";
 
 const said = (lines: Line[]) => lines.map((l) => `${l.kind}: ${l.text}`);
 const keyOf = (lines: Line[], text: string, kind?: string) => lines.find((l) => l.text === text && (!kind || l.kind === kind))!.key;
@@ -54,17 +54,5 @@ describe("writing a handover's lines", () => {
   it("saves only lines with words in them, without the page's own keys", () => {
     const items = [{ id: 7, kind: "info" as const, text: " Closed ", tag: "road" }, { kind: "action" as const, text: "  " }];
     expect(savedLines(startLines(items))).toEqual([{ id: 7, kind: "info", text: "Closed", tag: "road" }]);
-  });
-});
-
-describe("where a handover's jobs have got to", () => {
-  it("one taken off the board is neither to do nor done", () => {
-    const { jobs, done, left } = jobsOn([
-      { kind: "action", text: "a", task_id: 1, task_status: "Done" },
-      { kind: "action", text: "b", task_id: 2, task_status: "NotStarted" },
-      { kind: "action", text: "c" },
-      { kind: "info", text: "d" },
-    ]);
-    expect([jobs.length, done, left]).toEqual([3, 1, 1]);
   });
 });

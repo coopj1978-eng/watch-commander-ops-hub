@@ -17,9 +17,9 @@ describe("a new task", () => {
     expect(onlyMeOnCreate({ assignee: "iain" }, "john")).toBe(false);
   });
 
-  it("made by the calendar, an inspection or a handover is the watch's work", () => {
+  it("made by the calendar, an inspection or a station check is the watch's work", () => {
     expect(onlyMeOnCreate({ assignee: "john", source_type: "hfsv" }, "john")).toBe(false);
-    expect(onlyMeOnCreate({ assignee: "john", source_type: "handover" }, "john")).toBe(false);
+    expect(onlyMeOnCreate({ assignee: "john", source_type: "template" }, "john")).toBe(false);
     expect(onlyMeOnCreate({ assignee: "john", calendar_event_id: 201 }, "john")).toBe(false);
   });
 });
@@ -83,8 +83,8 @@ describe("changing a task", () => {
 });
 
 describe("taskVisibleSql", () => {
-  it("lets through what's shared, and your own", () => {
-    expect(taskVisibleSql("$5")).toBe("(NOT t.only_me OR t.assigned_to_user_id = $5)");
-    expect(taskVisibleSql("$1", "")).toBe("(NOT only_me OR assigned_to_user_id = $1)");
+  it("lets through what's shared, and your own, but no old handover card", () => {
+    expect(taskVisibleSql("$5")).toBe("((NOT t.only_me OR t.assigned_to_user_id = $5) AND t.source_type IS DISTINCT FROM 'handover')");
+    expect(taskVisibleSql("$1", "")).toBe("((NOT only_me OR assigned_to_user_id = $1) AND source_type IS DISTINCT FROM 'handover')");
   });
 });

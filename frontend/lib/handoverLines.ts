@@ -61,10 +61,3 @@ export const moveLine = (lines: Line[], key: number): Line[] => {
 /** What gets saved: every line with words in it, jobs first. */
 export const savedLines = (lines: Line[]): Item[] =>
   lines.filter((l) => l.text.trim()).map(({ key: _key, ...item }) => ({ ...item, text: item.text.trim() }));
-
-/** Where its jobs have got to. One whose card was deleted from the board is neither to do nor done. */
-export function jobsOn(items: Item[]) {
-  const jobs = items.filter((i) => i.kind === "action");
-  const done = jobs.filter((i) => i.task_status === "Done").length;
-  return { jobs, done, left: jobs.filter((i) => i.task_status !== "Done" && i.task_id).length };
-}

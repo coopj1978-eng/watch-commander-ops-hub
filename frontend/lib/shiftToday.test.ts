@@ -101,8 +101,9 @@ describe("what's on this shift, one line each", () => {
   });
 
   it("says when there's a handover still to read, just above canteen", () => {
-    const r = shiftToday({ ...base, handoverToRead: 2 });
-    expect(r.at(-2)).toMatchObject({ kind: "handover", label: "Handover to read", note: "2", to: "/tasks" });
+    const r = shiftToday({ ...base, handoverToRead: 1 });
+    expect(r.at(-2)).toMatchObject({ kind: "handover", label: "Handover to read", to: "/handover?tab=handover" });
+    expect(shiftToday({ ...base, handoverToRead: 2 }).at(-2)!.label).toBe("2 handovers to read");
     expect(shiftToday({ ...base, handoverToRead: 0 }).some((x) => x.kind === "handover")).toBe(false);
   });
 
