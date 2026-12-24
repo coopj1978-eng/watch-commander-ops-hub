@@ -34064,10 +34064,11 @@ function TopBar({ onSearch }) {
       onClick,
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Bell, { className: `h-4.5 w-4.5 ${unreadCount > 0 ? "text-foreground" : "text-muted-foreground"}` }),
-        unreadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        unreadCount > 0 && // From the middle of the button, so it stays on the bell whatever size the button is.
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
           Badge,
           {
-            className: "absolute -top-1 -right-1 h-4.5 min-w-[18px] px-1 rounded-full flex items-center justify-center bg-red-600 text-white text-[10px] font-mono",
+            className: "absolute bottom-1/2 left-1/2 mb-0.5 ml-0.5 h-4.5 min-w-[18px] px-1 rounded-full flex items-center justify-center bg-red-600 text-white text-[10px] font-mono ring-2 ring-background",
             "aria-label": `${unreadCount} unread notifications`,
             children: unreadCount > 9 ? "9+" : unreadCount
           }

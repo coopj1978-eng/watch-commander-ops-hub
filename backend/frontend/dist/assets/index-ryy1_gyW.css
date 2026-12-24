@@ -641,10 +641,6 @@
     top: var(--topbar);
   }
 
-  .-right-1 {
-    right: calc(var(--spacing) * -1);
-  }
-
   .-right-1\.5 {
     right: calc(var(--spacing) * -1.5);
   }
@@ -687,6 +683,10 @@
 
   .bottom-0 {
     bottom: calc(var(--spacing) * 0);
+  }
+
+  .bottom-1\/2 {
+    bottom: 50%;
   }
 
   .bottom-2 {
@@ -1024,6 +1024,10 @@
 
   .-mb-1 {
     margin-bottom: calc(var(--spacing) * -1);
+  }
+
+  .mb-0\.5 {
+    margin-bottom: calc(var(--spacing) * .5);
   }
 
   .mb-1 {
