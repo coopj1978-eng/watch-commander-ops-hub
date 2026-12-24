@@ -252,6 +252,11 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 24 Dec 2026 — "Give a task to several people" (a Crew Commander's Home) had never saved one: it
+  left out who gave it. It saves all of them or none now, for a WC, a CC or the admin only, and each
+  person is told as they are for a single task. Everyone's due the same day unless you space them out,
+  since a day apart soon runs into the watch's days off; spaced out, it says when the last one's due.
+  When it can't be saved it says why, and keeps what was typed.
 - 24 Dec 2026 — A handover stays on the handover (John: it "goes on the calendar and the next watch
   ons tasks section, this should stay on the handover only as a quick note for the next watch"). A
   "Needs doing" line used to make a card, which sat on the next watch's board and on every shift

@@ -40405,7 +40405,7 @@ function Tile({
   index: index2
 }) {
   const shown = useCountUp(value ?? 0);
-  const blank = loading || failed;
+  const blank2 = loading || failed;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     Link,
     {
@@ -40430,14 +40430,14 @@ function Tile({
             {
               className: cn(
                 "max-w-full font-semibold tracking-tight tabular-nums",
-                !blank && word ? "min-w-0 truncate" : "shrink-0",
+                !blank2 && word ? "min-w-0 truncate" : "shrink-0",
                 // A name is longer than a number: smaller, on the same line height.
-                !blank && word && word.length > 6 ? "text-[1.75rem]" : "text-[2.5rem]",
+                !blank2 && word && word.length > 6 ? "text-[1.75rem]" : "text-[2.5rem]",
                 // Tall enough for the tail of a "y" or a "J"; the margins take the height back.
                 "-my-1 leading-[3rem]",
-                blank && "text-muted-foreground/40"
+                blank2 && "text-muted-foreground/40"
               ),
-              children: blank ? "–" : word ?? shown
+              children: blank2 ? "–" : word ?? shown
             }
           ),
           unit && !failed && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 text-sm text-muted-foreground", children: unit })
@@ -74605,19 +74605,27 @@ function useMyCrew() {
     staleTime: 6e4
   });
 }
+const blank = (watch) => ({
+  title: "",
+  description: "",
+  category: "Other",
+  priority: "Med",
+  stagger_days: 0,
+  start_date: getNextShiftDate(watch)
+});
 function QuickAssignTasks() {
   const { user: currentUser } = useAuth();
   const { toast: toast2 } = useToast();
   const queryClient2 = useQueryClient();
-  const [formData, setFormData] = reactExports.useState(() => ({
-    title: "",
-    description: "",
-    category: "Other",
-    priority: "Med",
-    stagger_days: 1,
-    start_date: getNextShiftDate(currentUser == null ? void 0 : currentUser.watch_unit)
-  }));
+  const [formData, setFormData] = reactExports.useState(() => blank(currentUser == null ? void 0 : currentUser.watch_unit));
   const [selectedFFs, setSelectedFFs] = reactExports.useState(/* @__PURE__ */ new Set());
+  const clear = () => {
+    setFormData(blank(currentUser == null ? void 0 : currentUser.watch_unit));
+    setSelectedFFs(/* @__PURE__ */ new Set());
+  };
+  const spaced = formData.stagger_days > 0;
+  const lastDue = spaced && selectedFFs.size > 1 && formData.start_date ? addDaysIso(formData.start_date, formData.stagger_days * (selectedFFs.size - 1)) : null;
+  const gapHint = !spaced ? "0 makes them all due on the same day." : `In the order you pick them.${lastDue ? ` The last one's due ${format(/* @__PURE__ */ new Date(`${lastDue}T12:00:00`), "EEE d MMM")}.` : ""}`;
   const crewQ = useMyCrew();
   const users = crewQ.data;
   const bulkAssignMutation = useMutation({
@@ -74640,23 +74648,10 @@ function QuickAssignTasks() {
       });
       queryClient2.invalidateQueries({ queryKey: ["tasks"] });
       queryClient2.invalidateQueries({ queryKey: ["crew-stats"] });
-      setFormData({
-        title: "",
-        description: "",
-        category: "Other",
-        priority: "Med",
-        stagger_days: 1,
-        start_date: getNextShiftDate(currentUser == null ? void 0 : currentUser.watch_unit)
-      });
-      setSelectedFFs(/* @__PURE__ */ new Set());
+      clear();
     },
     onError: (error) => {
-      console.error(error);
-      toast2({
-        title: "Couldn't give out the task",
-        description: "Nothing was saved. Please try again.",
-        variant: "destructive"
-      });
+      toast2({ title: "Couldn't give out the task", description: error.message, variant: "destructive" });
     }
   });
   const handleToggleFF = (ffId) => {
@@ -74703,74 +74698,54 @@ function QuickAssignTasks() {
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSubmit, className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 md:grid-cols-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "title", children: "Task" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Input,
-            {
-              id: "title",
-              value: formData.title,
-              onChange: (e) => setFormData({ ...formData, title: e.target.value }),
-              placeholder: "e.g. Read the BA update"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "priority", children: "Priority" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            Select,
-            {
-              value: formData.priority,
-              onValueChange: (v) => setFormData({ ...formData, priority: v }),
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { id: "priority", className: "w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: PRIORITIES$1.map(({ value, label }) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value, children: label }, value)) })
-              ]
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "start_date", children: "First one due" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Input,
-            {
-              id: "start_date",
-              type: "date",
-              value: formData.start_date,
-              onChange: (e) => setFormData({ ...formData, start_date: e.target.value })
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Label$1, { htmlFor: "stagger_days", children: "Days between each person" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            Input,
-            {
-              id: "stagger_days",
-              type: "number",
-              min: "0",
-              value: formData.stagger_days,
-              onChange: (e) => setFormData({ ...formData, stagger_days: parseInt(e.target.value) || 0 })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: "0 makes them all due on the same day." })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Label$1, { htmlFor: "description", children: [
-          "Details ",
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-muted-foreground", children: "(optional)" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          Textarea,
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Task", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Input,
           {
-            id: "description",
-            value: formData.description,
-            onChange: (e) => setFormData({ ...formData, description: e.target.value }),
-            rows: 2
+            value: formData.title,
+            onChange: (e) => setFormData({ ...formData, title: e.target.value }),
+            placeholder: "e.g. Read the BA update"
           }
-        )
+        ) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Priority", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          Select,
+          {
+            value: formData.priority,
+            onValueChange: (v) => setFormData({ ...formData, priority: v }),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { className: "w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, {}) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(SelectContent, { children: PRIORITIES$1.map(({ value, label }) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value, children: label }, value)) })
+            ]
+          }
+        ) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: spaced ? "First one due" : "Due", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Input,
+          {
+            type: "date",
+            value: formData.start_date,
+            onChange: (e) => setFormData({ ...formData, start_date: e.target.value })
+          }
+        ) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Days between each person", hint: gapHint, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Input,
+          {
+            type: "number",
+            inputMode: "numeric",
+            min: 0,
+            max: 60,
+            value: formData.stagger_days,
+            onFocus: (e) => e.target.select(),
+            onChange: (e) => setFormData({ ...formData, stagger_days: parseInt(e.target.value) || 0 })
+          }
+        ) })
       ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Details", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Textarea,
+        {
+          value: formData.description,
+          onChange: (e) => setFormData({ ...formData, description: e.target.value }),
+          rows: 2
+        }
+      ) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", role: "group", "aria-label": "Who it's for", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-medium", children: "Who it's for" }),
         didntLoad(crewQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Your watch's names", of: crewQ }) : crewQ.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-9 w-full" }) : !(users == null ? void 0 : users.length) ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "There are no firefighters on your watch yet." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
@@ -74779,25 +74754,7 @@ function QuickAssignTasks() {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          Button,
-          {
-            type: "button",
-            variant: "outline",
-            onClick: () => {
-              setFormData({
-                title: "",
-                description: "",
-                category: "Other",
-                priority: "Med",
-                stagger_days: 1,
-                start_date: getNextShiftDate(currentUser == null ? void 0 : currentUser.watch_unit)
-              });
-              setSelectedFFs(/* @__PURE__ */ new Set());
-            },
-            children: "Clear"
-          }
-        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", onClick: clear, children: "Clear" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "submit", disabled: bulkAssignMutation.isPending, children: [
           bulkAssignMutation.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
           "Give out the task"
@@ -79138,8 +79095,8 @@ function toBox(question) {
   const text2 = question.endsWith(":") ? `${question}
 
 ` : question;
-  const blank = BLANK.exec(text2);
-  return blank ? { text: text2, from: blank.index, to: blank.index + blank[0].length } : { text: text2, from: text2.length, to: text2.length };
+  const blank2 = BLANK.exec(text2);
+  return blank2 ? { text: text2, from: blank2.index, to: blank2.index + blank2[0].length } : { text: text2, from: text2.length, to: text2.length };
 }
 const EXAMPLES = [
   "What's the process when someone returns to work after sickness?",
