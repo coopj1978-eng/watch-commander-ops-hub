@@ -5,6 +5,7 @@ import { hasPermission, Permission } from "../auth/rbac";
 import { logActivity } from "../logging/logger";
 import { syncQualificationsFromSkills } from "../lib/qualifications";
 import { DRIVING_SKILL_MESSAGE, isDrivingSkill } from "../lib/driving";
+import { syncSkillReminders } from "../lib/skillReminders";
 
 interface DeleteSkillRenewalRequest {
   id: number;
@@ -41,6 +42,8 @@ export const deleteSkillRenewal = api<DeleteSkillRenewalRequest, { success: bool
     `;
     // Removing a crewing qualification's skill unticks it on their Overview.
     await syncQualificationsFromSkills(skill.profile_id);
+    // And its reminder comes off their calendar.
+    await syncSkillReminders(skill.profile_id);
 
     await logActivity({
       user_id: auth.userID,

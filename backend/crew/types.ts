@@ -30,6 +30,8 @@ export interface BulkTaskAssignment {
   description?: string;
   category: string;
   priority?: string;
+  /** Days between each person's due date, in the order given; 0 for all on one day. */
   stagger_days: number;
-  start_date: Date;
+  /** The day the first one's due (YYYY-MM-DD). */
+  start_date: string;
 }

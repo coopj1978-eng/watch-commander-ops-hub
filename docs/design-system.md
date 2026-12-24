@@ -252,6 +252,46 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 24 Dec 2026 — Tasks, Training and Hydrants open as you left them, as People does (John: "it should
+  auto save to your preference"). Each page's filters are on your account, so a phone and a computer
+  match and nobody gets anyone else's; a search stays until the hub's closed. Something left on must
+  never hide or decide a thing without a word, so: the board says "Showing 3 of 15 cards" with each
+  filter there to press off (`tasks/FilterLine`), and a card you add that they'd hide says so, with
+  "Show all"; a person who's left the watch isn't filtered on; Hydrants always opens on this year and
+  your own route, so a tick can't land on one left open (someone with no watch gets the one they last
+  picked), and says when nothing matches instead of showing nothing; "Plan training" has a Watch box
+  that starts on your own, or on one you've picked on this visit. A link that's about something wins
+  and isn't kept until you change it: Home's overdue tasks and hydrant faults open on just those, and
+  a session opens on its own watch's training. Tasks still opens on your own watch's board; "All
+  tasks" is in the address, so Back returns to it. "Overdue" in All tasks leaves out what's done and
+  what has no date. A new page does the same with `lib/usePageSettings`, its rules in a file of their
+  own with tests (`lib/taskFilters`, `lib/watchFilters`).
+- 24 Dec 2026 — A skill's reminder is on the calendar of the person whose skill it is, and nobody
+  else's (John: "this should flag up to the users watch commander as well as the user"). It used to
+  be asked for once, when a skill was added, as an entry for the whole station with a job for the
+  watch, and it never followed the skill. Now the server keeps one entry a skill, "Renew …", which
+  moves, changes its name and goes with it, and can't be changed on the calendar: its card opens your
+  skills instead. At 07:00 that day the bell tells the person and their Watch Commander, and opens
+  the Skills tab. Decisions: a watch with no Watch Commander has its Crew Commanders told; a Watch
+  Commander's own only tells them; it never says again what "expiring soon" has just said; a day
+  that's gone puts nothing on. The form fills in 30 days before it expires (today, if that's gone)
+  and says under the box what will happen and who's told. One with no expiry date is "Due for
+  renewal" once its day comes, not "Expires today". The reminders already set were put on.
+- 24 Dec 2026 — "Give a task to several people" (a Crew Commander's Home) had never saved one: it
+  left out who gave it. It saves all of them or none now, for a WC, a CC or the admin only, and each
+  person is told as they are for a single task. Everyone's due the same day unless you space them out,
+  since a day apart soon runs into the watch's days off; spaced out, it says when the last one's due.
+  When it can't be saved it says why, and keeps what was typed.
+- 24 Dec 2026 — A handover stays on the handover (John: it "goes on the calendar and the next watch
+  ons tasks section, this should stay on the handover only as a quick note for the next watch"). A
+  "Needs doing" line used to make a card, which sat on the next watch's board and on every shift
+  ahead until somebody ticked it off. It makes none now, and a card left over from before is off
+  every list, download and alert that shows tasks; one already done still says who did it, on its
+  note. The notes are only in Shift → Handover notes. Decisions: Home says "Handover to read" and
+  opens them, and the tab has an amber count, until anyone on the watch it's for presses "Mark as
+  read" on the note itself, for the whole watch; the newest note is open, and so is any your watch
+  hasn't read; a line kept up until a date is at the top for every watch until then, not on Tasks;
+  the form says a job for the board goes in Tasks.
 - 23 Dec 2026 — Shortcuts on the Assistant's new-chat screen (John: nobody else should "see the exact
   messages", but "a similar question can be saved … and used as a short cut"). "Save as a shortcut",
   under a question of your own, opens a box that starts with it in general terms: only what's asked,

@@ -18,6 +18,7 @@ import { chipDay, dateOnShift, sameWatch, shiftWhen, type StripShift } from "@/l
 import { useIsPhone } from "@/lib/taskUi";
 import type { useShiftPlan } from "@/lib/useShiftPlan";
 import { cn } from "@/lib/utils";
+import { trainingLink } from "@/lib/watchFilters";
 import type { task } from "~backend/client";
 
 // A shift opened in full, picked from the row of shifts (John, Dec 2026: "click
@@ -199,7 +200,7 @@ export default function ShiftPlanView({ shift, plan, me, myWatch, isManager, car
   const trainingPart = hasTraining && (
     <Part
       id="shift-training" title="Training" lane={lane} busy={planning} count={trainingCount}
-      link={{ to: "/training", text: isManager ? "Plan training" : "Open training" }}
+      link={{ to: trainingLink(shift.watch), text: isManager ? "Plan training" : "Open training" }}
     >
       {planning ? <Waiting heights={[92]} />
         : noTraining ? <DidntLoad what="The training" of={training} className={SAYS} />

@@ -4,6 +4,7 @@ import { REMINDER_OPTIONS } from "@/components/EventForm";
 import type { CalendarEvent } from "~backend/calendar/types";
 import type { Task } from "~backend/task/types";
 import type { Inspection } from "~backend/inspection/types";
+import { useUserRole } from "@/lib/rbac";
 import { priorityLabel } from "@/lib/taskUi";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { calKey, type CalendarItem } from "./CalendarWidget";
@@ -48,6 +49,7 @@ export default function CalendarEventPeek({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   usePanelKeys(panel, true, onClose);
+  const role = useUserRole();
   const k = calKey(item);
   const ev = item.type === "event" || item.type === "training" ? (item.data as CalendarEvent) : null;
   const task = item.type === "task" ? (item.data as Task) : null;
@@ -123,7 +125,10 @@ export default function CalendarEventPeek({
       {ev && (ev as { reminder?: string | null }).reminder && (
         <p style={{ ...row, margin: 0 }}>
           <BellRing className="h-4 w-4 shrink-0" style={{ marginTop: 2 }} />
-          <span>Reminder: {REMINDER_OPTIONS.find((o) => o.value === (ev as { reminder?: string | null }).reminder)?.label.toLowerCase() ?? "set"}</span>
+          <span>
+            Reminder: {REMINDER_OPTIONS.find((o) => o.value === (ev as { reminder?: string | null }).reminder)?.label.toLowerCase() ?? "set"}
+            {(ev as { source_type?: string | null }).source_type === "skill" && role !== "WC" && ", to you and your Watch Commander"}
+          </span>
         </p>
       )}
       {(task || insp) && (

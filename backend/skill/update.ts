@@ -6,6 +6,7 @@ import { logActivity } from "../logging/logger";
 import { syncQualificationsFromSkills } from "../lib/qualifications";
 import type { UpdateSkillRenewalRequest, SkillRenewal } from "./types";
 import { DRIVING_SKILL_MESSAGE, isDrivingSkill } from "../lib/driving";
+import { syncSkillReminders } from "../lib/skillReminders";
 
 interface UpdateSkillRenewalParams {
   id: number;
@@ -106,6 +107,8 @@ export const update = api(
     }
     // Renaming a skill can tick or untick a crewing qualification.
     if (updates.skill_name !== undefined) await syncQualificationsFromSkills(dbSkill.profile_id);
+    // Its reminder on their calendar moves, changes its name or comes off.
+    await syncSkillReminders(dbSkill.profile_id);
 
     await logActivity({
       user_id: auth.userID,

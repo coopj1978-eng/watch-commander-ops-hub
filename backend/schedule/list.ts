@@ -232,7 +232,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
             ...dayOnly(t.training_date),
             what: trainingTitle(t.training_type, t.topic),
             crew: attendeesByTraining.get(t.id) ?? [],
-            link: "/training",
+            link: `/training?watch=${encodeURIComponent(t.watch)}`,
           });
         }
       }

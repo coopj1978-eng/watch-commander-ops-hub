@@ -3,7 +3,7 @@ import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { requireRole } from "../auth/rbac";
 import { logActivity } from "../logging/logger";
-import { loadHandovers, nextShiftFor, saveHandoverItems } from "./items";
+import { loadHandovers, nextWatchFor, saveHandoverItems } from "./items";
 import type { CreateHandoverRequest, Handover } from "./types";
 
 export const create = api<CreateHandoverRequest, Handover>(
@@ -21,7 +21,7 @@ export const create = api<CreateHandoverRequest, Handover>(
     }
     const shiftType = req.shift_type || "Day";
     // Who it's for: the watch on the next shift, from the rota.
-    const nextWatch = nextShiftFor(req.shift_date, shiftType).watch;
+    const nextWatch = nextWatchFor(req.shift_date, shiftType);
 
     const row = await db.queryRow<{ id: number }>`
       INSERT INTO handovers (
@@ -47,11 +47,7 @@ export const create = api<CreateHandoverRequest, Handover>(
       throw APIError.internal("failed to create handover");
     }
 
-    await saveHandoverItems(
-      { id: row.id, watch: req.watch, shift_type: shiftType, shift_date: req.shift_date },
-      req.items,
-      auth.userID
-    );
+    await saveHandoverItems(row.id, req.items);
 
     await logActivity({
       user_id: auth.userID,

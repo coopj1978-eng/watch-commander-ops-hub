@@ -299,7 +299,7 @@ export function WCAlertBanner() {
       Icon:  Flame,
       label: hydrantFaults === 1 ? "Hydrant fault to report" : "Hydrant faults to report",
       count: hydrantFaults,
-      href:  "/hydrants",
+      href:  "/hydrants?show=faults",
     });
   }
 
@@ -312,7 +312,7 @@ export function WCAlertBanner() {
       Icon:  ClipboardCheck,
       label: overdueTasks === 1 ? "Overdue task" : "Overdue tasks",
       count: overdueTasks,
-      href:  "/tasks",
+      href:  "/tasks?overdue=1",
     });
   }
 

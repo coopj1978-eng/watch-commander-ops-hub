@@ -1,4 +1,5 @@
 import db from "../db";
+import { syncSkillReminders } from "./skillReminders";
 
 /**
  * The crewing qualifications on a profile (the ticks on a person's Overview)
@@ -42,6 +43,7 @@ export async function syncSkillsFromQualifications(
       );
     }
   }
+  await syncSkillReminders(profileId);
 }
 
 /** A skill was added, renamed or removed: tick or untick the qualifications to match. */

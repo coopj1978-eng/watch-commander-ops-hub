@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/App";
 import { useBackend } from "@/lib/rbac";
-import { afterSending, changedNow, fromAccount, settingsKey, newest, readCopy, sendSoon, type Copy } from "@/lib/pageSettings";
+import type { PageSettingName } from "~backend/lib/pageSettings";
+import { afterSending, changedNow, fromAccount, keepUntilClosed, settingsKey, newest, readCopy, sendSoon, untilClosed, type Copy } from "@/lib/pageSettings";
 
 /** How long a page waits to hear how someone left it, on a device that has nothing of its own to open on. */
 const LONGEST_WAIT_MS = 2000;
@@ -14,7 +15,7 @@ const LONGEST_WAIT_MS = 2000;
  * the component, so it stays the same one). `link` is what the address itself
  * asks for: it wins for this visit, and isn't kept until something's changed.
  */
-export function usePageSettings<T>(name: string, read: (value: unknown) => T | null, link: T | null = null) {
+export function usePageSettings<T>(name: PageSettingName, read: (value: unknown) => T | null, link: T | null = null) {
   const backend = useBackend();
   const { user } = useAuth();
   const key = settingsKey(name, user?.id);
@@ -76,4 +77,13 @@ export function usePageSettings<T>(name: string, read: (value: unknown) => T | n
     return () => clearTimeout(timer);
   }, [ready]);
   return { value, keep, ready };
+}
+
+/** A search box: still filled in when you come back to the page, empty once the hub's been closed. `fresh` starts it empty, for a link that says what to show. */
+export function useKeptSearch(name: string, fresh = false) {
+  const { user } = useAuth();
+  const key = settingsKey(name, user?.id);
+  const [search, setSearch] = useState(() => (fresh ? "" : untilClosed(key)));
+  useEffect(() => keepUntilClosed(key, search), [key, search]);
+  return [search, setSearch] as const;
 }

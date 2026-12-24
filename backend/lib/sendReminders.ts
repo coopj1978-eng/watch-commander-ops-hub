@@ -7,7 +7,8 @@ import { reminderIsDue, reminderNote } from "./calendarReminders";
  * bell alert to whoever made the entry — the owner of a personal one. Each
  * is claimed before it's sent, so the 15-minute job and a bell refresh
  * running together never send it twice. `onlyUser` limits it to one person
- * (their bell refresh). Never throws; returns how many went.
+ * (their bell refresh). Never throws; returns how many went. A skill's
+ * reminder goes to more than one person: lib/skillReminders.ts sends those.
  */
 export async function sendDueReminders(now: Date = new Date(), onlyUser?: string): Promise<number> {
   let sent = 0;
@@ -20,6 +21,7 @@ export async function sendDueReminders(now: Date = new Date(), onlyUser?: string
               CASE WHEN calendar_visibility = 'personal' AND user_id IS NOT NULL THEN user_id ELSE created_by END AS recipient
        FROM calendar_events
        WHERE reminder IS NOT NULL AND reminded_at IS NULL AND cancelled_at IS NULL
+         AND source_type IS DISTINCT FROM 'skill'
          AND start_time < $1::timestamptz + INTERVAL '2 days'
          AND end_time > $1::timestamptz - INTERVAL '2 days'`,
       now

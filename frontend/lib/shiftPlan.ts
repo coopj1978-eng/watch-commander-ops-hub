@@ -41,7 +41,7 @@ export interface PlanParts {
   undated: PlanItem[];
   /** The shift's own station checks, routine and reference cards. */
   checks: PlanItem[];
-  /** Still to do from before it: jobs, checks and handover lines that carry on if they aren't done first. */
+  /** Still to do from before it: jobs and checks that carry on if they aren't done first. */
   before: PlanItem[];
 }
 
@@ -59,7 +59,7 @@ export function planParts(items: PlanItem[], shift: Pick<StripShift, "start">, o
     if (i.kind === "watch") {
       const place = jobPlace(i.due_at, shift);
       parts[place === "on" ? "jobs" : place].push(i);
-    } else if (i.carried || i.kind === "handover") {
+    } else if (i.carried) {
       parts.before.push(i);
     } else {
       parts.checks.push(i);

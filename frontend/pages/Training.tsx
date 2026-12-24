@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Calendar, CheckCircle2, ChevronDown, Plus, X } from "lucide-react";
 import { format, parseISO } from "date-fns";
@@ -10,7 +11,10 @@ import { refreshCalendar } from "@/lib/calendarQueries";
 import { didntLoad, type Asked } from "@/lib/loads";
 import { useUserRole } from "@/lib/rbac";
 import { TRAINING_TYPE_LABELS } from "@/lib/trainingTypes";
+import { usePageSettings } from "@/lib/usePageSettings";
 import { cn } from "@/lib/utils";
+import { planFor, tidyTrainingFilter, trainingFilterFromUrl } from "@/lib/watchFilters";
+import { WATCHES, watchNamed, type Watch } from "@/lib/watches";
 import { useConfirm } from "@/components/ConfirmBox";
 import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
@@ -28,9 +32,6 @@ import { useToast } from "@/components/ui/use-toast";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
-type WatchName = (typeof WATCHES)[number];
-
 const PAGE_SIZE = 20;
 
 type Tab = "upcoming" | "history";
@@ -47,14 +48,26 @@ export default function Training() {
   const canEdit = role === "WC" || role === "CC";
 
   const [activeTab, setActiveTab] = useState<Tab>("upcoming");
-  const [watchFilter, setWatchFilter] = useState<WatchName | "">(
-    (user?.watch_unit as WatchName) || ""
-  );
+  // Whose training: as this person last left it, on any computer or phone, and
+  // their own watch's until they've picked. A link to a session (the calendar,
+  // a shift, Home) says whose it is: /training?watch=Blue.
+  const [params, setParams] = useSearchParams();
+  const [link] = useState(() => trainingFilterFromUrl(params));
+  const kept = usePageSettings("training", tidyTrainingFilter, link);
+  const watchFilter = kept.value?.watch ?? watchNamed(user?.watch_unit);
+  const [pickedNow, setPickedNow] = useState(!!link);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [logging, setLogging] = useState<TrainingRecord | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [upcomingLimit, setUpcomingLimit] = useState(PAGE_SIZE);
   const [historyLimit, setHistoryLimit] = useState(PAGE_SIZE);
+  const pickWatch = (watch: Watch | "") => {
+    setPickedNow(true);
+    kept.keep({ watch });
+    if (params.has("watch")) setParams((p) => { p.delete("watch"); return p; }, { replace: true });
+    setUpcomingLimit(PAGE_SIZE);
+    setHistoryLimit(PAGE_SIZE);
+  };
 
   // ── Queries ──────────────────────────────────────────────────────────────
 
@@ -67,6 +80,7 @@ export default function Training() {
         limit: upcomingLimit,
         offset: 0,
       }),
+    enabled: kept.ready,
     // "Show more" adds to what's there; another watch starts again.
     placeholderData: (was, before) => (before?.queryKey[2] === watchFilter ? was : undefined),
   });
@@ -79,6 +93,7 @@ export default function Training() {
         limit: historyLimit,
         offset: 0,
       }),
+    enabled: kept.ready,
     placeholderData: (was, before) => (before?.queryKey[2] === watchFilter ? was : undefined),
     // The list only filters by one status, so the planned ones come out here.
     // "more" is about what's still on the server, planned or not.
@@ -136,16 +151,8 @@ export default function Training() {
 
       {/* ── Watch filter ────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Watch">
-        {(["", ...WATCHES] as (WatchName | "")[]).map((w) => (
-          <Chip
-            key={w || "all"}
-            on={watchFilter === w}
-            onClick={() => {
-              setWatchFilter(w);
-              setUpcomingLimit(PAGE_SIZE);
-              setHistoryLimit(PAGE_SIZE);
-            }}
-          >
+        {(["", ...WATCHES] as const).map((w) => (
+          <Chip key={w || "all"} on={kept.ready && watchFilter === w} onClick={() => pickWatch(w)}>
             {w && <WatchDot watch={w} size="sm" />}
             {w || "All watches"}
           </Chip>
@@ -183,7 +190,7 @@ export default function Training() {
       <ScheduleTrainingDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
-        watch={watchFilter || user?.watch_unit || ""}
+        watch={planFor(user?.watch_unit, watchFilter, pickedNow)}
       />
 
       <LogTrainingDialog session={logging} onClose={() => setLogging(null)} />

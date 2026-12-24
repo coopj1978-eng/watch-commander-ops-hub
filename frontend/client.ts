@@ -2679,28 +2679,29 @@ export namespace h4h {
 }
 
 export namespace handover {
-    /** One line of a handover: "action" = needs doing (a board card), "info" = for info. */
+    /** One line of a handover: "action" = needs doing, "info" = for info. Both stay on the handover. */
     export interface HandoverItem {
         id?: number
         kind: "action" | "info"
         tag?: string
         text: string
+        /** Info only: kept at the top of the handover notes for every watch until this day. */
         "show_until"?: string
-        "task_id"?: number
-        "task_status"?: string
+        /** Finished while "action" lines were cards on the shift board (until Dec 2026), and by whom. */
+        done?: boolean
         "done_by_name"?: string
-        "done_at"?: string
     }
 
-    /** Info lines a watch should see on its board. */
-    export interface BoardNote {
+    /** A line kept up for every watch until a date, and whose handover it's from. */
+    export interface StandingLine extends HandoverItem {
         "handover_id": number
         "from_watch": string
-        "shift_type": string
-        "shift_date": string
-        "written_by_name"?: string
-        unread: boolean
-        items: HandoverItem[]
+    }
+
+    export interface HandoverNews {
+        /** Handovers for this watch that nobody on it has marked read, newest first. They drop off after two weeks. */
+        unread: number[]
+        standing: StandingLine[]
     }
 
     export interface CreateHandoverRequest {
@@ -2776,18 +2777,18 @@ export namespace handover {
             this.getLatest = this.getLatest.bind(this)
             this.list = this.list.bind(this)
             this.update = this.update.bind(this)
-            this.boardNotes = this.boardNotes.bind(this)
+            this.forWatch = this.forWatch.bind(this)
             this.markRead = this.markRead.bind(this)
         }
 
-        public async boardNotes(params: { watch: string }): Promise<{ notes: BoardNote[] }> {
+        public async forWatch(params: { watch?: string }): Promise<HandoverNews> {
             const query = makeRecord<string, string | string[]>({ watch: params.watch })
             const resp = await this.baseClient.callTypedAPI("GET", `/handovers/notes`, undefined, {query})
-            return await resp.json() as { notes: BoardNote[] }
+            return await resp.json() as HandoverNews
         }
 
-        public async markRead(id: number, params: { watch: string }): Promise<{ ok: boolean }> {
-            const resp = await this.baseClient.callTypedAPI("POST", `/handovers/${encodeURIComponent(id)}/read`, JSON.stringify(params))
+        public async markRead(id: number): Promise<{ ok: boolean }> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/handovers/${encodeURIComponent(id)}/read`)
             return await resp.json() as { ok: boolean }
         }
 
@@ -5318,8 +5319,7 @@ export namespace task {
     }
 
     export interface ShiftTask extends Task {
-        kind: "check" | "handover" | "watch" | "calendar"
-        "handover_from"?: string
+        kind: "check" | "watch" | "calendar"
         "check_freq"?: string
         "routine_slot"?: string
         "routine_rule"?: string
@@ -5354,7 +5354,7 @@ export namespace task {
 
     /** One line of a shift's plan (task/shift.ts shiftPlan). */
     export interface PlanItem {
-        kind: "check" | "routine" | "reference" | "watch" | "handover"
+        kind: "check" | "routine" | "reference" | "watch"
         title: string
         /** A made card's status, or "Coming" for one still to come up. */
         status: string

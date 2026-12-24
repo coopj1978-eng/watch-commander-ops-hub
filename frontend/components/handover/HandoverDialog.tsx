@@ -32,9 +32,9 @@ export const OLD_BOXES = [
   ["staff_notes", "Staff notes"],
 ] as const;
 
-/** A handover's jobs are cards on the board, and its notes are on Home and Tasks too. */
+/** The notes, and what says there's one to read. */
 export function refreshHandovers(queryClient: QueryClient) {
-  for (const key of ["handovers", "handover-notes", "tasks"]) queryClient.invalidateQueries({ queryKey: [key] });
+  for (const key of ["handovers", "handover-notes"]) queryClient.invalidateQueries({ queryKey: [key] });
 }
 
 export const shiftWords = (h: { shift_date: string; shift_type: string }, day = "EEE d MMM") =>
@@ -117,7 +117,7 @@ function HandoverForm({ note, onChanged, onLeave, onDone }: {
       : backend.handover.create({ watch: shift.watch, shift_type: shift.shift_type, shift_date: shift.shift_date, general_notes: notes.general_notes || undefined, items }),
     onSuccess: () => {
       refreshHandovers(queryClient);
-      toast({ title: "Handover saved", description: items.some((i) => i.kind === "action" && i.task_status !== "Done") ? "What needs doing is on the board." : undefined });
+      toast({ title: "Handover saved", description: !note && forWatch ? `${forWatch} Watch will see on Home that it's there to read.` : undefined });
       onDone();
     },
     onError: (e: Error) => toast({ title: "The handover wasn't saved", description: e.message, variant: "destructive" }),
@@ -148,7 +148,7 @@ function HandoverForm({ note, onChanged, onLeave, onDone }: {
               </div>
             </>
           )}
-          <HandoverLines lines={lines} onChange={setLines} forWatch={forWatch} />
+          <HandoverLines lines={lines} onChange={setLines} />
           <Field label="Anything else" optional>
             <Textarea rows={2} placeholder="A longer note, if one's needed" value={notes.general_notes} onChange={write("general_notes")} />
           </Field>

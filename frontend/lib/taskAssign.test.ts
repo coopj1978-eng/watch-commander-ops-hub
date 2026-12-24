@@ -51,7 +51,7 @@ describe("whether giving a task to yourself keeps it to yourself", () => {
 
   it("doesn't for a job somebody else put up, or the watch's own work", () => {
     expect(mineAlone({ assigned_by: "marge" }, "john")).toBe(false);
-    expect(mineAlone({ assigned_by: "john", source_type: "handover" }, "john")).toBe(false);
+    expect(mineAlone({ assigned_by: "john", source_type: "template" }, "john")).toBe(false);
     expect(mineAlone({ assigned_by: "john", source_type: "station_event", calendar_event_id: 201 }, "john")).toBe(false);
     expect(mineAlone({ assigned_by: "john" }, undefined)).toBe(false);
   });

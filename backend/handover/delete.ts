@@ -28,7 +28,7 @@ export const deleteHandover = api<DeleteHandoverRequest, DeleteHandoverResponse>
       throw APIError.permissionDenied("only the author or a Watch Commander can delete this handover");
     }
 
-    // Its "needs doing" cards come off the board too (finished ones stay on record).
+    // Until Dec 2026 its "needs doing" lines were cards: an unfinished one goes with it.
     await db.exec`
       DELETE FROM tasks
       WHERE status <> 'Done' AND id IN (SELECT task_id FROM handover_items WHERE handover_id = ${id})

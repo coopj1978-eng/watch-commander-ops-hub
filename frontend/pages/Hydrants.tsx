@@ -2,7 +2,7 @@ import { ReferenceHolder } from "@/components/references/ReferenceHolder";
 import { useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Mail, MoreHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Mail, MoreHorizontal, SearchX, Upload } from "lucide-react";
 import backend from "@/lib/backend";
 import type { hydrants } from "@/client";
 import { useAuth } from "@/App";
@@ -12,10 +12,13 @@ import { invalidateTargetViews } from "@/lib/targetsCache";
 import { pace as paceOf } from "@/lib/quarters";
 import { readHydrantWorkbooks } from "@/lib/hydrantWorkbook";
 import { ACTION_CODES, INSPECTION_CODES, NEEDS_COMMENT, isFault } from "@/lib/hydrantCodes";
+import { useKeptSearch, usePageSettings } from "@/lib/usePageSettings";
+import { hydrantFilterFromUrl, tidyHydrantFilter, type HydrantFilter } from "@/lib/watchFilters";
+import { WATCHES, watchNamed } from "@/lib/watches";
 import { DidntLoad } from "@/components/DidntLoad";
+import { EmptyState } from "@/components/EmptyState";
 import { HydrantReport } from "@/components/hydrants/HydrantReport";
 import { BAR_COLOUR, PaceLines, PacePill } from "@/components/targets/TargetParts";
-import { STATION_WATCHES } from "@/components/targets/StationComparison";
 import { WatchDot } from "@/components/WatchBadge";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -34,11 +37,12 @@ import {
 // secured, no trip hazard); the drop-downs change it when something's wrong.
 // Anything not fully functional shows red and goes in the fault report that's
 // emailed away (components/hydrants/HydrantReport.tsx).
-// The year and watch live in the URL (?year=2026&watch=Blue).
+// The year and watch live in the URL (?year=2026&watch=Blue), and it opens on
+// this year and your own watch's route. What's shown of it (all, to do, done
+// or faults) is as you last left it (lib/watchFilters).
 
 type RouteHydrant = hydrants.RouteHydrant;
 type Inspection = hydrants.HydrantInspection;
-type Filter = "all" | "todo" | "done" | "faults";
 const FILTERS = [{ value: "all", label: "All" }, { value: "todo", label: "To do" }, { value: "done", label: "Done" }, { value: "faults", label: "Faults" }] as const;
 
 const FIRST_YEAR = 2019;
@@ -62,10 +66,12 @@ export default function Hydrants() {
   const [params, setParams] = useSearchParams();
   const ownWatch = user?.watch_unit ?? "";
   const isManager = user?.role === "WC" || user?.role === "CC";
-  const watch = (STATION_WATCHES as readonly string[]).find((w) => w === params.get("watch")) ?? ownWatch;
+  const [link] = useState(() => hydrantFilterFromUrl(params));
+  const kept = usePageSettings("hydrants", tidyHydrantFilter, link);
+  const { show: filter, watch: lastPicked }: HydrantFilter = kept.value ?? { show: "all", watch: "" };
+  const watch = watchNamed(params.get("watch")) || ownWatch || lastPicked;
   const year = Math.min(Math.max(Number(params.get("year")) || thisYear(), FIRST_YEAR), thisYear() + 1);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useKeptSearch("hydrants-search", !!link);
   // A finished route starts folded away, so what's left is what you see. It's
   // worked out once per route sheet, so ticking the last one doesn't shut it.
   const [flipped, setFlipped] = useState<Set<string>>(new Set());
@@ -79,6 +85,13 @@ export default function Hydrants() {
     const y = next.year ?? year;
     if (y !== thisYear()) p.set("year", String(y)); else p.delete("year");
     setParams(p, { replace: true });
+    const picked = watchNamed(next.watch);
+    if (picked && !ownWatch) kept.keep({ show: filter, watch: picked });
+  };
+  const setFilter = (show: HydrantFilter["show"]) => {
+    kept.keep({ show, watch: lastPicked });
+    if (params.has("show")) setParams((p) => { p.delete("show"); return p; }, { replace: true });
+    setFlipped(new Set());
   };
 
   const key = ["hydrants", "route", watch, year];
@@ -87,7 +100,7 @@ export default function Hydrants() {
     queryFn: () => backend.hydrants.getHydrantRoute({ watch: watch || undefined, year }),
     enabled: !!watch,
   });
-  const data = routeQ.data;
+  const data = kept.ready ? routeQ.data : undefined;
 
   // ── Saving: optimistic, so a tick lands at once on the street ──────────
   const patchCache = (id: number, inspection: Inspection | null) =>
@@ -219,7 +232,6 @@ export default function Hydrants() {
   const p = paceOf(done, total, yp.elapsed, yp.phase);
   const notInUse = (data?.routes ?? []).reduce((n, r) => n + r.hydrants.filter((h) => !h.in_use).length, 0);
   const canEdit = !!data?.can_edit && year <= thisYear();
-  const otherWatch = watch !== ownWatch;
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
@@ -239,17 +251,17 @@ export default function Hydrants() {
             label="Watch"
             value={watch || null}
             onChange={(w) => select({ watch: w })}
-            options={STATION_WATCHES.map((w) => ({ value: w, label: <><WatchDot watch={w} size="sm" className="mr-1.5 max-sm:hidden" />{w}</> }))}
+            options={WATCHES.map((w) => ({ value: w, label: <><WatchDot watch={w} size="sm" className="mr-1.5 max-sm:hidden" />{w}</> }))}
             className="w-full sm:w-[25rem]"
           />
         }
       >
-        {watch ? `${watch} Watch's route` : "No watch set"}{data && `, year ${data.cycle_year} of the 15-year rota`}.
+        {!watch && !kept.ready ? "Loading…" : <>{watch ? `${watch} Watch's route` : "No watch set"}{data && `, year ${data.cycle_year} of the 15-year rota`}.</>}
       </PageHeader>
 
       {/* ── This year's route and progress ─────────────────────────────── */}
       <section className="rounded-2xl border border-border/70 bg-card shadow-card p-4 sm:p-5">
-        {!watch ? (
+        {!watch && kept.ready ? (
           <p className="text-sm text-muted-foreground">Pick a watch above to see its route.</p>
         ) : didntLoad(routeQ) ? (
           <DidntLoad what="The hydrant route" of={routeQ} />
@@ -272,7 +284,7 @@ export default function Hydrants() {
               <div className="min-w-0">
                 <div className="font-semibold">{data.label}</div>
                 <div className="text-xs text-muted-foreground">
-                  {watch} Watch's route for {year}{otherWatch && ", to look at only"}
+                  {watch} Watch's route for {year}{!data.can_edit && ", to look at only"}
                 </div>
                 <ReferenceHolder refNo={2} className="mt-1.5" />
               </div>
@@ -293,7 +305,7 @@ export default function Hydrants() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {data.faults > 0 && (
                   <>
-                    <button type="button" onClick={() => { setFilter("faults"); setFlipped(new Set()); }} className="tap inline-flex items-center gap-1.5 text-sm font-medium text-destructive underline-offset-4 hover:underline">
+                    <button type="button" onClick={() => setFilter("faults")} className="tap inline-flex items-center gap-1.5 text-sm font-medium text-destructive underline-offset-4 hover:underline">
                       <AlertTriangle className="h-4 w-4" aria-hidden="true" /> {data.faults} not fully functional
                     </button>
                     <Button variant={data.to_report > 0 ? "default" : "outline"} size="sm" onClick={() => setReportOpen(true)}>
@@ -313,7 +325,7 @@ export default function Hydrants() {
           {/* ── Search and filter ──────────────────────────────────────── */}
           <div className="flex flex-wrap items-center gap-2">
             <SearchField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Street, location or ID" aria-label="Search hydrants" className="min-w-[200px] flex-1" />
-            <Segmented label="Show" className="w-full sm:w-[320px]" value={filter} onChange={(k) => { setFilter(k); setFlipped(new Set()); }} options={FILTERS} />
+            <Segmented label="Show" className="w-full sm:w-[320px]" value={filter} onChange={setFilter} options={FILTERS} />
           </div>
 
           {/* ── The routes ─────────────────────────────────────────────── */}
@@ -322,7 +334,7 @@ export default function Hydrants() {
               const live = r.hydrants.filter((h) => h.in_use);
               const rDone = live.filter((h) => h.inspection).length;
               const open = isOpen(r.route);
-              if (r.shown.length === 0 && (q || filter !== "all")) return null;
+              if (r.shown.length === 0 && looking) return null;
               return (
                 <section key={r.route} className="rounded-2xl border border-border/70 bg-card shadow-card">
                   <button
@@ -357,6 +369,14 @@ export default function Hydrants() {
                 </section>
               );
             })}
+            {looking && routes.every((r) => r.shown.length === 0) && (
+              <EmptyState
+                icon={SearchX}
+                title={q ? `Nothing matches "${search.trim()}"` : { all: "", todo: "Nothing left to do", done: "Nothing done yet", faults: "No faults" }[filter]}
+                description={q && filter !== "all" ? `Only looking in ${FILTERS.find((f) => f.value === filter)?.label}.` : undefined}
+                action={<Button variant="outline" onClick={() => { setSearch(""); setFilter("all"); }}>Show the whole route</Button>}
+              />
+            )}
           </div>
           {reportOpen && data && (
             <HydrantReport open={reportOpen} onOpenChange={setReportOpen} data={data} canMark={isManager} />

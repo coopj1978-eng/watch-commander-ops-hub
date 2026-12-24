@@ -10,8 +10,8 @@ export const update = api<UpdateHandoverRequest, Handover>(
   async (req) => {
     const auth = getAuthData()!;
 
-    const existing = await db.queryRow<{ id: number; written_by_user_id: string; watch: string; shift_type: "Day" | "Night"; shift_date: Date | string }>`
-      SELECT id, written_by_user_id, watch, shift_type, shift_date FROM handovers WHERE id = ${req.id}
+    const existing = await db.queryRow<{ id: number; written_by_user_id: string }>`
+      SELECT id, written_by_user_id FROM handovers WHERE id = ${req.id}
     `;
 
     if (!existing) {
@@ -38,14 +38,7 @@ export const update = api<UpdateHandoverRequest, Handover>(
       throw APIError.internal("failed to update handover");
     }
 
-    if (req.items !== undefined) {
-      const shiftDate = existing.shift_date instanceof Date ? existing.shift_date.toISOString().slice(0, 10) : String(existing.shift_date).slice(0, 10);
-      await saveHandoverItems(
-        { id: existing.id, watch: existing.watch, shift_type: existing.shift_type, shift_date: shiftDate },
-        req.items,
-        auth.userID
-      );
-    }
+    if (req.items !== undefined) await saveHandoverItems(existing.id, req.items);
 
     await logActivity({
       user_id: auth.userID,

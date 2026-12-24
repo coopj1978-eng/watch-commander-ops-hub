@@ -1,10 +1,10 @@
 import { dueDayDiff } from "@/lib/taskDue";
-import { useState } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Check, ChevronDown, Repeat, Search, ListTodo, SearchX } from "lucide-react";
 import { LabelTag, OnlyYouTag, PRIORITIES, describeRRule, priorityKey, priorityLabel } from "@/lib/taskUi";
-import type { Task, TaskStatus, TaskPriority } from "~backend/task/types";
+import { NO_LIST_FILTERS, showsInList, type ListFilters } from "@/lib/taskFilters";
+import type { Task, TaskStatus } from "~backend/task/types";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -12,9 +12,11 @@ interface TaskListProps {
   tasks: Task[];
   isLoading?: boolean;
   onTaskClick?: (task: Task) => void;
+  filters: ListFilters;
+  onFilters: (filters: ListFilters) => void;
+  search: string;
+  onSearch: (search: string) => void;
 }
-
-type DueFilter = "all" | "overdue" | "today" | "week" | "month";
 
 // Desktop table columns (Claude Design "List view"): title takes the slack.
 const COLS = "minmax(0, 2.6fr) 130px 110px 120px 120px 180px";
@@ -24,13 +26,13 @@ const STATUS_OPTIONS = [
   { value: "InProgress", label: "In Progress" },
   { value: "Blocked", label: "Blocked" },
   { value: "Done", label: "Done" },
-];
+] as const;
 const DUE_OPTIONS = [
   { value: "overdue", label: "Overdue" },
   { value: "today", label: "Due today" },
   { value: "week", label: "Due this week" },
   { value: "month", label: "Due this month" },
-];
+] as const;
 
 type Tone = { bg: string; fg: string };
 const MUTED: Tone = { bg: "var(--cal-surface-2)", fg: "var(--cal-ink-2)" };
@@ -87,21 +89,21 @@ function RecurIcon({ rrule }: { rrule?: string }) {
 }
 
 /** A filter drop-down: pill button that turns brand-tinted once a value is picked. */
-function FilterSelect({
+function FilterSelect<T extends string>({
   id, label, value, onChange, options, allLabel, shortLabel,
 }: {
   id: string;
   label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
+  value: T | "all";
+  onChange: (value: T | "all") => void;
+  options: readonly { value: T; label: string }[];
   allLabel: string;
   shortLabel: string;
 }) {
   const active = value !== "all";
   const current = options.find((o) => o.value === value)?.label ?? value;
   return (
-    <SelectPrimitive.Root value={value} onValueChange={onChange}>
+    <SelectPrimitive.Root value={value} onValueChange={(v) => onChange(v as T | "all")}>
       <SelectPrimitive.Trigger
         id={id}
         aria-label={label}
@@ -147,37 +149,9 @@ function FilterSelect({
   );
 }
 
-export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
-  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | "all">("all");
-  const [dueFilter, setDueFilter] = useState<DueFilter>("all");
-
-  const filteredTasks = tasks.filter((task) => {
-    if (searchQuery && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-
-    if (statusFilter !== "all" && task.status !== statusFilter) {
-      return false;
-    }
-
-    if (priorityFilter !== "all" && task.priority !== priorityFilter) {
-      return false;
-    }
-
-
-    if (dueFilter !== "all" && task.due_at) {
-      const diffDays = dueDayDiff(new Date(task.due_at));
-
-      if (dueFilter === "overdue" && diffDays >= 0) return false;
-      if (dueFilter === "today" && diffDays !== 0) return false;
-      if (dueFilter === "week" && (diffDays < 0 || diffDays > 7)) return false;
-      if (dueFilter === "month" && (diffDays < 0 || diffDays > 30)) return false;
-    }
-
-    return true;
-  });
+export default function TaskList({ tasks, isLoading, onTaskClick, filters, onFilters, search, onSearch }: TaskListProps) {
+  const change = (to: Partial<ListFilters>) => onFilters({ ...filters, ...to });
+  const filteredTasks = tasks.filter((task) => showsInList(task, filters, search));
 
   const statusLabels: Record<TaskStatus, string> = {
     NotStarted: "Not Started",
@@ -186,16 +160,8 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
     Done: "Done",
   };
 
-  const hasActiveFilters = Boolean(
-    searchQuery || statusFilter !== "all" || priorityFilter !== "all" || dueFilter !== "all"
-  );
-
-  const clearFilters = () => {
-    setSearchQuery("");
-    setStatusFilter("all");
-    setPriorityFilter("all");
-    setDueFilter("all");
-  };
+  const hasActiveFilters = !!search.trim() || Object.values(filters).some((picked) => picked !== "all");
+  const clearFilters = () => { onSearch(""); onFilters(NO_LIST_FILTERS); };
 
   const checklistCount = (task: Task) => {
     if (!task.checklist || task.checklist.length === 0) return null;
@@ -225,8 +191,8 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
             id="search"
             aria-label="Search tasks"
             placeholder="Search tasks…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
             className="text-base placeholder:text-(--cal-muted) md:text-sm"
             style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", fontFamily: "inherit", color: "var(--cal-ink)", outline: "none" }}
           />
@@ -236,21 +202,21 @@ export default function TaskList({ tasks, isLoading, onTaskClick }: TaskListProp
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:contents [&::-webkit-scrollbar]:hidden">
           <FilterSelect
             id="status-filter" label="Status" shortLabel="Status" allLabel="All statuses"
-            value={statusFilter} onChange={(v) => setStatusFilter(v as TaskStatus | "all")} options={STATUS_OPTIONS}
+            value={filters.status} onChange={(status) => change({ status })} options={STATUS_OPTIONS}
           />
           <FilterSelect
             id="priority-filter" label="Priority" shortLabel="Priority" allLabel="All priorities"
-            value={priorityFilter} onChange={(v) => setPriorityFilter(v as TaskPriority | "all")} options={PRIORITIES}
+            value={filters.priority} onChange={(priority) => change({ priority })} options={PRIORITIES}
           />
           <FilterSelect
             id="due-filter" label="Due date" shortLabel="Due" allLabel="All due dates"
-            value={dueFilter} onChange={(v) => setDueFilter(v as DueFilter)} options={DUE_OPTIONS}
+            value={filters.due} onChange={(due) => change({ due })} options={DUE_OPTIONS}
           />
         </div>
 
         {/* Count + Clear. Desktop always shows Clear (disabled until a filter is set); phones only when filtering. */}
         <div className={hasActiveFilters ? "flex items-center justify-between gap-2 md:contents" : "hidden md:contents"}>
-          {hasActiveFilters && (
+          {hasActiveFilters && !isLoading && (
             <span aria-live="polite" style={{ fontSize: 13, color: "var(--cal-muted)", padding: "0 2px" }}>
               Showing <span className="cal-mono">{filteredTasks.length}</span> of <span className="cal-mono">{tasks.length}</span> tasks
             </span>

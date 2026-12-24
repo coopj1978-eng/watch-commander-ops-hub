@@ -50,6 +50,7 @@ import { DriverPathway } from "@/components/profile/DriverPathway";
 import { RecordHistory } from "@/components/profile/RecordHistory";
 import { OffboardingWizard } from "@/components/OffboardingWizard";
 import { ProfileNotes } from "@/components/profile/ProfileNotes";
+import { refreshCalendar } from "@/lib/calendarQueries";
 import { didntLoad, useRefusal, type Asked } from "@/lib/loads";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { PageTabs } from "@/components/PageTabs";
@@ -239,6 +240,7 @@ export default function ProfileDetail() {
       queryClient.invalidateQueries({ queryKey: ["skill-renewals"] });
       queryClient.invalidateQueries({ queryKey: ["people"] });
       queryClient.invalidateQueries({ queryKey: ["profile-history"] });
+      refreshCalendar(queryClient); // a skill taken off here takes its reminder with it
       toast({ title: "Saved" });
       if (whose.userId !== userId) return;
       setEditing(null);
@@ -804,7 +806,7 @@ export default function ProfileDetail() {
       )}
 
       {/* ── Skills ───────────────────────────────────────────────────────── */}
-      {tab === "skills" && profile && <SkillsTab key={userId} profileId={profile.id} userId={userId} />}
+      {tab === "skills" && profile && <SkillsTab key={userId} profileId={profile.id} whose={{ own: isViewingOwnProfile, wc: user?.role === "WC" }} />}
 
       {/* ── Notes & 1:1s (WC/CC; each note is private to whoever wrote it) ── */}
       {tab === "notes" && isManager && profile && (

@@ -19,8 +19,8 @@ export interface Assignee {
 /**
  * Whether giving this task to yourself keeps it to yourself (John, Dec 2026):
  * only a task you typed in. A job somebody else put up, and the watch's own
- * work (checks, handover lines, calendar and inspection tasks), stays on the
- * board for everyone, whoever's name is on it. The same rule as the server's
+ * work (checks, calendar and inspection tasks), stays on the board for
+ * everyone, whoever's name is on it. The same rule as the server's
  * lib/taskPrivacy, which decides.
  */
 export function mineAlone(

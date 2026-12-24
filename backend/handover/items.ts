@@ -1,80 +1,43 @@
-import { api, Query } from "encore.dev/api";
+import { api, APIError, Query } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { shiftSlot, slotAfter, ukParts, watchForSlot } from "../lib/shiftRota";
 import type { Handover, HandoverItem, ShiftType } from "./types";
 
-// Handover items (Oct 2026) — see types.ts. "action" items are station cards
-// on the shift board (tasks.source_type = 'handover', no watch) so whoever is
-// on duty sees them until someone does them; "info" items show on the next
-// watch's board until they mark the handover read, or to every watch until
-// show_until.
+// A handover's lines (types.ts) stay on the handover: John, Dec 2026, "this
+// should stay on the handover only as a quick note for the next watch". Until
+// then a "needs doing" line was a card on the shift board too, and showed on
+// every shift ahead until somebody did it. One finished in those days still
+// has its task, for who did it; lib/taskPrivacy keeps such a card off every list.
 
 const isoDate = (d: Date | string) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 const isoTime = (d: Date | string | null | undefined) => (d == null ? undefined : d instanceof Date ? d.toISOString() : String(d));
 
-/** The shift after a handover's shift, and the watch working it. */
-export function nextShiftFor(shiftDate: string, shiftType: ShiftType) {
-  const slot = slotAfter(shiftSlot(shiftDate, shiftType === "Night" ? "night" : "day"));
-  return { slot, watch: watchForSlot(slot)?.watch ?? null };
+/** Who a handover is for: the watch on the shift straight after it, from the rota. */
+export function nextWatchFor(shiftDate: string, shiftType: ShiftType): string | null {
+  return watchForSlot(slotAfter(shiftSlot(shiftDate, shiftType === "Night" ? "night" : "day")))?.watch ?? null;
 }
 
-interface HandoverRef { id: number; watch: string; shift_type: ShiftType; shift_date: string }
-
-/** Make a handover's items match `items`: add, change and remove — keeping their board cards in step. */
-export async function saveHandoverItems(h: HandoverRef, items: HandoverItem[] | undefined, userId: string): Promise<void> {
+/** Make a handover's lines match `items`: add, change and remove. */
+export async function saveHandoverItems(handoverId: number, items: HandoverItem[] | undefined): Promise<void> {
   const wanted = (items ?? [])
     .map((i) => ({ ...i, text: (i.text ?? "").trim() }))
     .filter((i) => i.text && (i.kind === "action" || i.kind === "info"));
-  const existing = await db.rawQueryAll<{ id: number; task_id: number | null }>(
-    `SELECT id, task_id FROM handover_items WHERE handover_id = $1`, h.id
-  );
-  const due = nextShiftFor(h.shift_date, h.shift_type).slot.start;
-  const label = `Handover from ${h.watch} Watch · ${h.shift_type} ${h.shift_date}`;
+  const there = await db.rawQueryAll<{ id: number }>(`SELECT id FROM handover_items WHERE handover_id = $1`, handoverId);
+  const ids = new Set(there.map((r) => Number(r.id)));
+  const kept = wanted.map((w) => Number(w.id)).filter((id) => ids.has(id));
+  await db.rawExec(`DELETE FROM handover_items WHERE handover_id = $1 AND NOT (id = ANY($2::bigint[]))`, handoverId, kept);
 
-  // Removed lines: their open card goes too (a finished one stays on record).
-  const keep = new Set(wanted.filter((w) => w.id).map((w) => Number(w.id)));
-  for (const e of existing) {
-    if (keep.has(Number(e.id))) continue;
-    if (e.task_id) await db.rawExec(`DELETE FROM tasks WHERE id = $1 AND status <> 'Done'`, e.task_id);
-    await db.rawExec(`DELETE FROM handover_items WHERE id = $1`, e.id);
-  }
-
-  let position = 0;
-  for (const w of wanted) {
-    const prev = w.id ? existing.find((e) => Number(e.id) === Number(w.id)) : undefined;
-    let taskId = prev?.task_id ?? null;
-    if (w.kind === "action") {
-      if (taskId) {
-        await db.rawExec(`UPDATE tasks SET title = $1, updated_at = NOW() WHERE id = $2 AND status <> 'Done'`, w.text, taskId);
-      } else {
-        const task = await db.rawQueryRow<{ id: number }>(
-          `INSERT INTO tasks (title, description, category, assigned_by, priority, status, watch_unit, source_type, due_at)
-           VALUES ($1, $2, 'Other', $3, 'Med', 'NotStarted', NULL, 'handover', $4)
-           RETURNING id`,
-          w.text, label, userId, due
-        );
-        taskId = task?.id ?? null;
-      }
-    } else if (taskId) {
-      await db.rawExec(`DELETE FROM tasks WHERE id = $1 AND status <> 'Done'`, taskId);
-      taskId = null;
-    }
-    const showUntil = w.kind === "info" && w.show_until ? w.show_until : null;
-    const tag = w.tag?.trim() || null;
-    if (prev) {
-      await db.rawExec(
-        `UPDATE handover_items SET kind = $1, tag = $2, text = $3, show_until = $4::date, task_id = $5, position = $6 WHERE id = $7`,
-        w.kind, tag, w.text, showUntil, taskId, position, prev.id
-      );
+  for (const [position, w] of wanted.entries()) {
+    const line = [w.kind, w.tag?.trim() || null, w.text, w.kind === "info" && w.show_until ? w.show_until : null, position];
+    if (ids.has(Number(w.id))) {
+      await db.rawExec(`UPDATE handover_items SET kind = $1, tag = $2, text = $3, show_until = $4::date, position = $5 WHERE id = $6`, ...line, w.id!);
     } else {
       await db.rawExec(
-        `INSERT INTO handover_items (handover_id, kind, tag, text, show_until, task_id, position)
-         VALUES ($1, $2, $3, $4, $5::date, $6, $7)`,
-        h.id, w.kind, tag, w.text, showUntil, taskId, position
+        `INSERT INTO handover_items (kind, tag, text, show_until, position, handover_id) VALUES ($1, $2, $3, $4::date, $5, $6)`,
+        ...line, handoverId
       );
     }
-    position++;
   }
 }
 
@@ -82,10 +45,9 @@ async function loadItems(ids: number[]): Promise<Map<number, HandoverItem[]>> {
   const map = new Map<number, HandoverItem[]>();
   if (ids.length === 0) return map;
   const rows = await db.rawQueryAll<any>(
-    `SELECT i.id, i.handover_id, i.kind, i.tag, i.text, i.show_until, i.task_id,
-            t.status AS task_status, t.completed_at, u.name AS done_by_name
+    `SELECT i.id, i.handover_id, i.kind, i.tag, i.text, i.show_until, t.id IS NOT NULL AS done, u.name AS done_by_name
      FROM handover_items i
-     LEFT JOIN tasks t ON t.id = i.task_id
+     LEFT JOIN tasks t ON t.id = i.task_id AND t.status = 'Done' AND i.kind = 'action'
      LEFT JOIN users u ON u.id = t.completed_by
      WHERE i.handover_id = ANY($1::bigint[])
      ORDER BY i.position, i.id`,
@@ -96,9 +58,7 @@ async function loadItems(ids: number[]): Promise<Map<number, HandoverItem[]>> {
     list.push({
       id: Number(r.id), kind: r.kind, tag: r.tag ?? undefined, text: r.text,
       show_until: r.show_until ? isoDate(r.show_until) : undefined,
-      task_id: r.task_id ?? undefined, task_status: r.task_status ?? undefined,
-      done_by_name: r.task_status === "Done" ? r.done_by_name ?? undefined : undefined,
-      done_at: r.task_status === "Done" ? isoTime(r.completed_at) : undefined,
+      done: r.done || undefined, done_by_name: r.done_by_name ?? undefined,
     });
     map.set(Number(r.handover_id), list);
   }
@@ -136,62 +96,61 @@ export async function loadHandovers(where: string, params: (string | number)[], 
   };
 }
 
-// ─── Board notes: the info lines a watch should see on its board ─────────────
+// ─── What a watch has to read ────────────────────────────────────────────────
 
-export interface BoardNote {
+/** A line kept up for every watch until a date, and whose handover it's from. */
+export interface StandingLine extends HandoverItem {
   handover_id: number;
   from_watch: string;
-  shift_type: string;
-  shift_date: string;
-  written_by_name?: string;
-  /** Not yet marked read by this watch (it's the watch the handover is for). */
-  unread: boolean;
-  items: HandoverItem[];
 }
 
-export const boardNotes = api<{ watch: Query<string> }, { notes: BoardNote[] }>(
+export interface HandoverNews {
+  /** Handovers for this watch that nobody on it has marked read, newest first. They drop off after two weeks. */
+  unread: number[];
+  standing: StandingLine[];
+}
+
+export const forWatch = api<{ watch?: Query<string> }, HandoverNews>(
   { auth: true, expose: true, method: "GET", path: "/handovers/notes" },
   async ({ watch }) => {
-    const today = ukParts().date;
-    const rows = await db.rawQueryAll<any>(
-      `SELECT h.id AS handover_id, h.watch, h.shift_type, h.shift_date, u.name AS author_name,
-              i.id, i.tag, i.text, i.show_until,
-              (LOWER(COALESCE(h.next_watch, '')) = LOWER($1) AND rd.handover_id IS NULL) AS unread
-       FROM handover_items i
-       JOIN handovers h ON h.id = i.handover_id
-       LEFT JOIN users u ON u.id = h.written_by_user_id
-       LEFT JOIN handover_reads rd ON rd.handover_id = h.id AND LOWER(rd.watch) = LOWER($1)
-       WHERE i.kind = 'info' AND (
-         (LOWER(COALESCE(h.next_watch, '')) = LOWER($1) AND rd.handover_id IS NULL AND h.created_at > NOW() - INTERVAL '14 days')
-         OR (i.show_until IS NOT NULL AND i.show_until >= $2::date)
-       )
-       ORDER BY h.shift_date DESC, h.created_at DESC, i.position, i.id`,
-      watch, today
+    const unread = await db.rawQueryAll<{ id: number }>(
+      `SELECT h.id FROM handovers h
+       WHERE LOWER(h.next_watch) = LOWER($1) AND h.created_at > NOW() - INTERVAL '14 days'
+         AND NOT EXISTS (SELECT 1 FROM handover_reads r WHERE r.handover_id = h.id AND LOWER(r.watch) = LOWER($1))
+       ORDER BY h.shift_date DESC, h.created_at DESC`,
+      watch ?? ""
     );
-    const notes: BoardNote[] = [];
-    for (const r of rows) {
-      let note = notes.find((x) => x.handover_id === Number(r.handover_id));
-      if (!note) {
-        note = {
-          handover_id: Number(r.handover_id), from_watch: r.watch, shift_type: r.shift_type,
-          shift_date: isoDate(r.shift_date), written_by_name: r.author_name ?? undefined, unread: !!r.unread, items: [],
-        };
-        notes.push(note);
-      }
-      note.items.push({ id: Number(r.id), kind: "info", tag: r.tag ?? undefined, text: r.text, show_until: r.show_until ? isoDate(r.show_until) : undefined });
-    }
-    return { notes };
+    const standing = await db.rawQueryAll<any>(
+      `SELECT i.id, i.handover_id, i.tag, i.text, i.show_until, h.watch AS from_watch
+       FROM handover_items i JOIN handovers h ON h.id = i.handover_id
+       WHERE i.kind = 'info' AND i.show_until >= $1::date
+       ORDER BY i.show_until, h.shift_date DESC, i.position, i.id`,
+      ukParts().date
+    );
+    return {
+      unread: unread.map((r) => Number(r.id)),
+      standing: standing.map((r) => ({
+        id: Number(r.id), handover_id: Number(r.handover_id), kind: "info", tag: r.tag ?? undefined, text: r.text,
+        show_until: isoDate(r.show_until), from_watch: r.from_watch,
+      })),
+    };
   }
 );
 
-export const markRead = api<{ id: number; watch: string }, { ok: boolean }>(
+/** Someone on the watch it's for has read it; one of them saying so does for them all. */
+export const markRead = api<{ id: number }, { ok: boolean }>(
   { auth: true, expose: true, method: "POST", path: "/handovers/:id/read" },
-  async ({ id, watch }) => {
+  async ({ id }) => {
     const auth = getAuthData()!;
+    const note = await db.rawQueryRow<{ next_watch: string | null }>(`SELECT next_watch FROM handovers WHERE id = $1`, id);
+    if (!note) throw APIError.notFound("That handover has been deleted.");
+    if (!note.next_watch || note.next_watch.toLowerCase() !== (auth.watchUnit ?? "").toLowerCase()) {
+      throw APIError.permissionDenied(`Only ${note.next_watch ?? "the next"} Watch can mark it as read.`);
+    }
     await db.rawExec(
       `INSERT INTO handover_reads (handover_id, watch, read_by) VALUES ($1, $2, $3)
        ON CONFLICT (handover_id, watch) DO NOTHING`,
-      id, watch, auth.userID
+      id, note.next_watch, auth.userID
     );
     return { ok: true };
   }

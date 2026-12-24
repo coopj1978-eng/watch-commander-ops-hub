@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { useAuth } from "@/App";
 import { getNextShiftDate } from "@/lib/shiftRota";
+import { addDaysIso } from "@/lib/shiftStrip";
 import { useMyCrew } from "@/lib/myCrew";
 import backend from "@/lib/backend";
 import { didntLoad } from "@/lib/loads";
 import { DidntLoad } from "@/components/DidntLoad";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Chip } from "@/components/ui/chip";
@@ -18,21 +20,35 @@ import { useToast } from "@/components/ui/use-toast";
 import { PRIORITIES } from "@/lib/taskUi";
 import { Loader2 } from "lucide-react";
 
+/** Due on the watch's next shift, everyone on the same day. */
+const blank = (watch?: string) => ({
+  title: "",
+  description: "",
+  category: "Other",
+  priority: "Med",
+  stagger_days: 0,
+  start_date: getNextShiftDate(watch),
+});
+
 export function QuickAssignTasks() {
   const { user: currentUser } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [formData, setFormData] = useState(() => ({
-    title: "",
-    description: "",
-    category: "Other",
-    priority: "Med",
-    stagger_days: 1,
-    start_date: getNextShiftDate(currentUser?.watch_unit),
-  }));
-
+  const [formData, setFormData] = useState(() => blank(currentUser?.watch_unit));
   const [selectedFFs, setSelectedFFs] = useState<Set<string>>(new Set());
+  const clear = () => {
+    setFormData(blank(currentUser?.watch_unit));
+    setSelectedFFs(new Set());
+  };
+
+  const spaced = formData.stagger_days > 0;
+  const lastDue = spaced && selectedFFs.size > 1 && formData.start_date
+    ? addDaysIso(formData.start_date, formData.stagger_days * (selectedFFs.size - 1))
+    : null;
+  const gapHint = !spaced
+    ? "0 makes them all due on the same day."
+    : `In the order you pick them.${lastDue ? ` The last one's due ${format(new Date(`${lastDue}T12:00:00`), "EEE d MMM")}.` : ""}`;
 
   const crewQ = useMyCrew();
   const users = crewQ.data;
@@ -57,23 +73,10 @@ export function QuickAssignTasks() {
       });
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["crew-stats"] });
-      setFormData({
-        title: "",
-        description: "",
-        category: "Other",
-        priority: "Med",
-        stagger_days: 1,
-        start_date: getNextShiftDate(currentUser?.watch_unit),
-      });
-      setSelectedFFs(new Set());
+      clear();
     },
-    onError: (error: any) => {
-      console.error(error);
-      toast({
-        title: "Couldn't give out the task",
-        description: "Nothing was saved. Please try again.",
-        variant: "destructive",
-      });
+    onError: (error: Error) => {
+      toast({ title: "Couldn't give out the task", description: error.message, variant: "destructive" });
     },
   });
 
@@ -126,65 +129,58 @@ export function QuickAssignTasks() {
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="title">Task</Label>
+            <Field label="Task">
               <Input
-                id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="e.g. Read the BA update"
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="priority">Priority</Label>
+            <Field label="Priority">
               <Select
                 value={formData.priority}
                 onValueChange={(v) => setFormData({ ...formData, priority: v })}
               >
-                <SelectTrigger id="priority" className="w-full">
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {PRIORITIES.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="start_date">First one due</Label>
+            <Field label={spaced ? "First one due" : "Due"}>
               <Input
-                id="start_date"
                 type="date"
                 value={formData.start_date}
                 onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="stagger_days">Days between each person</Label>
+            <Field label="Days between each person" hint={gapHint}>
               <Input
-                id="stagger_days"
                 type="number"
-                min="0"
+                inputMode="numeric"
+                min={0}
+                max={60}
                 value={formData.stagger_days}
+                onFocus={(e) => e.target.select()}
                 onChange={(e) =>
                   setFormData({ ...formData, stagger_days: parseInt(e.target.value) || 0 })
                 }
               />
-              <p className="text-xs text-muted-foreground">0 makes them all due on the same day.</p>
-            </div>
+            </Field>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Details <span className="font-normal text-muted-foreground">(optional)</span></Label>
+          <Field label="Details" optional>
             <Textarea
-              id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
             />
-          </div>
+          </Field>
 
           <div className="space-y-2" role="group" aria-label="Who it's for">
             <p className="text-sm font-medium">Who it's for</p>
@@ -205,23 +201,7 @@ export function QuickAssignTasks() {
           </div>
 
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setFormData({
-                  title: "",
-                  description: "",
-                  category: "Other",
-                  priority: "Med",
-                  stagger_days: 1,
-                  start_date: getNextShiftDate(currentUser?.watch_unit),
-                });
-                setSelectedFFs(new Set());
-              }}
-            >
-              Clear
-            </Button>
+            <Button type="button" variant="outline" onClick={clear}>Clear</Button>
             <Button type="submit" disabled={bulkAssignMutation.isPending}>
               {bulkAssignMutation.isPending && <Loader2 className="animate-spin" />}
               Give out the task

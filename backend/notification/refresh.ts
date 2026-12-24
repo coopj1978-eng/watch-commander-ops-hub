@@ -6,6 +6,7 @@ import { slotForWatch } from "../lib/shiftRota";
 import { certRings, overdueTaskRings } from "../lib/bellRules";
 import { alertPrefsOf } from "./prefs";
 import { sendDueReminders } from "../lib/sendReminders";
+import { sendSkillReminders } from "../lib/skillReminders";
 import { taskVisibleSql } from "../lib/taskPrivacy";
 
 interface RefreshResponse {
@@ -28,6 +29,9 @@ export const refresh = api<void, RefreshResponse>(
     const prefs = await alertPrefsOf(userId);
     // Your calendar reminders that are due (the 15-minute job sends them too).
     generated += await sendDueReminders(new Date(), userId);
+    // And any skill reminder that's due, to everyone it's for. Before the
+    // certificates below, so the two never say the same thing twice.
+    generated += await sendSkillReminders();
 
     // Helper: insert a notification only if there isn't already one for the
     // same thing this week — an unread one, or one with the same title that

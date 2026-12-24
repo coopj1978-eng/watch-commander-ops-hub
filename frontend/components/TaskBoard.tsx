@@ -1,6 +1,4 @@
 // web-design-drag-alternative: each card's menu moves it to another column (onMove)
-import { isTaskOverdue } from "@/lib/taskDue";
-import { carriedOver } from "@/lib/shiftPlan";
 import { useEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent, type Modifier } from "@dnd-kit/core";
 import { getEventCoordinates } from "@dnd-kit/utilities";
@@ -21,15 +19,6 @@ import { useUserRole } from "@/lib/rbac";
 import { glide } from "@/lib/glide";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 
-interface TaskBoardFilters {
-  search: string;
-  labels: string[];
-  overdueOnly: boolean;
-  assignee: string;
-  /** Only tasks due on this day (YYYY-MM-DD), from the watch calendar panel. */
-  dueOn?: string;
-}
-
 interface TaskBoardProps {
   tasks: Task[];
   isLoading?: boolean;
@@ -40,7 +29,8 @@ interface TaskBoardProps {
   onTitleEdit?: (taskId: number, newTitle: string) => void;
   canEdit?: boolean;
   canManageColumns?: boolean;
-  filters?: TaskBoardFilters;
+  /** Whether a card shows, going by the filters that are on (lib/taskFilters). */
+  shows?: (task: Task) => boolean;
   isDark?: boolean;
   userMap?: Record<string, { initials: string; colour: string }>;
   /** Start of the shift shown — earlier unfinished cards are tagged "Carried from …". */
@@ -242,7 +232,7 @@ export default function TaskBoard({
   onTitleEdit,
   canEdit = false,
   canManageColumns = false,
-  filters,
+  shows,
   isDark = false,
   userMap,
   shiftStart,
@@ -382,22 +372,7 @@ export default function TaskBoard({
 
   // ── Filter tasks ────────────────────────────────────────────────────────────
   const liveTasks = tasks.filter((t) => !deletingIds.has(t.id));
-  const visibleTasks = liveTasks.filter((t) => {
-    if (!filters) return true;
-    if (filters.search && !t.title.toLowerCase().includes(filters.search.toLowerCase())) return false;
-    if (filters.labels.length > 0 && !filters.labels.some((l) => (t.tags ?? []).includes(l))) return false;
-    if (filters.overdueOnly) {
-      if (t.status === "Done" || !(isTaskOverdue(t.due_at) || carriedOver(t.due_at, shiftStart))) return false;
-    }
-    if (filters.assignee && t.assigned_to_user_id !== filters.assignee) return false;
-    if (filters.dueOn) {
-      if (!t.due_at) return false;
-      const d = new Date(t.due_at);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      if (key !== filters.dueOn) return false;
-    }
-    return true;
-  });
+  const visibleTasks = shows ? liveTasks.filter(shows) : liveTasks;
 
   // Group + sort tasks per column
   const tasksByColumn: Record<string, Task[]> = {};
@@ -646,7 +621,9 @@ export default function TaskBoard({
           {columns.map((c) => {
             const on = c.status_key === active.status_key;
             const n = (allTasksByColumn[c.status_key] ?? []).length;
-            const over = wipLimits[c.status_key] !== undefined && n > wipLimits[c.status_key];
+            // With filters on, how many are showing: only one column's in sight, so it says where they are.
+            const showing = (tasksByColumn[c.status_key] ?? []).length;
+            const over = showing === n && wipLimits[c.status_key] !== undefined && n > wipLimits[c.status_key];
             return (
               <button
                 key={c.id}
@@ -672,7 +649,7 @@ export default function TaskBoard({
                     ...(over ? { background: "var(--cal-danger-bg)", color: "var(--cal-danger-fg)", fontWeight: 600 } : { background: "var(--cal-surface-2)" }),
                   }}
                 >
-                  {columnCounts[c.status_key]}
+                  {showing < n ? showing : columnCounts[c.status_key]}
                 </span>
               </button>
             );

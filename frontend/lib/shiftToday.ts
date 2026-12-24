@@ -99,7 +99,7 @@ export function shiftToday(i: {
   events: TodayEvent[];
   /** Names of whoever is on canteen this shift. */
   canteen: string[];
-  /** "For info" handover lines from the last watch that haven't been read yet. */
+  /** Handovers for your watch that nobody on it has read yet. */
   handoverToRead?: number;
 }): TodayItem[] {
   const { shift, tasks } = i;
@@ -165,10 +165,13 @@ export function shiftToday(i: {
     items.push({ key: "jobs", kind: "jobs", label: `${jobs.length} job${jobs.length === 1 ? "" : "s"} on the board`, to: "/tasks" });
   }
 
-  // ── The last watch's handover, while there's something in it still unread
-  //    (it came over from the running order card when that left Home).
-  if (i.handoverToRead && i.handoverToRead > 0) {
-    items.push({ key: "handover", kind: "handover", label: "Handover to read", note: String(i.handoverToRead), to: "/tasks" });
+  // ── The last watch's handover, until someone on the watch has read it. Only
+  //    that it's there: what it says is on the handover (John, Dec 2026).
+  if (i.handoverToRead) {
+    items.push({
+      key: "handover", kind: "handover", label: i.handoverToRead === 1 ? "Handover to read" : `${i.handoverToRead} handovers to read`,
+      to: "/handover?tab=handover",
+    });
   }
 
   // ── Who's off, covering or in on overtime.

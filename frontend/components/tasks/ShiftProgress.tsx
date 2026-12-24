@@ -79,7 +79,7 @@ export default function ShiftProgress({ shift, stats, carriedOnly, onToggleCarri
           )}
         </div>
 
-        <span className="cal-mono" style={{ fontSize: 12, color: "var(--cal-ink-2)", flex: "none" }}>
+        <span className="cal-mono" style={{ fontSize: 12, color: "var(--cal-ink-2)", flex: "0 1 auto" }}>
           {shift.label} {hhmm(new Date(shift.start))}–{hhmm(new Date(shift.end))} · {when}
         </span>
       </div>

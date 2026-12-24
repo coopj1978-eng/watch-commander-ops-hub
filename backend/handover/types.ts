@@ -1,11 +1,8 @@
 export type ShiftType = "Day" | "Night";
 
 /**
- * One line of a handover (Oct 2026):
- *  - action: something the next watch must do — becomes a station card on
- *    the shift board, staying for whoever is on duty until someone does it;
- *  - info: something to know — shown to the next watch until they mark the
- *    handover read, or to every watch until show_until.
+ * One line of a handover: something the next watch must do ("action"), or
+ * something to know ("info"). Both stay on the handover.
  */
 export interface HandoverItem {
   id?: number;
@@ -13,13 +10,11 @@ export interface HandoverItem {
   /** incident | equipment | road | call | staff | other */
   tag?: string;
   text: string;
-  /** Info only: keep showing to every watch on duty until this day (YYYY-MM-DD). */
+  /** Info only: kept at the top of the handover notes for every watch until this day (YYYY-MM-DD). */
   show_until?: string;
-  /** Action only: the board card, its status, and who finished it. */
-  task_id?: number;
-  task_status?: string;
+  /** Finished while "action" lines were cards on the shift board (until Dec 2026), and by whom. */
+  done?: boolean;
   done_by_name?: string;
-  done_at?: string;
 }
 
 export interface Handover {
@@ -58,7 +53,7 @@ export interface CreateHandoverRequest {
 
 export interface UpdateHandoverRequest {
   id: number;
-  /** The full list — items left out are removed (and their open cards). */
+  /** The full list: a line left out is removed. */
   items?: HandoverItem[];
   incidents?: string;
   outstanding_tasks?: string;
