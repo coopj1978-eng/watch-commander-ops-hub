@@ -54,10 +54,10 @@ import { refreshCalendar } from "@/lib/calendarQueries";
 import { didntLoad, useRefusal, type Asked } from "@/lib/loads";
 import { QUALIFICATIONS, drivingShort, type QualificationKey } from "@/lib/qualifications";
 import { PageTabs } from "@/components/PageTabs";
-import { toilNumber } from "@/lib/toil";
 import { glide } from "@/lib/glide";
 import { useKept } from "@/lib/useKept";
 import EmailTypoHint from "@/components/EmailTypoHint";
+import { hoursShort } from "~backend/lib/hoursMinutes";
 import { mayIssueResetLink } from "~backend/lib/resetRights";
 
 // A person's profile (redesigned Nov 2026, from John's "be bold" brief and a
@@ -434,8 +434,8 @@ export default function ProfileDetail() {
       ? [{
           key: "toil",
           label: "TOIL",
-          value: `${toilNumber(toil?.balance ?? 0)}h`,
-          sub: toil?.pending_earned ? `${toil.pending_earned}h awaiting approval` : (toil?.balance ?? 0) < 0 ? "hours to be added" : "available",
+          value: hoursShort(toil?.balance),
+          sub: toil?.pending_earned ? `${hoursShort(toil.pending_earned)} awaiting approval` : (toil?.balance ?? 0) < 0 ? "hours to be added" : "available",
           tone: ((toil?.balance ?? 0) < 0 ? "warning" : "neutral") as ProfileFact["tone"],
           ...notYet(toilQ),
           onClick: () => { setHoursView("toil"); openTab("hours"); },

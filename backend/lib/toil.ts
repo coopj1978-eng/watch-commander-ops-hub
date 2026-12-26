@@ -8,6 +8,7 @@
 // on it. Before this, approved TOIL that couldn't be booked went on the calendar
 // as a note, which left the person on the crewing board (John, Dec 2026).
 // Anyone else logging their own still names a cover and needs the hours.
+import { hoursWords, toMinutes } from "./hoursMinutes";
 import type { DayNight } from "./shiftRequests";
 
 /** The least that can be taken at once. */
@@ -15,9 +16,6 @@ export const TOIL_MIN_HOURS = 4;
 
 /** Days are 08:00–18:00, nights 18:00–08:00. */
 export const wholeShiftHours = (dayNight: DayNight): number => (dayNight === "Night" ? 14 : 10);
-
-/** "10 hours", "1 hour", "13.3 hours". */
-export const hoursLabel = (h: number): string => `${Math.round(h * 100) / 100} ${Math.abs(h) === 1 ? "hour" : "hours"}`;
 
 /** Why this TOIL can't be logged, or null if it can. */
 export function toilProblem(i: {
@@ -28,11 +26,11 @@ export function toilProblem(i: {
   /** Logged by a WC or CC. */
   manager: boolean;
 }): string | null {
-  if (!i.hours || i.hours < TOIL_MIN_HOURS) return `TOIL has to be ${TOIL_MIN_HOURS} hours or more.`;
+  if (!i.hours || toMinutes(i.hours) < toMinutes(TOIL_MIN_HOURS)) return `TOIL has to be ${TOIL_MIN_HOURS} hours or more.`;
   if (i.manager) return null;
   if (!i.hasCover) return "Say who's covering. If it's been approved with no cover, ask your Watch or Crew Commander to log it.";
-  if (i.available < i.hours) {
-    return `That needs ${hoursLabel(i.hours)} of TOIL and there's ${hoursLabel(i.available)} on the hub. Ask your Watch or Crew Commander to add the hours you've earned, or to log it for you.`;
+  if (toMinutes(i.available) < toMinutes(i.hours)) {
+    return `That needs ${hoursWords(i.hours)} of TOIL and there's ${hoursWords(i.available)} on the hub. Ask your Watch or Crew Commander to add the hours you've earned, or to log it for you.`;
   }
   return null;
 }

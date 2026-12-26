@@ -9,6 +9,10 @@ import type { ToilBalanceRequest, ToilBalanceResponse, ToilBalance } from "./typ
 // TOIL earned is kept until it's used, so `balance` covers every year.
 // `total_earned` / `total_spent` are the calendar-year figures, which go
 // back to zero on 1 January (dated by the incident / shift date).
+//
+// Each entry is turned into whole minutes before it's added up, as the profile
+// does (lib/hoursMinutes): 20 minutes is kept as 0.33 of an hour, and three of
+// those came to 59 minutes.
 export const balance = api<ToilBalanceRequest, ToilBalanceResponse>(
   { auth: true, expose: true, method: "GET", path: "/toil/balance" },
   async (input) => {
@@ -50,11 +54,11 @@ export const balance = api<ToilBalanceRequest, ToilBalanceResponse>(
       `SELECT
         t.user_id,
         u.name as user_name,
-        COALESCE(SUM(CASE WHEN t.type = 'earned' AND t.status = 'approved' THEN t.hours
-                          WHEN t.type = 'spent' THEN -t.hours ELSE 0 END), 0) as balance,
-        COALESCE(SUM(CASE WHEN t.type = 'earned' AND t.status = 'approved' AND ${inYear} THEN t.hours ELSE 0 END), 0) as year_earned,
-        COALESCE(SUM(CASE WHEN t.type = 'spent' AND ${inYear} THEN t.hours ELSE 0 END), 0) as year_spent,
-        COALESCE(SUM(CASE WHEN t.type = 'earned' AND t.status = 'pending' THEN t.hours ELSE 0 END), 0) as pending_earned
+        COALESCE(SUM(CASE WHEN t.type = 'earned' AND t.status = 'approved' THEN ROUND(t.hours * 60)
+                          WHEN t.type = 'spent' THEN -ROUND(t.hours * 60) ELSE 0 END), 0) / 60 as balance,
+        COALESCE(SUM(CASE WHEN t.type = 'earned' AND t.status = 'approved' AND ${inYear} THEN ROUND(t.hours * 60) ELSE 0 END), 0) / 60 as year_earned,
+        COALESCE(SUM(CASE WHEN t.type = 'spent' AND ${inYear} THEN ROUND(t.hours * 60) ELSE 0 END), 0) / 60 as year_spent,
+        COALESCE(SUM(CASE WHEN t.type = 'earned' AND t.status = 'pending' THEN ROUND(t.hours * 60) ELSE 0 END), 0) / 60 as pending_earned
       FROM toil_ledger t
       JOIN users u ON t.user_id = u.id
       WHERE ${where}
@@ -70,7 +74,6 @@ export const balance = api<ToilBalanceRequest, ToilBalanceResponse>(
       total_earned: Number(r.year_earned),
       total_spent: Number(r.year_spent),
       pending_earned: Number(r.pending_earned),
-      // Subtracted in SQL (exact decimals) — in JS 16.15 - 8 = 8.149999…
       balance: Number(r.balance),
     }));
 

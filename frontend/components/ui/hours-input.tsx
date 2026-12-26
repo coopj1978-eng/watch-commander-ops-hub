@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils"
 
 const STEP = 0.5
 const toHalf = (n: number) => Math.round(n / STEP) * STEP
-const toPenny = (n: number) => Math.round(n * 100) / 100
 
 /**
  * Hours, to the half: type them, or use the buttons. What's being typed is
@@ -14,18 +13,15 @@ const toPenny = (n: number) => Math.round(n * 100) / 100
  * under your fingers; then it's brought between `min` and `max`. The form is
  * told as you type, so it must not save hours outside the two.
  *
- * `exact` keeps what's typed, for hours that aren't in halves (a TOIL balance
- * of 38.3); the buttons still move by the half hour.
+ * TOIL is to the minute: HoursMinutesInput.
  */
-export function HoursInput({ value, onChange, min, max, exact = false, className, ...props }: {
+export function HoursInput({ value, onChange, min, max, className, ...props }: {
   value: number
   onChange: (hours: number) => void
   min: number
   max: number
-  exact?: boolean
 } & Omit<React.ComponentProps<"input">, "value" | "onChange" | "min" | "max" | "type">) {
   const field = useFieldProps()
-  const tidy = exact ? toPenny : toHalf
   const [typed, setTyped] = React.useState<string | null>(null)
   const last = React.useRef(value)
   if (value >= min && value <= max) last.current = value
@@ -35,7 +31,7 @@ export function HoursInput({ value, onChange, min, max, exact = false, className
     if (typed === null) return
     const n = Number(typed)
     setTyped(null)
-    onChange(typed.trim() && Number.isFinite(n) ? within(tidy(n)) : last.current)
+    onChange(typed.trim() && Number.isFinite(n) ? within(toHalf(n)) : last.current)
   }
   // The next half hour up or down, even from hours booked to the minute.
   const move = (by: 1 | -1) => {
@@ -64,7 +60,7 @@ export function HoursInput({ value, onChange, min, max, exact = false, className
             const text = e.target.value.replace(",", ".")
             if (!/^\d{0,2}(\.\d{0,2})?$/.test(text)) return
             setTyped(text)
-            onChange(tidy(Number(text) || 0))
+            onChange(toHalf(Number(text) || 0))
           }}
           onBlur={settle}
           onKeyDown={(e) => {

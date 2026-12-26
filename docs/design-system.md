@@ -87,9 +87,13 @@ for the picked tile. Cards never lift on hover: hover changes colour, not positi
   buttons share the width.
 - **Field** (`ui/field`): label above in sentence case, hint below, an error replaces the hint and
   is read out. **Segmented** for two to five answers (a watch, Day or Night, OK / Defect /
-  Missing), **Switch** for on and off, **Chip** for filters, **HoursInput** for hours (`exact`
-  when odd amounts are real), **WatchPerson** to pick someone, **CopyLink**, **Select** for more.
+  Missing), **Switch** for on and off, **Chip** for filters, **HoursInput** for hours to the half
+  (overtime, training), **HoursMinutesInput** for hours to the minute (TOIL), **WatchPerson** to
+  pick someone, **CopyLink**, **Select** for more.
   Hand-made controls add `focus-visible:ring-2 focus-visible:ring-ring`.
+- **Hours to the minute** are said and added up by `backend/lib/hoursMinutes`, never by hand:
+  "9 hours 30 minutes" in a sentence, "9h 30m" in a figure or a table, `HoursFigure` when it's the
+  big number on a card.
 - **Dialog**: from the bottom on a phone, centred on a computer. `pinned` keeps the heading and
   buttons still while the middle scrolls; `beside` puts it next to what was pressed. It never
   puts the keyboard up by itself on a phone, starts in the first empty box on a computer, and
@@ -252,6 +256,14 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 26 Dec 2026 — TOIL is hours and minutes everywhere it's shown, typed or told (John: the profile's
+  "is done in decimal"). 38.3 was being read as 38 hours 30 and is 38 hours 18, and people had typed
+  hours and minutes with a dot. The hours and the minutes each have their own box now; a dot, a colon
+  or "h" moves on from one to the other, so "9.30" typed the old way is 9 hours 30. The figures are
+  still kept as decimals (finer than a minute, so nothing saved had to change), but each entry is
+  turned into minutes before it's added up: three lots of 20 minutes are an hour, not 59. Overtime
+  stays as it was, to the half hour. The profile's TOIL record stacks its lines by the width of its
+  card, not the window's: beside a tablet's side menu the pencil and bin were off the edge.
 - 24 Dec 2026 — Tasks, Training and Hydrants open as you left them, as People does (John: "it should
   auto save to your preference"). Each page's filters are on your account, so a phone and a computer
   match and nobody gets anyone else's; a search stays until the hub's closed. Something left on must

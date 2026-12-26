@@ -36208,10 +36208,10 @@ function shiftBounds(s) {
 function formatSpan(ms) {
   const mins = Math.max(0, Math.round(ms / 6e4));
   const days = Math.floor(mins / 1440);
-  const hours2 = Math.floor(mins % 1440 / 60);
+  const hours = Math.floor(mins % 1440 / 60);
   const m = mins % 60;
-  if (days > 0) return `${days}d ${hours2}h`;
-  if (hours2 > 0) return `${hours2}h ${String(m).padStart(2, "0")}m`;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${String(m).padStart(2, "0")}m`;
   return `${m}m`;
 }
 const hhmm$7 = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -36224,10 +36224,10 @@ function ShiftTimeline({ shift: shift2, now }) {
   const { start, end } = shiftBounds(shift2);
   const total = end.getTime() - start.getTime();
   const pct = Math.min(100, Math.max(0, (now.getTime() - start.getTime()) / total * 100));
-  const hours2 = total / 36e5;
-  const ticks = Array.from({ length: hours2 / 2 + 1 }, (_, i) => {
+  const hours = total / 36e5;
+  const ticks = Array.from({ length: hours / 2 + 1 }, (_, i) => {
     const t = new Date(start.getTime() + i * 2 * 36e5);
-    return { left: i * 2 * 100 / hours2, label: hhmm$7(t).slice(0, 2) };
+    return { left: i * 2 * 100 / hours, label: hhmm$7(t).slice(0, 2) };
   });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-2 rounded-full bg-white/10", children: [
@@ -37748,8 +37748,8 @@ const formatters = {
   },
   // AM or PM
   a: function(date2, token, localize2) {
-    const hours2 = date2.getHours();
-    const dayPeriodEnumValue = hours2 / 12 >= 1 ? "pm" : "am";
+    const hours = date2.getHours();
+    const dayPeriodEnumValue = hours / 12 >= 1 ? "pm" : "am";
     switch (token) {
       case "a":
       case "aa":
@@ -37777,14 +37777,14 @@ const formatters = {
   },
   // AM, PM, midnight, noon
   b: function(date2, token, localize2) {
-    const hours2 = date2.getHours();
+    const hours = date2.getHours();
     let dayPeriodEnumValue;
-    if (hours2 === 12) {
+    if (hours === 12) {
       dayPeriodEnumValue = dayPeriodEnum.noon;
-    } else if (hours2 === 0) {
+    } else if (hours === 0) {
       dayPeriodEnumValue = dayPeriodEnum.midnight;
     } else {
-      dayPeriodEnumValue = hours2 / 12 >= 1 ? "pm" : "am";
+      dayPeriodEnumValue = hours / 12 >= 1 ? "pm" : "am";
     }
     switch (token) {
       case "b":
@@ -37813,13 +37813,13 @@ const formatters = {
   },
   // in the morning, in the afternoon, in the evening, at night
   B: function(date2, token, localize2) {
-    const hours2 = date2.getHours();
+    const hours = date2.getHours();
     let dayPeriodEnumValue;
-    if (hours2 >= 17) {
+    if (hours >= 17) {
       dayPeriodEnumValue = dayPeriodEnum.evening;
-    } else if (hours2 >= 12) {
+    } else if (hours >= 12) {
       dayPeriodEnumValue = dayPeriodEnum.afternoon;
-    } else if (hours2 >= 4) {
+    } else if (hours >= 4) {
       dayPeriodEnumValue = dayPeriodEnum.morning;
     } else {
       dayPeriodEnumValue = dayPeriodEnum.night;
@@ -37848,9 +37848,9 @@ const formatters = {
   // Hour [1-12]
   h: function(date2, token, localize2) {
     if (token === "ho") {
-      let hours2 = date2.getHours() % 12;
-      if (hours2 === 0) hours2 = 12;
-      return localize2.ordinalNumber(hours2, { unit: "hour" });
+      let hours = date2.getHours() % 12;
+      if (hours === 0) hours = 12;
+      return localize2.ordinalNumber(hours, { unit: "hour" });
     }
     return lightFormatters.h(date2, token);
   },
@@ -37863,20 +37863,20 @@ const formatters = {
   },
   // Hour [0-11]
   K: function(date2, token, localize2) {
-    const hours2 = date2.getHours() % 12;
+    const hours = date2.getHours() % 12;
     if (token === "Ko") {
-      return localize2.ordinalNumber(hours2, { unit: "hour" });
+      return localize2.ordinalNumber(hours, { unit: "hour" });
     }
-    return addLeadingZeros(hours2, token.length);
+    return addLeadingZeros(hours, token.length);
   },
   // Hour [1-24]
   k: function(date2, token, localize2) {
-    let hours2 = date2.getHours();
-    if (hours2 === 0) hours2 = 24;
+    let hours = date2.getHours();
+    if (hours === 0) hours = 24;
     if (token === "ko") {
-      return localize2.ordinalNumber(hours2, { unit: "hour" });
+      return localize2.ordinalNumber(hours, { unit: "hour" });
     }
-    return addLeadingZeros(hours2, token.length);
+    return addLeadingZeros(hours, token.length);
   },
   // Minute
   m: function(date2, token, localize2) {
@@ -37988,12 +37988,12 @@ const formatters = {
 function formatTimezoneShort(offset2, delimiter = "") {
   const sign = offset2 > 0 ? "-" : "+";
   const absOffset = Math.abs(offset2);
-  const hours2 = Math.trunc(absOffset / 60);
+  const hours = Math.trunc(absOffset / 60);
   const minutes = absOffset % 60;
   if (minutes === 0) {
-    return sign + String(hours2);
+    return sign + String(hours);
   }
-  return sign + String(hours2) + delimiter + addLeadingZeros(minutes, 2);
+  return sign + String(hours) + delimiter + addLeadingZeros(minutes, 2);
 }
 function formatTimezoneWithOptionalMinutes(offset2, delimiter) {
   if (offset2 % 60 === 0) {
@@ -38005,9 +38005,9 @@ function formatTimezoneWithOptionalMinutes(offset2, delimiter) {
 function formatTimezone(offset2, delimiter = "") {
   const sign = offset2 > 0 ? "-" : "+";
   const absOffset = Math.abs(offset2);
-  const hours2 = addLeadingZeros(Math.trunc(absOffset / 60), 2);
+  const hours = addLeadingZeros(Math.trunc(absOffset / 60), 2);
   const minutes = addLeadingZeros(absOffset % 60, 2);
-  return sign + hours2 + delimiter + minutes;
+  return sign + hours + delimiter + minutes;
 }
 const dateLongFormatter = (pattern, formatLong2) => {
   switch (pattern) {
@@ -38193,8 +38193,8 @@ function formatDistanceStrict(laterDate, earlierDate, options) {
     const roundedMinutes = roundingMethod(minutes);
     return locale.formatDistance("xMinutes", roundedMinutes, localizeOptions);
   } else if (unit === "hour") {
-    const hours2 = roundingMethod(minutes / 60);
-    return locale.formatDistance("xHours", hours2, localizeOptions);
+    const hours = roundingMethod(minutes / 60);
+    return locale.formatDistance("xHours", hours, localizeOptions);
   } else if (unit === "day") {
     const days = roundingMethod(dstNormalizedMinutes / minutesInDay);
     return locale.formatDistance("xDays", days, localizeOptions);
@@ -38350,13 +38350,13 @@ function parseDateUnit(value) {
 function parseTime(timeString) {
   const captures = timeString.match(timeRegex);
   if (!captures) return NaN;
-  const hours2 = parseTimeUnit(captures[1]);
+  const hours = parseTimeUnit(captures[1]);
   const minutes = parseTimeUnit(captures[2]);
   const seconds = parseTimeUnit(captures[3]);
-  if (!validateTime(hours2, minutes, seconds)) {
+  if (!validateTime(hours, minutes, seconds)) {
     return NaN;
   }
-  return hours2 * millisecondsInHour + minutes * millisecondsInMinute + seconds * 1e3;
+  return hours * millisecondsInHour + minutes * millisecondsInMinute + seconds * 1e3;
 }
 function parseTimeUnit(value) {
   return value && parseFloat(value.replace(",", ".")) || 0;
@@ -38366,12 +38366,12 @@ function parseTimezone(timezoneString) {
   const captures = timezoneString.match(timezoneRegex);
   if (!captures) return 0;
   const sign = captures[1] === "+" ? -1 : 1;
-  const hours2 = parseInt(captures[2]);
+  const hours = parseInt(captures[2]);
   const minutes = captures[3] && parseInt(captures[3]) || 0;
-  if (!validateTimezone(hours2, minutes)) {
+  if (!validateTimezone(hours, minutes)) {
     return NaN;
   }
-  return sign * (hours2 * millisecondsInHour + minutes * millisecondsInMinute);
+  return sign * (hours * millisecondsInHour + minutes * millisecondsInMinute);
 }
 function dayOfISOWeekYear(isoWeekYear, week, day2) {
   const date2 = /* @__PURE__ */ new Date(0);
@@ -38394,11 +38394,11 @@ function validateDayOfYearDate(year, dayOfYear) {
 function validateWeekDate(_year, week, day2) {
   return week >= 1 && week <= 53 && day2 >= 0 && day2 <= 6;
 }
-function validateTime(hours2, minutes, seconds) {
-  if (hours2 === 24) {
+function validateTime(hours, minutes, seconds) {
+  if (hours === 24) {
     return minutes === 0 && seconds === 0;
   }
-  return seconds >= 0 && seconds < 60 && minutes >= 0 && minutes < 60 && hours2 >= 0 && hours2 < 25;
+  return seconds >= 0 && seconds < 60 && minutes >= 0 && minutes < 60 && hours >= 0 && hours < 25;
 }
 function validateTimezone(_hours, minutes) {
   return minutes >= 0 && minutes <= 59;
@@ -39116,8 +39116,8 @@ function quarterTime(fq, now = /* @__PURE__ */ new Date()) {
   const totalDays = Math.round((fq.end.getTime() - fq.start.getTime()) / DAY$2) + 1;
   if (today < fq.start) return { phase: "future", elapsed: 0, dayOf: 0, totalDays, daysLeft: totalDays };
   if (today > fq.end) return { phase: "past", elapsed: 1, dayOf: totalDays, totalDays, daysLeft: 0 };
-  const dayOf = Math.round((today.getTime() - fq.start.getTime()) / DAY$2) + 1;
-  return { phase: "now", elapsed: dayOf / totalDays, dayOf, totalDays, daysLeft: totalDays - dayOf + 1 };
+  const dayOf2 = Math.round((today.getTime() - fq.start.getTime()) / DAY$2) + 1;
+  return { phase: "now", elapsed: dayOf2 / totalDays, dayOf: dayOf2, totalDays, daysLeft: totalDays - dayOf2 + 1 };
 }
 function shiftsLeft(watch, fq, now = /* @__PURE__ */ new Date()) {
   if (!watch) return null;
@@ -39643,6 +39643,31 @@ function OurReference() {
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: "/references", className: "tap font-medium text-brand hover:underline", children: "All references →" })
     ] })
+  ] });
+}
+const toMinutes = (hours) => Math.round((Number(hours) || 0) * 60);
+const fromMinutes = (minutes) => Math.round(minutes * 100 / 60) / 100;
+function split(hours) {
+  const total = toMinutes(hours);
+  const all = Math.abs(total);
+  return { minus: total < 0 ? "−" : "", h: Math.floor(all / 60), m: all % 60 };
+}
+function hoursWords(hours) {
+  const { minus, h, m } = split(hours);
+  const parts = [
+    (h > 0 || m === 0) && `${h} ${h === 1 ? "hour" : "hours"}`,
+    m > 0 && `${m} ${m === 1 ? "minute" : "minutes"}`
+  ];
+  return minus + parts.filter(Boolean).join(" ");
+}
+function hoursShort(hours) {
+  const { minus, h, m } = split(hours);
+  return minus + (m === 0 ? `${h}h` : h === 0 ? `${m}m` : `${h}h ${String(m).padStart(2, "0")}m`);
+}
+function HoursFigure({ hours, className }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("whitespace-nowrap font-semibold tabular-nums tracking-tight", className), children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", children: hoursShort(hours).split(/([hm])/).map((part, i) => part === "h" || part === "m" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-px text-[0.6em] font-medium", children: part }, i) : part) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: hoursWords(hours) })
   ] });
 }
 const STEP$2 = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -40278,14 +40303,6 @@ function Line$1({
     ] })
   ] }) });
 }
-const toilNumber = (h) => String(Math.round(h * 100) / 100).replace("-", "−");
-const hours = (h) => `${toilNumber(h)} ${Math.abs(h) === 1 ? "hour" : "hours"}`;
-function toilAfter(available, use2, who = "they") {
-  const left = Math.round((available - use2) * 100) / 100;
-  if (left >= 0) return { left, short: false, text: `${hours(available)} of TOIL on the hub, ${toilNumber(left)} left after this.` };
-  const now = available > 0 ? `Only ${hours(available)} of TOIL on the hub` : available === 0 ? "No TOIL hours on the hub" : `Already at ${hours(available)} of TOIL on the hub`;
-  return { left, short: true, text: `${now}, so this leaves ${toilNumber(left)} until the hours ${who === "you" ? "you've" : "they've"} earned are added.` };
-}
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 function addDays$1(iso2, n) {
   const [y, m, d] = iso2.split("-").map(Number);
@@ -40296,10 +40313,10 @@ function missedDays(missed, todayIso) {
   return Math.min(15, Math.max(7, daysBetween(oldest, todayIso) + 1));
 }
 function missedByDay(missed, todayIso, days = 7) {
-  const counts = /* @__PURE__ */ new Map();
+  const counts2 = /* @__PURE__ */ new Map();
   for (const m of missed) {
     const day2 = String(m.date).slice(0, 10);
-    counts.set(day2, (counts.get(day2) ?? 0) + 1);
+    counts2.set(day2, (counts2.get(day2) ?? 0) + 1);
   }
   return Array.from({ length: days }, (_, i) => {
     const date2 = addDays$1(todayIso, i - (days - 1));
@@ -40307,7 +40324,7 @@ function missedByDay(missed, todayIso, days = 7) {
     return {
       date: date2,
       letter: LETTERS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()],
-      missed: counts.get(date2) ?? 0,
+      missed: counts2.get(date2) ?? 0,
       today: date2 === todayIso
     };
   });
@@ -40433,7 +40450,7 @@ function Tile({
                 "max-w-full font-semibold tracking-tight tabular-nums",
                 !blank2 && word ? "min-w-0 truncate" : "shrink-0",
                 // A name is longer than a number: smaller, on the same line height.
-                !blank2 && word && word.length > 6 ? "text-[1.75rem]" : "text-[2.5rem]",
+                !blank2 && word && (typeof word !== "string" || word.length > 6) ? "text-[1.75rem]" : "text-[2.5rem]",
                 // Tall enough for the tail of a "y" or a "J"; the margins take the height back.
                 "-my-1 leading-[3rem]",
                 blank2 && "text-muted-foreground/40"
@@ -40711,13 +40728,14 @@ function ToilTile({ index: index2 }) {
       index: index2,
       to: "/profile?tab=hours",
       label: "My TOIL",
-      value: q.isLoading ? null : Math.round(Math.abs(balance) * 100) / 100,
-      unit: balance < 0 ? "hours short" : balance === 1 ? "hour to take" : "hours to take",
+      value: null,
+      word: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursFigure, { hours: Math.abs(balance) }),
+      unit: balance < 0 ? "short" : "to take",
       loading: q.isLoading,
       failed: didntLoad(q),
       tone: "quiet",
-      note: q.isLoading ? "Loading your hours…" : pending > 0 ? `${toilNumber(pending)}h waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${toilNumber(earned)}h earned in ${year}` : "Nothing banked yet",
-      children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-2 overflow-hidden rounded-full bg-muted", role: "img", "aria-label": `${toilNumber(balance)} of ${toilNumber(earned)} hours left`, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { "--i": 0, width: `${share * 100}%` }, className: "viz-seg block h-full rounded-full bg-foreground/80" }) })
+      note: q.isLoading ? "Loading your hours…" : pending > 0 ? `${hoursShort(pending)} waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${hoursShort(earned)} earned in ${year}` : "Nothing banked yet",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-2 overflow-hidden rounded-full bg-muted", role: "img", "aria-label": `${hoursWords(balance)} left, ${hoursWords(earned)} earned in ${year}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { "--i": 0, width: `${share * 100}%` }, className: "viz-seg block h-full rounded-full bg-foreground/80" }) })
     }
   );
 }
@@ -43820,66 +43838,134 @@ function WatchPerson({ label, watch, onWatch, person, onPerson, exclude, without
     failed && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: `${watch} Watch`, of: roster, className: "col-span-2 text-[13px]" })
   ] });
 }
-const STEP$1 = 0.5;
-const toHalf = (n) => Math.round(n / STEP$1) * STEP$1;
-const toPenny = (n) => Math.round(n * 100) / 100;
-function HoursInput({ value, onChange, min: min2, max: max2, exact = false, className, ...props }) {
-  const field = useFieldProps();
-  const tidy = exact ? toPenny : toHalf;
-  const [typed, setTyped] = reactExports.useState(null);
+const typedMinutes = (t) => Number(t.h) * 60 + Number(t.m);
+const typedHours = (t) => fromMinutes(typedMinutes(t));
+function added(was, now) {
+  if (now.length <= was.length) return now;
+  let at2 = 0;
+  while (at2 < was.length && was[at2] === now[at2]) at2++;
+  return now.slice(at2, at2 + now.length - was.length);
+}
+function typeInto(box, text2, shown, { fresh, digits = 2 }) {
+  const now = text2.trim();
+  const [, front, rest, minutes] = /^(\d*)([.,:h ]+(\d*)m?)?$/i.exec(fresh && /^\d+$/.test(now) ? added(shown[box], now) : now) ?? [];
+  if (front === void 0) return null;
+  if (box === "m") return rest || front.length > 2 ? null : { typed: { ...shown, m: front }, onward: false };
+  if (front.length > digits) return null;
+  return { typed: { h: front, m: minutes ? minutes.slice(0, 2) : shown.m }, onward: !!rest };
+}
+const HALF = 30;
+function HoursMinutesInput({ value, onChange, min: min2, max: max2, buttons = true, className }) {
+  const field = useField();
+  const minutesBox = reactExports.useRef(null);
+  const fresh = reactExports.useRef(false);
+  const [kept, setKept] = reactExports.useState(null);
+  const typed = kept && typedHours(kept) === value ? kept : null;
   const last = reactExports.useRef(value);
-  if (value >= min2 && value <= max2) last.current = value;
-  const within = (n) => Math.min(max2, Math.max(min2, n));
+  if (!typed && value >= min2 && value <= max2) last.current = value;
+  const total = Math.max(0, toMinutes(value));
+  const shown = typed ?? { h: String(Math.floor(total / 60)), m: String(total % 60).padStart(2, "0") };
+  const digits = String(Math.floor(max2)).length;
+  const set = (minutes) => {
+    setKept(null);
+    onChange(fromMinutes(Math.min(toMinutes(max2), Math.max(toMinutes(min2), minutes))));
+  };
   const settle = () => {
-    if (typed === null) return;
-    const n = Number(typed);
-    setTyped(null);
-    onChange(typed.trim() && Number.isFinite(n) ? within(tidy(n)) : last.current);
+    if (typed) set(typedMinutes(typed) || toMinutes(last.current));
   };
-  const move = (by) => {
-    setTyped(null);
-    onChange(within(by > 0 ? Math.floor(value / STEP$1) * STEP$1 + STEP$1 : Math.ceil(value / STEP$1) * STEP$1 - STEP$1));
+  const move = (by, step) => set(by > 0 ? Math.floor(total / step) * step + step : Math.ceil(total / step) * step - step);
+  const change = (box) => (e) => {
+    var _a3;
+    const next = typeInto(box, e.target.value, shown, { fresh: fresh.current, digits });
+    if (!next) return;
+    fresh.current = false;
+    setKept(next.typed);
+    onChange(typedHours(next.typed));
+    if (next.onward) (_a3 = minutesBox.current) == null ? void 0 : _a3.focus();
   };
-  const button = "grid w-10 shrink-0 place-items-center text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40 pointer-coarse:w-12";
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("flex items-center gap-2.5", className), children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-10 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring dark:bg-white/[0.04] pointer-coarse:h-11", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Half an hour less", disabled: value <= min2, onClick: () => move(-1), className: cn(button, "border-r border-border"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Minus, { className: "size-4" }) }),
+  const number = (box, name, unit, of) => (
+    // The two meet in the middle, so they're read as one; anywhere in a half can be tapped.
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: cn("flex flex-1 cursor-text items-center gap-0.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-inset", box === "h" ? "justify-end pl-2.5 pr-1.5" : "pl-1.5 pr-2.5"), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "input",
         {
-          ...field,
+          ref: box === "m" ? minutesBox : void 0,
+          id: box === "h" ? field == null ? void 0 : field.id : void 0,
           type: "text",
-          inputMode: "decimal",
+          inputMode: box === "h" ? "decimal" : "numeric",
           role: "spinbutton",
-          "aria-valuenow": value,
-          "aria-valuemin": min2,
-          "aria-valuemax": max2,
+          "aria-label": name,
+          "aria-valuenow": of.now,
+          "aria-valuemin": of.min,
+          "aria-valuemax": of.max,
+          "aria-invalid": (field == null ? void 0 : field.invalid) || void 0,
           autoComplete: "off",
-          value: typed ?? String(Math.round(value * 100) / 100),
-          onChange: (e) => {
-            const text2 = e.target.value.replace(",", ".");
-            if (!/^\d{0,2}(\.\d{0,2})?$/.test(text2)) return;
-            setTyped(text2);
-            onChange(tidy(Number(text2) || 0));
+          value: shown[box],
+          onInput: (e) => {
+            if (e.currentTarget.value === shown[box]) fresh.current = false;
           },
-          onBlur: settle,
+          onChange: change(box),
+          onFocus: (e) => {
+            fresh.current = true;
+            e.currentTarget.select();
+          },
+          onClick: (e) => {
+            fresh.current = true;
+            e.currentTarget.select();
+          },
           onKeyDown: (e) => {
-            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-              e.preventDefault();
-              move(e.key === "ArrowUp" ? 1 : -1);
-            }
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            const by = e.key === "ArrowUp" ? 1 : -1;
+            if (box === "h") set(total + by * 60);
+            else move(by, 5);
           },
-          className: "w-16 min-w-0 bg-transparent text-center text-base font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          ...props
+          className: cn("min-w-0 bg-transparent text-right text-base font-semibold tabular-nums outline-none", digits > 2 && box === "h" ? "w-[3.5ch]" : "w-[2.5ch]")
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Half an hour more", disabled: value >= max2, onClick: () => move(1), className: cn(button, "border-l border-border"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "size-4" }) })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: value === 1 ? "hour" : "hours" })
-  ] });
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", className: "text-sm text-muted-foreground", children: unit })
+    ] })
+  );
+  const button = "grid w-10 shrink-0 place-items-center text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40 pointer-coarse:w-12";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "div",
+    {
+      role: "group",
+      "aria-labelledby": field == null ? void 0 : field.labelId,
+      "aria-describedby": field == null ? void 0 : field.noteId,
+      onBlur: (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) settle();
+      },
+      className: cn("flex h-9 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring dark:bg-white/[0.04] pointer-coarse:h-11", className),
+      children: [
+        buttons && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Half an hour less", disabled: value <= min2, onClick: () => move(-1, HALF), className: cn(button, "border-r border-border"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Minus, { className: "size-4" }) }),
+        number("h", "Hours", "h", { now: Math.floor(total / 60), min: Math.floor(min2), max: Math.floor(max2) }),
+        number("m", "Minutes", "m", { now: total % 60, min: 0, max: 59 }),
+        buttons && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Half an hour more", disabled: value >= max2, onClick: () => move(1, HALF), className: cn(button, "border-l border-border"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "size-4" }) })
+      ]
+    }
+  );
 }
-const LEAST = 0.25;
-const MOST$1 = 99;
+function toilAfter(available, use2, who = "they") {
+  const left = (toMinutes(available) - toMinutes(use2)) / 60;
+  if (left >= 0) {
+    return { left, short: false, text: `${hoursWords(available)} of TOIL on the hub, ${left === 0 ? "none" : hoursWords(left)} left after this.` };
+  }
+  const has = toMinutes(available);
+  const now = has > 0 ? `Only ${hoursWords(available)} of TOIL on the hub` : has === 0 ? "No TOIL hours on the hub" : `Already at ${hoursWords(available)} of TOIL on the hub`;
+  return { left, short: true, text: `${now}, so this leaves ${hoursWords(left)} until the hours ${who === "you" ? "you've" : "they've"} earned are added.` };
+}
+const TOIL_ENTRY = { min: 0.25, max: 99 };
+const counts = (e) => e.type === "spent" || e.type === "earned" && e.status === "approved";
+const dayOf = (e) => new Date(e.incident_date || e.created_at).getTime();
+const inOrder = (a, b) => dayOf(a) - dayOf(b) || a.id - b.id;
+function toilStatement(entries) {
+  let minutes = 0;
+  return [...entries].sort(inOrder).map((entry) => {
+    if (counts(entry)) minutes += entry.type === "spent" ? -toMinutes(entry.hours) : toMinutes(entry.hours);
+    return { entry, after: minutes / 60 };
+  }).reverse();
+}
 const WHO = [{ value: "me", label: "Me" }, { value: "other", label: "Someone else" }];
 function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
   const { toast: toast2 } = useToast();
@@ -43889,7 +43975,7 @@ function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
   const [otherId, setOtherId] = reactExports.useState("");
   const [reason, setReason] = reactExports.useState("");
   const [date2, setDate] = reactExports.useState(localTodayIso());
-  const [hours2, setHours] = reactExports.useState(1);
+  const [hours, setHours] = reactExports.useState(1);
   const [jobNumber, setJobNumber] = reactExports.useState("");
   reactExports.useEffect(() => {
     if (!open) return;
@@ -43905,7 +43991,7 @@ function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
   const forUserId = (person == null ? void 0 : person.id) ?? (forOther ? otherId : void 0);
   const save = useMutation({
     mutationFn: () => backendClient.toil.earn({
-      hours: hours2,
+      hours,
       reason: reason.trim(),
       job_number: jobNumber.trim() || void 0,
       incident_date: `${date2}T00:00:00.000Z`,
@@ -43916,7 +44002,7 @@ function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
         queryClient2.invalidateQueries({ queryKey: [key2] });
       }
       toast2({
-        title: `${hours2} ${hours2 === 1 ? "hour" : "hours"} sent for approval`,
+        title: `${hoursWords(hours)} sent for approval`,
         description: "The watch's WC and CC have been told."
       });
       onOpenChange(false);
@@ -43927,7 +44013,7 @@ function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
       variant: "destructive"
     })
   });
-  const ready = !!reason.trim() && !!date2 && hours2 >= LEAST && hours2 <= MOST$1 && (!forOther || !!otherId);
+  const ready = !!reason.trim() && !!date2 && hours >= TOIL_ENTRY.min && hours <= TOIL_ENTRY.max && (!forOther || !!otherId);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (o) => !save.isPending && onOpenChange(o), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-md", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: (person == null ? void 0 : person.name) ? `Add TOIL hours for ${person.name}` : "Add TOIL hours" }),
@@ -43948,9 +44034,9 @@ function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
               who === "other" && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchPerson, { label: "Whose hours", watch, onWatch: setWatch, person: otherId, onPerson: setOtherId })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "What they were for", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: reason, onChange: (e) => setReason(e.target.value), placeholder: "e.g. Held up at an incident" }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-5 sm:grid-cols-2 sm:gap-4", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-5 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:gap-4", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Date worked", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: date2, onChange: (e) => setDate(e.target.value) }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Hours earned", children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursInput, { exact: true, min: LEAST, max: MOST$1, value: hours2, onChange: setHours }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Hours earned", children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursMinutesInput, { ...TOIL_ENTRY, value: hours, onChange: setHours }) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Job number", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: jobNumber, onChange: (e) => setJobNumber(e.target.value), placeholder: "e.g. INC-2026-04821" }) })
           ] }),
@@ -43967,7 +44053,6 @@ function LogToilDialog({ open, onOpenChange, person, canPick = false }) {
   ] }) });
 }
 const shortDate$3 = (d) => (/* @__PURE__ */ new Date(`${String(d).split("T")[0]}T12:00:00`)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const hoursWord = (n) => `${toilNumber(n)} ${Number(n) === 1 ? "hour" : "hours"}`;
 function ToilWidget({ withH4H = false }) {
   var _a3, _b3, _c2, _d2, _e2;
   const { user: user2 } = useAuth();
@@ -44032,19 +44117,19 @@ function ToilWidget({ withH4H = false }) {
             withH4H && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1 text-xs font-medium text-muted-foreground", children: "TOIL" }),
             didntLoad(balanceQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Your hours", of: balanceQ }) : !balanceQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Loading…" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex flex-wrap items-baseline gap-x-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-2xl font-semibold tabular-nums tracking-tight", myHours < 0 && "text-warning"), children: toilNumber(myHours) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: myHours < 0 ? "hours" : myHours === 1 ? "hour to take" : "hours to take" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx(HoursFigure, { hours: myHours, className: cn("text-2xl", myHours < 0 && "text-warning") }),
+                myHours >= 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: "to take" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [
-                toilNumber((myBalance == null ? void 0 : myBalance.total_earned) ?? 0),
+                hoursShort(myBalance == null ? void 0 : myBalance.total_earned),
                 " earned and ",
-                toilNumber((myBalance == null ? void 0 : myBalance.total_spent) ?? 0),
+                hoursShort(myBalance == null ? void 0 : myBalance.total_spent),
                 " used in ",
                 year
               ] })
             ] }),
             ((myBalance == null ? void 0 : myBalance.pending_earned) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs font-medium text-warning", children: [
-              hoursWord(myBalance.pending_earned),
+              hoursWords(myBalance.pending_earned),
               " waiting for approval"
             ] })
           ] }),
@@ -44059,13 +44144,13 @@ function ToilWidget({ withH4H = false }) {
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-sm font-medium", children: e.user_name }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "line-clamp-2 text-xs text-muted-foreground", children: [
-                hoursWord(e.hours),
+                hoursWords(e.hours),
                 e.incident_date ? ` on ${shortDate$3(e.incident_date)}` : "",
                 e.reason ? `, ${e.reason}` : ""
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "text-destructive hover:bg-red-500/10 hover:text-destructive", disabled: approveMutation.isPending, "aria-label": `Reject ${e.user_name}'s ${hoursWord(e.hours)}`, title: "Reject", onClick: () => approveMutation.mutate({ id: e.id, action: "rejected" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, {}) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "outline", className: "text-success hover:text-success", disabled: approveMutation.isPending, "aria-label": `Approve ${e.user_name}'s ${hoursWord(e.hours)}`, title: "Approve", onClick: () => approveMutation.mutate({ id: e.id, action: "approved" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, {}) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "ghost", className: "text-destructive hover:bg-red-500/10 hover:text-destructive", disabled: approveMutation.isPending, "aria-label": `Reject ${e.user_name}'s ${hoursWords(e.hours)}`, title: "Reject", onClick: () => approveMutation.mutate({ id: e.id, action: "rejected" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, {}) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "icon", variant: "outline", className: "text-success hover:text-success", disabled: approveMutation.isPending, "aria-label": `Approve ${e.user_name}'s ${hoursWords(e.hours)}`, title: "Approve", onClick: () => approveMutation.mutate({ id: e.id, action: "approved" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, {}) })
           ] }, e.id)) })
         ] }),
         isManager && watchBalances.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full border-t border-border/60 text-sm", children: [
@@ -44078,15 +44163,23 @@ function ToilWidget({ withH4H = false }) {
               user2 == null ? void 0 : user2.watch_unit,
               " Watch's TOIL"
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1.5 pl-3 pt-3 text-right font-medium", children: "Earned" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1.5 pl-3 pt-3 text-right font-medium", children: "Used" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "hidden pb-1.5 pl-3 pt-3 text-right font-medium @[26rem]:table-cell", children: "Earned" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "hidden pb-1.5 pl-3 pt-3 text-right font-medium @[26rem]:table-cell", children: "Used" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "pb-1.5 pl-3 pt-3 text-right font-medium", children: "Left" })
           ] }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { children: watchBalances.map((b) => /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-t border-border/60", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "w-full max-w-0 truncate py-1.5 pr-2", title: b.user_name, children: b.user_name }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground", children: toilNumber(b.total_earned) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground", children: toilNumber(b.total_spent) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: cn("whitespace-nowrap py-1.5 pl-3 text-right font-semibold tabular-nums", b.balance < 0 ? "text-warning" : b.balance === 0 && "text-muted-foreground"), children: toilNumber(b.balance) })
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "w-full max-w-0 py-1.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block truncate", title: b.user_name, children: b.user_name }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-xs text-muted-foreground @[26rem]:hidden", children: [
+                hoursShort(b.total_earned),
+                " earned, ",
+                hoursShort(b.total_spent),
+                " used"
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "hidden whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground @[26rem]:table-cell", children: hoursShort(b.total_earned) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "hidden whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground @[26rem]:table-cell", children: hoursShort(b.total_spent) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: cn("whitespace-nowrap py-1.5 pl-3 text-right font-semibold tabular-nums", b.balance < 0 ? "text-warning" : b.balance === 0 && "text-muted-foreground"), children: hoursShort(b.balance) })
           ] }, b.user_id)) })
         ] }),
         recentEntries.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-border/60 pt-3", children: [
@@ -44097,7 +44190,7 @@ function ToilWidget({ withH4H = false }) {
             e.status === "rejected" && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "danger", children: "Rejected" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("shrink-0 font-semibold tabular-nums", e.status === "rejected" && "font-normal text-muted-foreground"), children: [
               e.type === "earned" ? "+" : "−",
-              toilNumber(e.hours)
+              hoursShort(e.hours)
             ] })
           ] }, e.id)) })
         ] }) : balanceQ.data && entriesQ.data && !myBalance && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "border-t border-border/60 pt-3 text-sm text-muted-foreground", children: "Hours you earn by being held on, or at an incident past your finish, go here." }),
@@ -46568,53 +46661,27 @@ function ProfileToilSection({
   if (!canView) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "rounded-2xl border border-border/70 bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-card", children: "Only they and a Watch or Crew Commander can see this." });
   }
-  const sortedAsc = [...entries].sort((a, b) => {
-    const aDate = a.incident_date ? new Date(a.incident_date) : new Date(a.created_at);
-    const bDate = b.incident_date ? new Date(b.incident_date) : new Date(b.created_at);
-    if (aDate.getTime() !== bDate.getTime()) {
-      return aDate.getTime() - bDate.getTime();
-    }
-    return a.id - b.id;
-  });
-  let running = 0;
-  const balancesById = /* @__PURE__ */ new Map();
-  for (const e of sortedAsc) {
-    if (e.status === "approved" && e.type === "earned") {
-      running += Number(e.hours);
-    } else if (e.type === "spent") {
-      running -= Number(e.hours);
-    }
-    running = Math.round(running * 100) / 100;
-    balancesById.set(e.id, running);
-  }
-  const ledgerRows = [...entries].sort((a, b) => {
-    const aDate = a.incident_date ? new Date(a.incident_date) : new Date(a.created_at);
-    const bDate = b.incident_date ? new Date(b.incident_date) : new Date(b.created_at);
-    if (aDate.getTime() !== bDate.getTime()) {
-      return bDate.getTime() - aDate.getTime();
-    }
-    return b.id - a.id;
-  });
+  const statement = toilStatement(entries);
   const pendingEntries = entries.filter((e) => e.status === "pending");
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "@container overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex items-start justify-between gap-3 px-4 py-4 sm:px-5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "TOIL" }),
           didntLoad(balanceQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The hours to take", of: balanceQ, className: "mt-1" }) : !balanceQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "mt-2 h-12 w-40" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 flex items-baseline gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-3xl font-semibold tabular-nums tracking-tight", left < 0 && "text-warning"), children: toilNumber(left) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: left < 0 ? "hours" : "hours to take" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(HoursFigure, { hours: left, className: cn("text-3xl", left < 0 && "text-warning") }),
+              left >= 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: "to take" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 text-xs text-muted-foreground", children: [
-              (balance == null ? void 0 : balance.total_earned) ?? 0,
+              hoursShort(balance == null ? void 0 : balance.total_earned),
               " earned and ",
-              (balance == null ? void 0 : balance.total_spent) ?? 0,
+              hoursShort(balance == null ? void 0 : balance.total_spent),
               " used in ",
               year,
               ((balance == null ? void 0 : balance.pending_earned) ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium text-warning", children: [
                 ", ",
-                balance.pending_earned,
+                hoursShort(balance.pending_earned),
                 " waiting for approval"
               ] })
             ] })
@@ -46628,13 +46695,10 @@ function ProfileToilSection({
       ] }),
       pendingEntries.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-border/60 bg-amber-500/5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "px-4 pb-1 pt-3 text-xs font-medium text-warning sm:px-5", children: "Waiting for approval" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: pendingEntries.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-4 py-2.5 sm:px-5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: pendingEntries.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-center gap-3 px-4 py-2.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2 sm:px-5", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium tabular-nums", children: [
-                e.hours,
-                " hours"
-              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium tabular-nums", children: hoursWords(e.hours) }),
               e.reason && `, ${e.reason}`
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-muted-foreground", children: [
@@ -46642,7 +46706,7 @@ function ProfileToilSection({
               e.job_number ? `, job ${e.job_number}` : ""
             ] })
           ] }),
-          isManager && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 gap-2", children: [
+          isManager && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 justify-end gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "sm", variant: "outline", disabled: approveMutation.isPending, onClick: () => approveMutation.mutate({ id: e.id, action: "rejected" }), children: "Reject" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", disabled: approveMutation.isPending, onClick: () => approveMutation.mutate({ id: e.id, action: "approved" }), children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, {}),
@@ -46651,8 +46715,8 @@ function ProfileToilSection({
           ] })
         ] }, e.id)) })
       ] }),
-      didntLoad(entriesQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The record of hours", of: entriesQ, className: "border-t border-border/60 px-4 py-8 text-center" }) : !entriesQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2 border-t border-border/60 p-4", children: [...Array(4)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-8 w-full" }, i)) }) : ledgerRows.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { variant: "plain", icon: Clock, title: "No TOIL recorded yet", className: "border-t border-border/60" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full border-t border-border/60 text-sm max-sm:block", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { className: "max-sm:sr-only", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border/60 text-xs text-muted-foreground", children: [
+      didntLoad(entriesQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The record of hours", of: entriesQ, className: "border-t border-border/60 px-4 py-8 text-center" }) : !entriesQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2 border-t border-border/60 p-4", children: [...Array(4)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-8 w-full" }, i)) }) : statement.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { variant: "plain", icon: Clock, title: "No TOIL recorded yet", className: "border-t border-border/60" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full border-t border-border/60 text-sm @max-4xl:block", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { className: "@max-4xl:sr-only", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "border-b border-border/60 text-xs text-muted-foreground", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "py-2 pl-5 pr-3 text-left font-medium", children: "Date" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "px-3 py-2 text-left font-medium", children: "Reason" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "px-3 py-2 text-left font-medium", children: "Job number" }),
@@ -46661,18 +46725,18 @@ function ProfileToilSection({
           /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "px-3 py-2 text-right font-medium", children: "Left after" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("th", { scope: "col", className: "w-24 py-2 pl-3 pr-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: "Change" }) })
         ] }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { className: "divide-y divide-border/60 max-sm:block", children: ledgerRows.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { className: "divide-y divide-border/60 @max-4xl:block", children: statement.map(({ entry: e, after }) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           LedgerRow,
           {
             entry: e,
-            balanceAfter: balancesById.get(e.id),
+            after,
             canManage: e.created_by === (user2 == null ? void 0 : user2.id) || isManager,
             onUpdate: (payload) => updateMutation.mutate({ id: e.id, ...payload }),
             onDelete: async () => {
               const isBooking = e.type === "spent" && !!e.shift_adjustment_id;
               if (await confirm({
-                title: isBooking ? "Delete this TOIL shift?" : `Delete these ${e.hours} hours?`,
-                body: isBooking ? `It's a booked shift off. The ${e.hours} hours are given back, and the booking comes off the calendar and the crewing board.` : "They come off the record and can't be brought back.",
+                title: isBooking ? "Delete this TOIL shift?" : `Delete ${hoursWords(e.hours)} of TOIL?`,
+                body: isBooking ? `It's a booked shift off. The ${hoursWords(e.hours)} are given back, and the booking comes off the calendar and the crewing board.` : "It comes off the record and can't be brought back.",
                 yes: "Delete"
               })) deleteMutation.mutate(e.id);
             },
@@ -46694,14 +46758,14 @@ function ProfileToilSection({
 }
 function LedgerRow({
   entry,
-  balanceAfter,
+  after,
   canManage,
   onUpdate,
   onDelete,
   saving
 }) {
   const [editing, setEditing] = reactExports.useState(false);
-  const [editHours, setEditHours] = reactExports.useState(String(entry.hours));
+  const [editHours, setEditHours] = reactExports.useState(Number(entry.hours));
   const [editReason, setEditReason] = reactExports.useState(entry.reason ?? "");
   const [editJob, setEditJob] = reactExports.useState(entry.job_number ?? "");
   const [editDate, setEditDate] = reactExports.useState(
@@ -46711,12 +46775,11 @@ function LedgerRow({
   const isBooking = entry.type === "spent" && !!entry.shift_adjustment_id;
   const isPending = entry.status === "pending";
   const isRejected = entry.status === "rejected";
-  const counts = isEarned && entry.status === "approved" || entry.type === "spent";
   const dateStr = ukDate(entry.incident_date ?? entry.created_at);
   const approvedOn = entry.status === "approved" && entry.approved_at ? ukDate(entry.approved_at) : null;
   const approved = [entry.approved_by_name, approvedOn].filter(Boolean).join(", ");
   const startEdit = () => {
-    setEditHours(String(entry.hours));
+    setEditHours(Number(entry.hours));
     setEditReason(entry.reason ?? "");
     setEditJob(entry.job_number ?? "");
     setEditDate(
@@ -46724,11 +46787,11 @@ function LedgerRow({
     );
     setEditing(true);
   };
+  const newHours = toMinutes(editHours) !== toMinutes(entry.hours);
+  const hoursFit = !newHours || editHours >= TOIL_ENTRY.min && editHours <= TOIL_ENTRY.max;
   const saveEdit = () => {
-    const hoursNum = Number(editHours);
-    if (!Number.isFinite(hoursNum) || hoursNum <= 0) return;
     onUpdate({
-      hours: hoursNum,
+      hours: newHours ? editHours : void 0,
       reason: editReason.trim() || void 0,
       job_number: editJob.trim() || null,
       incident_date: editDate || null
@@ -46736,50 +46799,106 @@ function LedgerRow({
     setEditing(false);
   };
   if (editing) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("tr", { className: "bg-brand-soft/50 max-sm:block", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { colSpan: 7, className: "px-4 py-4 max-sm:block sm:px-5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_10rem_6rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("tr", { className: "bg-brand-soft/50 @max-4xl:block", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { colSpan: 7, className: "px-4 py-4 @max-4xl:block sm:px-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-3 @4xl:grid-cols-[10rem_minmax(0,1fr)_10rem_8rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Date", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: editDate, onChange: (e) => setEditDate(e.target.value) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Reason", className: "max-sm:order-first max-sm:col-span-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: editReason, onChange: (e) => setEditReason(e.target.value) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Job number", optional: true, className: "max-sm:order-last max-sm:col-span-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: editJob, onChange: (e) => setEditJob(e.target.value) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Hours", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "number", inputMode: "decimal", min: "0", step: "any", value: editHours, onChange: (e) => setEditHours(e.target.value) }) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Reason", className: "@max-4xl:order-first @max-4xl:col-span-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: editReason, onChange: (e) => setEditReason(e.target.value) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Job number", optional: true, className: "@max-4xl:order-last @max-4xl:col-span-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: editJob, onChange: (e) => setEditJob(e.target.value) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Hours", children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursMinutesInput, { buttons: false, ...TOIL_ENTRY, value: editHours, onChange: setEditHours }) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 flex flex-wrap items-center justify-end gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mr-auto text-xs text-muted-foreground max-sm:w-full", children: "Who approved it, and when, stays as it is." }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "sm", variant: "outline", disabled: saving, onClick: () => setEditing(false), children: "Cancel" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", disabled: saving, onClick: saveEdit, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", disabled: saving || !hoursFit, onClick: saveEdit, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, {}),
           "Save"
         ] })
       ] })
     ] }) });
   }
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-4 max-sm:py-3", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "whitespace-nowrap py-3 pl-5 pr-3 text-muted-foreground max-sm:col-start-1 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs", children: dateStr }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "px-3 py-3 max-sm:col-start-1 max-sm:row-start-1 max-sm:p-0 max-sm:font-medium", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { className: "align-top @max-4xl:grid @max-4xl:grid-cols-[minmax(0,1fr)_auto] @max-4xl:gap-x-3 @max-4xl:px-4 @max-4xl:py-3 sm:@max-4xl:px-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "whitespace-nowrap py-3 pl-5 pr-3 text-muted-foreground @max-4xl:col-start-1 @max-4xl:row-start-2 @max-4xl:p-0 @max-4xl:text-xs", children: dateStr }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "px-3 py-3 @max-4xl:col-start-1 @max-4xl:row-start-1 @max-4xl:p-0 @max-4xl:font-medium", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: isRejected ? "text-muted-foreground" : "", children: entry.reason || (isEarned ? "Hours earned" : "Shift off") }),
       isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "warning", className: "ml-2", children: "Waiting" }),
       isRejected && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "danger", className: "ml-2", children: "Rejected" })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap px-3 py-3 text-muted-foreground max-sm:col-start-1 max-sm:p-0 max-sm:text-xs", !entry.job_number && "max-sm:hidden"), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sm:hidden", children: "Job " }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap px-3 py-3 text-muted-foreground @max-4xl:col-start-1 @max-4xl:p-0 @max-4xl:text-xs", !entry.job_number && "@max-4xl:hidden"), children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "@4xl:hidden", children: "Job " }),
       entry.job_number
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("px-3 py-3 text-muted-foreground max-sm:col-start-1 max-sm:p-0 max-sm:text-xs", !approved && "max-sm:hidden"), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sm:hidden", children: "Approved by " }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("px-3 py-3 text-muted-foreground @max-4xl:col-start-1 @max-4xl:p-0 @max-4xl:text-xs", !approved && "@max-4xl:hidden"), children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "@4xl:hidden", children: "Approved by " }),
       approved
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0", isRejected && "font-normal text-muted-foreground"), children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: cn("whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums @max-4xl:col-start-2 @max-4xl:row-start-1 @max-4xl:p-0", isRejected && "font-normal text-muted-foreground"), children: [
       isEarned ? "+" : "−",
-      entry.hours
+      hoursShort(entry.hours)
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "whitespace-nowrap px-3 py-3 text-right tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground", children: counts && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn((balanceAfter ?? 0) < 0 && "text-warning"), children: toilNumber(balanceAfter ?? 0) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sm:hidden", children: " left" })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "whitespace-nowrap px-3 py-3 text-right tabular-nums @max-4xl:col-start-2 @max-4xl:row-start-2 @max-4xl:p-0 @max-4xl:text-xs @max-4xl:text-muted-foreground", children: counts(entry) && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(after < 0 && "text-warning"), children: hoursShort(after) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "@4xl:hidden", children: " left" })
     ] }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-1.5 pl-3 pr-3 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-3 max-sm:-mr-2 max-sm:self-end max-sm:p-0", children: canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex justify-end", children: [
-      !isBooking && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", className: "text-muted-foreground", disabled: saving, onClick: startEdit, "aria-label": `Edit ${entry.hours} hours on ${dateStr}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, {}) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", className: "text-muted-foreground hover:bg-red-500/10 hover:text-destructive", disabled: saving, onClick: onDelete, "aria-label": `Delete ${entry.hours} hours on ${dateStr}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}) })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("td", { className: "py-1.5 pl-3 pr-3 @max-4xl:col-start-2 @max-4xl:row-span-2 @max-4xl:row-start-3 @max-4xl:-mr-2 @max-4xl:self-end @max-4xl:p-0", children: canManage && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex justify-end", children: [
+      !isBooking && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", className: "text-muted-foreground", disabled: saving, onClick: startEdit, "aria-label": `Edit ${hoursWords(entry.hours)} on ${dateStr}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, {}) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "icon", className: "text-muted-foreground hover:bg-red-500/10 hover:text-destructive", disabled: saving, onClick: onDelete, "aria-label": `Delete ${hoursWords(entry.hours)} on ${dateStr}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, {}) })
     ] }) })
+  ] });
+}
+const STEP$1 = 0.5;
+const toHalf = (n) => Math.round(n / STEP$1) * STEP$1;
+function HoursInput({ value, onChange, min: min2, max: max2, className, ...props }) {
+  const field = useFieldProps();
+  const [typed, setTyped] = reactExports.useState(null);
+  const last = reactExports.useRef(value);
+  if (value >= min2 && value <= max2) last.current = value;
+  const within = (n) => Math.min(max2, Math.max(min2, n));
+  const settle = () => {
+    if (typed === null) return;
+    const n = Number(typed);
+    setTyped(null);
+    onChange(typed.trim() && Number.isFinite(n) ? within(toHalf(n)) : last.current);
+  };
+  const move = (by) => {
+    setTyped(null);
+    onChange(within(by > 0 ? Math.floor(value / STEP$1) * STEP$1 + STEP$1 : Math.ceil(value / STEP$1) * STEP$1 - STEP$1));
+  };
+  const button = "grid w-10 shrink-0 place-items-center text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40 pointer-coarse:w-12";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("flex items-center gap-2.5", className), children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-10 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring dark:bg-white/[0.04] pointer-coarse:h-11", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Half an hour less", disabled: value <= min2, onClick: () => move(-1), className: cn(button, "border-r border-border"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Minus, { className: "size-4" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "input",
+        {
+          ...field,
+          type: "text",
+          inputMode: "decimal",
+          role: "spinbutton",
+          "aria-valuenow": value,
+          "aria-valuemin": min2,
+          "aria-valuemax": max2,
+          autoComplete: "off",
+          value: typed ?? String(Math.round(value * 100) / 100),
+          onChange: (e) => {
+            const text2 = e.target.value.replace(",", ".");
+            if (!/^\d{0,2}(\.\d{0,2})?$/.test(text2)) return;
+            setTyped(text2);
+            onChange(toHalf(Number(text2) || 0));
+          },
+          onBlur: settle,
+          onKeyDown: (e) => {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              move(e.key === "ArrowUp" ? 1 : -1);
+            }
+          },
+          className: "w-16 min-w-0 bg-transparent text-center text-base font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          ...props
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "Half an hour more", disabled: value >= max2, onClick: () => move(1), className: cn(button, "border-l border-border"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "size-4" }) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-muted-foreground", children: value === 1 ? "hour" : "hours" })
   ] });
 }
 const isoDay$1 = (v) => typeof v === "string" ? v.slice(0, 10) : v.toISOString().slice(0, 10);
@@ -46797,11 +46916,11 @@ function overtimeByMonth(bookings) {
   const months = /* @__PURE__ */ new Map();
   for (const b of bookings) {
     if (b.type !== "overtime") continue;
-    const hours2 = Number(b.overtime_hours ?? 0);
-    if (!Number.isFinite(hours2) || hours2 <= 0) continue;
+    const hours = Number(b.overtime_hours ?? 0);
+    if (!Number.isFinite(hours) || hours <= 0) continue;
     const month = monthOf(b.start_date);
     const m = months.get(month) ?? { month, hours: 0, shifts: 0 };
-    m.hours += hours2;
+    m.hours += hours;
     m.shifts += 1;
     months.set(month, m);
   }
@@ -46817,14 +46936,14 @@ function watchOvertime(roster, bookings, month) {
   );
   for (const b of bookings) {
     if (b.type !== "overtime" || monthOf(b.start_date) !== month) continue;
-    const hours2 = Number(b.overtime_hours ?? 0);
+    const hours = Number(b.overtime_hours ?? 0);
     const person = byPerson.get(b.user_id);
-    if (!person || !Number.isFinite(hours2) || hours2 <= 0) continue;
-    person.hours += hours2;
+    if (!person || !Number.isFinite(hours) || hours <= 0) continue;
+    person.hours += hours;
     person.entries.push({
       id: b.id,
       date: isoDay$1(b.start_date),
-      hours: hours2,
+      hours,
       dayNight: b.shift_day_night ?? void 0,
       withWatch: b.covering_watch ?? void 0,
       notes: b.notes ?? void 0
@@ -47616,7 +47735,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
               error: editingAdj && toilHours < TOIL_MIN_HOURS && toilHours === Number(editingAdj.toil_hours) ? `TOIL has to be ${TOIL_MIN_HOURS} hours or more.` : void 0,
               hint: `A whole ${outboundShift.toLowerCase()} shift is ${shiftHours$1(outboundShift)} hours, and ${TOIL_MIN_HOURS} is the least you can take.`,
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                HoursInput,
+                HoursMinutesInput,
                 {
                   min: TOIL_MIN_HOURS,
                   max: Math.max(toilMost, toilHours),
@@ -47712,7 +47831,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             const name = SHIFT_TYPES$2[kind].label;
             const about2 = [
               a.type === "overtime" && `${hoursText(Number(a.overtime_hours ?? 0))} hours`,
-              a.type === "toil" && a.toil_hours && `${toilNumber(Number(a.toil_hours))} hours`,
+              a.type === "toil" && a.toil_hours && hoursWords(a.toil_hours),
               a.covering_watch && `${a.covering_watch} Watch, ${(a.shift_day_night ?? "Day").toLowerCase()} shift`,
               a.covering_name ? `covered by ${a.covering_name}` : a.type === "toil" && "no cover"
             ].filter(Boolean).join(", ");
@@ -47865,10 +47984,10 @@ function ProfileShiftAdjustmentsSection({
         const endStr = String(a.end_date).split("T")[0];
         const dateStr = startStr === endStr || a.shift_day_night === "Night" ? fmtDate(startStr) : `${fmtDate(startStr)} – ${fmtDate(endStr)}`;
         const isLegacy = (a.type === "h4h" || a.type === "toil" || a.type === "flexi") && !a.shift_day_night;
-        const hours2 = a.toil_hours ? String(Number(a.toil_hours)) : a.type === "overtime" && a.overtime_hours ? hoursText(Number(a.overtime_hours)) : null;
+        const hours = a.toil_hours ? hoursWords(a.toil_hours) : a.type === "overtime" && a.overtime_hours ? `${hoursText(Number(a.overtime_hours))} hours` : null;
         const about2 = [
           a.shift_day_night && `${String(a.shift_day_night).toLowerCase()} shift`,
-          hours2 && `${hours2} hours`
+          hours
         ].filter(Boolean).join(", ");
         const who = [
           a.covering_name && `covered by ${a.covering_name}`,
@@ -48391,8 +48510,8 @@ function ProfileHero({
             ] }),
             shift2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground", children: [
               onShift && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "h-1.5 w-1.5 animate-pulse rounded-full bg-foreground motion-reduce:animate-none" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-foreground", children: onShift ? `On shift, ${shift2.main}` : shift2.main }),
-              shift2.sub && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: shift2.sub })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap font-medium text-foreground", children: onShift ? `On shift, ${shift2.main}` : shift2.main }),
+              shift2.sub && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden whitespace-nowrap sm:max-md:inline lg:inline", children: shift2.sub })
             ] }),
             flags.map((f) => /* @__PURE__ */ jsxRuntimeExports.jsx(
               "span",
@@ -49050,14 +49169,14 @@ function useSaveNote(profileId, note2, onSaved) {
         await backend.note.update(note2.id, { title: d.title.trim(), note_text: d.text, next_follow_up_date: d.followUp, reminder_enabled: onCalendar(d) });
         return [];
       }
-      const added = await backend.note.create({
+      const added2 = await backend.note.create({
         profile_id: profileId,
         title: d.title.trim() || void 0,
         note_text: d.text,
         next_follow_up_date: d.followUp || void 0,
         reminder_enabled: onCalendar(d)
       });
-      return attach(added.id, d.files);
+      return attach(added2.id, d.files);
     },
     onSuccess: (lost, d) => {
       refresh(onCalendar(d) || !!(note2 == null ? void 0 : note2.reminder_enabled));
@@ -49640,8 +49759,8 @@ function ProfileDetail() {
     ...canSeeHours ? [{
       key: "toil",
       label: "TOIL",
-      value: `${toilNumber((toil2 == null ? void 0 : toil2.balance) ?? 0)}h`,
-      sub: (toil2 == null ? void 0 : toil2.pending_earned) ? `${toil2.pending_earned}h awaiting approval` : ((toil2 == null ? void 0 : toil2.balance) ?? 0) < 0 ? "hours to be added" : "available",
+      value: hoursShort(toil2 == null ? void 0 : toil2.balance),
+      sub: (toil2 == null ? void 0 : toil2.pending_earned) ? `${hoursShort(toil2.pending_earned)} awaiting approval` : ((toil2 == null ? void 0 : toil2.balance) ?? 0) < 0 ? "hours to be added" : "available",
       tone: ((toil2 == null ? void 0 : toil2.balance) ?? 0) < 0 ? "warning" : "neutral",
       ...notYet(toilQ),
       onClick: () => {
@@ -63986,7 +64105,7 @@ function EventCard({ event, shift: shift2, job, does, me }) {
   ] });
 }
 function TrainingCard({ record }) {
-  const hours2 = Number(record.duration_hours) || 0;
+  const hours = Number(record.duration_hours) || 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { "aria-label": record.topic, style: fullCard, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       Top,
@@ -63994,7 +64113,7 @@ function TrainingCard({ record }) {
         k: "training",
         icon: /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { "aria-hidden": "true", className: "h-4 w-4" }),
         when: TRAINING_TYPE_LABELS[record.training_type] ?? "Training",
-        whose: `${record.watch} Watch${hours2 ? `, ${hours2} hour${hours2 === 1 ? "" : "s"}` : ""}`
+        whose: `${record.watch} Watch${hours ? `, ${hours} hour${hours === 1 ? "" : "s"}` : ""}`
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CardTitle, { title: record.topic, done: record.status === "completed" }),
@@ -65753,14 +65872,14 @@ function EngagementForm({ item, period, onDone }) {
   const save = useMutation({
     mutationFn: async () => {
       if (!item) {
-        const added = await backendClient.activity.create({
+        const added2 = await backendClient.activity.create({
           type: "community",
           ...period,
           title: typed,
           engagement_date: date2 || void 0,
           details: details.trim() || void 0
         });
-        if (tap) await backendClient.activity.update(added.id, { is_tap: true });
+        if (tap) await backendClient.activity.update(added2.id, { is_tap: true });
         return;
       }
       const changes = {
@@ -69153,11 +69272,11 @@ function ReferenceCards({ n, cards, canEdit, holder }) {
   ] });
 }
 function libraryItems(docs, notes) {
-  const added = (i) => Date.parse(i.kind === "file" ? i.doc.uploaded_at : i.note.created_at) || 0;
+  const added2 = (i) => Date.parse(i.kind === "file" ? i.doc.uploaded_at : i.note.created_at) || 0;
   return [
     ...docs.map((doc) => ({ kind: "file", doc })),
     ...notes.map((note2) => ({ kind: "note", note: note2 }))
-  ].sort((a, b) => added(b) - added(a));
+  ].sort((a, b) => added2(b) - added2(a));
 }
 const EVERYTHING = "~all";
 const NO_CATEGORY$1 = "~none";
@@ -70395,7 +70514,7 @@ function Requests() {
     queryFn: () => backendClient.shift_adjustments.requestsNeedingMe(),
     staleTime: 3e4
   });
-  const counts = {
+  const counts2 = {
     review: (needs == null ? void 0 : needs.to_review) ?? 0,
     mine: ((needs == null ? void 0 : needs.to_confirm) ?? 0) + ((needs == null ? void 0 : needs.to_record) ?? 0)
   };
@@ -70410,7 +70529,7 @@ function Requests() {
         label: "Flexi and H4H",
         value: tab,
         onChange: (key2) => update((n) => n.set("tab", key2)),
-        tabs: tabs.map((t) => ({ ...t, count: counts[t.key], waiting: true })),
+        tabs: tabs.map((t) => ({ ...t, count: counts2[t.key], waiting: true })),
         ready: needs ? "counted" : ""
       }
     ),
@@ -70854,7 +70973,7 @@ function QuarterlyReportPage() {
   const confirm = useConfirm();
   const queryClient2 = useQueryClient();
   const canChange = useIsCrewCommander();
-  const [added, setAdded] = reactExports.useState(null);
+  const [added2, setAdded] = reactExports.useState(null);
   const key2 = ["quarterly-report", reportId];
   const reportQ = useQuery({
     queryKey: key2,
@@ -71001,7 +71120,7 @@ function QuarterlyReportPage() {
           {
             item,
             canChange,
-            isNew: item.id === added,
+            isNew: item.id === added2,
             deleting: remove.isPending && remove.variables === item.id,
             onChange: (to) => changeAction(item, to),
             onDelete: () => deleteAction(item)
@@ -71461,7 +71580,8 @@ function aboutWhat(log, nameOf2) {
         name,
         d.new_name ? `now ${d.new_name}` : null,
         text(d.old_role) && text(d.new_role) ? `${d.old_role} to ${d.new_role}` : null,
-        typeof d.hours === "number" ? `${d.hours} hours` : null,
+        d.hours ? hoursWords(d.hours) : null,
+        // TOIL's
         !name && status ? `now ${(STATUS[status] ?? words(status)).toLowerCase()}` : null,
         !name && !person ? words(d.type) : null,
         day2 && ukDate(day2)
@@ -71488,7 +71608,7 @@ function everything(details, nameOf2) {
     if (v === null || v === void 0 || v === "" || Array.isArray(v) && v.length === 0) return [];
     const plain = key2.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
     const name = NAMES[key2] ?? plain.charAt(0).toUpperCase() + plain.slice(1);
-    return [{ name, value: say(v, nameOf2) }];
+    return [{ name, value: key2 === "hours" ? hoursWords(v) : say(v, nameOf2) }];
   });
 }
 function say(v, nameOf2) {
@@ -73255,14 +73375,14 @@ function WalkRound({ applianceId, callSign, kit, board, onMarked, onLeave, onDon
       queryClient2.invalidateQueries({ queryKey: ["checks"] });
       queryClient2.invalidateQueries({ queryKey: ["defects"] });
       queryClient2.invalidateQueries({ queryKey: ["tasks"] });
-      const added = data.defects_created, off = data.defects_cleared ?? 0, now = data.defects_changed ?? 0;
+      const added2 = data.defects_created, off = data.defects_cleared ?? 0, now = data.defects_changed ?? 0;
       toast2({
         title: `${callSign} J4 check done`,
         description: [
           `${items.length} ${items.length === 1 ? "item" : "items"} checked.`,
           off > 0 && `${off} cleared off the J4 board.`,
           now > 0 && `${now} changed on the J4 board.`,
-          added > 0 && `${added} ${added === 1 ? "item" : "items"} added to the J4 board.`,
+          added2 > 0 && `${added2} ${added2 === 1 ? "item" : "items"} added to the J4 board.`,
           (data.task_lines_ticked ?? []).length > 0 && "Ticked on this shift's task card."
         ].filter(Boolean).join(" ")
       });
@@ -78236,7 +78356,7 @@ function LogForm({ session, onClose }) {
   const crew2 = ((_a3 = roster.data) == null ? void 0 : _a3.members) ?? [];
   const [there, setThere] = reactExports.useState([]);
   const [visitors, setVisitors] = reactExports.useState([]);
-  const [hours2, setHours] = reactExports.useState(session.duration_hours ?? 0);
+  const [hours, setHours] = reactExports.useState(session.duration_hours ?? 0);
   const [covered, setCovered] = reactExports.useState([]);
   const [notes, setNotes] = reactExports.useState(session.notes ?? "");
   const flip2 = (list2, one) => list2.includes(one) ? list2.filter((x) => x !== one) : [...list2, one];
@@ -78244,13 +78364,13 @@ function LogForm({ session, onClose }) {
   const setVisitor = (key2, change) => setVisitors((v) => v.map((x) => x.key === key2 ? { ...x, ...change } : x));
   const nameless = visitors.some((v) => !v.name.trim() && (v.rank.trim() || v.from.trim()));
   const nobody = covered.length > 0 && there.length === 0 && !visitors.some((v) => v.name.trim());
-  const valid2 = !nameless && !nobody && hours2 <= MAX_HOURS;
+  const valid2 = !nameless && !nobody && hours <= MAX_HOURS;
   const save = useMutation({
     mutationFn: async () => {
       const said = notes.trim();
       await backendClient.training.update(session.id, {
         status: "completed",
-        duration_hours: hours2 || void 0,
+        duration_hours: hours || void 0,
         notes: said || (session.notes ? "" : void 0)
       });
       const externals = visitors.filter((v) => v.name.trim()).map((v) => ({ name: v.name.trim(), rank: v.rank.trim() || void 0, station: v.from.trim() || void 0 }));
@@ -78333,7 +78453,7 @@ function LogForm({ session, onClose }) {
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "What it covered", group: true, optional: true, error: nobody ? "It goes on the record of whoever was there, so tick them first." : void 0, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: COMPETENCIES.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx(Chip, { on: covered.includes(c), onClick: () => setCovered((all) => flip2(all, c)), children: c }, c)) }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "How long it took", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursInput, { value: hours2, onChange: setHours, min: 0, max: MAX_HOURS }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "How long it took", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursInput, { value: hours, onChange: setHours, min: 0, max: MAX_HOURS }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Notes", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 3, value: notes, onChange: (e) => setNotes(e.target.value), placeholder: "How it went, and anything to pick up next time" }) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
@@ -79090,12 +79210,12 @@ function ProposalCard({ proposal, onChanged }) {
   const toil2 = p.kind === "toil" ? p.payload : null;
   const toilFor = (toil2 == null ? void 0 : toil2.for_user_id) ?? (user2 == null ? void 0 : user2.id);
   const year = (/* @__PURE__ */ new Date()).getFullYear();
-  const hours2 = useQuery({
+  const hours = useQuery({
     queryKey: ["toil-balance", toilFor, year],
     queryFn: () => backendClient.toil.balance({ user_id: toilFor, year }),
     enabled: !!toil2 && !!toilFor && p.status === "pending"
   });
-  const after = toil2 && hours2.data ? toilAfter(((_a3 = hours2.data.balances.find((b) => b.user_id === toilFor)) == null ? void 0 : _a3.balance) ?? 0, Number(toil2.toil_hours ?? 0), toil2.for_user_id ? "they" : "you") : null;
+  const after = toil2 && hours.data ? toilAfter(((_a3 = hours.data.balances.find((b) => b.user_id === toilFor)) == null ? void 0 : _a3.balance) ?? 0, Number(toil2.toil_hours ?? 0), toil2.for_user_id ? "they" : "you") : null;
   const warnings = [
     ...no ? [{ key: "no", label: "The hub won't book this", detail: no.message }] : [],
     ...(((_b3 = preview.data) == null ? void 0 : _b3.checks) ?? []).filter((c) => c.state === "warn" || c.state === "fail"),
@@ -79170,7 +79290,7 @@ Source: ${note2.source}` : ""
                 w2.detail
               ] })
             ] }, w2.key)) }),
-            p.status === "pending" && !no && didntLoad(preview, hours2) && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: toil2 ? "The TOIL hours" : "The hub's checks on this", so: toil2 ? "so check there are enough" : "so look it over before you confirm", of: [preview, hours2], className: "mt-1.5 text-xs" }),
+            p.status === "pending" && !no && didntLoad(preview, hours) && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: toil2 ? "The TOIL hours" : "The hub's checks on this", so: toil2 ? "so check there are enough" : "so look it over before you confirm", of: [preview, hours], className: "mt-1.5 text-xs" }),
             p.status === "done" && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1.5 flex items-center gap-1 text-xs font-medium text-success", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, { className: "h-3.5 w-3.5" }),
               p.result || "Done"

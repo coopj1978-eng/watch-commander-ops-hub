@@ -18,6 +18,7 @@ import { refreshCalendar } from "@/lib/calendarQueries";
 import { didntLoad } from "@/lib/loads";
 import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { cn } from "@/lib/utils";
+import { hoursWords } from "~backend/lib/hoursMinutes";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // ProfileShiftAdjustmentsSection
@@ -191,11 +192,11 @@ export function ProfileShiftAdjustmentsSection({
               const isLegacy =
                 (a.type === "h4h" || a.type === "toil" || a.type === "flexi") &&
                 !a.shift_day_night;
-              // TOIL as it was logged; overtime to the half hour, as on the Overtime page.
-              const hours = a.toil_hours ? String(Number(a.toil_hours)) : a.type === "overtime" && a.overtime_hours ? hoursText(Number(a.overtime_hours)) : null;
+              // TOIL to the minute; overtime to the half hour, as on the Overtime page.
+              const hours = a.toil_hours ? hoursWords(a.toil_hours) : a.type === "overtime" && a.overtime_hours ? `${hoursText(Number(a.overtime_hours))} hours` : null;
               const about = [
                 a.shift_day_night && `${String(a.shift_day_night).toLowerCase()} shift`,
-                hours && `${hours} hours`,
+                hours,
               ].filter(Boolean).join(", ");
               const who = [
                 a.covering_name && `covered by ${a.covering_name}`,

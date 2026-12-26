@@ -1,5 +1,6 @@
 import { format, isToday, isYesterday } from "date-fns";
 import { ukDate, ukDateTime } from "@/lib/ukDate";
+import { hoursWords } from "~backend/lib/hoursMinutes";
 
 // Admin → Activity log, in the station's words. The log itself holds short
 // machine names ("remove_crewing", "equipment_defect"); a line has to read as
@@ -183,7 +184,7 @@ export function aboutWhat(log: { action: string; entity_type: string; entity_id?
         person, name,
         d.new_name ? `now ${d.new_name}` : null,
         text(d.old_role) && text(d.new_role) ? `${d.old_role} to ${d.new_role}` : null,
-        typeof d.hours === "number" ? `${d.hours} hours` : null,
+        d.hours ? hoursWords(d.hours as number | string) : null, // TOIL's
         !name && status ? `now ${(STATUS[status] ?? words(status)!).toLowerCase()}` : null,
         !name && !person ? words(d.type) : null,
         day && ukDate(day),
@@ -204,7 +205,7 @@ export function everything(details: unknown, nameOf: (id: string) => string | un
     if (v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0)) return [];
     const plain = key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
     const name = NAMES[key] ?? plain.charAt(0).toUpperCase() + plain.slice(1);
-    return [{ name, value: say(v, nameOf) }];
+    return [{ name, value: key === "hours" ? hoursWords(v as number | string) : say(v, nameOf) }];
   });
 }
 

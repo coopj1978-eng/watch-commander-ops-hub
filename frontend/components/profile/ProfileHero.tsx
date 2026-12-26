@@ -88,8 +88,9 @@ export function ProfileHero({
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                   {/* web-design-ok: on shift right now, driven by the clock */}
                   {onShift && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground motion-reduce:animate-none" />}
-                  <span className="font-medium text-foreground">{onShift ? `On shift, ${shift.main}` : shift.main}</span>
-                  {shift.sub && <span className="hidden sm:inline">{shift.sub}</span>}
+                  <span className="whitespace-nowrap font-medium text-foreground">{onShift ? `On shift, ${shift.main}` : shift.main}</span>
+                  {/* Not on a tablet held upright: the buttons beside it leave no room. */}
+                  {shift.sub && <span className="hidden whitespace-nowrap sm:max-md:inline lg:inline">{shift.sub}</span>}
                 </span>
               )}
               {flags.map((f) => (

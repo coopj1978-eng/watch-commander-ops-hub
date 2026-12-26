@@ -6,9 +6,9 @@ import backend from "@/lib/backend";
 import { useAuth } from "@/App";
 import { cn } from "@/lib/utils";
 import { localTodayIso } from "@/lib/absences";
+import { HoursFigure } from "@/components/HoursFigure";
 import { useBoardDefects } from "@/components/J4Board";
 import { didntLoad } from "@/lib/loads";
-import { toilNumber } from "@/lib/toil";
 import { boardGroups, outstanding } from "@/lib/j4Board";
 import { awayText, barHeight, boardProgress, comingShifts, dayLabel, daysBetween, missedByDay, missedDays, shortName, tightestShift } from "@/lib/pulse";
 import { getWatchShiftStatus } from "@/lib/shiftRota";
@@ -17,6 +17,7 @@ import { useCanOpen } from "@/lib/navigation";
 import { HFSV_TARGET_Q } from "@/lib/targets";
 import { currentFyQuarter, pace, quarterTime } from "@/lib/quarters";
 import { BAR_COLOUR } from "@/components/targets/TargetParts";
+import { hoursShort, hoursWords } from "~backend/lib/hoursMinutes";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // PulseTiles — four "at a glance" tiles under the shift panel (Nov 2026).
@@ -52,8 +53,8 @@ function Tile({
   label: string;
   /** The big number; null while loading. */
   value: number | null;
-  /** A word in place of the number, when a number would say nothing ("Clear"). */
-  word?: string;
+  /** In place of the number: a word when a number would say nothing ("Clear"), or a figure that isn't one number (9h 30m). */
+  word?: ReactNode;
   /** What follows it: "/10", "missed". */
   unit?: string;
   note: string;
@@ -90,7 +91,7 @@ function Tile({
             "max-w-full font-semibold tracking-tight tabular-nums",
             !blank && word ? "min-w-0 truncate" : "shrink-0",
             // A name is longer than a number: smaller, on the same line height.
-            !blank && word && word.length > 6 ? "text-[1.75rem]" : "text-[2.5rem]",
+            !blank && word && (typeof word !== "string" || word.length > 6) ? "text-[1.75rem]" : "text-[2.5rem]",
             // Tall enough for the tail of a "y" or a "J"; the margins take the height back.
             "-my-1 leading-[3rem]",
             blank && "text-muted-foreground/40",
@@ -418,15 +419,15 @@ function ToilTile({ index }: { index: number }) {
       index={index}
       to="/profile?tab=hours"
       label="My TOIL"
-      // To two places, as it was logged: 39.3 less 10 comes to 29.299999….
-      value={q.isLoading ? null : Math.round(Math.abs(balance) * 100) / 100}
-      unit={balance < 0 ? "hours short" : balance === 1 ? "hour to take" : "hours to take"}
+      value={null}
+      word={<HoursFigure hours={Math.abs(balance)} />}
+      unit={balance < 0 ? "short" : "to take"}
       loading={q.isLoading}
       failed={didntLoad(q)}
       tone="quiet"
-      note={q.isLoading ? "Loading your hours…" : pending > 0 ? `${toilNumber(pending)}h waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${toilNumber(earned)}h earned in ${year}` : "Nothing banked yet"}
+      note={q.isLoading ? "Loading your hours…" : pending > 0 ? `${hoursShort(pending)} waiting to be approved` : balance < 0 ? "Hours to be added" : earned > 0 ? `${hoursShort(earned)} earned in ${year}` : "Nothing banked yet"}
     >
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${toilNumber(balance)} of ${toilNumber(earned)} hours left`}>
+      <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${hoursWords(balance)} left, ${hoursWords(earned)} earned in ${year}`}>
         <span style={{ "--i": 0, width: `${share * 100}%` } as CSSProperties} className="viz-seg block h-full rounded-full bg-foreground/80" />
       </div>
     </Tile>

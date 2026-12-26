@@ -7,7 +7,7 @@ import { rotaFor } from "../lib/shiftRequests";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
 import { RIDE_BOTH, RIDE_ONE, shiftStrength } from "../lib/strength";
 import { loadStrengthData } from "../lib/strengthData";
-import { hoursLabel } from "../lib/toil";
+import { hoursWords, toMinutes } from "../lib/hoursMinutes";
 import { toilAvailable } from "../lib/toilData";
 import {
   ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkToilProposal, checkTrainingProposal,
@@ -532,7 +532,7 @@ async function shiftBookings(input: Record<string, unknown>): Promise<ToolOutcom
         dates: o.start_date === o.end_date ? ukDayLabel(ukLocal(o.start_date, "12:00")) : `${ukDayLabel(ukLocal(o.start_date, "12:00"))} – ${ukDayLabel(ukLocal(o.end_date, "12:00"))}`,
         shift: o.shift_day_night ?? undefined,
         covered_by: o.covering ?? undefined, with_watch: o.covering_watch ?? undefined,
-        hours: o.toil_hours ?? o.overtime_hours ?? undefined, notes: o.notes ?? undefined,
+        hours: o.toil_hours ? hoursWords(o.toil_hours) : o.overtime_hours ?? undefined, notes: o.notes ?? undefined,
       })),
     }),
   };
@@ -698,11 +698,11 @@ async function proposeToil(input: Record<string, unknown>, ctx: ToolContext): Pr
     }],
     detachedIds: new Set(data.detached.filter((d) => d.date === date && d.shift_type === rota.label).map((d) => d.user_id)),
   });
-  const left = Math.round((available - hours) * 100) / 100;
+  const left = (toMinutes(available) - toMinutes(hours)) / 60;
   return saveProposal(ctx, p,
     left < 0
-      ? `TOIL hours: the hub has ${hoursLabel(available)} for ${person.name}, so this leaves ${left}. It can still be confirmed, but tell them, and ask how many hours ${person.name} has earned that aren't on the hub (they're added with "Add hours" under Hours on the person's profile).`
-      : `TOIL hours: ${hoursLabel(available)} on the hub for ${person.name}, ${left} left after this.`,
+      ? `TOIL hours: the hub has ${hoursWords(available)} for ${person.name}, so this leaves ${hoursWords(left)}. It can still be confirmed, but tell them, and ask how many hours ${person.name} has earned that aren't on the hub (they're added with "Add hours" under Hours on the person's profile).`
+      : `TOIL hours: ${hoursWords(available)} on the hub for ${person.name}, ${hoursWords(left)} left after this.`,
     `Crew: ${watch} Watch would have ${crew.available} available that shift. B10P1 rides with ${RIDE_ONE}, both pumps with ${RIDE_BOTH}.`,
   );
 }

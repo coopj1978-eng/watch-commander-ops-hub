@@ -9,13 +9,13 @@ import {
   Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { HoursInput } from "@/components/ui/hours-input";
+import { HoursMinutesInput } from "@/components/ui/hours-minutes-input";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/use-toast";
+import { TOIL_ENTRY } from "@/lib/toil";
+import { hoursWords } from "~backend/lib/hoursMinutes";
 
-const LEAST = 0.25;
-const MOST = 99;
 const WHO = [{ value: "me", label: "Me" }, { value: "other", label: "Someone else" }] as const;
 
 /**
@@ -64,7 +64,7 @@ export function LogToilDialog({ open, onOpenChange, person, canPick = false }: {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
       toast({
-        title: `${hours} ${hours === 1 ? "hour" : "hours"} sent for approval`,
+        title: `${hoursWords(hours)} sent for approval`,
         description: "The watch's WC and CC have been told.",
       });
       onOpenChange(false);
@@ -76,7 +76,7 @@ export function LogToilDialog({ open, onOpenChange, person, canPick = false }: {
     }),
   });
 
-  const ready = !!reason.trim() && !!date && hours >= LEAST && hours <= MOST && (!forOther || !!otherId);
+  const ready = !!reason.trim() && !!date && hours >= TOIL_ENTRY.min && hours <= TOIL_ENTRY.max && (!forOther || !!otherId);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !save.isPending && onOpenChange(o)}>
@@ -101,12 +101,12 @@ export function LogToilDialog({ open, onOpenChange, person, canPick = false }: {
             <Field label="What they were for">
               <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Held up at an incident" />
             </Field>
-            <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:gap-4">
               <Field label="Date worked">
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </Field>
               <Field label="Hours earned">
-                <HoursInput exact min={LEAST} max={MOST} value={hours} onChange={setHours} />
+                <HoursMinutesInput {...TOIL_ENTRY} value={hours} onChange={setHours} />
               </Field>
             </div>
             <Field label="Job number" optional>
