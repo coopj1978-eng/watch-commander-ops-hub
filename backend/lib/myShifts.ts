@@ -6,6 +6,7 @@
 // Off reasons come from the riding count (lib/strength.ts) run for just you,
 // so Home, the calendar and the crewing board all agree on who's away.
 
+import { extraShift, offWatch, sameWatch, toilOffExtra, toilOffWith, type ExtraWhy } from "./extraShifts";
 import { shiftStrength, type AwayWhy, type CoverWhy, type StrengthAbsence, type StrengthAdjustment } from "./strength";
 import { addDaysIso, shiftSlot, watchShiftOn } from "./shiftRota";
 
@@ -36,6 +37,8 @@ export interface MyShift {
    */
   state: "on" | "off" | "detached" | "extra";
   why?: Exclude<AwayWhy, "Detached"> | CoverWhy;
+  /** Off: the extra shift with another watch it was, before TOIL took you off it. */
+  was?: ExtraWhy;
   /** H4H/TOIL: who covers you (off), or whom you cover (extra). */
   with_name?: string;
   /** Where you ride, once the crewing board is set. */
@@ -51,7 +54,6 @@ export interface MyLeave { start: string; end: string; back: string | null }
 const LEAVE = "Annual Leave";
 const isShift = (s: string | null): s is "1st Day" | "2nd Day" | "1st Night" | "2nd Night" => !!s && /Day|Night/.test(s);
 const dayNightOf = (label: string): DayNight => (label.includes("Night") ? "Night" : "Day");
-const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 const covers = (a: StrengthAdjustment, date: string, dn: DayNight) => a.start <= date && a.end >= date && (!a.day_night || a.day_night === dn);
 const WAITING_LABEL: Record<string, "Flexi" | "H4H"> = { flexi: "Flexi", h4h: "H4H" };
 const EXTRA_WHY: Record<string, CoverWhy> = { flexi_payback: "Flexi payback", orange_day: "Orange day", overtime: "Overtime" };
@@ -75,7 +77,7 @@ export function myShifts(i: {
   const { me, watch, now } = i;
   const shifts: MyShift[] = [];
   const seatOn = (date: string, label: string, w: string) =>
-    i.crewing.find((c) => c.date === date && c.shift_type === label && same(c.watch, w));
+    i.crewing.find((c) => c.date === date && c.shift_type === label && sameWatch(c.watch, w));
   const slotFor = (date: string, dn: DayNight) => shiftSlot(date, dn === "Night" ? "night" : "day");
 
   for (let date = i.from; date <= i.to; date = addDaysIso(date, 1)) {
@@ -100,7 +102,7 @@ export function myShifts(i: {
           shifts.push({ ...base, state: "detached", ...(to ? { detached_to: to } : {}) });
         } else if (why) {
           const type = why === "H4H" ? "h4h" : why === "TOIL" ? "toil" : null;
-          const booking = type ? i.adjustments.find((a) => a.user_id === me.id && a.type === type && covers(a, date, dn)) : undefined;
+          const booking = type ? i.adjustments.find((a) => a.user_id === me.id && a.type === type && covers(a, date, dn) && !toilOffWith(a)) : undefined;
           shifts.push({ ...base, state: "off", why, ...(booking?.covering_name ? { with_name: booking.covering_name } : {}) });
         } else {
           const asked = i.requests.find((q) => q.date === date && q.day_night === dn && WAITING_LABEL[q.type]);
@@ -115,14 +117,14 @@ export function myShifts(i: {
     }
 
     // Extra shifts on another watch: covering someone's H4H/TOIL, or your
-    // own Flexi payback / Orange day.
+    // own Flexi payback / Orange day. TOIL can take you off one of those too.
     for (const a of i.adjustments) {
       if (a.start > date || a.end < date) continue;
       let onWatch: string | null = null;
       let why: CoverWhy | null = null;
       let withName: string | undefined;
       if ((a.type === "h4h" || a.type === "toil") && a.covering_user_id === me.id && a.user_id !== me.id) {
-        onWatch = a.watch_unit;
+        onWatch = offWatch(a);
         why = a.type === "h4h" ? "H4H cover" : "TOIL cover";
         withName = a.user_name || undefined;
       } else if (EXTRA_WHY[a.type] && a.user_id === me.id) {
@@ -137,14 +139,21 @@ export function myShifts(i: {
       // Overtime on a shift your own watch is working anyway (kept on late,
       // say) isn't an extra shift — you're already down as on.
       const own = watch ? watchShiftOn(watch, date) : null;
-      if (a.type === "overtime" && same(onWatch, watch) && isShift(own) && dayNightOf(own) === dn) continue;
+      if (a.type === "overtime" && sameWatch(onWatch, watch) && isShift(own) && dayNightOf(own) === dn) continue;
       const shiftType = isShift(theirs) && dayNightOf(theirs) === dn ? theirs : dn;
       const slot = slotFor(date, dn);
       if (slot.end <= now) continue;
-      if (shifts.some((s) => s.state === "extra" && s.date === date && dayNightOf(s.shift_type) === dn)) continue;
+      if (shifts.some((s) => (s.state === "extra" || s.was) && s.date === date && dayNightOf(s.shift_type) === dn)) continue;
+      const base = { date, shift_type: shiftType, watch: onWatch ?? "", start: slot.start.toISOString(), end: slot.end.toISOString() };
+      const extra = extraShift(a, me.id, date);
+      const toil = extra ? toilOffExtra(i.adjustments, me.id, extra) : undefined;
+      if (extra && toil) {
+        shifts.push({ ...base, watch: extra.watch ?? "", state: "off", why: "TOIL", was: extra.why, ...(toil.covering_name ? { with_name: toil.covering_name } : {}) });
+        continue;
+      }
       const seat = onWatch ? seatOn(date, shiftType, onWatch) : undefined;
       shifts.push({
-        date, shift_type: shiftType, watch: onWatch ?? "", start: slot.start.toISOString(), end: slot.end.toISOString(),
+        ...base,
         state: "extra", why,
         ...(withName ? { with_name: withName } : {}),
         ...(seat && seat.appliance !== "detached" ? { seat: { appliance: seat.appliance, role: seat.crew_role } } : {}),

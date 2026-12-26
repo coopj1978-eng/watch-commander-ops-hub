@@ -2,9 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import backend from "@/lib/backend";
 import type { shift_adjustments } from "@/client";
 import { useToast } from "@/components/ui/use-toast";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshBookings, ROSTER_DAYS_KEY } from "@/lib/calendarQueries";
 import { KIND_LABEL } from "@/lib/rosterDays";
-import { ROSTER_DAYS_KEY } from "./RosterDayDialog";
 
 // WC/CC, under the calendar: the watch's own orange days and purple shifts
 // in the dates shown — who might be called in, and who's confirmed (John,
@@ -17,6 +16,7 @@ const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
 function pill(d: RosterDay): { text: string; style: React.CSSProperties } {
   const when = d.day_night ? `, ${d.day_night.toLowerCase()} shift` : "";
   if (d.kind === "orange") {
+    if (d.toil_off) return { text: `Orange${when}, off as TOIL`, style: { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" } };
     return d.confirmed
       ? { text: `Orange${when}, confirmed`, style: { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } }
       : { text: `Orange${when}, might be called in`, style: { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" } };
@@ -44,8 +44,7 @@ export default function WatchRosterDays({ watch, from, to, meId, onOpen }: {
   const confirm = useMutation({
     mutationFn: (d: RosterDay) => backend.shift_adjustments.confirmRosterDay(d.id, { confirmed: true }),
     onSuccess: (d) => {
-      qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
-      refreshCalendar(qc);
+      refreshBookings(qc);
       toast({ title: "Orange day confirmed", description: d.user_id === meId ? "Your WC and CC are told." : `${d.user_name} will be told.` });
     },
     onError: (e) => toast({ title: "That didn't save", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" }),

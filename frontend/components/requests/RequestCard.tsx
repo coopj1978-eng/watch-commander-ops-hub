@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshBookings } from "@/lib/calendarQueries";
 import { didntLoad, useRefusal } from "@/lib/loads";
 import { REQUEST_LABEL, STATUS_LABEL, dayText, deadlineText, signedAs, stampText } from "@/lib/shiftRequests";
 import type { shift_adjustments } from "@/client";
@@ -262,10 +262,7 @@ export function RequestCard({ id, onClose }: { id: number | null; onClose: () =>
       qc.setQueryData(["shift-request", id], detail);
       qc.invalidateQueries({ queryKey: ["shift-requests"] });
       // Approving puts it on the calendar, the crewing board and the riding count.
-      refreshCalendar(qc);
-      for (const key of ["shift-adjustments", "shift-adjustments-mine", "shift-adjustments-for-profile", "shift-adjustments-inbound"]) {
-        qc.invalidateQueries({ queryKey: [key] });
-      }
+      refreshBookings(qc);
       if (done) toast({ title: done });
     },
     onError: (err: Error) => toast({ title: "That didn't work", description: err.message, variant: "destructive" }),

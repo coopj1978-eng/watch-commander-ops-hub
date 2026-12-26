@@ -13,11 +13,11 @@ import { CalendarNewButton, CalendarNewFab, type NewKind } from "../components/C
 import CalendarEventPeek, { type PeekAction } from "../components/CalendarEventPeek";
 import CalendarRidingPeek from "../components/CalendarRidingPeek";
 import CalendarDayPeek from "../components/CalendarDayPeek";
-import { CALENDAR_EVENTS_KEY, CALENDAR_STRENGTH_KEY, refreshCalendar } from "@/lib/calendarQueries";
+import { CALENDAR_EVENTS_KEY, CALENDAR_STRENGTH_KEY, refreshCalendar, ROSTER_DAYS_KEY } from "@/lib/calendarQueries";
 import EventForm, { type EventFormData, type EventWriting } from "../components/EventForm";
 import InspectionEventModal, { type ExistingInspectionEvent } from "../components/InspectionEventModal";
 import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
-import RosterDayDialog, { ROSTER_DAYS_KEY } from "@/components/RosterDayDialog";
+import RosterDayDialog from "@/components/RosterDayDialog";
 import WatchRosterDays from "@/components/WatchRosterDays";
 import { withRosterDays } from "@/lib/rosterDays";
 import { useToast } from "@/components/ui/use-toast";

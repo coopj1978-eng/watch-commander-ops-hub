@@ -70,6 +70,41 @@ describe("my next shifts", () => {
     expect(s.filter((x) => x.state === "off")).toEqual([]);
   });
 
+  describe("TOIL off an extra shift", () => {
+    const orange = adj({ type: "orange_day", start: "2026-11-12", end: "2026-11-12", day_night: "Day", covering_watch: "Red" });
+    const toil = { ...orange, type: "toil", covering_name: "Jo Bloggs" };
+
+    it("says you're off it, and what it was", () => {
+      const s = run({ adjustments: [orange, toil] }).filter((x) => x.date === "2026-11-12");
+      expect(s).toEqual([{
+        date: "2026-11-12", shift_type: "1st Day", watch: "Red", start: "2026-11-12T08:00:00.000Z", end: "2026-11-12T18:00:00.000Z",
+        state: "off", why: "TOIL", was: "Orange day", with_name: "Jo Bloggs",
+      }]);
+      // Still the one line if it was booked twice.
+      expect(run({ adjustments: [orange, toil, { ...orange }] }).filter((x) => x.date === "2026-11-12")).toHaveLength(1);
+    });
+
+    it("the other shifts are as they were", () => {
+      const s = run({ adjustments: [orange, toil] });
+      expect(s.filter((x) => x.watch === "Blue").every((x) => x.state === "on")).toBe(true);
+      // An extra night the same date isn't the day it's off.
+      const night = { ...orange, day_night: "Night" as const, covering_watch: "Amber" };
+      expect(run({ adjustments: [night, toil] }).find((x) => x.date === "2026-11-12")).toMatchObject({ state: "extra", watch: "Amber", why: "Orange day" });
+    });
+
+    it("doesn't take you off your own watch's shift, or name its cover there", () => {
+      const stray = { ...toil, start: "2026-11-14", end: "2026-11-14" };
+      expect(on(run({ adjustments: [stray] }), "2026-11-14")?.state).toBe("on");
+      const own = adj({ type: "toil", covering_name: "Amy Reid" });
+      expect(on(run({ adjustments: [stray, own] }), "2026-11-14")).toMatchObject({ state: "off", why: "TOIL", with_name: "Amy Reid" });
+    });
+
+    it("covering it puts you in with the watch it's off", () => {
+      const theirs = { ...toil, user_id: "amy", user_name: "Amy R", watch_unit: "Green", covering_user_id: "me", covering_name: "Me" };
+      expect(run({ adjustments: [theirs] }).find((x) => x.state === "extra")).toMatchObject({ watch: "Red", shift_type: "1st Day", why: "TOIL cover", with_name: "Amy R" });
+    });
+  });
+
   it("shows your seat once the crewing board is set", () => {
     const s = run({ crewing: [{ date: "2026-11-09", shift_type: "2nd Night", watch: "Blue", appliance: "b10p1", crew_role: "ba" }] });
     expect(on(s, "2026-11-09")).toMatchObject({ state: "on", seat: { appliance: "b10p1", role: "ba" } });

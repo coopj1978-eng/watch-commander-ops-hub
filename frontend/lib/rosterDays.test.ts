@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyDay } from "./myShifts";
-import { parseScheduleCsv, withRosterDays, type RosterDayLike } from "./rosterDays";
+import { kindMeaning, parseScheduleCsv, withRosterDays, type RosterDayLike } from "./rosterDays";
 
 const day = (id: number, d: string, kind: RosterDayLike["kind"], extra: Partial<RosterDayLike> = {}): RosterDayLike =>
   ({ id, user_id: "me", day: d, kind, day_night: "Day", confirmed: false, ...extra });
@@ -18,6 +18,17 @@ describe("your roster days on your calendar", () => {
     // …and still as in if the booking list hasn't loaded yet
     expect(withRosterDays(new Map(), [day(1, "2027-01-12", "orange", { confirmed: true })], "me").get("2027-01-12"))
       .toMatchObject({ state: "in", tone: "orange", rosterId: 1 });
+  });
+
+  it("leaves a confirmed orange day you've since taken as TOIL as off, opening the TOIL", () => {
+    const toil: MyDay = { state: "note", label: "You're off: TOIL (Red)", shift: "Day", bookingId: 45 };
+    const r = withRosterDays(new Map([["2027-01-12", toil]]), [day(1, "2027-01-12", "orange", { confirmed: true })], "me");
+    expect(r.get("2027-01-12")).toBe(toil);
+  });
+
+  it("doesn't say you're in for an orange day with TOIL booked off it", () => {
+    expect(kindMeaning("orange", true)).toBe("You're confirmed in for this shift.");
+    expect(kindMeaning("orange", true, true)).toMatch(/^You have TOIL booked off this shift\.$/);
   });
 
   it("marks a purple shift without changing whether you're in", () => {

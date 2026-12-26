@@ -47,6 +47,40 @@ describe("riding strength", () => {
     expect(r.covers[0]).toMatchObject({ name: "Y", why: "Flexi payback" });
   });
 
+  describe("TOIL off a shift someone was coming in for", () => {
+    // Y, from Red, had an orange day with Blue, then got TOIL for it.
+    const orange = adj({ user_id: "y", user_name: "Y", type: "orange_day", watch_unit: "Red", covering_watch: "Blue", day_night: "Day" });
+    const toil = adj({ ...orange, type: "toil" });
+
+    it("they aren't coming, whichever was booked first", () => {
+      expect(run({ adjustments: [orange] }).available).toBe(5);
+      expect(run({ adjustments: [orange, toil] })).toMatchObject({ total: 4, available: 4, away: [], covers: [] });
+      expect(run({ adjustments: [toil, orange] })).toMatchObject({ available: 4, covers: [] });
+      // The night's another shift.
+      expect(run({ adjustments: [{ ...orange, day_night: "Night" }, toil], dayNight: "Night" }).available).toBe(5);
+    });
+
+    it("whoever covers that TOIL is coming instead", () => {
+      const covered = { ...toil, covering_user_id: "z", covering_name: "Z" };
+      expect(run({ adjustments: [orange, covered] }).covers).toEqual([{ id: "z", name: "Z", why: "TOIL cover" }]);
+    });
+
+    it("their own watch's count isn't touched, or its cover's", () => {
+      const own = { watch: "Red", roster: [{ id: "y", name: "Y" }] };
+      expect(run({ ...own, adjustments: [orange, { ...toil, covering_user_id: "z", covering_name: "Z" }] }))
+        .toMatchObject({ total: 1, available: 1, away: [], covers: [] });
+      // TOIL off their own watch's shift still is.
+      expect(run({ ...own, adjustments: [{ ...toil, covering_watch: null }] }).away).toEqual([{ id: "y", name: "Y", why: "TOIL" }]);
+      expect(run({ ...own, adjustments: [{ ...toil, covering_watch: "red" }] }).available).toBe(0);
+    });
+
+    it("the same when they were covering a Head for Head", () => {
+      const h4h = adj({ type: "h4h", covering_user_id: "y", covering_name: "Y" });
+      expect(run({ adjustments: [h4h] }).available).toBe(4);
+      expect(run({ adjustments: [h4h, toil] })).toMatchObject({ available: 3, covers: [], away: [{ id: "a", why: "H4H" }] });
+    });
+  });
+
   it("counts each person once, sickness first", () => {
     const r = run({
       absences: [{ person: "a", type: "sickness", start: "2026-11-10", end: "2026-11-10", back: null }],

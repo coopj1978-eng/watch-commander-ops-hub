@@ -3,6 +3,8 @@
 // card — nothing is added until the person presses Confirm (chat.ts).
 import db from "../db";
 import { eventVisibility, onYourCalendar, VISIBILITY_JOINS } from "../calendar/visibility";
+import { EXTRA_NAME, pickShift, sameWatch, shiftsDue, type DueShift } from "../lib/extraShifts";
+import { bookingsFor } from "../lib/extraShiftsData";
 import { rotaFor } from "../lib/shiftRequests";
 import { shiftTimes } from "../lib/shiftHours";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
@@ -532,7 +534,7 @@ async function shiftBookings(input: Record<string, unknown>): Promise<ToolOutcom
         what: TYPE_LABEL[o.type] ?? o.type, person: o.name, watch: o.watch_unit,
         dates: o.start_date === o.end_date ? ukDayLabel(ukLocal(o.start_date, "12:00")) : `${ukDayLabel(ukLocal(o.start_date, "12:00"))} – ${ukDayLabel(ukLocal(o.end_date, "12:00"))}`,
         shift: o.shift_day_night ?? undefined,
-        covered_by: o.covering ?? undefined, with_watch: o.covering_watch ?? undefined,
+        covered_by: o.covering ?? undefined, [o.type === "toil" ? "off_a_shift_with_watch" : "with_watch"]: o.covering_watch ?? undefined,
         hours: o.toil_hours ? hoursWords(o.toil_hours) : o.overtime_hours ?? undefined, notes: o.notes ?? undefined,
       })),
     }),
@@ -662,42 +664,47 @@ async function proposeToil(input: Record<string, unknown>, ctx: ToolContext): Pr
   const date = str(input.date);
   if (!ISO_DATE.test(date)) throw new ToolInputError("date must be a date like 2026-12-30.");
   const day = ukDayLabel(ukLocal(date, "12:00"));
-  const watch = (await db.rawQueryRow<{ watch: string | null }>(`SELECT watch_unit AS watch FROM users WHERE id = $1`, person.id))?.watch;
-  if (!watch) throw new ToolInputError(`${person.name} isn't on a watch in the hub, so there's no shift to take off.`);
-  const rota = rotaFor(watch, date);
-  if (!rota.dayNight) {
-    throw new ToolInputError(`${watch} Watch have no shift on ${day} (${rota.leave ? "annual leave" : "a rest day"} on the rota), so there's no TOIL to book for ${person.name}. Check the date.`);
-  }
-  const dayNight = rota.dayNight;
+  const theirWatch = (await db.rawQueryRow<{ watch: string | null }>(`SELECT watch_unit AS watch FROM users WHERE id = $1`, person.id))?.watch;
+  if (!theirWatch) throw new ToolInputError(`${person.name} isn't on a watch in the hub, so there's no shift to take off.`);
 
-  // A night belongs to the day it starts, whatever an older booking's end date says.
-  const off = await db.rawQueryRow<{ type: string; cover: string | null }>(
-    `SELECT sa.type, COALESCE(cu.name, sa.covering_name) AS cover
-     FROM shift_adjustments sa LEFT JOIN users cu ON cu.id = sa.covering_user_id
-     WHERE sa.user_id = $1 AND sa.type IN ('flexi', 'h4h', 'toil')
-       AND (sa.shift_day_night IS NULL OR sa.shift_day_night = $3)
-       AND sa.start_date::date <= $2::date
-       AND (CASE WHEN sa.shift_day_night = 'Night' THEN sa.start_date ELSE sa.end_date END)::date >= $2::date
-     ORDER BY sa.id LIMIT 1`,
-    person.id, date, dayNight
-  );
-  if (off) {
-    throw new ToolInputError(`${person.name} is already booked off that shift: ${TYPE_LABEL[off.type] ?? off.type}${off.cover ? `, covered by ${off.cover}` : ""}. If TOIL should replace it, that booking has to be removed first: they can open it on the calendar and delete it.`);
+  // Their own watch's shift, or an extra one they're working with another (lib/extraShifts).
+  const asked = str(input.shift).toLowerCase();
+  const bookings = await bookingsFor(person.id, date, date);
+  const due = shiftsDue({ userId: person.id, watch: theirWatch, date, bookings });
+  const named = (s: DueShift) => `${s.watch} Watch's ${s.dayNight.toLowerCase()} shift${s.extra ? ` (${EXTRA_NAME[s.extra]})` : ""}`;
+  const pick = pickShift(due, asked === "day" ? "Day" : asked === "night" ? "Night" : null);
+  if (!pick.shift) {
+    if (pick.why === "which") {
+      throw new ToolInputError(`${person.name} has two shifts on ${day}: ${due.map(named).join(" and ")}. If it isn't clear which one the TOIL is for, ask, then call this again with shift.`);
+    }
+    if (pick.why === "off") {
+      const off = due.find((s) => s.off)!.off!;
+      throw new ToolInputError(`${person.name} is already booked off that shift: ${TYPE_LABEL[off.type] ?? off.type}${off.covering_name ? `, covered by ${off.covering_name}` : ""}. If TOIL should replace it, that booking has to be removed first: they can open it on the calendar and delete it.`);
+    }
+    if (due.length) throw new ToolInputError(`${person.name} isn't down for a ${asked} shift on ${day}, only ${due.map(named).join(" and ")}. Check the date, and whether it's a day or a night.`);
+    throw new ToolInputError(
+      `${theirWatch} Watch have no shift on ${day} (${rotaFor(theirWatch, date).leave ? "annual leave" : "a rest day"} on the rota), and the hub has no extra shift booked for ${person.name} that day, so there's no TOIL to book. Check the date.`
+      + (bookings.some((b) => b.type === "overtime" && b.user_id === person.id)
+        ? " There's overtime booked that day, which isn't taken off as TOIL: if it isn't being worked, they change or delete the overtime."
+        : " If they were due to work it for another watch, that shift has to be booked first (Log shift on the calendar)."),
+    );
   }
+  const { watch, dayNight, extra } = pick.shift;
 
   const coverName = str(input.cover);
   const cover = coverName ? await onePerson(coverName) : null;
-  const p = check(() => checkToilProposal(input, { userId: ctx.viewer.id, person, dayNight, cover, coverName }));
+  const otherWatch = extra && !sameWatch(watch, theirWatch) ? { watch, why: EXTRA_NAME[extra] } : null;
+  const p = check(() => checkToilProposal(input, { userId: ctx.viewer.id, person, dayNight, otherWatch, cover, coverName }));
   const hours = Number(p.payload.toil_hours);
 
   const [available, data] = await Promise.all([toilAvailable(person.id), loadStrengthData(watch, date, date)]);
   const crew = shiftStrength({
     watch, date, dayNight, roster: data.roster, absences: data.absences,
     adjustments: [...data.adjustments, {
-      user_id: person.id, user_name: person.name, type: "toil", start: date, end: date, day_night: dayNight, watch_unit: watch,
-      covering_watch: null, covering_user_id: cover?.id ?? null, covering_name: (p.payload.covering_name as string | undefined) ?? null,
+      user_id: person.id, user_name: person.name, type: "toil", start: date, end: date, day_night: dayNight, watch_unit: theirWatch,
+      covering_watch: otherWatch?.watch ?? null, covering_user_id: cover?.id ?? null, covering_name: (p.payload.covering_name as string | undefined) ?? null,
     }],
-    detachedIds: new Set(data.detached.filter((d) => d.date === date && d.shift_type === rota.label).map((d) => d.user_id)),
+    detachedIds: new Set(data.detached.filter((d) => d.date === date && d.shift_type === rotaFor(watch, date).label).map((d) => d.user_id)),
   });
   const left = (toMinutes(available) - toMinutes(hours)) / 60;
   return saveProposal(ctx, p,

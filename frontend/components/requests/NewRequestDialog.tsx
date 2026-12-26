@@ -13,7 +13,7 @@ import { WATCHES, WatchPerson, useWatchRoster } from "@/components/WatchPerson";
 import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { REQUEST_LABEL } from "@/lib/shiftRequests";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshBookings } from "@/lib/calendarQueries";
 import type { shift_adjustments } from "@/client";
 import { shiftTimes } from "~backend/lib/shiftHours";
 import { CheckList } from "./CheckList";
@@ -129,10 +129,7 @@ export function NewRequestDialog({ open, onClose, onBack, initialType = "flexi",
       qc.invalidateQueries({ queryKey: ["shift-requests"] });
       // It's booked: the calendar, Home's "My next shifts", the crewing board
       // and riding counts all change.
-      refreshCalendar(qc);
-      for (const key of ["shift-adjustments", "shift-adjustments-mine", "shift-adjustments-for-profile", "shift-adjustments-inbound"]) {
-        qc.invalidateQueries({ queryKey: [key] });
-      }
+      refreshBookings(qc);
       const r = d.request;
       toast({
         title: forOther ? `On ${r.user_name}'s calendar` : "On your calendar",

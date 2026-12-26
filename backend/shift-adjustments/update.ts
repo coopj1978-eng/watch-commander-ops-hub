@@ -1,12 +1,14 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db, { type SQLPrimitive } from "../db";
+import { toilOffWith } from "../lib/extraShifts";
 import { toMinutes } from "../lib/hoursMinutes";
 import { TOIL_MIN_HOURS, toilProblem } from "../lib/toil";
 import { toilAvailable } from "../lib/toilData";
 import { logActivity } from "../logging/logger";
 import type { ShiftAdjustment } from "./types";
 import {
+  assertNoToilOnIt,
   assertOvertimeHours,
   canModifyAdjustment,
   deleteAdjustmentEvents,
@@ -14,10 +16,12 @@ import {
   insertAdjustmentEvents,
   linkScheduledOrangeDay,
   loadAdjustment,
+  markTakenShifts,
   orangeDayWatch,
   sameWatch,
   spentReasonFor,
   toDateOnly,
+  toilShift,
 } from "./events";
 
 export interface UpdateShiftAdjustmentRequest {
@@ -101,6 +105,32 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
       });
       if (problem) throw APIError.failedPrecondition(problem);
     }
+
+    // TOIL moved to another date or shift is off whatever they're down for then.
+    if (isToil) {
+      const moved = req.start_date !== undefined || req.end_date !== undefined || req.shift_day_night !== undefined;
+      const takes = moved
+        ? await toilShift({
+            userId: existing.user_id, watch: existing.watch_unit, start: newStart, end: newEnd,
+            dayNight: req.shift_day_night ?? existing.shift_day_night, said: req.covering_watch, except: req.id,
+          })
+        : null;
+      req.covering_watch = takes ? takes.watch ?? "" : undefined;
+      req.shift_day_night = takes?.dayNight ?? undefined;
+    }
+
+    // An extra shift that's been taken as TOIL stays as it is until the TOIL goes.
+    await assertNoToilOnIt(existing, {
+      viewerId: auth.userID,
+      next: {
+        ...existing,
+        start_date: newStart,
+        end_date: newEnd,
+        covering_user_id: req.covering_user_id === undefined ? existing.covering_user_id : req.covering_user_id || null,
+        covering_watch: req.covering_watch === undefined ? existing.covering_watch : req.covering_watch || null,
+        shift_day_night: req.shift_day_night ?? existing.shift_day_night,
+      },
+    });
 
     // ── Update the adjustment row ────────────────────────────────────────────
     const setClauses: string[] = [];
@@ -190,6 +220,15 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
     // A moved Orange Day confirms the schedule's orange day on its new date.
     if (affectsEvents) await linkScheduledOrangeDay(updated);
 
+    // The line through a shift taken as TOIL follows the TOIL, and goes back on
+    // entries that have just been written again.
+    if (affectsEvents) {
+      if (isToil) await markTakenShifts(existing.user_id, toDateOnly(existing.start_date), toDateOnly(existing.end_date));
+      for (const who of new Set([existing.user_id, updated.covering_user_id])) {
+        if (who) await markTakenShifts(who, newStart, newEnd);
+      }
+    }
+
     // ── Keep the TOIL spent ledger row in step ───────────────────────────────
     if (isToil && newHours) {
       const coverName = req.covering_name !== undefined ? req.covering_name : existing.covering_name;
@@ -204,7 +243,7 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
         newHours,
         newStart,
         newFy,
-        spentReasonFor(coverName),
+        spentReasonFor(coverName, toilOffWith({ type: existing.type, watch_unit: existing.watch_unit, covering_watch: updated.covering_watch ?? null })),
         req.id
       );
     }

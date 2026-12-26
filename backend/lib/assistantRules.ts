@@ -278,13 +278,19 @@ export function checkBookingProposal(
 /** TOIL: a shift, or part of one, off with a cover or without. Booked as the "Log shift" form does it. */
 export function checkToilProposal(
   input: Record<string, unknown>,
-  ctx: { userId: string; person: PersonRef; dayNight: DayNight; cover?: PersonRef | null; coverName?: string | null; now?: Date },
+  ctx: {
+    userId: string; person: PersonRef; dayNight: DayNight;
+    /** Off an extra shift with another watch, not their own watch's: "Red", and why they were in ("orange day"). */
+    otherWatch?: { watch: string; why: string } | null;
+    cover?: PersonRef | null; coverName?: string | null; now?: Date;
+  },
 ): CheckedProposal {
   const now = ctx.now ?? new Date();
   const date = str(input.date, 10);
   within(date, now, 1);
   const whole = shiftLength(date, ctx.dayNight);
   const shift = `${ctx.dayNight.toLowerCase()} shift`;
+  const withOther = ctx.otherWatch ? ` with ${ctx.otherWatch.watch} Watch (${ctx.otherWatch.why})` : "";
   const hours = input.hours == null || input.hours === "" ? whole : fromMinutes(toMinutes(input.hours as number | string));
   if (!(hours >= TOIL_MIN_HOURS)) throw new Error(`TOIL has to be ${TOIL_MIN_HOURS} hours or more.`);
   if (hours > whole) throw new Error(`The ${shift} on ${ukDayLabel(ukLocal(date, "12:00"))} is ${whole} hours, so TOIL for it can't be ${hoursWords(hours)}. Make one card for each shift.`);
@@ -293,7 +299,7 @@ export function checkToilProposal(
   const notes = longText(input.notes, 500);
   return {
     kind: "toil",
-    summary: `TOIL for ${ctx.person.name}: ${hours === whole ? `the whole ${shift}` : `part of the ${shift}`} on ${ukDayLabel(ukLocal(date, "12:00"))}, ${hoursWords(hours)}, ${coverName ? `covered by ${coverName}` : "no cover"}`,
+    summary: `TOIL for ${ctx.person.name}: ${hours === whole ? `the whole ${shift}` : `part of the ${shift}`}${withOther} on ${ukDayLabel(ukLocal(date, "12:00"))}, ${hoursWords(hours)}, ${coverName ? `covered by ${coverName}` : "no cover"}`,
     payload: {
       type: "toil",
       start_date: `${date}T00:00:00.000Z`,
@@ -301,6 +307,7 @@ export function checkToilProposal(
       for_user_id: ctx.person.id !== ctx.userId ? ctx.person.id : undefined,
       covering_user_id: ctx.cover?.id,
       covering_name: coverName || undefined,
+      covering_watch: ctx.otherWatch?.watch,
       shift_day_night: ctx.dayNight,
       toil_hours: hours,
       notes: notes || undefined,

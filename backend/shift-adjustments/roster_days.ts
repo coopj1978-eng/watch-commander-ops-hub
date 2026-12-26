@@ -37,12 +37,22 @@ export interface RosterDay {
   /** An orange day that's been confirmed: the Orange Day booking behind it. */
   shift_adjustment_id: number | null;
   confirmed: boolean;
+  /** Confirmed, and then TOIL booked off it: they aren't in for it after all. */
+  toil_off: boolean;
 }
 
 const SELECT = `
   SELECT r.id, r.user_id, u.name AS user_name, COALESCE(u.watch_unit, fp.watch) AS watch,
          to_char(r.day, 'YYYY-MM-DD') AS day, r.kind, r.day_night, r.code, r.source,
-         r.shift_adjustment_id, (r.shift_adjustment_id IS NOT NULL) AS confirmed
+         r.shift_adjustment_id, (r.shift_adjustment_id IS NOT NULL) AS confirmed,
+         EXISTS (
+           SELECT 1 FROM shift_adjustments o
+           JOIN shift_adjustments t ON t.type = 'toil' AND t.user_id = o.user_id AND LOWER(t.covering_watch) = LOWER(o.covering_watch)
+           WHERE o.id = r.shift_adjustment_id
+             AND (t.shift_day_night IS NULL OR o.shift_day_night IS NULL OR t.shift_day_night = o.shift_day_night)
+             AND t.start_date::date <= r.day
+             AND (CASE WHEN t.shift_day_night = 'Night' THEN t.start_date ELSE t.end_date END)::date >= r.day
+         ) AS toil_off
   FROM roster_days r
   JOIN users u ON u.id = r.user_id
   LEFT JOIN firefighter_profiles fp ON fp.user_id = u.id`;
@@ -88,10 +98,10 @@ async function tell(caller: Caller, who: { id: string; name: string; watch: stri
 }
 
 /** Remove the Orange Day booking behind a confirmed day, if there is one. */
-async function dropBooking(row: { shift_adjustment_id: number | null }) {
+async function dropBooking(row: { shift_adjustment_id: number | null }, viewerId: string) {
   if (row.shift_adjustment_id == null) return;
   const adj = await loadAdjustment(Number(row.shift_adjustment_id));
-  if (adj) await cascadeDeleteAdjustment(adj);
+  if (adj) await cascadeDeleteAdjustment(adj, viewerId);
 }
 
 // ── See ──────────────────────────────────────────────────────────────────────
@@ -159,7 +169,7 @@ export const saveRosterDay = api<SaveRosterDayRequest, RosterDay>(
     const before = await db.rawQueryRow<{ id: number; shift_adjustment_id: number | null }>(
       `SELECT id, shift_adjustment_id FROM roster_days WHERE user_id = $1 AND day = $2::date`, userId, req.day,
     );
-    if (before) await dropBooking(before);
+    if (before) await dropBooking(before, auth.userID);
 
     const saved = await db.rawQueryRow<{ id: number }>(
       `INSERT INTO roster_days (user_id, day, kind, day_night, source, created_by)
@@ -190,7 +200,7 @@ export const deleteRosterDay = api<DeleteRosterDayRequest, void>(
     const row = await loadDay(req.id);
     if (!row) throw APIError.notFound("That day has already gone.");
     if (row.user_id !== auth.userID && !isManager(auth)) throw APIError.permissionDenied("You can only change your own calendar.");
-    await dropBooking(row);
+    await dropBooking(row, auth.userID);
     await db.rawExec(`DELETE FROM roster_days WHERE id = $1`, req.id);
     await logActivity({
       user_id: auth.userID, action: "delete_roster_day", entity_type: "roster_day", entity_id: String(req.id),
@@ -221,7 +231,7 @@ export const confirmRosterDay = api<ConfirmRosterDayRequest, RosterDay>(
 
     if (!req.confirmed) {
       if (!row.confirmed) return row;
-      await dropBooking(row);
+      await dropBooking(row, auth.userID);
       await db.rawExec(`UPDATE roster_days SET shift_adjustment_id = NULL, updated_at = NOW() WHERE id = $1`, req.id);
       await tell(auth, who, `has un-confirmed the orange day on ${niceDay(row.day)}${row.day_night ? ` · ${row.day_night}` : ""} — back to "might be called in".`, row.day);
       return (await loadDay(req.id))!;

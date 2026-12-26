@@ -14,7 +14,7 @@ import ShiftAdjustmentModal from "@/components/ShiftAdjustmentModal";
 import type { shift_adjustments } from "@/client";
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import { hoursText, monthName, overtimeByMonth, thisMonth } from "@/lib/overtime";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshBookings } from "@/lib/calendarQueries";
 import { didntLoad } from "@/lib/loads";
 import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { cn } from "@/lib/utils";
@@ -73,16 +73,7 @@ export function ProfileShiftAdjustmentsSection({
   const deleteMutation = useMutation({
     mutationFn: (id: number) => backend.shift_adjustments.deleteAdjustment(id),
     onSuccess: () => {
-      // Invalidate every cache that touches shift adjustments + their
-      // downstream effects (TOIL balance, calendar events, crewing).
-      queryClient.invalidateQueries({ queryKey: ["shift-adjustments-for-profile"] });
-      queryClient.invalidateQueries({ queryKey: ["shift-adjustments"] });
-      queryClient.invalidateQueries({ queryKey: ["shift-adjustments-mine"] });
-      queryClient.invalidateQueries({ queryKey: ["toil-balance"] });
-      queryClient.invalidateQueries({ queryKey: ["toil-entries"] });
-      queryClient.invalidateQueries({ queryKey: ["toil-watch-balance"] });
-      refreshCalendar(queryClient);
-      queryClient.invalidateQueries({ queryKey: ["crewing-roster"] });
+      refreshBookings(queryClient);
       toast({
         title: "Shift adjustment deleted",
         description: "It's off the calendar, and any TOIL hours have been given back.",
@@ -199,8 +190,9 @@ export function ProfileShiftAdjustmentsSection({
                 hours,
               ].filter(Boolean).join(", ");
               const who = [
+                // TOIL off an extra shift: the watch it was with.
+                a.covering_watch && `${a.type === "overtime" || a.type === "toil" ? "with" : "covers"} ${a.covering_watch} Watch`,
                 a.covering_name && `covered by ${a.covering_name}`,
-                a.covering_watch && `${a.type === "overtime" ? "with" : "covers"} ${a.covering_watch} Watch`,
               ].filter(Boolean).join(", ");
 
               return (

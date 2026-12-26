@@ -2018,6 +2018,8 @@ export namespace crewing {
          */
         state: "on" | "off" | "detached" | "extra"
         why?: "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "H4H cover" | "TOIL cover" | "Flexi payback" | "Orange day" | "Overtime"
+        /** Off: the extra shift with another watch it was, before TOIL took you off it. */
+        was?: "Orange day" | "Flexi payback" | "H4H cover" | "TOIL cover"
         /** H4H/TOIL: who covers you (off), or whom you cover (extra). */
         "with_name"?: string
         /** Where you ride, once the crewing board is set. */
@@ -6017,6 +6019,7 @@ export namespace shift_adjustments {
         source: "import" | "manual"
         "shift_adjustment_id": number | null
         confirmed: boolean
+        "toil_off": boolean
     }
 
     export interface RosterImportRow {

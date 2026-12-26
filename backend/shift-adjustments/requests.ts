@@ -11,6 +11,8 @@ import {
 import { RIDE_BOTH, RIDE_ONE, ridersOf, shiftStrength } from "../lib/strength";
 import { describeShort, seatCheck } from "../lib/ridingSeats";
 import { loadStrengthData } from "../lib/strengthData";
+import { extraShift, toilOffExtra, toilOffWith } from "../lib/extraShifts";
+import { bookingsFor } from "../lib/extraShiftsData";
 import { bookAdjustment } from "./book";
 
 // Flexi Day and Head for Head (Nov 2026). Since 9 Nov 2026 (John: "less
@@ -179,23 +181,18 @@ async function commitmentsFor(userId: string, date: string, excludeId = 0) {
   const commitments: Commitment[] = [];
   const offDates = new Set<string>();
 
-  const rows = await db.rawQueryAll<{
-    type: string; user_id: string; start: string; end: string; day_night: DayNight | null;
-  }>(
-    `SELECT type, user_id, start_date::date::text AS start, end_date::date::text AS "end", shift_day_night AS day_night
-     FROM shift_adjustments
-     WHERE start_date::date <= $3::date AND end_date::date >= $2::date
-       AND (user_id = $1 OR covering_user_id = $1)`,
-    userId, from, to
-  );
+  const rows = await bookingsFor(userId, from, to);
   const WHAT: Record<string, string> = {
     orange_day: "an Orange Day", flexi_payback: "a Flexi Payback", training: "training", overtime: "overtime",
   };
   for (const a of rows) {
-    // A night belongs to the day it starts, whatever an older booking's end date says.
-    const last = a.day_night === "Night" ? a.start : a.end;
     for (const d of [from, date, to]) {
-      if (d < a.start || d > last) continue;
+      if (d < a.start || d > a.end) continue;
+      // Taken as TOIL, an extra shift with another watch isn't worked. That TOIL
+      // isn't off their own watch's shift.
+      const extra = extraShift(a, userId, d);
+      if (extra && toilOffExtra(rows, userId, extra)) continue;
+      if (a.user_id === userId && toilOffWith(a)) continue;
       if (a.user_id !== userId) {
         commitments.push({ date: d, dayNight: a.day_night, what: a.type === "toil" ? "TOIL cover" : "a Head for Head", firm: true });
       } else if (WHAT[a.type]) {

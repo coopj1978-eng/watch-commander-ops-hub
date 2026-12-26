@@ -7,7 +7,12 @@
 //            day or night, or detached on the board;
 //   covers — the named cover on an H4H/TOIL, and anyone booked onto this
 //            watch from another (Flexi payback, Orange day).
+//
+// TOIL can be off a shift someone was coming in for with this watch
+// (lib/extraShifts). Then they aren't coming, whoever covers that TOIL is, and
+// their own watch's count isn't touched.
 
+import { sameWatch, toilOffWith, type ExtraWhy } from "./extraShifts";
 import { NO_QUALS, type RiderQuals } from "./ridingSeats";
 
 /** B10P1 rides with 5, B10P2 with 4 (the crewing board's required seats). */
@@ -15,7 +20,7 @@ export const RIDE_ONE = 5;
 export const RIDE_BOTH = 9;
 
 export type AwayWhy = "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "Detached";
-export type CoverWhy = "H4H cover" | "TOIL cover" | "Flexi payback" | "Orange day" | "Overtime";
+export type CoverWhy = ExtraWhy | "Overtime";
 
 export interface StrengthMember { id: string; name: string }
 
@@ -52,8 +57,6 @@ export interface StrengthResult {
 const OUTBOUND: Record<string, AwayWhy> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
 const INBOUND: Record<string, CoverWhy> = { flexi_payback: "Flexi payback", orange_day: "Orange day", overtime: "Overtime" };
 
-const same = (a: string | null, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
-
 /** Sickness runs until booked back fit; other leave runs its dates. */
 function absenceCovers(a: StrengthAbsence, date: string): boolean {
   if (a.start > date) return false;
@@ -85,23 +88,29 @@ export function shiftStrength(input: {
   for (const a of absences) if (a.type !== "sickness") mark(a.person, "Leave");
 
   const adjustments = input.adjustments.filter((a) => adjustmentCovers(a, date, dayNight));
-  for (const a of adjustments) if (OUTBOUND[a.type]) mark(a.user_id, OUTBOUND[a.type]);
+  /** It takes them off this watch's shift: their own watch's, unless it's TOIL off another's. */
+  const offHere = (a: StrengthAdjustment) => {
+    const other = toilOffWith(a);
+    return other ? sameWatch(other, watch) : onWatch.has(a.user_id);
+  };
+  for (const a of adjustments) if (OUTBOUND[a.type] && offHere(a)) mark(a.user_id, OUTBOUND[a.type]);
   for (const id of input.detachedIds ?? []) mark(id, "Detached");
+  const notComing = new Set(adjustments.filter((a) => a.type === "toil" && offHere(a)).map((a) => a.user_id));
 
   const covers: StrengthResult["covers"] = [];
   const seen = new Set<string>();
   const addCover = (id: string | null, name: string | null, w: CoverWhy) => {
-    if (id && onWatch.has(id)) return; // already counted on the watch
+    if (id && (onWatch.has(id) || notComing.has(id))) return; // already counted on the watch, or off it as TOIL
     const key = id ?? (name ? `name:${name.toLowerCase()}` : "");
     if (!key || seen.has(key)) return;
     seen.add(key);
     covers.push({ ...(id ? { id } : {}), name: name || "Cover", why: w });
   };
   for (const a of adjustments) {
-    if ((a.type === "h4h" || a.type === "toil") && onWatch.has(a.user_id)) {
+    if ((a.type === "h4h" || a.type === "toil") && offHere(a)) {
       addCover(a.covering_user_id, a.covering_name, a.type === "h4h" ? "H4H cover" : "TOIL cover");
     }
-    if (INBOUND[a.type] && same(a.covering_watch, watch)) addCover(a.user_id, a.user_name, INBOUND[a.type]);
+    if (INBOUND[a.type] && sameWatch(a.covering_watch, watch)) addCover(a.user_id, a.user_name, INBOUND[a.type]);
   }
 
   const names = new Map(roster.map((m) => [m.id, m.name]));

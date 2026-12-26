@@ -259,6 +259,19 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 26 Dec 2026 — TOIL can be taken off a shift someone is working for another watch, not only their own
+  watch's (John: "the hub only lets someone take TOIL off a shift on their own watch's rota"). It counts
+  an orange day, a flexi payback, and covering somebody's H4H or TOIL; not overtime, which is changed or
+  deleted itself. The rule is in one file (`backend/lib/extraShifts`). "Log a shift" picks the shift they
+  are down for and says whose it is before anything's saved; if there's no shift then, or they're off it
+  already, it says that instead of leaving it to be found out later. On that watch's crewing board they
+  move to "Not on this shift", with what they were coming in for, and their own watch's count doesn't
+  change. The extra shift stays on the calendar with a line through it, "Taken as TOIL", so it can still
+  be seen what the TOIL is off; the schedule's orange day says "Off as TOIL". It can't be moved or
+  deleted from under the TOIL: the TOIL goes first, which gives the hours back and brings the shift back.
+  The message after booking names the board and the calendars, since it isn't on their own watch's.
+  Home's "My next shifts" no longer cuts a shift, a name or a reason short on a phone: the reason goes
+  under the times, and the pill under both when it won't fit beside them.
 - 26 Dec 2026 — Sunday's day shift starts at 10:00 and Saturday's night works on until then (John:
   "all the way through to 10am sunday morning"). So a Saturday's night is 16 hours and a Sunday's day
   8; every other day is still 10 and every other night 14. The hours were typed in all over the hub and

@@ -5,7 +5,11 @@
 //         watch's shifts;
 //   in  — an extra shift: covering someone's H4H/TOIL, or a Flexi payback /
 //         Orange day on another watch.
+// TOIL can take you off an extra shift too (backend/lib/extraShifts.ts): then
+// the day says so, and your watch's rota is as it was.
 // The same booking types the riding count uses (backend/lib/strength.ts).
+
+import { asBooking, extraShift, offWatch, toilOffExtra, toilOffWith } from "~backend/lib/extraShifts";
 
 export type DayNight = "Day" | "Night";
 
@@ -41,7 +45,8 @@ export interface MyDay {
    * off / in from a booking; asked = your request is still waiting;
    * maybe = an orange day you might be called in on (not confirmed yet);
    * note = something to know about the day that doesn't change whether
-   * you're in (a purple shift, a course).
+   * you're in with your own watch (a purple shift, a course, TOIL off an
+   * extra shift with another).
    */
   state: "off" | "in" | "asked" | "maybe" | "note";
   /** "Flexi day", "H4H for Jo Bloggs (Red)", "Orange day (Green)"… */
@@ -71,6 +76,12 @@ const covers = (b: MyBooking, day: string) => isoDay(b.start_date) <= day && iso
 const withWatch = (label: string, watch?: string | null) => (watch ? `${label} (${watch})` : label);
 const idOf = (b: MyBooking) => (b.id == null || Number.isNaN(Number(b.id)) ? undefined : Number(b.id));
 
+/** The TOIL that takes you off the extra shift this booking is, if you have it. */
+function toilOffIt(b: MyBooking, all: MyBooking[], me: string, day: string): MyBooking | undefined {
+  const extra = extraShift(asBooking(b), me, day);
+  return extra ? all.find((t) => toilOffExtra([asBooking(t)], me, extra)) : undefined;
+}
+
 /**
  * What each day means for you. Only days your bookings (or waiting requests)
  * change are in the map; anything else is the watch's rota as it stands. An
@@ -87,16 +98,21 @@ export function myDays(
   const out = new Map<string, MyDay>();
   for (const day of days) {
     let extra: MyDay | undefined;
+    let taken: MyDay | undefined;
     let off: MyDay | undefined;
     for (const b of bookings) {
       if (!covers(b, day)) continue;
       const dn = b.shift_day_night ?? undefined;
-      if ((b.type === "h4h" || b.type === "toil") && b.covering_user_id === me && b.user_id !== me) {
+      const toil = toilOffIt(b, bookings, me, day);
+      if (toil) {
+        // A note: "off" puts a line through your own watch's shift, or its rest day.
+        taken ??= { state: "note", label: withWatch("You're off: TOIL", toil.covering_watch), shift: toil.shift_day_night ?? undefined, bookingId: idOf(toil) };
+      } else if ((b.type === "h4h" || b.type === "toil") && b.covering_user_id === me && b.user_id !== me) {
         const what = b.type === "h4h" ? "H4H" : "TOIL cover";
-        extra ??= { state: "in", label: withWatch(b.user_name ? `${what} for ${b.user_name}` : what, b.watch_unit), shift: dn, bookingId: idOf(b) };
+        extra ??= { state: "in", label: withWatch(b.user_name ? `${what} for ${b.user_name}` : what, offWatch(asBooking(b))), shift: dn, bookingId: idOf(b) };
       } else if (EXTRA_LABEL[b.type] && b.user_id === me) {
         extra ??= { state: "in", label: withWatch(EXTRA_LABEL[b.type], b.covering_watch), shift: dn, bookingId: idOf(b), ...(b.type === "orange_day" ? { tone: "orange" as const } : {}) };
-      } else if (OFF_LABEL[b.type] && b.user_id === me) {
+      } else if (OFF_LABEL[b.type] && b.user_id === me && !toilOffWith(asBooking(b))) {
         const mine = watchShift(day);
         // Off your own watch's shift: only when it's on, and the booking is
         // for that shift (older bookings without Day/Night count for both).
@@ -106,7 +122,7 @@ export function myDays(
       }
     }
     const asked = requests.find((r) => r.user_id === me && WAITING.has(r.status) && isoDay(r.shift_date) === day && ASKED_LABEL[r.type]);
-    const note = extra ?? off ?? (asked ? { state: "asked" as const, label: ASKED_LABEL[asked.type], shift: asked.day_night ?? undefined } : undefined);
+    const note = extra ?? off ?? taken ?? (asked ? { state: "asked" as const, label: ASKED_LABEL[asked.type], shift: asked.day_night ?? undefined } : undefined);
     if (note) out.set(day, note);
   }
   return out;

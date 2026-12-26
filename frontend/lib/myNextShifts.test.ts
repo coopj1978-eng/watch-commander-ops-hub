@@ -39,6 +39,15 @@ describe("my next shifts wording", () => {
     expect(l).toMatchObject({ shift: "Red · 1st Day", tag: "Extra · H4H", detail: "Covering Amy R" });
   });
 
+  it("an extra shift taken as TOIL still names the watch, and what it was", () => {
+    const off = shift({ state: "off", watch: "Red", shift_type: "1st Day", why: "TOIL", was: "Orange day" });
+    expect(shiftLine(off, now)).toMatchObject({ shift: "Red · 1st Day", tag: "Off · TOIL", detail: "Was your orange day", tone: "off" });
+    expect(shiftLine({ ...off, was: "H4H cover" }, now).detail).toBe("Was covering");
+    expect(shiftLine({ ...off, with_name: "Jo Bloggs" }, now).detail).toBe("Jo Bloggs covering");
+    // Your own watch's shift doesn't.
+    expect(shiftLine(shift({ state: "off", why: "TOIL" }), now)).toMatchObject({ shift: "2nd Night", detail: undefined });
+  });
+
   it("detached says where", () => {
     expect(shiftLine(shift({ state: "detached", detached_to: "Kirkcaldy" }), now)).toMatchObject({ tag: "Detached", detail: "At Kirkcaldy" });
     expect(shiftTag(shift({ state: "detached", detached_to: "Kirkcaldy" }))).toBe("Detached · Kirkcaldy");

@@ -51,7 +51,7 @@ export const deleteEvent = api<DeleteEventRequest, void>(
       if (adj) {
         // Same cascade as deleting the adjustment directly: TOIL refund,
         // H4H unwind, every linked calendar event, then the adjustment.
-        await cascadeDeleteAdjustment(adj);
+        await cascadeDeleteAdjustment(adj, user_id);
       } else {
         await db.exec`DELETE FROM calendar_events WHERE shift_adjustment_id = ${adjId}`;
       }

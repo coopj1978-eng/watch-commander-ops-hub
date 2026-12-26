@@ -75,7 +75,7 @@ export const deleteToil = api<DeleteToilRequest, DeleteToilResponse>(
 
     if (linkedAdjustment) {
       // Also deletes this spent row (refunding the hours).
-      await cascadeDeleteAdjustment(linkedAdjustment);
+      await cascadeDeleteAdjustment(linkedAdjustment, auth.userID);
     } else {
       await db.exec`DELETE FROM toil_ledger WHERE id = ${req.id}`;
     }
