@@ -1,6 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
+import { hoursTight } from "../lib/hoursMinutes";
 import { createNotification } from "../notification/helpers";
 import type { EarnToilRequest, ToilEntry } from "./types";
 
@@ -200,14 +201,15 @@ async function earnImpl(req: EarnToilRequest): Promise<ToilEntry> {
         userInfo.watch_unit
       );
       const isSelfLog = targetUserId === auth.userID;
+      const amount = hoursTight(req.hours, "hr"); // "2hr", "1hr 20min"
       // Two flavours of message body — one for the creator (self-
       // reminder) and one for everyone else (informational).
       const otherSubject = isSelfLog
-        ? `${userInfo.name} logged ${req.hours}hr TOIL for themselves`
-        : `${req.hours}hr TOIL logged for ${userInfo.name}`;
+        ? `${userInfo.name} logged ${amount} TOIL for themselves`
+        : `${amount} TOIL logged for ${userInfo.name}`;
       const ownSubject = isSelfLog
-        ? `You logged ${req.hours}hr TOIL for yourself — needs authorisation`
-        : `You logged ${req.hours}hr TOIL for ${userInfo.name} — needs authorisation`;
+        ? `You logged ${amount} TOIL for yourself — needs authorisation`
+        : `You logged ${amount} TOIL for ${userInfo.name} — needs authorisation`;
       for await (const r of recipients) {
         const isCreator = r.id === auth.userID;
         await createNotification({

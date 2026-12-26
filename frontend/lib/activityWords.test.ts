@@ -39,6 +39,10 @@ describe("aboutWhat", () => {
   it("a task moved on, when that's all it says", () => {
     expect(aboutWhat({ action: "update_task", entity_type: "task", details: { status: "Done" } }, nameOf)).toBe("now done");
   });
+  it("TOIL hours in hours and minutes: a number when they were changed, text when they were deleted", () => {
+    expect(aboutWhat({ action: "update_toil_entry", entity_type: "toil", details: { hours: 11.75 } }, nameOf)).toBe("11 hours 45 minutes");
+    expect(aboutWhat({ action: "delete_toil_entry", entity_type: "toil", details: { hours: "1.00", type: "earned" } }, nameOf)).toBe("1 hour, earned");
+  });
   it("a helper key: which key, what it did and where", () => {
     expect(aboutWhat({ action: "helper_key_change", entity_type: "api", details: { key_name: "Helper", method: "DELETE", path: "/tasks/9" } }, nameOf)).toBe("Helper deleted /tasks/9");
   });
@@ -62,6 +66,9 @@ describe("details", () => {
       { name: "BA", value: "Yes" },
       { name: "Covering user id", value: "u9" },
     ]);
+  });
+  it("TOIL hours in hours and minutes", () => {
+    expect(everything({ hours: "4.33", type: "spent" }, nameOf)).toEqual([{ name: "Hours", value: "4 hours 20 minutes" }, { name: "Type", value: "spent" }]);
   });
 });
 

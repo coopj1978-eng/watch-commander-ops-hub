@@ -1,6 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
+import { hoursTight } from "../lib/hoursMinutes";
 import { createNotification } from "../notification/helpers";
 import type { ApproveToilRequest, ToilEntry } from "./types";
 
@@ -59,7 +60,7 @@ export const approve = api<ApproveToilRequest, ToilEntry>(
         user_id: existing.user_id,
         type: "general",
         title: `TOIL ${req.action === "approved" ? "Approved" : "Rejected"}`,
-        message: `${approverName} has ${verb} your ${existing.hours}hr TOIL request.`,
+        message: `${approverName} has ${verb} your ${hoursTight(existing.hours, "hr")} TOIL request.`,
         entity_type: "toil",
         entity_id: req.id.toString(),
       });

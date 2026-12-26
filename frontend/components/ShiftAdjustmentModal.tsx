@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { HoursInput } from "@/components/ui/hours-input";
+import { HoursMinutesInput } from "@/components/ui/hours-minutes-input";
 import { Input } from "@/components/ui/input";
 import { DAY_NIGHT, Segmented } from "@/components/ui/segmented";
 import {
@@ -26,8 +27,9 @@ import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
 import { didntLoad } from "@/lib/loads";
 import { rotaDayNight } from "@/lib/shiftRota";
 import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
-import { toilAfter, toilNumber } from "@/lib/toil";
+import { toilAfter } from "@/lib/toil";
 import { cn } from "@/lib/utils";
+import { hoursWords } from "~backend/lib/hoursMinutes";
 import { shiftSlot, watchForSlot } from "~backend/lib/shiftRota";
 import { TOIL_MIN_HOURS } from "~backend/lib/toil";
 import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
@@ -575,7 +577,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   error={editingAdj && toilHours < TOIL_MIN_HOURS && toilHours === Number(editingAdj.toil_hours) ? `TOIL has to be ${TOIL_MIN_HOURS} hours or more.` : undefined}
                   hint={`A whole ${outboundShift.toLowerCase()} shift is ${shiftHours(outboundShift)} hours, and ${TOIL_MIN_HOURS} is the least you can take.`}
                 >
-                  <HoursInput
+                  <HoursMinutesInput
                     min={TOIL_MIN_HOURS}
                     max={Math.max(toilMost, toilHours)}
                     value={toilHours}
@@ -690,7 +692,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   const name = SHIFT_TYPES[kind].label;
                   const about = [
                     a.type === "overtime" && `${hoursText(Number(a.overtime_hours ?? 0))} hours`,
-                    a.type === "toil" && a.toil_hours && `${toilNumber(Number(a.toil_hours))} hours`,
+                    a.type === "toil" && a.toil_hours && hoursWords(a.toil_hours),
                     a.covering_watch && `${a.covering_watch} Watch, ${(a.shift_day_night ?? "Day").toLowerCase()} shift`,
                     a.covering_name ? `covered by ${a.covering_name}` : a.type === "toil" && "no cover",
                   ].filter(Boolean).join(", ");

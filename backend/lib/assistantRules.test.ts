@@ -138,6 +138,9 @@ describe("TOIL cards", () => {
     expect(c.summary).toBe("TOIL for Evan Shaw: part of the night shift on Wed 30 Dec 2026, 4 hours, covered by Amy Reid");
     expect(c.payload).toMatchObject({ covering_user_id: "u-amy", covering_name: "Amy Reid", shift_day_night: "Night", toil_hours: 4, notes: "From 1800" });
     expect(checkToilProposal({ date: "2026-12-30" }, night).payload.toil_hours).toBe(14);
+    const odd = checkToilProposal({ date: "2026-12-30", hours: 16 / 3 }, night);
+    expect(odd.summary).toBe("TOIL for Evan Shaw: part of the night shift on Wed 30 Dec 2026, 5 hours 20 minutes, no cover");
+    expect(odd.payload.toil_hours).toBe(5.33);
     const other = checkToilProposal({ date: "2026-12-30" }, { ...night, cover: null, coverName: "Jo Bell" });
     expect(other.payload).toMatchObject({ covering_name: "Jo Bell" });
     expect(other.payload.covering_user_id).toBeUndefined();

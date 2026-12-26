@@ -5,6 +5,7 @@ import { Check, Clock, Plus, X } from "lucide-react";
 import { useAuth } from "@/App";
 import { H4HSummary } from "@/components/FFH4HBalanceWidget";
 import { DidntLoad } from "@/components/DidntLoad";
+import { HoursFigure } from "@/components/HoursFigure";
 import { LogToilDialog } from "@/components/LogToilDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,12 +14,11 @@ import { useToast } from "@/components/ui/use-toast";
 import backend from "@/lib/backend";
 import { didntLoad } from "@/lib/loads";
 import { useUserRole } from "@/lib/rbac";
-import { toilNumber } from "@/lib/toil";
 import { cn } from "@/lib/utils";
+import { hoursShort, hoursWords } from "~backend/lib/hoursMinutes";
 
 const shortDate = (d: string | Date) =>
   new Date(`${String(d).split("T")[0]}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const hoursWord = (n: number) => `${toilNumber(n)} ${Number(n) === 1 ? "hour" : "hours"}`;
 
 /**
  * TOIL on the WC home. With `withH4H` it becomes the "My hours" card: TOIL
@@ -103,16 +103,16 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                 : (
                   <>
                     <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className={cn("text-2xl font-semibold tabular-nums tracking-tight", myHours < 0 && "text-warning")}>{toilNumber(myHours)}</span>
-                      <span className="text-sm text-muted-foreground">{myHours < 0 ? "hours" : myHours === 1 ? "hour to take" : "hours to take"}</span>
+                      <HoursFigure hours={myHours} className={cn("text-2xl", myHours < 0 && "text-warning")} />
+                      {myHours >= 0 && <span className="text-sm text-muted-foreground">to take</span>}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {toilNumber(myBalance?.total_earned ?? 0)} earned and {toilNumber(myBalance?.total_spent ?? 0)} used in {year}
+                      {hoursShort(myBalance?.total_earned)} earned and {hoursShort(myBalance?.total_spent)} used in {year}
                     </p>
                   </>
                 )}
               {(myBalance?.pending_earned ?? 0) > 0 && (
-                <p className="mt-0.5 text-xs font-medium text-warning">{hoursWord(myBalance!.pending_earned)} waiting for approval</p>
+                <p className="mt-0.5 text-xs font-medium text-warning">{hoursWords(myBalance!.pending_earned)} waiting for approval</p>
               )}
             </div>
             {withH4H && (
@@ -134,37 +134,41 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{e.user_name}</p>
                       <p className="line-clamp-2 text-xs text-muted-foreground">
-                        {hoursWord(e.hours)}{e.incident_date ? ` on ${shortDate(e.incident_date)}` : ""}{e.reason ? `, ${e.reason}` : ""}
+                        {hoursWords(e.hours)}{e.incident_date ? ` on ${shortDate(e.incident_date)}` : ""}{e.reason ? `, ${e.reason}` : ""}
                       </p>
                     </div>
-                    <Button size="icon" variant="ghost" className="text-destructive hover:bg-red-500/10 hover:text-destructive" disabled={approveMutation.isPending} aria-label={`Reject ${e.user_name}'s ${hoursWord(e.hours)}`} title="Reject" onClick={() => approveMutation.mutate({ id: e.id, action: "rejected" })}><X /></Button>
-                    <Button size="icon" variant="outline" className="text-success hover:text-success" disabled={approveMutation.isPending} aria-label={`Approve ${e.user_name}'s ${hoursWord(e.hours)}`} title="Approve" onClick={() => approveMutation.mutate({ id: e.id, action: "approved" })}><Check /></Button>
+                    <Button size="icon" variant="ghost" className="text-destructive hover:bg-red-500/10 hover:text-destructive" disabled={approveMutation.isPending} aria-label={`Reject ${e.user_name}'s ${hoursWords(e.hours)}`} title="Reject" onClick={() => approveMutation.mutate({ id: e.id, action: "rejected" })}><X /></Button>
+                    <Button size="icon" variant="outline" className="text-success hover:text-success" disabled={approveMutation.isPending} aria-label={`Approve ${e.user_name}'s ${hoursWords(e.hours)}`} title="Approve" onClick={() => approveMutation.mutate({ id: e.id, action: "approved" })}><Check /></Button>
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {/* One line a person: names cut short rather than wrapping, figures
-              lined up on the right. */}
+          {/* What each has left, on the right. Earned and used have columns of
+              their own when there's room, and go under the name when there isn't,
+              so a name is never squeezed. */}
           {isManager && watchBalances.length > 0 && (
             <table className="w-full border-t border-border/60 text-sm">
               <caption className="sr-only">{user?.watch_unit} Watch's TOIL hours</caption>
               <thead>
                 <tr className="text-xs text-muted-foreground">
                   <th scope="col" className="pb-1.5 pt-3 text-left font-medium">{user?.watch_unit} Watch's TOIL</th>
-                  <th scope="col" className="pb-1.5 pl-3 pt-3 text-right font-medium">Earned</th>
-                  <th scope="col" className="pb-1.5 pl-3 pt-3 text-right font-medium">Used</th>
+                  <th scope="col" className="hidden pb-1.5 pl-3 pt-3 text-right font-medium @[26rem]:table-cell">Earned</th>
+                  <th scope="col" className="hidden pb-1.5 pl-3 pt-3 text-right font-medium @[26rem]:table-cell">Used</th>
                   <th scope="col" className="pb-1.5 pl-3 pt-3 text-right font-medium">Left</th>
                 </tr>
               </thead>
               <tbody>
                 {watchBalances.map((b) => (
                   <tr key={b.user_id} className="border-t border-border/60">
-                    <td className="w-full max-w-0 truncate py-1.5 pr-2" title={b.user_name}>{b.user_name}</td>
-                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{toilNumber(b.total_earned)}</td>
-                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{toilNumber(b.total_spent)}</td>
-                    <td className={cn("whitespace-nowrap py-1.5 pl-3 text-right font-semibold tabular-nums", b.balance < 0 ? "text-warning" : b.balance === 0 && "text-muted-foreground")}>{toilNumber(b.balance)}</td>
+                    <td className="w-full max-w-0 py-1.5">
+                      <span className="block truncate" title={b.user_name}>{b.user_name}</span>
+                      <span className="block text-xs text-muted-foreground @[26rem]:hidden">{hoursShort(b.total_earned)} earned, {hoursShort(b.total_spent)} used</span>
+                    </td>
+                    <td className="hidden whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground @[26rem]:table-cell">{hoursShort(b.total_earned)}</td>
+                    <td className="hidden whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground @[26rem]:table-cell">{hoursShort(b.total_spent)}</td>
+                    <td className={cn("whitespace-nowrap py-1.5 pl-3 text-right font-semibold tabular-nums", b.balance < 0 ? "text-warning" : b.balance === 0 && "text-muted-foreground")}>{hoursShort(b.balance)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -181,7 +185,7 @@ export default function ToilWidget({ withH4H = false }: { withH4H?: boolean }) {
                     {e.status === "pending" && <Badge variant="warning">Waiting</Badge>}
                     {e.status === "rejected" && <Badge variant="danger">Rejected</Badge>}
                     <span className={cn("shrink-0 font-semibold tabular-nums", e.status === "rejected" && "font-normal text-muted-foreground")}>
-                      {e.type === "earned" ? "+" : "−"}{toilNumber(e.hours)}
+                      {e.type === "earned" ? "+" : "−"}{hoursShort(e.hours)}
                     </span>
                   </li>
                 ))}

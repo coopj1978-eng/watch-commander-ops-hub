@@ -198,7 +198,7 @@ export const TOOLS: ToolDef[] = [
     input_schema: obj({
       person: s("Who is taking the TOIL (full name as in the hub). Leave out if it's the person asking."),
       date: DATE("The shift's date (a night shift is dated by the day it starts)"),
-      hours: { type: "number", description: "TOIL hours used, 4 or more. Leave out for the whole shift (10 hours for a day, 14 for a night)." },
+      hours: { type: "number", description: "TOIL hours used, 4 or more, as a decimal: 4 hours 30 minutes is 4.5, 5 hours 20 is 5.33. Leave out for the whole shift (10 hours for a day, 14 for a night)." },
       cover: s("Who is covering, if anyone (full name as in the hub, or a name from another station). Leave out when there's no cover."),
       notes: s("Anything worth noting."),
     }, ["date"]),

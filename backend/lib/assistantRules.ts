@@ -13,8 +13,9 @@
  * person must Confirm.
  */
 import { cleanReminder } from "./calendarReminders";
+import { fromMinutes, hoursWords, toMinutes } from "./hoursMinutes";
 import type { DayNight } from "./shiftRequests";
-import { TOIL_MIN_HOURS, hoursLabel, wholeShiftHours } from "./toil";
+import { TOIL_MIN_HOURS, wholeShiftHours } from "./toil";
 
 // ─── Who ─────────────────────────────────────────────────────────────────────
 
@@ -283,15 +284,15 @@ export function checkToilProposal(
   within(date, now, 1);
   const whole = wholeShiftHours(ctx.dayNight);
   const shift = `${ctx.dayNight.toLowerCase()} shift`;
-  const hours = input.hours == null || input.hours === "" ? whole : Math.round(Number(input.hours) * 100) / 100;
+  const hours = input.hours == null || input.hours === "" ? whole : fromMinutes(toMinutes(input.hours as number | string));
   if (!(hours >= TOIL_MIN_HOURS)) throw new Error(`TOIL has to be ${TOIL_MIN_HOURS} hours or more.`);
-  if (hours > whole) throw new Error(`That's a ${shift}, which is ${whole} hours, so TOIL for it can't be ${hours}. Make one card for each shift.`);
+  if (hours > whole) throw new Error(`That's a ${shift}, which is ${whole} hours, so TOIL for it can't be ${hoursWords(hours)}. Make one card for each shift.`);
   if (ctx.cover && ctx.cover.id === ctx.person.id) throw new Error("Someone can't cover their own shift.");
   const coverName = ctx.cover?.name ?? str(ctx.coverName, 80);
   const notes = longText(input.notes, 500);
   return {
     kind: "toil",
-    summary: `TOIL for ${ctx.person.name}: ${hours === whole ? `the whole ${shift}` : `part of the ${shift}`} on ${ukDayLabel(ukLocal(date, "12:00"))}, ${hoursLabel(hours)}, ${coverName ? `covered by ${coverName}` : "no cover"}`,
+    summary: `TOIL for ${ctx.person.name}: ${hours === whole ? `the whole ${shift}` : `part of the ${shift}`} on ${ukDayLabel(ukLocal(date, "12:00"))}, ${hoursWords(hours)}, ${coverName ? `covered by ${coverName}` : "no cover"}`,
     payload: {
       type: "toil",
       start_date: `${date}T00:00:00.000Z`,

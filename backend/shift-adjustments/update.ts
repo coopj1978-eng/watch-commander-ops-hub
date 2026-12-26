@@ -1,6 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db, { type SQLPrimitive } from "../db";
+import { toMinutes } from "../lib/hoursMinutes";
 import { TOIL_MIN_HOURS, toilProblem } from "../lib/toil";
 import { toilAvailable } from "../lib/toilData";
 import { logActivity } from "../logging/logger";
@@ -90,7 +91,7 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
       // to TOIL a WC/CC logged with no cover, or ahead of the hours.
       const had = !!(existing.covering_user_id || existing.covering_name);
       const has = !!((req.covering_user_id ?? existing.covering_user_id) || (req.covering_name ?? existing.covering_name));
-      const more = req.toil_hours !== undefined && req.toil_hours > Number(existing.toil_hours ?? 0);
+      const more = req.toil_hours !== undefined && toMinutes(req.toil_hours) > toMinutes(existing.toil_hours);
       const manager = auth.role === "WC" || auth.role === "CC";
       const problem = toilProblem({
         hours: req.toil_hours ?? TOIL_MIN_HOURS,

@@ -2,6 +2,7 @@ import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { createNotification } from "../notification/helpers";
+import { hoursTight } from "../lib/hoursMinutes";
 import { toilProblem } from "../lib/toil";
 import { toilAvailable } from "../lib/toilData";
 import type { ShiftAdjustment, ShiftAdjustmentType } from "./types";
@@ -261,7 +262,7 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       //    Shift. 16hrs TOIL used. Covered by Tom Weir (Amber Watch)."
       let message = `${userInfo.name} (${userInfo.watch_unit} Watch) has logged a ${typeLabel} for ${dateRange}${shiftLabel}.`;
       if (req.type === "toil") {
-        message += ` ${req.toil_hours}hrs TOIL used. ${hasCover ? `Covered by ${coverLabel}` : "No cover"}.`;
+        message += ` ${hoursTight(req.toil_hours)} TOIL used. ${hasCover ? `Covered by ${coverLabel}` : "No cover"}.`;
       } else if (isFlexiPayback) {
         message += ` They will cover ${notifyWatch} Watch.`;
       } else if (isOrangeDay && req.covering_watch) {

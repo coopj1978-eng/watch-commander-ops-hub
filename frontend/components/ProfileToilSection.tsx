@@ -4,21 +4,24 @@ import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import backend from "@/lib/backend";
 import { didntLoad } from "@/lib/loads";
-import { toilNumber } from "@/lib/toil";
+import { TOIL_ENTRY, counts, toilStatement } from "@/lib/toil";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import { DidntLoad } from "@/components/DidntLoad";
 import { EmptyState } from "@/components/EmptyState";
+import { HoursFigure } from "@/components/HoursFigure";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
+import { HoursMinutesInput } from "@/components/ui/hours-minutes-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LogToilDialog } from "@/components/LogToilDialog";
 import { Check, Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { ukDate } from "@/lib/ukDate";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import { cn } from "@/lib/utils";
+import { hoursShort, hoursWords, toMinutes } from "~backend/lib/hoursMinutes";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // ProfileToilSection
@@ -178,54 +181,14 @@ export function ProfileToilSection({
     );
   }
 
-  // ── Build the running-balance ledger ───────────────────────────────────────
-  // The "Available" headline = approved earned − spent. We compute a running
-  // balance per row by walking the chronologically-ordered list of effective
-  // transactions (approved earned + spent), then display newest-first with
-  // each row's stored balance attached. Pending earned + rejected entries
-  // don't affect the running total — pending sits in its own section above
-  // the ledger; rejected rows are shown but flagged as not counted.
-  const sortedAsc = [...entries].sort((a, b) => {
-    const aDate = a.incident_date ? new Date(a.incident_date) : new Date(a.created_at);
-    const bDate = b.incident_date ? new Date(b.incident_date) : new Date(b.created_at);
-    if (aDate.getTime() !== bDate.getTime()) {
-      return aDate.getTime() - bDate.getTime();
-    }
-    // Stable secondary sort by id so two same-day entries always show in
-    // creation order.
-    return a.id - b.id;
-  });
-
-  let running = 0;
-  const balancesById = new Map<number, number>();
-  for (const e of sortedAsc) {
-    if (e.status === "approved" && e.type === "earned") {
-      running += Number(e.hours);
-    } else if (e.type === "spent") {
-      // Spent entries don't have a "status" — they're recorded once the
-      // shift adjustment commits — but treat any non-rejected spent row
-      // as a real movement. We sum all of them.
-      running -= Number(e.hours);
-    }
-    // Round away float drift (16.15 - 8 = 8.149999… in JS).
-    running = Math.round(running * 100) / 100;
-    balancesById.set(e.id, running);
-  }
-
-  const ledgerRows = [...entries].sort((a, b) => {
-    const aDate = a.incident_date ? new Date(a.incident_date) : new Date(a.created_at);
-    const bDate = b.incident_date ? new Date(b.incident_date) : new Date(b.created_at);
-    if (aDate.getTime() !== bDate.getTime()) {
-      return bDate.getTime() - aDate.getTime();
-    }
-    return b.id - a.id;
-  });
-
+  // Newest first, each line with what was left after it. What's waiting has its
+  // own list above the record too; rejected lines are shown and don't count.
+  const statement = toilStatement(entries);
   const pendingEntries = entries.filter((e) => e.status === "pending");
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+      <section className="@container overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
         {/* ── What they have to take ──────────────────────────────────────
               The one figure people come here for. */}
         <header className="flex items-start justify-between gap-3 px-4 py-4 sm:px-5">
@@ -238,12 +201,12 @@ export function ProfileToilSection({
             ) : (
               <>
                 <p className="mt-1 flex items-baseline gap-2">
-                  <span className={cn("text-3xl font-semibold tabular-nums tracking-tight", left < 0 && "text-warning")}>{toilNumber(left)}</span>
-                  <span className="text-sm text-muted-foreground">{left < 0 ? "hours" : "hours to take"}</span>
+                  <HoursFigure hours={left} className={cn("text-3xl", left < 0 && "text-warning")} />
+                  {left >= 0 && <span className="text-sm text-muted-foreground">to take</span>}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {balance?.total_earned ?? 0} earned and {balance?.total_spent ?? 0} used in {year}
-                  {(balance?.pending_earned ?? 0) > 0 && <span className="font-medium text-warning">, {balance!.pending_earned} waiting for approval</span>}
+                  {hoursShort(balance?.total_earned)} earned and {hoursShort(balance?.total_spent)} used in {year}
+                  {(balance?.pending_earned ?? 0) > 0 && <span className="font-medium text-warning">, {hoursShort(balance!.pending_earned)} waiting for approval</span>}
                 </p>
               </>
             )}
@@ -260,16 +223,16 @@ export function ProfileToilSection({
             <h3 className="px-4 pb-1 pt-3 text-xs font-medium text-warning sm:px-5">Waiting for approval</h3>
             <ul className="divide-y divide-border/60">
               {pendingEntries.map((e) => (
-                <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+                <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2 sm:px-5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm"><span className="font-medium tabular-nums">{e.hours} hours</span>{e.reason && `, ${e.reason}`}</p>
+                    <p className="text-sm"><span className="font-medium tabular-nums">{hoursWords(e.hours)}</span>{e.reason && `, ${e.reason}`}</p>
                     <p className="text-xs text-muted-foreground">
                       {e.incident_date ? `Incident ${ukDate(e.incident_date)}` : `Logged ${ukDate(e.created_at)}`}
                       {e.job_number ? `, job ${e.job_number}` : ""}
                     </p>
                   </div>
                   {isManager && (
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex shrink-0 justify-end gap-2">
                       <Button size="sm" variant="outline" disabled={approveMutation.isPending} onClick={() => approveMutation.mutate({ id: e.id, action: "rejected" })}>Reject</Button>
                       <Button size="sm" disabled={approveMutation.isPending} onClick={() => approveMutation.mutate({ id: e.id, action: "approved" })}><Check />Approve</Button>
                     </div>
@@ -283,19 +246,20 @@ export function ProfileToilSection({
         {/* ── The record ─────────────────────────────────────────────────
               Like a bank statement: what, when, who approved it, and what
               was left after it. Rejected and waiting rows are listed but
-              don't count. On a phone each line stacks, so nothing runs off
-              the side. */}
+              don't count. Where the card is too narrow for seven columns (a
+              phone, a tablet held upright) each line stacks, so nothing runs
+              off the side. */}
         {didntLoad(entriesQ) ? (
           <DidntLoad what="The record of hours" of={entriesQ} className="border-t border-border/60 px-4 py-8 text-center" />
         ) : !entriesQ.data ? (
           <div className="space-y-2 border-t border-border/60 p-4">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
           </div>
-        ) : ledgerRows.length === 0 ? (
+        ) : statement.length === 0 ? (
           <EmptyState variant="plain" icon={Clock} title="No TOIL recorded yet" className="border-t border-border/60" />
         ) : (
-          <table className="w-full border-t border-border/60 text-sm max-sm:block">
-            <thead className="max-sm:sr-only">
+          <table className="w-full border-t border-border/60 text-sm @max-4xl:block">
+            <thead className="@max-4xl:sr-only">
               <tr className="border-b border-border/60 text-xs text-muted-foreground">
                 <th scope="col" className="py-2 pl-5 pr-3 text-left font-medium">Date</th>
                 <th scope="col" className="px-3 py-2 text-left font-medium">Reason</th>
@@ -306,22 +270,22 @@ export function ProfileToilSection({
                 <th scope="col" className="w-24 py-2 pl-3 pr-3"><span className="sr-only">Change</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60 max-sm:block">
-              {ledgerRows.map((e) => (
+            <tbody className="divide-y divide-border/60 @max-4xl:block">
+              {statement.map(({ entry: e, after }) => (
                 <LedgerRow
                   key={e.id}
                   entry={e}
-                  balanceAfter={balancesById.get(e.id)}
+                  after={after}
                   // Whoever logged it, or a WC/CC.
                   canManage={e.created_by === user?.id || isManager}
                   onUpdate={(payload) => updateMutation.mutate({ id: e.id, ...payload })}
                   onDelete={async () => {
                     const isBooking = e.type === "spent" && !!e.shift_adjustment_id;
                     if (await confirm({
-                      title: isBooking ? "Delete this TOIL shift?" : `Delete these ${e.hours} hours?`,
+                      title: isBooking ? "Delete this TOIL shift?" : `Delete ${hoursWords(e.hours)} of TOIL?`,
                       body: isBooking
-                        ? `It's a booked shift off. The ${e.hours} hours are given back, and the booking comes off the calendar and the crewing board.`
-                        : "They come off the record and can't be brought back.",
+                        ? `It's a booked shift off. The ${hoursWords(e.hours)} are given back, and the booking comes off the calendar and the crewing board.`
+                        : "It comes off the record and can't be brought back.",
                       yes: "Delete",
                     })) deleteMutation.mutate(e.id);
                   }}
@@ -349,14 +313,15 @@ export function ProfileToilSection({
 // ─────────────────────────────────────────────────────────────────────────────
 function LedgerRow({
   entry,
-  balanceAfter,
+  after,
   canManage,
   onUpdate,
   onDelete,
   saving,
 }: {
   entry: any;
-  balanceAfter: number | undefined;
+  /** Hours left once this one counted. */
+  after: number;
   canManage: boolean;
   onUpdate: (payload: {
     hours?: number;
@@ -368,7 +333,7 @@ function LedgerRow({
   saving: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const [editHours, setEditHours] = useState<string>(String(entry.hours));
+  const [editHours, setEditHours] = useState(Number(entry.hours));
   const [editReason, setEditReason] = useState<string>(entry.reason ?? "");
   const [editJob, setEditJob] = useState<string>(entry.job_number ?? "");
   const [editDate, setEditDate] = useState<string>(
@@ -382,14 +347,13 @@ function LedgerRow({
   const isBooking = entry.type === "spent" && !!entry.shift_adjustment_id;
   const isPending = entry.status === "pending";
   const isRejected = entry.status === "rejected";
-  const counts = (isEarned && entry.status === "approved") || entry.type === "spent";
 
   const dateStr = ukDate(entry.incident_date ?? entry.created_at);
   const approvedOn = entry.status === "approved" && entry.approved_at ? ukDate(entry.approved_at) : null;
   const approved = [entry.approved_by_name, approvedOn].filter(Boolean).join(", ");
 
   const startEdit = () => {
-    setEditHours(String(entry.hours));
+    setEditHours(Number(entry.hours));
     setEditReason(entry.reason ?? "");
     setEditJob(entry.job_number ?? "");
     setEditDate(
@@ -400,11 +364,13 @@ function LedgerRow({
     setEditing(true);
   };
 
+  // Hours nobody has changed aren't sent, so they stay just as they were logged.
+  const newHours = toMinutes(editHours) !== toMinutes(entry.hours);
+  const hoursFit = !newHours || (editHours >= TOIL_ENTRY.min && editHours <= TOIL_ENTRY.max);
+
   const saveEdit = () => {
-    const hoursNum = Number(editHours);
-    if (!Number.isFinite(hoursNum) || hoursNum <= 0) return;
     onUpdate({
-      hours: hoursNum,
+      hours: newHours ? editHours : undefined,
       reason: editReason.trim() || undefined,
       job_number: editJob.trim() || null,
       incident_date: editDate || null,
@@ -414,26 +380,26 @@ function LedgerRow({
 
   if (editing) {
     return (
-      <tr className="bg-brand-soft/50 max-sm:block">
-        <td colSpan={7} className="px-4 py-4 max-sm:block sm:px-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_10rem_6rem]">
+      <tr className="bg-brand-soft/50 @max-4xl:block">
+        <td colSpan={7} className="px-4 py-4 @max-4xl:block sm:px-5">
+          <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-3 @4xl:grid-cols-[10rem_minmax(0,1fr)_10rem_8rem]">
             <Field label="Date">
               <Input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
             </Field>
-            <Field label="Reason" className="max-sm:order-first max-sm:col-span-2">
+            <Field label="Reason" className="@max-4xl:order-first @max-4xl:col-span-2">
               <Input value={editReason} onChange={(e) => setEditReason(e.target.value)} />
             </Field>
-            <Field label="Job number" optional className="max-sm:order-last max-sm:col-span-2">
+            <Field label="Job number" optional className="@max-4xl:order-last @max-4xl:col-span-2">
               <Input value={editJob} onChange={(e) => setEditJob(e.target.value)} />
             </Field>
             <Field label="Hours">
-              <Input type="number" inputMode="decimal" min="0" step="any" value={editHours} onChange={(e) => setEditHours(e.target.value)} />
+              <HoursMinutesInput buttons={false} {...TOIL_ENTRY} value={editHours} onChange={setEditHours} />
             </Field>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
             <p className="mr-auto text-xs text-muted-foreground max-sm:w-full">Who approved it, and when, stays as it is.</p>
             <Button size="sm" variant="outline" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
-            <Button size="sm" disabled={saving} onClick={saveEdit}><Check />Save</Button>
+            <Button size="sm" disabled={saving || !hoursFit} onClick={saveEdit}><Check />Save</Button>
           </div>
         </td>
       </tr>
@@ -441,33 +407,33 @@ function LedgerRow({
   }
 
   return (
-    <tr className="align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-4 max-sm:py-3">
-      <td className="whitespace-nowrap py-3 pl-5 pr-3 text-muted-foreground max-sm:col-start-1 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs">{dateStr}</td>
-      <td className="px-3 py-3 max-sm:col-start-1 max-sm:row-start-1 max-sm:p-0 max-sm:font-medium">
+    <tr className="align-top @max-4xl:grid @max-4xl:grid-cols-[minmax(0,1fr)_auto] @max-4xl:gap-x-3 @max-4xl:px-4 @max-4xl:py-3 sm:@max-4xl:px-5">
+      <td className="whitespace-nowrap py-3 pl-5 pr-3 text-muted-foreground @max-4xl:col-start-1 @max-4xl:row-start-2 @max-4xl:p-0 @max-4xl:text-xs">{dateStr}</td>
+      <td className="px-3 py-3 @max-4xl:col-start-1 @max-4xl:row-start-1 @max-4xl:p-0 @max-4xl:font-medium">
         <span className={isRejected ? "text-muted-foreground" : ""}>{entry.reason || (isEarned ? "Hours earned" : "Shift off")}</span>
         {isPending && <Badge variant="warning" className="ml-2">Waiting</Badge>}
         {isRejected && <Badge variant="danger" className="ml-2">Rejected</Badge>}
       </td>
-      <td className={cn("whitespace-nowrap px-3 py-3 text-muted-foreground max-sm:col-start-1 max-sm:p-0 max-sm:text-xs", !entry.job_number && "max-sm:hidden")}>
-        <span className="sm:hidden">Job </span>{entry.job_number}
+      <td className={cn("whitespace-nowrap px-3 py-3 text-muted-foreground @max-4xl:col-start-1 @max-4xl:p-0 @max-4xl:text-xs", !entry.job_number && "@max-4xl:hidden")}>
+        <span className="@4xl:hidden">Job </span>{entry.job_number}
       </td>
-      <td className={cn("px-3 py-3 text-muted-foreground max-sm:col-start-1 max-sm:p-0 max-sm:text-xs", !approved && "max-sm:hidden")}>
-        <span className="sm:hidden">Approved by </span>{approved}
+      <td className={cn("px-3 py-3 text-muted-foreground @max-4xl:col-start-1 @max-4xl:p-0 @max-4xl:text-xs", !approved && "@max-4xl:hidden")}>
+        <span className="@4xl:hidden">Approved by </span>{approved}
       </td>
-      <td className={cn("whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0", isRejected && "font-normal text-muted-foreground")}>
-        {isEarned ? "+" : "−"}{entry.hours}
+      <td className={cn("whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums @max-4xl:col-start-2 @max-4xl:row-start-1 @max-4xl:p-0", isRejected && "font-normal text-muted-foreground")}>
+        {isEarned ? "+" : "−"}{hoursShort(entry.hours)}
       </td>
-      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0 max-sm:text-xs max-sm:text-muted-foreground">
-        {counts && <><span className={cn((balanceAfter ?? 0) < 0 && "text-warning")}>{toilNumber(balanceAfter ?? 0)}</span><span className="sm:hidden"> left</span></>}
+      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums @max-4xl:col-start-2 @max-4xl:row-start-2 @max-4xl:p-0 @max-4xl:text-xs @max-4xl:text-muted-foreground">
+        {counts(entry) && <><span className={cn(after < 0 && "text-warning")}>{hoursShort(after)}</span><span className="@4xl:hidden"> left</span></>}
       </td>
-      <td className="py-1.5 pl-3 pr-3 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-3 max-sm:-mr-2 max-sm:self-end max-sm:p-0">
+      <td className="py-1.5 pl-3 pr-3 @max-4xl:col-start-2 @max-4xl:row-span-2 @max-4xl:row-start-3 @max-4xl:-mr-2 @max-4xl:self-end @max-4xl:p-0">
         {canManage && (
           <span className="flex justify-end">
             {/* A booked shift's hours and date belong to the booking. */}
             {!isBooking && (
-              <Button variant="ghost" size="icon" className="text-muted-foreground" disabled={saving} onClick={startEdit} aria-label={`Edit ${entry.hours} hours on ${dateStr}`}><Pencil /></Button>
+              <Button variant="ghost" size="icon" className="text-muted-foreground" disabled={saving} onClick={startEdit} aria-label={`Edit ${hoursWords(entry.hours)} on ${dateStr}`}><Pencil /></Button>
             )}
-            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-red-500/10 hover:text-destructive" disabled={saving} onClick={onDelete} aria-label={`Delete ${entry.hours} hours on ${dateStr}`}><Trash2 /></Button>
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-red-500/10 hover:text-destructive" disabled={saving} onClick={onDelete} aria-label={`Delete ${hoursWords(entry.hours)} on ${dateStr}`}><Trash2 /></Button>
           </span>
         )}
       </td>
