@@ -16,6 +16,6 @@ export const generateTasksFromTemplates = api(
 
 const _cronJob = new CronJob("generate-template-tasks", {
   title: "Station checks from templates",
-  schedule: "5 * * * *", // hourly — catches the 08:00 and 18:00 shift changes
+  schedule: "5 * * * *", // hourly, so it catches every shift change
   endpoint: generateTasksFromTemplates,
 });

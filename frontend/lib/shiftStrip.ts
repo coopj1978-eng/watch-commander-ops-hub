@@ -4,7 +4,10 @@
 // (5WDS rota, lib/shiftRota) and its times in UK time — the same slots the
 // server uses (backend/lib/shiftRota shiftSlot).
 
+import { addDaysIso, shiftAtHour, shiftFromTo } from "~backend/lib/shiftHours";
 import { getShiftForDate } from "./shiftRota";
+
+export { addDaysIso };
 
 export type SlotType = "day" | "night";
 
@@ -44,11 +47,6 @@ export function ukInstant(dateIso: string, hour: number): Date {
   return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
 }
 
-export function addDaysIso(dateIso: string, n: number): string {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-
 /** Who works the day or night shift starting on a date. */
 export function watchOnShift(date: string, type: SlotType): { watch: string; label: string } | null {
   const [y, m, d] = date.split("-").map(Number);
@@ -64,11 +62,12 @@ export function watchOnShift(date: string, type: SlotType): { watch: string; lab
 
 export function stripShift(date: string, type: SlotType): StripShift {
   const on = watchOnShift(date, type);
+  const { from, to } = shiftFromTo(date, type);
   return {
     key: `${date}-${type}`, date, type,
     watch: on?.watch ?? null, label: on?.label ?? null,
-    start: type === "day" ? ukInstant(date, 8) : ukInstant(date, 18),
-    end: type === "day" ? ukInstant(date, 18) : ukInstant(addDaysIso(date, 1), 8),
+    start: ukInstant(date, from),
+    end: ukInstant(type === "day" ? date : addDaysIso(date, 1), to),
   };
 }
 
@@ -88,8 +87,8 @@ export function shiftFromKey(key: string | null | undefined, now: Date): StripSh
 /** The shift running at `now`. */
 export function shiftAt(now: Date): StripShift {
   const { date, hour } = ukParts(now);
-  if (hour >= 8 && hour < 18) return stripShift(date, "day");
-  return stripShift(hour < 8 ? addDaysIso(date, -1) : date, "night");
+  const on = shiftAtHour(date, hour);
+  return stripShift(on.date, on.type);
 }
 
 /** Every shift from `back` days before today to `ahead` days after, in order. */

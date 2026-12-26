@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { shiftSlot } from "~backend/lib/shiftRota";
 import { chipDay, dateOnShift, eventOnShift, neighbourShift, nextShiftOf, shiftAt, shiftFromKey, shiftsToShow, shiftWhen, stripShift, stripShifts, watchOnShift } from "./shiftStrip";
 
 describe("shift strip", () => {
@@ -22,6 +23,33 @@ describe("shift strip", () => {
     expect(shiftAt(new Date("2026-12-15T05:30:00Z")).key).toBe("2026-12-14-night");
     expect(shiftAt(new Date("2026-12-15T12:00:00Z")).key).toBe("2026-12-15-day");
     expect(shiftAt(new Date("2026-12-15T19:00:00Z")).key).toBe("2026-12-15-night");
+  });
+
+  it("starts Sunday's day at 10:00, and keeps Saturday's night on until then", () => {
+    const night = stripShift("2026-12-26", "night");
+    const sunday = stripShift("2026-12-27", "day");
+    expect(night.end.toISOString()).toBe("2026-12-27T10:00:00.000Z");
+    expect(sunday.start.toISOString()).toBe("2026-12-27T10:00:00.000Z");
+    expect(sunday.end.toISOString()).toBe("2026-12-27T18:00:00.000Z");
+    expect(shiftAt(new Date("2026-12-27T09:59:00Z")).key).toBe("2026-12-26-night");
+    expect(shiftAt(new Date("2026-12-27T10:00:00Z")).key).toBe("2026-12-27-day");
+    expect(shiftAt(new Date("2026-12-28T08:00:00Z")).key).toBe("2026-12-28-day");
+    // A 9 o'clock visit on a Sunday is the night watch's.
+    expect([night, sunday].map((x) => dateOnShift("2026-12-27T09:00:00Z", x))).toEqual([true, false]);
+  });
+
+  it("has the same shifts as the server, one straight after another, for over a year", () => {
+    let last: Date | null = null;
+    for (let i = 0; i < 400; i++) {
+      const date = new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+      for (const type of ["day", "night"] as const) {
+        const { start, end } = stripShift(date, type);
+        const server = shiftSlot(date, type);
+        expect([start, end], `${date} ${type}`).toEqual([server.start, server.end]);
+        if (last) expect(start, `${date} ${type}`).toEqual(last);
+        last = end;
+      }
+    }
   });
 
   it("lists every shift from a few days back to a fortnight ahead", () => {

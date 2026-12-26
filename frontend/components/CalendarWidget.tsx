@@ -8,6 +8,7 @@ import { getShiftForDate } from "@/lib/shiftRota";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { crewing } from "@/client";
 import type { MyDay } from "@/lib/myShifts";
+import { dayStartsAt, shiftTimesShort } from "~backend/lib/shiftHours";
 
 // Calendar views — redesigned from the Claude Design week view (Oct 2026).
 // Colours come from the .cal-ui tokens in index.css (light + dark).
@@ -288,10 +289,10 @@ const MyDayOpenContext = createContext<((note: MyDay) => void) | null>(null);
 /** The shift colours an extra shift of yours takes (day/night), if known. */
 const myKind = (m?: MyDay): ShiftKind | null => (m?.state !== "in" ? null : m.shift === "Night" ? "night" : m.shift === "Day" ? "day" : null);
 
-export function myDayText(m: MyDay): string {
+export function myDayText(m: MyDay, day: Date): string {
   if (m.state === "off") return `You're off: ${m.label}`;
   if (m.state === "asked") return `${m.label} asked for, waiting`;
-  const when = m.shift === "Day" ? ", Day 08–18" : m.shift === "Night" ? ", Night 18–08" : "";
+  const when = m.shift ? `, ${m.shift} ${shiftTimesShort(isoDate(day), m.shift)}` : "";
   // An orange day nobody has confirmed yet, and things to know about a shift
   // you're on anyway (a purple shift, a course).
   if (m.state === "maybe") return `${m.label}, might be called in${when}`;
@@ -302,10 +303,10 @@ export function myDayText(m: MyDay): string {
 /** A day of yours that takes its own colour over the whole box: an orange day, confirmed or not. */
 const orangeTone = (m?: MyDay): "orange" | "maybe" | null => (m?.tone === "orange" || m?.tone === "maybe" ? m.tone : null);
 
-function MyDayPill({ note, small }: { note?: MyDay; small?: boolean }) {
+function MyDayPill({ note, day, small }: { note?: MyDay; day: Date; small?: boolean }) {
   const open = useContext(MyDayOpenContext);
   if (!note) return null;
-  const words = myDayText(note);
+  const words = myDayText(note, day);
   const mine = small ? /^You're (in|off)(: .+)$/.exec(words) : null;
   const text = !mine ? words : (
     <>
@@ -693,8 +694,9 @@ function DayColumn({
   const kind = shiftKind(getShiftsForDay(shiftSchedule, day, userWatch)[0]);
   const prevNight = shiftKind(getShiftsForDay(shiftSchedule, addDays(day, -1), userWatch)[0]) === "night";
   const shades: { k: ShiftKind; from: number; to: number }[] = [];
-  if (prevNight) shades.push({ k: "night", from: 0, to: 8 });
-  if (kind === "day") shades.push({ k: "day", from: 8, to: 18 });
+  const morning = dayStartsAt(isoDate(day));
+  if (prevNight) shades.push({ k: "night", from: 0, to: morning });
+  if (kind === "day") shades.push({ k: "day", from: morning, to: 18 });
   if (kind === "night") shades.push({ k: "night", from: 18, to: 24 });
   if (kind === "leave") shades.push({ k: "leave", from: 0, to: 24 });
 
@@ -793,7 +795,7 @@ function ShiftLine({ day, shift, note, sayRest }: { day: Date; shift?: ShiftDay;
       {shift?.startTime && !shift.isLeave && (
         <span className="cal-mono" style={{ color: "var(--cal-muted)", ...offShift }}>{shift.startTime}–{shift.endTime}</span>
       )}
-      <MyDayPill note={note} />
+      <MyDayPill note={note} day={day} />
       <RidingCount day={day} className="cal-focus tap" />
       <RidingNote day={day} />
     </span>
@@ -1040,7 +1042,7 @@ function MonthView({
                   </span>
                 )}
               </div>
-              <MyDayPill note={note} small />
+              <MyDayPill note={note} day={day} small />
               {visible.map((it) => (
                 <EventPill key={`${it.type}-${it.id}`} item={it} showTime onClick={(e) => onEventClick?.(it, anchorOf(e))} style={{ height: 22, fontSize: 11.5 }} />
               ))}
@@ -1193,8 +1195,8 @@ function YearView({
                       type="button"
                       onClick={() => onDayClick(day)}
                       className="cal-focus cal-mono"
-                      aria-label={`${day.getDate()} ${MONTH_NAMES[mi]}${k ? `, ${k === "leave" ? "leave" : `${k} shift`}` : ""}${note?.tone ? `, ${myDayText(note)}` : ""}${shortWord(ridingFor(riding, day))}${hasItems ? ", something on" : ""}`}
-                      title={note?.tone ? myDayText(note) : undefined}
+                      aria-label={`${day.getDate()} ${MONTH_NAMES[mi]}${k ? `, ${k === "leave" ? "leave" : `${k} shift`}` : ""}${note?.tone ? `, ${myDayText(note, day)}` : ""}${shortWord(ridingFor(riding, day))}${hasItems ? ", something on" : ""}`}
+                      title={note?.tone ? myDayText(note, day) : undefined}
                       style={{
                         position: "relative", height: 26, padding: 0, borderRadius: 6, cursor: "pointer",
                         border: orange === "maybe" && !isToday ? "1px dashed var(--cal-orange-dot)" : "none",
@@ -1440,7 +1442,7 @@ function MobileMonth({
               type="button"
               onClick={() => onDaySelect(day)}
               className="cal-focus"
-              aria-label={`${day.getDate()} ${MONTH_NAMES[day.getMonth()]}${watchK ? `, ${watchK} shift` : ""}${note ? `, ${myDayText(note)}` : ""}${shortWord(ridingFor(riding, day))}${dots.length ? `, ${dots.length} calendar${dots.length > 1 ? "s" : ""} with events` : ""}`}
+              aria-label={`${day.getDate()} ${MONTH_NAMES[day.getMonth()]}${watchK ? `, ${watchK} shift` : ""}${note ? `, ${myDayText(note, day)}` : ""}${shortWord(ridingFor(riding, day))}${dots.length ? `, ${dots.length} calendar${dots.length > 1 ? "s" : ""} with events` : ""}`}
               style={{
                 position: "relative", height: 50, borderRadius: 12, padding: 0, cursor: "pointer", font: "inherit",
                 border: orange === "maybe" ? "1.5px dashed var(--cal-orange-dot)" : "none",

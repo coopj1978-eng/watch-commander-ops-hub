@@ -23,8 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 
 const COMPETENCIES = ["BA", "PRPS", "Driver LGV", "Driver ERD", "First Aid", "Water", "HAZMAT", "RTC"];
-/** As long as a night shift. */
-const MAX_HOURS = 14;
+/** As long as the longest shift, a Saturday's night. */
+const MAX_HOURS = 16;
 
 interface Visitor { key: number; name: string; rank: string; from: string }
 

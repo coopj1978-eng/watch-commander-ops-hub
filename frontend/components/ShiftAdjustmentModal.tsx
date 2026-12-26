@@ -20,7 +20,7 @@ import {
 import { DidntLoad } from "@/components/DidntLoad";
 import { WATCHES, WatchPerson, useWatchRoster } from "@/components/WatchPerson";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
-import { hoursText, monthName, monthOf, overtimeIn, shiftHours } from "@/lib/overtime";
+import { hoursText, monthName, monthOf, overtimeIn } from "@/lib/overtime";
 import type { shift_adjustments } from "@/client";
 import { localTodayIso } from "@/lib/absences";
 import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
@@ -30,6 +30,7 @@ import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { toilAfter } from "@/lib/toil";
 import { cn } from "@/lib/utils";
 import { hoursWords } from "~backend/lib/hoursMinutes";
+import { addDaysIso, shiftLength } from "~backend/lib/shiftHours";
 import { shiftSlot, watchForSlot } from "~backend/lib/shiftRota";
 import { TOIL_MIN_HOURS } from "~backend/lib/toil";
 import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
@@ -99,10 +100,11 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   // Orange Day shift selector
   const [orangeShift, setOrangeShift] = useState<"Day" | "Night">("Day");
 
-  // Overtime: the watch worked with, the shift, and the hours.
+  // Overtime: the watch worked with, the shift, and the hours. Null is the
+  // whole shift, so it follows a change of Day/Night or of date.
   const [overtimeWatch, setOvertimeWatch] = useState("");
   const [overtimeShift, setOvertimeShift] = useState<"Day" | "Night">("Day");
-  const [overtimeHours, setOvertimeHours] = useState(shiftHours("Day"));
+  const [overtimePicked, setOvertimePicked] = useState<number | null>(null);
 
   // Outbound shift selector — used by H4H + TOIL where the person is going
   // OFF a single shift. Drives whether the calendar event lands on the
@@ -111,7 +113,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   // days for some adjustment types).
   const [outboundShift, setOutboundShift] = useState<"Day" | "Night">("Day");
 
-  // TOIL hours: null is the whole shift, so it follows a change of Day/Night.
+  // TOIL hours: null is the whole shift here too.
   const [toilPicked, setToilPicked] = useState<number | null>(null);
 
   // Log for another user (WC/CC only)
@@ -137,7 +139,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       setOrangeShift("Day");
       setOvertimeWatch("");
       setOvertimeShift("Day");
-      setOvertimeHours(shiftHours("Day"));
+      setOvertimePicked(null);
       setOutboundShift("Day");
       setToilPicked(null);
       setForAnother(false);
@@ -293,10 +295,16 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   };
 
   const startEditing = (a: any) => {
+    const from = String(a.start_date).split("T")[0];
+    // Postgres NUMERIC arrives as a string ("10.00"); the API expects a number.
+    const picked = (hours: unknown) => {
+      const booked = Number(hours ?? 0);
+      return booked && booked !== shiftLength(from, a.shift_day_night ?? "Day") ? booked : null;
+    };
     setEditingId(a.id);
     setEditingAdj(a);
     setType(a.type);
-    setStartDate(String(a.start_date).split("T")[0]);
+    setStartDate(from);
     setEndDate(String(a.end_date).split("T")[0]);
     setNotes(a.notes ?? "");
     if (a.type === "h4h") {
@@ -322,13 +330,10 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
     if (a.type === "overtime") {
       setOvertimeWatch(a.covering_watch ?? "");
       setOvertimeShift(a.shift_day_night ?? "Day");
-      // Postgres NUMERIC arrives as a string ("10.00").
-      setOvertimeHours(Number(a.overtime_hours ?? shiftHours(a.shift_day_night ?? "Day")));
+      setOvertimePicked(picked(a.overtime_hours));
     }
     if (a.type === "toil") {
-      // Postgres NUMERIC arrives as a string ("8"); the API expects a number.
-      const booked = Number(a.toil_hours ?? 0);
-      setToilPicked(booked && booked !== shiftHours(a.shift_day_night ?? "Day") ? booked : null);
+      setToilPicked(picked(a.toil_hours));
       if (a.covering_user_id) {
         setCoverMode("roster");
         setCoverUserId(a.covering_user_id);
@@ -384,21 +389,21 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   }, [open, startDate, inboundWatch, editingId, editAdjustment]);
 
   // Overtime: the shift follows the rota of the watch worked with, and the
-  // hours start as that whole shift (10 for a day, 14 for a night).
-  const pickOvertimeShift = (s: "Day" | "Night") => {
-    setOvertimeHours((h) => (h === shiftHours(overtimeShift) ? shiftHours(s) : h));
-    setOvertimeShift(s);
-  };
+  // hours start as that whole shift.
   useEffect(() => {
     if (!open || editingId || editAdjustment || type !== "overtime") return;
     const dn = rotaDayNight(overtimeWatch, startDate);
-    if (dn) pickOvertimeShift(dn);
+    if (dn) setOvertimeShift(dn);
   }, [open, startDate, overtimeWatch, editingId, editAdjustment, type]);
+  const overtimeWhole = shiftLength(startDate, overtimeShift);
+  const overtimeHours = overtimePicked ?? overtimeWhole;
 
   // At most the whole shift, on each day booked (a tour is 4). A booking being
   // changed keeps the hours it has.
-  const toilMost = shiftHours(outboundShift) * Math.min(4, Math.max(1, daysBooked));
-  const toilHours = toilPicked === null ? shiftHours(outboundShift) : editingId ? toilPicked : Math.min(toilPicked, toilMost);
+  const toilWhole = shiftLength(startDate, outboundShift);
+  const toilDays = Array.from({ length: Math.min(4, Math.max(1, daysBooked)) }, (_, i) => (i ? addDaysIso(startDate, i) : startDate));
+  const toilMost = toilDays.reduce((sum, d) => sum + shiftLength(d, outboundShift), 0);
+  const toilHours = toilPicked === null ? toilWhole : editingId ? toilPicked : Math.min(toilPicked, toilMost);
 
   // TOIL: the hours they've got on the hub, and what this leaves. When a
   // booking is being changed its own hours are theirs to use again. A WC/CC
@@ -575,13 +580,13 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                   // Only for one booked before there was a least: said while typing,
                   // it would flash up at the 1 of 12.
                   error={editingAdj && toilHours < TOIL_MIN_HOURS && toilHours === Number(editingAdj.toil_hours) ? `TOIL has to be ${TOIL_MIN_HOURS} hours or more.` : undefined}
-                  hint={`A whole ${outboundShift.toLowerCase()} shift is ${shiftHours(outboundShift)} hours, and ${TOIL_MIN_HOURS} is the least you can take.`}
+                  hint={`The whole ${outboundShift.toLowerCase()} shift is ${toilWhole} hours, and ${TOIL_MIN_HOURS} is the least you can take.`}
                 >
                   <HoursMinutesInput
                     min={TOIL_MIN_HOURS}
                     max={Math.max(toilMost, toilHours)}
                     value={toilHours}
-                    onChange={(h) => setToilPicked(h === shiftHours(outboundShift) ? null : h)}
+                    onChange={(h) => setToilPicked(h === toilWhole ? null : h)}
                   />
                 </Field>
               )}
@@ -657,10 +662,10 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     </Select>
                   </Field>
                   <Field group label="Shift">
-                    <Segmented value={overtimeShift} onChange={pickOvertimeShift} options={DAY_NIGHT} />
+                    <Segmented value={overtimeShift} onChange={setOvertimeShift} options={DAY_NIGHT} />
                   </Field>
-                  <Field label="Hours worked" hint={`A whole ${overtimeShift.toLowerCase()} shift is ${shiftHours(overtimeShift)} hours. Half hours are fine.`}>
-                    <HoursInput min={0.5} max={24} value={overtimeHours} onChange={setOvertimeHours} />
+                  <Field label="Hours worked" hint={`The whole ${overtimeShift.toLowerCase()} shift is ${overtimeWhole} hours. Half hours are fine.`}>
+                    <HoursInput min={0.5} max={24} value={overtimeHours} onChange={(h) => setOvertimePicked(h === overtimeWhole ? null : h)} />
                   </Field>
                   {didntLoad(overtimeQ) ? (
                     <DidntLoad what={`The overtime already logged for ${monthName(overtimeMonth)}`} of={overtimeQ} className="text-[13px]" />

@@ -3,6 +3,7 @@ import { getAuthData } from "~encore/auth";
 import { requireRole } from "../auth/rbac";
 import db from "../db";
 import { trainingTitle } from "../lib/assistantRules";
+import { shiftSlot } from "../lib/shiftRota";
 import type { CreateTrainingRequest, TrainingRecord } from "./types";
 
 interface DBTrainingRecord {
@@ -89,12 +90,9 @@ export const create = api<CreateTrainingRequest, TrainingRecord>(
 
     // Mirror the planned training as an all-day watch calendar event so it shows
     // up on the calendar alongside inspections and other scheduled work.
-    // We pick a default 08:00–18:00 window for Day shifts, 18:00–08:00 for Night.
+    // It's kept with the hours of the shift it's on (the day shift if none was picked).
     const isNight = req.shift_type?.toLowerCase().includes("night") ?? false;
-    const startDate = new Date(`${req.training_date}T${isNight ? "18:00" : "08:00"}:00`);
-    const endDate   = new Date(startDate);
-    if (isNight) endDate.setHours(endDate.getHours() + 14); // 18:00 → 08:00 next day
-    else         endDate.setHours(endDate.getHours() + 10); // 08:00 → 18:00
+    const shift = shiftSlot(req.training_date, isNight ? "night" : "day");
 
     const title = trainingTitle(req.training_type, req.topic);
     await db.rawExec(
@@ -103,8 +101,8 @@ export const create = api<CreateTrainingRequest, TrainingRecord>(
         is_watch_event, color, created_by, watch, source_type, source_id
       ) VALUES ($1, 'training', 'watch', $2, $3, true, true, $4, $5, $6, $7, $8)`,
       title,
-      startDate,
-      endDate,
+      shift.start,
+      shift.end,
       "#14b8a6", // teal-500 to match Training page accent
       auth.userID,
       req.watch,

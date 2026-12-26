@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursText, monthName, overtimeByMonth, overtimeIn, shiftHours } from "./overtime";
+import { hoursText, monthName, overtimeByMonth, overtimeIn } from "./overtime";
 
 const ot = (start_date: string, overtime_hours: number | string) => ({ type: "overtime", start_date, overtime_hours });
 
@@ -22,9 +22,7 @@ describe("overtime per month", () => {
     expect(overtimeIn([ot("2026-12-01T00:00:00.000Z", 6)], "2026-11")).toBe(0);
   });
 
-  it("knows a full shift's hours and writes hours plainly", () => {
-    expect(shiftHours("Day")).toBe(10);
-    expect(shiftHours("Night")).toBe(14);
+  it("writes hours plainly", () => {
     expect(hoursText(10)).toBe("10");
     expect(hoursText(4.5)).toBe("4.5");
     expect(monthName("2026-11")).toBe("November 2026");

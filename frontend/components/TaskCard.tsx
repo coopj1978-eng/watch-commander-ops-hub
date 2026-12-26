@@ -276,7 +276,7 @@ export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; c
   const short = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   if (task.kind === "check") {
     const long = ["weekly", "fortnightly", "monthly", "quarterly", "annual"].includes(task.check_freq ?? "");
-    // A reference card is due when its tour's 2nd Night ends (08:00 the day
+    // A reference card is due when its tour's 2nd Night ends (the morning
     // after), so it's dated by that night; one not done stays until it is.
     const carried = task.reference_no != null && late;
     return (

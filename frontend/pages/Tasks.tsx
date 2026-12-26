@@ -103,7 +103,7 @@ export default function Tasks() {
     queryKey: ["tasks", "shift", boardView, user?.watch_unit],
     queryFn: () => backend.task.shiftBoard({ watch: boardView === "mine" ? user?.watch_unit : undefined }),
     enabled: !!user,
-    refetchInterval: 60_000, // rolls over at 08:00 and 18:00
+    refetchInterval: 60_000, // rolls over when the shift does
   });
   const shiftData = shiftQ.data;
   const shift = shiftData?.shift;

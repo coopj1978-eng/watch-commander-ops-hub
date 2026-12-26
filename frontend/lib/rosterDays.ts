@@ -42,9 +42,6 @@ export function kindMeaning(kind: RosterKind, confirmed: boolean): string {
   }
 }
 
-/** "Day 08–18" / "Night 18–08" */
-export const shiftHours = (dn: DayNight | null | undefined) => (dn === "Day" ? "Day 08–18" : dn === "Night" ? "Night 18–08" : "");
-
 /**
  * Your calendar days with your roster days added. A booking already on the
  * day wins (it's what you've actually arranged) — except a confirmed orange

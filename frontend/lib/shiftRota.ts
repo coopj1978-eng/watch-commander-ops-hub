@@ -1,9 +1,10 @@
 /**
  * shiftRota.ts — 5WDS (Five Watch Day Shift) rota engine
  *
- * Pattern: 2 Day shifts (08:00–18:00) → 2 Night shifts (18:00–08:00) → 4 Rest days
+ * Pattern: 2 Day shifts → 2 Night shifts → 4 Rest days
  * Repeating 7 times, then 18 days Annual Leave (which absorbs the last 4 rest days),
- * always returning on a Monday.
+ * always returning on a Monday. When each shift starts and ends is in
+ * backend/lib/shiftHours (the weekend is different).
  *
  * Mega-cycle = 70 calendar days (one Monday-return to the next):
  *   Days  0–51 : 7 repeats × 8-day sub-cycle (pos%8: 0=1stDay, 1=2ndDay, 2=1stNight, 3=2ndNight, 4-7=Rest)
@@ -20,6 +21,8 @@
  *   White : 2026-04-06  (returns Mon 6 Apr; prev leave Mar 19 – Apr 5)
  */
 
+import { shiftAtHour, shiftTimes } from "~backend/lib/shiftHours";
+
 export type ShiftType =
   | "1st Day"
   | "2nd Day"
@@ -33,14 +36,16 @@ export interface ShiftDay {
   shiftType: ShiftType;
   isWorking: boolean;  // true for Day or Night shifts
   isLeave: boolean;    // true for Annual Leave
-  startTime?: string;  // "08:00" or "18:00"
-  endTime?: string;    // "18:00" or "08:00" (next day)
+  startTime?: string;  // "08:00" ("10:00" on a Sunday) or "18:00"
+  endTime?: string;    // "18:00", or "08:00" ("10:00" on a Sunday) the next morning
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const MEGA_CYCLE  = 70; // days from one Monday-return to the next
 const LEAVE_START = 52; // day 52 onward = Annual Leave (18 days)
+/** The 8-day repeat: these four, then four rest days. */
+const TOUR = ["1st Day", "2nd Day", "1st Night", "2nd Night"] as const;
 
 // ─── Reference Mondays for each watch ────────────────────────────────────────
 
@@ -67,6 +72,8 @@ function toDateOnly(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
+const isNightShift = (type: ShiftType) => type.endsWith("Night");
+
 function isoString(date: Date): string {
   return [
     date.getFullYear(),
@@ -90,14 +97,10 @@ function computeShiftForDate(date: Date, refMonday: Date): ShiftDay {
   }
 
   // Active cycles: 7 repeats of 8-day sub-cycle (days 0–51)
-  const inRepeat = pos % 8;
-  if (inRepeat === 0) return { date: dateStr, shiftType: "1st Day",   isWorking: true,  isLeave: false, startTime: "08:00", endTime: "18:00" };
-  if (inRepeat === 1) return { date: dateStr, shiftType: "2nd Day",   isWorking: true,  isLeave: false, startTime: "08:00", endTime: "18:00" };
-  if (inRepeat === 2) return { date: dateStr, shiftType: "1st Night", isWorking: true,  isLeave: false, startTime: "18:00", endTime: "08:00" };
-  if (inRepeat === 3) return { date: dateStr, shiftType: "2nd Night", isWorking: true,  isLeave: false, startTime: "18:00", endTime: "08:00" };
-
-  // inRepeat 4–7: Rest days
-  return { date: dateStr, shiftType: "Rest", isWorking: false, isLeave: false };
+  const shiftType = TOUR[pos % 8];
+  if (!shiftType) return { date: dateStr, shiftType: "Rest", isWorking: false, isLeave: false };
+  const [startTime, endTime] = shiftTimes(dateStr, isNightShift(shiftType) ? "night" : "day").split("–");
+  return { date: dateStr, shiftType, isWorking: true, isLeave: false, startTime, endTime };
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -165,12 +168,15 @@ export function hasRotaConfig(watch: string): boolean {
   return watch in REFERENCE_MONDAYS;
 }
 
+/** The day or night running by this phone's clock, whoever's on it. A night is dated the day it started. */
+export const shiftOnNow = (now: Date = new Date()) => shiftAtHour(isoString(now), now.getHours());
+
 // ─── Where a watch stands right now ───────────────────────────────────────────
 
 export interface WatchShiftStatus {
   /** on = a shift is running; off = between shifts on a working day; rest / leave = not working today. */
   state: "on" | "off" | "rest" | "leave";
-  /** The shift running now (state "on"). A night started yesterday still runs until 08:00. */
+  /** The shift running now (state "on"). A night started yesterday runs until this morning's day shift. */
   current?: ShiftDay;
   /** The next shift to start. */
   next?: ShiftDay;
@@ -180,17 +186,18 @@ export interface WatchShiftStatus {
   nextLabel?: string;
 }
 
-function shiftStart(s: ShiftDay): Date {
-  const [h, m] = (s.startTime ?? "08:00").split(":").map(Number);
+export function shiftStart(s: ShiftDay): Date {
   const d = toDateOnly(s.date);
-  d.setHours(h, m, 0, 0);
+  d.setHours(parseInt(s.startTime ?? "08"));
   return d;
 }
 
-function shiftEnd(s: ShiftDay): Date {
-  const end = shiftStart(s);
-  end.setHours(end.getHours() + (s.startTime === "18:00" ? 14 : 10));
-  return end;
+/** When a shift ends by the clock: for a night, the next morning. */
+export function shiftEnd(s: ShiftDay): Date {
+  const d = toDateOnly(s.date);
+  if (isNightShift(s.shiftType)) d.setDate(d.getDate() + 1);
+  d.setHours(parseInt(s.endTime ?? "18"));
+  return d;
 }
 
 function describeStart(s: ShiftDay, now: Date): string {
@@ -215,7 +222,7 @@ export function getWatchShiftStatus(watch: string, now: Date = new Date()): Watc
   const dayAt = (offset: number) =>
     computeShiftForDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset), refMonday);
 
-  // Yesterday's night runs until 08:00 today; today's shift may be running.
+  // Yesterday's night runs into this morning; today's shift may be running.
   const running = [dayAt(-1), dayAt(0)].find(
     (s) => s.isWorking && shiftStart(s) <= now && now < shiftEnd(s)
   );
@@ -246,8 +253,8 @@ export function getWatchShiftStatus(watch: string, now: Date = new Date()): Watc
 /**
  * The crewing board that matters now for a watch: the shift running, or —
  * between shifts on a working day — the next one (e.g. tonight's night
- * shift in the afternoon). A night shift keeps its start date until 08:00
- * next morning, matching how the board stores it. Null on rest days and
+ * shift in the afternoon). A night shift keeps its start date until it ends
+ * the next morning, matching how the board stores it. Null on rest days and
  * leave, or when the watch has no rota.
  */
 export function crewingShiftFor(
@@ -344,13 +351,12 @@ export function getNextShiftDate(watch?: string): string {
  */
 export function handoverShiftFor(watch: string, now: Date = new Date()): { date: string; type: "Day" | "Night" } | null {
   if (!hasRotaConfig(watch)) return null;
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const h = now.getHours();
-  let date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (h < 8 ? 1 : 0));
-  let type: "Day" | "Night" = h >= 8 && h < 18 ? "Day" : "Night";
+  const on = shiftOnNow(now);
+  let date = toDateOnly(on.date);
+  let type: "Day" | "Night" = on.type === "day" ? "Day" : "Night";
   for (let i = 0; i < 2 * 80; i++) {
     const s = getShiftForDate(watch, date)?.shiftType;
-    if (type === "Day" ? s === "1st Day" || s === "2nd Day" : s === "1st Night" || s === "2nd Night") return { date: iso(date), type };
+    if (type === "Day" ? s === "1st Day" || s === "2nd Day" : s === "1st Night" || s === "2nd Night") return { date: isoString(date), type };
     if (type === "Night") type = "Day";
     else { type = "Night"; date = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1); }
   }

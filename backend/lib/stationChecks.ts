@@ -3,7 +3,7 @@ import log from "encore.dev/log";
 import { rruleFiresOn } from "./rrule";
 import { routineRuleFires } from "./routine";
 import { nextReferenceCardUp, referenceCardPeriod, referenceCardPlans, type ReferenceCardPlan } from "./referenceRota";
-import { addDaysIso, shiftSlot, slotAfter, slotAt, tourEnd, ukInstant, watchForSlot, type ShiftSlot, type SlotType } from "./shiftRota";
+import { addDaysIso, shiftSlot, slotAfter, slotAt, tourEnd, watchForSlot, type ShiftSlot, type SlotType } from "./shiftRota";
 
 /**
  * Station checks from templates (shift board, Oct 2026). Each active template
@@ -12,9 +12,10 @@ import { addDaysIso, shiftSlot, slotAfter, slotAt, tourEnd, ukInstant, watchForS
  *   - "every shift" (per_shift): a card for the day shift and one for the
  *     night shift of each day its rule fires — due at the end of that shift
  *     (shift_only limits it to one of them, e.g. Monday's night routine);
- *   - otherwise one card per day the rule fires (the rota day runs 08:00 to
- *     08:00), due when the next one is made — so a weekly/monthly/quarterly
- *     check stays on every shift until it's done, and a daily one lasts the day.
+ *   - otherwise one card per day the rule fires (the rota day runs from one day
+ *     shift to the next), due when the next one is made — so a
+ *     weekly/monthly/quarterly check stays on every shift until it's done, and
+ *     a daily one lasts the day.
  * Making a check's next card — or its due time passing — marks its earlier
  * unfinished card Missed, so missed checks never pile up. Every-shift cards
  * are due when their shift ends (then Missed and off the board). Routine cards
@@ -110,21 +111,21 @@ export function planStationChecks(templates: CheckTemplate[], slot: ShiftSlot): 
         const d = addDaysIso(slot.date, i);
         if (rruleFiresOn(t.rrule, d, t.created_at) && routineRuleFires(t.routine_rule, d)) next = d;
       }
-      due = next ? shiftSlot(next, slot.type).start : ukInstant(addDaysIso(slot.date, 120), 8);
+      due = next ? shiftSlot(next, slot.type).start : shiftSlot(addDaysIso(slot.date, 120), "day").start;
     } else if (weeklyDue) {
       // A weekly routine card stays with its watch until their 2nd Night ends.
       due = weeklyDue;
     } else if (t.per_shift) {
       due = slot.end;
     } else {
-      // Due when the next one is made (08:00 on the rule's next day), or by
-      // the end of the rota day for a rule that doesn't come round again.
+      // Due when the next one is made (the day shift on the rule's next day),
+      // or by the end of the rota day for a rule that doesn't come round again.
       let next: string | null = null;
       for (let i = 1; i <= 400 && !next; i++) {
         const d = addDaysIso(slot.date, i);
         if (rruleFiresOn(t.rrule, d, t.created_at)) next = d;
       }
-      due = ukInstant(next ?? addDaysIso(slot.date, 1), 8);
+      due = shiftSlot(next ?? addDaysIso(slot.date, 1), "day").start;
     }
     plans.push({ template: t, title: fillTitle(t.title_template, slot.date, slot.type, t.per_shift), shiftKey, due, owner: owner?.watch ?? null });
   }

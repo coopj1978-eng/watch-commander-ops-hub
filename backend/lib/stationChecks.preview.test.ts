@@ -22,6 +22,12 @@ describe("when a card still to come comes up", () => {
     expect(comesUpAt("2026-12-23", "").toISOString()).toBe("2026-12-23T06:00:00.000Z");
   });
 
+  it("08:00 on a Sunday, two hours before its later start", () => {
+    expect(comesUpAt("2026-12-27", "day").toISOString()).toBe("2026-12-27T08:00:00.000Z");
+    expect(comesUpAt("2026-12-27", "").toISOString()).toBe("2026-12-27T08:00:00.000Z");
+    expect(comesUpAt("2026-12-26", "night").toISOString()).toBe("2026-12-26T16:00:00.000Z");
+  });
+
   it("in UK summer time too", () => {
     // 06:00 UK on 1 Jul = 05:00 UTC.
     expect(comesUpAt("2026-07-01", "day").toISOString()).toBe("2026-07-01T05:00:00.000Z");

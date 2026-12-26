@@ -6,7 +6,7 @@
  * watch is off); the ten-year cycle started in 2022.
  */
 
-import { addDaysIso, ukInstant, watchShiftOn } from "./shiftRota";
+import { addDaysIso, tourEnd, watchShiftOn } from "./shiftRota";
 
 export const REFERENCE_START = 2022;
 const WATCHES = ["Green", "Blue", "White", "Red", "Amber"] as const;
@@ -77,7 +77,7 @@ export function referenceCardPlans(ref: number, cadence: string, dateIso: string
   if (!period) return [];
   const plan = (watch: string): ReferenceCardPlan | null => {
     const tourStart = lastTourStart(watch, period);
-    return tourStart ? { period, watch, tourStart, due: ukInstant(addDaysIso(tourStart, 4), 8) } : null;
+    return tourStart ? { period, watch, tourStart, due: tourEnd(tourStart, "1st Day")! } : null;
   };
   if (ref === 0) return WATCHES.map(plan).filter((p): p is ReferenceCardPlan => !!p);
   const { main, secondary } = referenceHolders(ref, Number(period.start.slice(0, 4)));

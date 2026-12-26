@@ -54,10 +54,22 @@ describe("shift clashes", () => {
   });
 
   it("flags a day straight after their own night", () => {
-    // Blue's 2nd Night is 24 Oct, finishing 08:00 on the 25th.
-    const c = findClashes({ watch: "Blue", date: "2026-10-25", dayNight: "Day", commitments: [] });
+    // Blue's 2nd Night is Sun 1 Nov, finishing 08:00 on the Monday.
+    const c = findClashes({ watch: "Blue", date: "2026-11-02", dayNight: "Day", commitments: [] });
     expect(c[0].kind).toBe("runs_into");
-    expect(c[0].text).toContain("finishes at 08:00");
+    expect(c[0].text).toBe("Their own 2nd Night finishes at 08:00 on Mon 2 Nov, straight before this shift");
+  });
+
+  it("says 10:00 where Saturday's night hands over to Sunday's day", () => {
+    // Blue's 2nd Night on Sat 24 Oct, then somebody else's day on the Sunday.
+    const after = findClashes({ watch: "Blue", date: "2026-10-25", dayNight: "Day", commitments: [] });
+    expect(after.map((c) => c.text)).toEqual(["Their own 2nd Night finishes at 10:00 on Sun 25 Oct, straight before this shift"]);
+    // Blue's days on Sat 14 and Sun 15 Nov, and a night between them.
+    const between = findClashes({ watch: "Blue", date: "2026-11-14", dayNight: "Night", commitments: [] });
+    expect(between.map((c) => c.text)).toEqual([
+      "Their own 1st Day finishes at 18:00 on Sat 14 Nov, straight before this shift",
+      "Their own 2nd Day starts at 10:00 on Sun 15 Nov, straight after this shift",
+    ]);
   });
 
   it("doesn't flag a day shift with a clear night before and day after", () => {
@@ -169,6 +181,7 @@ describe("flexi checks", () => {
   it("puts the Kronos deadline 48 hours before the shift, in UK time", () => {
     expect(kronosDeadline("2026-10-21", "Day", 48).toISOString()).toBe("2026-10-19T07:00:00.000Z"); // BST
     expect(kronosDeadline("2026-11-20", "Night", 48).toISOString()).toBe("2026-11-18T18:00:00.000Z"); // GMT
+    expect(kronosDeadline("2026-12-27", "Day", 48).toISOString()).toBe("2026-12-25T10:00:00.000Z"); // a Sunday starts at 10:00
   });
 });
 

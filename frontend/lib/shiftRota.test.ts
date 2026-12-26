@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { shiftSlot, slotAfter, watchForSlot } from "~backend/lib/shiftRota";
-import { crewingBoardShiftFor, crewingShiftFor, currentDayNight, rotaDayNight, watchOnNext } from "./shiftRota";
+import {
+  crewingBoardShiftFor, crewingShiftFor, currentDayNight, getShiftForDate, getWatchShiftStatus, handoverShiftFor,
+  rotaDayNight, shiftDisplay, shiftEnd, shiftOnNow, shiftStart, watchOnNext,
+} from "./shiftRota";
 
 // Blue Watch, Nov 2026: 9th 2nd Night, 10–13 rest, 14th 1st Day.
 describe("Day or Night from the rota", () => {
@@ -17,6 +20,42 @@ describe("Day or Night from the rota", () => {
     expect(currentDayNight("Blue", new Date(2026, 10, 9, 20))).toBe("Night");   // on nights
     expect(currentDayNight("Blue", new Date(2026, 10, 9, 15))).toBe("Night");   // nights later today
     expect(currentDayNight("Blue", new Date(2026, 10, 14, 9))).toBe("Day");
+  });
+});
+
+// Green is on nights on Sat 26 and Sun 27 Dec 2026; Amber works the day on both.
+describe("the weekend's hours", () => {
+  const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m);
+  it("a Saturday night runs until 10:00, when Sunday's day shift starts", () => {
+    const night = getShiftForDate("Green", at(26, 12))!;
+    expect(night).toMatchObject({ shiftType: "1st Night", startTime: "18:00", endTime: "10:00" });
+    expect([shiftStart(night), shiftEnd(night)]).toEqual([at(26, 18), at(27, 10)]);
+    const day = getShiftForDate("Amber", at(27, 12))!;
+    expect(day).toMatchObject({ shiftType: "2nd Day", startTime: "10:00", endTime: "18:00" });
+    expect([shiftStart(day), shiftEnd(day)]).toEqual([at(27, 10), at(27, 18)]);
+    // Saturday's day and Sunday's night keep the usual hours.
+    expect(getShiftForDate("Amber", at(26, 12))).toMatchObject({ startTime: "08:00", endTime: "18:00" });
+    expect(getShiftForDate("Green", at(27, 12))).toMatchObject({ startTime: "18:00", endTime: "08:00" });
+  });
+  it("so Sunday morning is still the night watch's", () => {
+    expect(shiftDisplay("Green", at(27, 9, 59))).toEqual({ main: "1st Night", sub: "18:00–10:00" });
+    expect(shiftDisplay("Amber", at(27, 9, 59))).toEqual({ main: "Off now", sub: "2nd Day starts 10:00" });
+    expect(shiftOnNow(at(27, 9, 59))).toEqual({ date: "2026-12-26", type: "night" });
+    expect(getWatchShiftStatus("Green", at(27, 10))?.state).toBe("off");
+    expect(shiftDisplay("Amber", at(27, 10))).toEqual({ main: "2nd Day", sub: "10:00–18:00" });
+    expect(shiftOnNow(at(27, 10))).toEqual({ date: "2026-12-27", type: "day" });
+  });
+  it("a handover or a check at 09:30 on a Sunday is for the night", () => {
+    expect(handoverShiftFor("Green", at(27, 9, 30))).toEqual({ date: "2026-12-26", type: "Night" });
+    expect(currentDayNight("Green", at(27, 9, 30))).toBe("Night");
+    // The day watch hasn't started: the last shift it worked was Saturday's day.
+    expect(handoverShiftFor("Amber", at(27, 9, 30))).toEqual({ date: "2026-12-26", type: "Day" });
+    expect(handoverShiftFor("Amber", at(27, 10))).toEqual({ date: "2026-12-27", type: "Day" });
+  });
+  it("and the crewing board says the night is still on duty until 10:00", () => {
+    const running = { shiftDate: "2026-12-26", shiftType: "1st Night" };
+    expect(crewingBoardShiftFor("Green", at(27, 9, 59))).toEqual({ shiftDate: "2026-12-27", shiftType: "2nd Night", upcoming: true, running });
+    expect(crewingBoardShiftFor("Green", at(27, 10))).toEqual({ shiftDate: "2026-12-27", shiftType: "2nd Night", upcoming: true });
   });
 });
 

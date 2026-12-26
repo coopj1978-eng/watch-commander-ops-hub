@@ -31,6 +31,17 @@ describe("my next shifts", () => {
     expect(run({ now: new Date("2026-11-09T08:00:00Z") })[0].date).toBe("2026-11-09");
   });
 
+  it("has the weekend's hours: Sunday's day from 10:00, and Saturday's night until then", () => {
+    expect(on(run(), "2026-11-14")).toMatchObject({ start: "2026-11-14T08:00:00.000Z", end: "2026-11-14T18:00:00.000Z" });
+    expect(on(run(), "2026-11-15")).toMatchObject({ start: "2026-11-15T10:00:00.000Z", end: "2026-11-15T18:00:00.000Z" });
+    // Blue's 2nd Night on Sat 2 Jan 2027 is still running at 09:30 on the Sunday.
+    const newYear = { from: "2027-01-02", to: "2027-01-03" };
+    expect(run({ ...newYear, now: new Date("2027-01-03T09:30:00Z") })).toMatchObject([
+      { shift_type: "2nd Night", start: "2027-01-02T18:00:00.000Z", end: "2027-01-03T10:00:00.000Z" },
+    ]);
+    expect(run({ ...newYear, now: new Date("2027-01-03T10:00:00Z") })).toEqual([]);
+  });
+
   it("a Flexi day takes you off that shift only", () => {
     const s = run({ adjustments: [adj({ type: "flexi", day_night: "Day" })] });
     expect(on(s, "2026-11-14")).toMatchObject({ state: "off", why: "Flexi" });

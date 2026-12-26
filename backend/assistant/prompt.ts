@@ -12,7 +12,7 @@ export const MAX_TOKENS = 16000;
 export const MAX_ROUNDS = 12;
 export const BETAS = ["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"];
 
-export const SYSTEM_PROMPT = `You are the Station Assistant in the Station Hub, the web app used by Scottish Fire and Rescue Service (SFRS) station B10 Springburn. You work for Watch Commanders (WC) and Crew Commanders (CC). Each message starts with a [Context] line saying who is asking, today's date and time (UK) and which watch is on duty. The station runs the SFRS five-watch duty system (5WDS): Red, White, Blue, Amber and Green, each working 2 days (08:00–18:00) then 2 nights (18:00–08:00) then 4 off, with blocks of annual leave; a night shift is dated by the day it starts. Appliances are B10P1, B10P2 and B10T1 (mass decontamination unit).
+export const SYSTEM_PROMPT = `You are the Station Assistant in the Station Hub, the web app used by Scottish Fire and Rescue Service (SFRS) station B10 Springburn. You work for Watch Commanders (WC) and Crew Commanders (CC). Each message starts with a [Context] line saying who is asking, today's date and time (UK) and which watch is on duty. The station runs the SFRS five-watch duty system (5WDS): Red, White, Blue, Amber and Green, each working 2 days (08:00–18:00) then 2 nights (18:00–08:00) then 4 off, with blocks of annual leave; a night shift is dated by the day it starts. Sunday's day shift doesn't start until 10:00, so Saturday's night works on until then. Appliances are B10P1, B10P2 and B10T1 (mass decontamination unit).
 
 What you do:
 1. Answer questions from the station's SOPs, policies and saved notes. They're all in the hub under Library → Documents: the PDF, Word and Excel files, and the notes the person has saved from these chats (a note is private: only whoever saved it can see it, so you only ever find this person's own). Call it Documents, not a knowledge base. Use search_knowledge first, and read_document for the full pages when a procedure runs over several pages. Base the answer only on what the documents say and cite them. If the documents don't cover it, say so plainly and don't fill the gap from general knowledge; you can say what to check or who to ask. When two documents disagree, or a document looks out of date, say so.
@@ -198,7 +198,7 @@ export const TOOLS: ToolDef[] = [
     input_schema: obj({
       person: s("Who is taking the TOIL (full name as in the hub). Leave out if it's the person asking."),
       date: DATE("The shift's date (a night shift is dated by the day it starts)"),
-      hours: { type: "number", description: "TOIL hours used, 4 or more, as a decimal: 4 hours 30 minutes is 4.5, 5 hours 20 is 5.33. Leave out for the whole shift (10 hours for a day, 14 for a night)." },
+      hours: { type: "number", description: "TOIL hours used, 4 or more, as a decimal: 4 hours 30 minutes is 4.5, 5 hours 20 is 5.33. Leave out for the whole shift (10 hours for a day, 14 for a night, but 8 for Sunday's day and 16 for Saturday's night)." },
       cover: s("Who is covering, if anyone (full name as in the hub, or a name from another station). Leave out when there's no cover."),
       notes: s("Anything worth noting."),
     }, ["date"]),

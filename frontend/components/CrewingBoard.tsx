@@ -41,7 +41,8 @@ import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/rea
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
 import { useSickOn } from "@/lib/absences";
-import { getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor } from "@/lib/shiftRota";
+import { getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor, shiftOnNow } from "@/lib/shiftRota";
+import { shiftTimes } from "~backend/lib/shiftHours";
 import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
 import { isDriver } from "@/lib/qualifications";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -150,25 +151,11 @@ const PLACE_TAG = "shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Shift date — between 00:00–08:00 we are still on the previous night's
- * 2nd Night shift (night shift ends at 08:00), so the operative date is yesterday.
- */
-function currentShiftDate(): string {
-  const now = new Date();
-  if (now.getHours() < 8) {
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    return yesterday.toISOString().split("T")[0];
-  }
-  return now.toISOString().split("T")[0];
-}
-
-/**
  * Returns the smart default { shiftDate, shiftType } for the crewing board.
  *
  * The rota is the source of truth for 1st/2nd designation.
- * The clock (08:00–18:00) only determines day vs night as a fallback.
- * When before 08:00, the operative date is yesterday (night shift runs 18:00–08:00).
+ * The clock only determines day vs night as a fallback, and until the day
+ * shift starts the operative date is yesterday: last night is still running.
  */
 function getSmartDefaults(watchName: string): { shiftDate: string; shiftType: ShiftType } {
   // The shift running now, or the next one today — and towards the end of a
@@ -177,12 +164,11 @@ function getSmartDefaults(watchName: string): { shiftDate: string; shiftType: Sh
   const live = crewingBoardShiftFor(watchName);
   if (live) return { shiftDate: live.shiftDate, shiftType: live.shiftType };
 
-  const shiftDate = currentShiftDate();
-  const h = new Date().getHours();
-  const clockFallback: ShiftType = h >= 8 && h < 18 ? "2nd Day" : "2nd Night";
+  const { date: shiftDate, type } = shiftOnNow();
+  const clockFallback: ShiftType = type === "day" ? "2nd Day" : "2nd Night";
 
   if (watchName && hasRotaConfig(watchName)) {
-    // Check rota shift for the operative date (may be yesterday if h < 8)
+    // Check rota shift for the operative date (may be yesterday)
     const operativeDate = new Date(shiftDate + "T12:00:00");
     const rotaShifts = getShiftsForDateRange(watchName, operativeDate, operativeDate);
     const operativeShift = rotaShifts[0];
@@ -1852,8 +1838,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       boardSet: entries.length > 0,
       mine,
       ownWatch: watch.toLowerCase() === (user?.watch_unit ?? "").toLowerCase(),
-      // Days start at 08:00, nights at 18:00.
-      started: Date.now() >= new Date(`${shiftDate}T${shiftType.includes("Night") ? "18" : "08"}:00:00`).getTime(),
+      started: Date.now() >= new Date(`${shiftDate}T${shiftTimes(shiftDate, shiftType.includes("Night") ? "night" : "day").slice(0, 5)}:00`).getTime(),
     });
   }, [canEdit, me, boardIn, entries, myShifts.data, shiftDate, shiftType, watch, user?.watch_unit]);
 
@@ -2380,17 +2365,17 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           const opening = crewingBoardShiftFor(watch);
           const running = opening?.running;
           if (!running) return null;
-          const tonight = running.shiftType.includes("Night");
+          const until = shiftTimes(running.shiftDate, running.shiftType.includes("Night") ? "night" : "day").slice(6);
           const strip = "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm print:hidden";
           if (opening.shiftDate === shiftDate && opening.shiftType === shiftType) {
             return (
               <div role="status" className={strip}>
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">This is your next shift's board.</span>{" "}
-                  <span className="text-muted-foreground">{tonight ? "Tonight's" : "Today's"} {running.shiftType} is still on duty.</span>
+                  <span className="text-muted-foreground">The {running.shiftType} is on duty until {until}.</span>
                 </span>
                 <Button variant="outline" size="sm" className="h-9" onClick={() => { setShiftDate(running.shiftDate); setShiftType(running.shiftType); setActiveSlotId(null); }}>
-                  {tonight ? "Tonight's board" : "Today's board"}
+                  {running.shiftType}'s board
                 </Button>
               </div>
             );
@@ -2401,7 +2386,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           return (
             <div role="status" className={strip}>
               <span className="min-w-0 flex-1">
-                <span className="font-semibold">{tonight ? "Tonight's" : "Today's"} board.</span>{" "}
+                <span className="font-semibold">On duty until {until}.</span>{" "}
                 <span className="text-muted-foreground">Next shift: {opening.shiftType}, {format(parseISO(opening.shiftDate), "EEE d MMM")}.</span>
               </span>
               <Button variant="outline" size="sm" className="h-9" onClick={() => { setShiftDate(opening.shiftDate); setShiftType(opening.shiftType); setActiveSlotId(null); }}>
