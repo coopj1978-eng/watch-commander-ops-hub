@@ -1,7 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { logActivity } from "../logging/logger";
-import { canModifyAdjustment, cascadeDeleteAdjustment, loadAdjustment } from "./events";
+import { assertNoToilOnIt, canModifyAdjustment, cascadeDeleteAdjustment, loadAdjustment } from "./events";
 import { noteBookingRemoved } from "./requests";
 
 interface DeleteShiftAdjustmentRequest {
@@ -22,8 +22,10 @@ export const deleteAdjustment = api<DeleteShiftAdjustmentRequest, void>(
       );
     }
 
+    // Before anything's written: its request keeps a record of the booking going.
+    await assertNoToilOnIt(existing, { viewerId: auth.userID });
     await noteBookingRemoved(req.id, auth.userID);
-    await cascadeDeleteAdjustment(existing);
+    await cascadeDeleteAdjustment(existing, auth.userID);
 
     await logActivity({
       user_id: auth.userID,

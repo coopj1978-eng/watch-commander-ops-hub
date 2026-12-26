@@ -28,9 +28,10 @@ export const KIND_LABEL: Record<RosterKind, string> = {
 };
 
 /** One line on what the day means, for the card that opens. */
-export function kindMeaning(kind: RosterKind, confirmed: boolean): string {
+export function kindMeaning(kind: RosterKind, confirmed: boolean, toilOff = false): string {
   switch (kind) {
     case "orange":
+      if (toilOff) return "You have TOIL booked off this shift.";
       return confirmed
         ? "You're confirmed in for this shift."
         : "A rest day you might be called in on. It stays faint until it's confirmed.";
@@ -44,8 +45,9 @@ export function kindMeaning(kind: RosterKind, confirmed: boolean): string {
 
 /**
  * Your calendar days with your roster days added. A booking already on the
- * day wins (it's what you've actually arranged) — except a confirmed orange
- * day, which IS its Orange Day booking, so the two are shown as one.
+ * day wins (it's what you've actually arranged, TOIL off a confirmed orange
+ * day included) — except a confirmed orange day, which IS its Orange Day
+ * booking, so the two are shown as one.
  */
 export function withRosterDays(base: Map<string, MyDay>, days: RosterDayLike[], me: string): Map<string, MyDay> {
   const out = new Map(base);
@@ -53,7 +55,7 @@ export function withRosterDays(base: Map<string, MyDay>, days: RosterDayLike[], 
     if (d.user_id !== me) continue;
     const there = out.get(d.day);
     const shift = d.day_night ?? undefined;
-    if (d.kind === "orange" && d.confirmed) {
+    if (d.kind === "orange" && d.confirmed && (there?.bookingId == null || there.state === "in")) {
       out.set(d.day, there?.state === "in"
         ? { ...there, tone: "orange", rosterId: d.id }
         : { state: "in", label: KIND_LABEL.orange, shift, tone: "orange", rosterId: d.id });

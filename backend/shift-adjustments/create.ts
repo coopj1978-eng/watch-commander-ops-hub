@@ -6,7 +6,9 @@ import { hoursTight } from "../lib/hoursMinutes";
 import { toilProblem } from "../lib/toil";
 import { toilAvailable } from "../lib/toilData";
 import type { ShiftAdjustment, ShiftAdjustmentType } from "./types";
-import { assertOvertimeHours, insertAdjustmentEvents, linkScheduledOrangeDay, orangeDayWatch, sameWatch, spentReasonFor, toDateOnly } from "./events";
+import {
+  assertOvertimeHours, insertAdjustmentEvents, linkScheduledOrangeDay, markTakenShifts, orangeDayWatch, sameWatch, spentReasonFor, toDateOnly, toilShift,
+} from "./events";
 
 export interface CreateShiftAdjustmentRequest {
   type: ShiftAdjustmentType;
@@ -14,7 +16,7 @@ export interface CreateShiftAdjustmentRequest {
   end_date: Date;
   covering_user_id?: string;
   covering_name?: string;
-  covering_watch?: string;        // for flexi_payback / orange_day
+  covering_watch?: string;        // for flexi_payback / orange_day; for toil, the other watch whose shift it's off (worked out here)
   shift_day_night?: "Day" | "Night"; // for flexi_payback / orange_day
   toil_hours?: number;            // for toil: how many hours being used (min 4)
   overtime_hours?: number;        // for overtime: hours worked (with covering_watch + shift_day_night)
@@ -95,6 +97,18 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       throw APIError.invalidArgument("End date must be on or after start date.");
     }
 
+    // TOIL is off whichever shift they're down for then: their own watch's, or
+    // one they were working for another watch (John, 26 Dec 2026).
+    if (req.type === "toil") {
+      const takes = await toilShift({
+        userId: targetUserId, watch: userInfo.watch_unit,
+        start: toDateOnly(req.start_date), end: toDateOnly(req.end_date),
+        dayNight: req.shift_day_night, said: req.covering_watch,
+      });
+      req.covering_watch = takes.watch ?? undefined;
+      req.shift_day_night = takes.dayNight ?? undefined;
+    }
+
     let adjustment: ShiftAdjustment | null = null;
     try {
       adjustment = await db.queryRow<ShiftAdjustment>`
@@ -167,7 +181,7 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       const dateOnly = incidentDateObj.toISOString().slice(0, 10);
 
       // Plain-ASCII reason; control chars stripped (rust-postgres rejects them).
-      const spentReason = spentReasonFor(req.covering_name);
+      const spentReason = spentReasonFor(req.covering_name, req.covering_watch);
 
       try {
         // db.rawExec is the correct verb for INSERT without RETURNING
@@ -199,6 +213,10 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
         );
       }
     }
+    // The extra shift it's off gets a line through it on the calendar.
+    if (req.type === "toil" && req.covering_watch) {
+      await markTakenShifts(targetUserId, toDateOnly(req.start_date), toDateOnly(req.end_date));
+    }
 
     // Tell the watch's WC/CC — own watch for outbound/orange, covered watch
     // for flexi_payback — but only those who've switched "bookings logged" on
@@ -208,9 +226,11 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
       const isFlexiPayback = req.type === "flexi_payback";
       const isOrangeDay = req.type === "orange_day";
       const notifyWatch = isFlexiPayback ? (req.covering_watch ?? userInfo.watch_unit) : userInfo.watch_unit;
-      // An Orange Day: the watch they're riding with, and their own.
+      // An Orange Day: the watch they're riding with, and their own. The same
+      // for TOIL off a shift with another watch.
+      const otherToil = req.type === "toil" ? req.covering_watch : undefined;
       const notifyWatches = [...new Set(
-        isOrangeDay && req.covering_watch ? [req.covering_watch, userInfo.watch_unit] : [notifyWatch],
+        (isOrangeDay || otherToil) && req.covering_watch ? [req.covering_watch, userInfo.watch_unit] : [notifyWatch],
       )];
 
       const wcUsers: { id: string }[] = [];
@@ -239,7 +259,7 @@ export const create = api<CreateShiftAdjustmentRequest, ShiftAdjustment>(
         req.shift_day_night === "Night" || startStr === endStr
           ? startStr
           : `${startStr} – ${endStr}`;
-      const shiftLabel = req.shift_day_night ? ` · ${req.shift_day_night} Shift` : "";
+      const shiftLabel = (req.shift_day_night ? ` · ${req.shift_day_night} Shift` : "") + (otherToil ? ` with ${otherToil} Watch` : "");
 
       // Cover person's watch — useful context in the notification so the
       // recipient knows where the cover is coming from. Only resolved if

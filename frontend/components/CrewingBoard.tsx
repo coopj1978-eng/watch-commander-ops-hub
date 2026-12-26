@@ -59,6 +59,7 @@ import { CanteenCard, CanteenContext, CanteenToggle, useCanteen } from "@/compon
 import { MySeatStrip } from "@/components/crewing/MySeatStrip";
 import { useMyShifts } from "@/components/home/MyNextShifts";
 import { mySeatLine, type BoardSeat } from "@/lib/mySeat";
+import { boardPeople, INBOUND_LABEL, type AwayType, type BoardPeople, type CoverKind } from "@/lib/boardPeople";
 import type { crewing } from "@/client";
 import { useAuth } from "@/App";
 import { useSearchParams } from "react-router-dom";
@@ -303,12 +304,7 @@ function SkillBadges({ member, size = "normal" }: { member: RosterMember; size?:
 // TileCard — pure visual tile, used in roster + DragOverlay
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Only outbound types affect roster availability on the person's OWN watch.
-// Inbound types (flexi_payback, orange_day) mean the person comes IN to another watch — they do NOT
-// remove the person from their own watch's roster.
-type ShiftAdjType = "flexi" | "training" | "h4h" | "toil";
-const OUTBOUND_ADJ_TYPES: ShiftAdjType[] = ["flexi", "training", "h4h", "toil"];
-const ADJ_BADGE: Record<ShiftAdjType, { label: string; cls: string }> = {
+const ADJ_BADGE: Record<AwayType, { label: string; cls: string }> = {
   flexi:    { label: "Flexi",    cls: "text-warning"   },
   training: { label: "Training", cls: "text-info"    },
   h4h:      { label: "H4H away", cls: "text-purple-700 dark:text-purple-300" },
@@ -319,7 +315,7 @@ interface TileCardProps {
   member: RosterMember;
   assignedEntry?: CrewingEntry;
   isAbsent?: boolean;
-  adjustment?: ShiftAdjType;
+  adjustment?: AwayType;
   isDragging?: boolean;
   isOverlay?: boolean;
   /** Why they're on this board when they're not on the watch ("Orange Day · Green"). */
@@ -436,8 +432,6 @@ function saveExtras(all: ExtrasByBoard) {
 /** Tap-selection id for someone added with "External / CoS". */
 const extTapId = (tempId: string) => `ext:${tempId}`;
 
-const INBOUND_LABEL = { flexi_payback: "Flexi PB", orange_day: "Orange Day", overtime: "Overtime" } as const;
-
 /** A stand-in record for a cover whose own watch's roster hasn't loaded. */
 function coverMember(id: string, name: string, watchUnit?: string): RosterMember {
   return {
@@ -468,7 +462,7 @@ function DraggableTile({
   member: RosterMember;
   assignedEntry?: CrewingEntry;
   isAbsent: boolean;
-  adjustment?: ShiftAdjType;
+  adjustment?: AwayType;
   isPending?: boolean;
   isTapSelected?: boolean;
   onTap?: () => void;
@@ -594,9 +588,6 @@ function ExternalDragGhost({ ext }: { ext: PendingExternal }) {
     </div>
   );
 }
-
-/** What someone from another watch is covering. */
-type CoverKind = "H4H" | "TOIL";
 
 /** Tap-selection id for a cover who is only a typed name (not a person in the app). */
 const coverTapId = (name: string) => `cover:${name}`;
@@ -1262,6 +1253,7 @@ function RosterPanel({
   adjustmentByUserId,
   h4hCovers,
   inboundCovers,
+  takenOff,
   problem,
   isLoading,
   watch,
@@ -1279,9 +1271,10 @@ function RosterPanel({
   assignedByUserId: Map<string, CrewingEntry>;
   pendingAssignIds: Set<string>;
   absentIds: Set<string>;
-  adjustmentByUserId: Map<string, ShiftAdjType>;
-  h4hCovers: { name: string; userId?: string; kind: CoverKind }[];
-  inboundCovers: { name: string; userId: string; type: "flexi_payback" | "orange_day" | "overtime"; shiftDayNight?: "Day" | "Night"; watchUnit: string }[];
+  adjustmentByUserId: BoardPeople["away"];
+  h4hCovers: BoardPeople["covers"];
+  inboundCovers: BoardPeople["inbound"];
+  takenOff: BoardPeople["takenOff"];
   /** Said above the list when it, or who's off, didn't load. */
   problem?: ReactNode;
   isLoading: boolean;
@@ -1311,7 +1304,12 @@ function RosterPanel({
   );
   const assigned   = roster.filter(m => assignedByUserId.has(m.id) || pendingAssignIds.has(m.id));
   const absent     = roster.filter(m => absentIds.has(m.id));
-  const adjusted   = roster.filter(m => adjustmentByUserId.has(m.id));
+  // Off this shift: the watch's own, then anyone who was coming in for it.
+  const adjusted: { member: RosterMember; was?: string }[] = [
+    ...roster.filter(m => adjustmentByUserId.has(m.id)).map(member => ({ member })),
+    ...takenOff.filter(t => !roster.some(m => m.id === t.userId))
+      .map(t => ({ member: memberById.get(t.userId) ?? coverMember(t.userId, t.name, t.watchUnit), was: t.was })),
+  ];
 
   return (
     <Card className="gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col print:static print:block print:max-h-none">
@@ -1397,12 +1395,13 @@ function RosterPanel({
                   Not on this shift ({adjusted.length})
                 </p>
                 <div className={ROSTER_LIST}>
-                  {adjusted.map(m => (
+                  {adjusted.map(({ member, was }) => (
                     <DraggableTile
-                      key={m.id}
-                      member={m}
+                      key={member.id}
+                      member={member}
                       isAbsent={false}
-                      adjustment={adjustmentByUserId.get(m.id)}
+                      adjustment={adjustmentByUserId.get(member.id)}
+                      tag={was ? { label: was, cls: "text-muted-foreground" } : undefined}
                     />
                   ))}
                 </div>
@@ -1859,88 +1858,11 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const currentShiftDN: "Day" | "Night" =
     shiftType.includes("Night") ? "Night" : "Day";
 
-  // Match an adjustment to the current shift. NULL shift_day_night on the
-  // adjustment means "no day/night context recorded" — legacy data created
-  // before we added the picker — so we fall back to "applies to both" to
-  // avoid silently dropping older entries from the roster filter.
-  const adjMatchesShift = (a: any) =>
-    !a.shift_day_night || a.shift_day_night === currentShiftDN;
-
-  const adjustmentByUserId = useMemo(() => {
-    const map = new Map<string, ShiftAdjType>();
-    (adjQ.data?.adjustments ?? [])
-      .filter(adjMatchesShift)
-      .forEach((a: any) => {
-        // Only outbound types (flexi, training, h4h, toil) remove the
-        // person from their own watch's roster. Inbound types
-        // (flexi_payback, orange_day) must NOT be put in this map — they
-        // don't affect the person's own watch, and passing them to
-        // ADJ_BADGE would crash the component.
-        if (OUTBOUND_ADJ_TYPES.includes(a.type)) {
-          map.set(a.user_id, a.type as ShiftAdjType);
-        }
-      });
-    return map;
-  }, [adjQ.data, currentShiftDN]);
-
-  // Cover people for THIS watch — H4H + TOIL share this section because
-  // they're conceptually identical (someone off this watch, someone else
-  // covering — that someone else may or may not be in-system).
-  //
-  // Deduped by covering_user_id (or by name for free-text covers) so a
-  // single cover person doesn't appear multiple times even if there are
-  // duplicate / overlapping adjustments pointing at them. This protects
-  // against:
-  //   • Multiple test attempts creating duplicate adjustment rows
-  //   • One person genuinely covering multiple slots (still one tile)
-  //   • Legacy entries that didn't get cleaned up
-  const h4hCovers = useMemo(() => {
-    const seen = new Set<string>();
-    const result: { name: string; userId?: string; kind: CoverKind }[] = [];
-    for (const a of (adjQ.data?.adjustments ?? []) as any[]) {
-      if (!adjMatchesShift(a)) continue;
-      if (a.type !== "h4h" && a.type !== "toil") continue;
-      if (!a.covering_name && !a.covering_user_id) continue;
-      const key = a.covering_user_id ?? `name:${a.covering_name}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      result.push({
-        name: a.covering_name || "Unknown cover",
-        userId: a.covering_user_id,
-        kind: a.type === "toil" ? "TOIL" : "H4H",
-      });
-    }
-    return result;
-  }, [adjQ.data, currentShiftDN]);
-
-  // Inbound covers (flexi_payback / orange_day) — people covering this
-  // watch from another watch. Deduped by user_id for the same reason.
-  const inboundCovers = useMemo(() => {
-    const seen = new Set<string>();
-    const result: {
-      name: string;
-      userId: string;
-      type: "flexi_payback" | "orange_day" | "overtime";
-      shiftDayNight: "Day" | "Night" | undefined;
-      watchUnit: string;
-    }[] = [];
-    for (const a of (inboundQ.data?.adjustments ?? []) as any[]) {
-      if (!adjMatchesShift(a)) continue;
-      if (!a.user_id) continue;
-      // Overtime with your own watch: you're on its roster already.
-      if (a.type === "overtime" && String(a.watch_unit ?? "").toLowerCase() === watch.toLowerCase()) continue;
-      if (seen.has(a.user_id)) continue;
-      seen.add(a.user_id);
-      result.push({
-        name: a.user_name || "Cover",
-        userId: a.user_id,
-        type: a.type as "flexi_payback" | "orange_day" | "overtime",
-        shiftDayNight: a.shift_day_night as "Day" | "Night" | undefined,
-        watchUnit: a.watch_unit,
-      });
-    }
-    return result;
-  }, [inboundQ.data, currentShiftDN]);
+  // Who's off this shift, who's covering and who's in from another watch.
+  const { away: adjustmentByUserId, covers: h4hCovers, inbound: inboundCovers, takenOff } = useMemo(
+    () => boardPeople(watch, currentShiftDN, [...(adjQ.data?.adjustments ?? []), ...(inboundQ.data?.adjustments ?? [])]),
+    [watch, currentShiftDN, adjQ.data, inboundQ.data],
+  );
 
   // ── People on this board who aren't on the watch's roster ───────────────
   // Someone added from another watch, an H4H / TOIL cover, extra cover.
@@ -1948,7 +1870,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // and the picker are right for them too.
   const rosterIds = useMemo(() => new Set(roster.map(m => m.id)), [roster]);
   const needOtherRosters = canEdit && (
-    pendingExternal.some(p => p.userId) || h4hCovers.some(c => c.userId) || inboundCovers.length > 0
+    pendingExternal.some(p => p.userId) || h4hCovers.some(c => c.userId) || inboundCovers.length > 0 || takenOff.length > 0
   );
   const otherMembers = useQueries({
     queries: WATCHES.filter(w => w !== watch).map(w => ({
@@ -1971,8 +1893,9 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     }
     for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, `${c.kind} cover`, false);
     for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, false, c.watchUnit);
+    for (const t of takenOff) add(t.userId, t.name, t.was, false, t.watchUnit);
     return out;
-  }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);
+  }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers, takenOff]);
   const boardMembers = useMemo(() => [...roster, ...[...extras.values()].map(x => x.member)], [roster, extras]);
   const memberById   = useMemo(() => new Map(boardMembers.map(m => [m.id, m])), [boardMembers]);
   const extraNotes   = useMemo(() => new Map([...extras].map(([id, x]) => [id, x.from])), [extras]);
@@ -1981,7 +1904,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   // ── Who can't ride this shift, and why — for the picker and auto-crew ────
   const unavailable = useMemo(() => {
-    const ADJ_NAME: Record<ShiftAdjType, string> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
+    const ADJ_NAME: Record<AwayType, string> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
     const sick = sickIds ?? EMPTY_IDS;
     const map = new Map<string, string>();
     for (const m of boardMembers) {
@@ -2510,6 +2433,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 adjustmentByUserId={adjustmentByUserId}
                 h4hCovers={h4hCovers}
                 inboundCovers={inboundCovers}
+                takenOff={takenOff}
                 problem={crewProblem}
                 isLoading={crewLoading}
                 watch={watch}

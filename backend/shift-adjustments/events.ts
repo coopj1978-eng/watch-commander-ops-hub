@@ -1,9 +1,13 @@
 import { APIError } from "encore.dev/api";
 import db from "../db";
+import { asBooking, extraShift, isWholeShift, sameWatch, toilLeftBehind, toilOffExtra, toilOffWith, toilTakes, type DayNight } from "../lib/extraShifts";
+import { bookingsFor } from "../lib/extraShiftsData";
 import { hoursTight } from "../lib/hoursMinutes";
 import { overtimeHoursProblem } from "../lib/overtime";
 import { shiftSlot, watchForSlot } from "../lib/shiftRota";
 import { coveredBy } from "../lib/toil";
+
+export { sameWatch };
 
 /** Shape of a shift_adjustments row as far as event/cascade logic needs it. */
 export interface AdjustmentRow {
@@ -26,11 +30,6 @@ export function toDateOnly(value: Date | string): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const s = String(value);
   return (s.includes("T") ? s.split("T")[0] : s).slice(0, 10);
-}
-
-/** The same watch, whatever the capitals. */
-export function sameWatch(a: string | null | undefined, b: string | null | undefined): boolean {
-  return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /** The watch on duty for an Orange Day's shift (Day unless it says Night). */
@@ -98,9 +97,102 @@ export function assertOvertimeHours(hours: number | undefined | null): void {
   if (problem) throw APIError.invalidArgument(problem);
 }
 
-/** Why TOIL hours were taken, on the person's TOIL record. */
-export function spentReasonFor(coveringName: string | null | undefined): string {
-  return coveringName ? "TOIL shift - covered by " + sanitiseText(coveringName) : "TOIL shift";
+/** Why TOIL hours were taken, on the person's TOIL record. `withWatch` when it's off another watch's shift. */
+export function spentReasonFor(coveringName: string | null | undefined, withWatch?: string | null): string {
+  const shift = withWatch ? `TOIL shift with ${withWatch} Watch` : "TOIL shift";
+  return coveringName ? `${shift} - covered by ${sanitiseText(coveringName)}` : shift;
+}
+
+/**
+ * What TOIL for these dates is off, from their watch's rota and their other
+ * bookings (lib/extraShifts): the watch to save as covering_watch, or null for
+ * their own, and Day or Night if it wasn't said. `said` is the other watch
+ * whoever is booking it was shown; if that shift has gone since, no hours are
+ * taken for it.
+ */
+export async function toilShift(i: {
+  userId: string; watch: string; start: string; end: string;
+  dayNight?: string | null; said?: string | null; except?: number;
+}): Promise<{ watch: string | null; dayNight: DayNight | null }> {
+  const takes = toilTakes({
+    ...i,
+    dayNight: i.dayNight as DayNight | null | undefined,
+    bookings: await bookingsFor(i.userId, i.start, i.end, i.except),
+  });
+  if (takes.mixed) {
+    throw APIError.invalidArgument("Those dates take in shifts with two different watches. Book the TOIL for each one on its own.");
+  }
+  if (i.said && !sameWatch(i.said, i.watch) && !sameWatch(i.said, takes.watch)) {
+    throw APIError.failedPrecondition(`That shift with ${i.said} Watch isn't booked any more, so there's nothing to take TOIL off. Check the calendar, then try again.`);
+  }
+  return takes;
+}
+
+/** Who an extra shift brings in: the person it belongs to, or whoever is covering them. */
+const comesIn = (adj: AdjustmentRow) =>
+  adj.type === "orange_day" || adj.type === "flexi_payback" ? adj.user_id : adj.covering_user_id;
+
+/**
+ * An extra shift that's been taken as TOIL can't be deleted, or changed to
+ * another shift or another person, until the TOIL is: the hours would stay
+ * taken for a shift that isn't there, with nobody told.
+ */
+export async function assertNoToilOnIt(
+  adj: AdjustmentRow & { watch_unit: string },
+  { next, viewerId }: { next?: AdjustmentRow & { watch_unit: string }; viewerId?: string } = {},
+): Promise<void> {
+  const who = comesIn(adj);
+  if (!who) return;
+  const toil = toilLeftBehind(
+    await bookingsFor(who, toDateOnly(adj.start_date), toDateOnly(adj.end_date)),
+    Number(adj.id),
+    next && asBooking(next),
+  );
+  if (toil) {
+    const has = toil.user_id === viewerId ? "You have" : `${toil.user_name ?? "Someone"} has`;
+    throw APIError.failedPrecondition(
+      `${has} TOIL booked off this shift. Delete the TOIL first, which gives the hours back, then ${next ? "change" : "delete"} this.`,
+    );
+  }
+}
+
+/** Why an extra shift's entries have a line through them. */
+const TAKEN = "Taken as TOIL";
+
+/**
+ * An extra shift that's been taken as TOIL stays on the calendar with a line
+ * through it, so what the TOIL is off can still be seen. The line goes again
+ * when the TOIL does, or when it's cut to part of the shift. Never throws: the
+ * bookings are what count.
+ */
+export async function markTakenShifts(userId: string, from: string, to: string): Promise<void> {
+  try {
+    const bookings = await bookingsFor(userId, from, to);
+    for (const b of bookings) {
+      const extra = extraShift(b, userId, b.start);
+      // An older one over several dates is one entry for all of them.
+      if (!extra || b.start !== b.end) continue;
+      const toil = toilOffExtra(bookings, userId, extra);
+      if (toil && isWholeShift(toil, extra.date, extra.dayNight)) {
+        await db.rawExec(
+          `UPDATE calendar_events
+           SET cancelled_at = NOW(), cancel_reason = $3, updated_at = NOW(),
+               cancelled_by = (SELECT created_by_user_id FROM shift_adjustments WHERE id = $4)
+           WHERE shift_adjustment_id = $1 AND user_id = $2 AND cancelled_at IS NULL`,
+          b.id!, userId, TAKEN, toil.id!,
+        );
+      } else {
+        await db.rawExec(
+          `UPDATE calendar_events
+           SET cancelled_at = NULL, cancelled_by = NULL, cancel_reason = NULL, updated_at = NOW()
+           WHERE shift_adjustment_id = $1 AND user_id = $2 AND cancel_reason = $3`,
+          b.id!, userId, TAKEN,
+        );
+      }
+    }
+  } catch (err) {
+    console.error("Couldn't put the line through a shift taken as TOIL:", err);
+  }
 }
 
 async function insertEvent(e: {
@@ -142,7 +234,10 @@ export async function insertAdjustmentEvents(
   const start = noonUtc(startOnly);
   const end = noonUtc(endOnly);
 
+  // TOIL off a shift with another watch goes on that watch's calendar.
+  const otherWatch = toilOffWith({ type: adj.type, watch_unit: owner.watch_unit, covering_watch: adj.covering_watch ?? null });
   const shiftSuffix = adj.shift_day_night ? ` · ${adj.shift_day_night} Shift` : "";
+  const withOther = otherWatch ? ` with ${otherWatch} Watch` : "";
   const hours = hoursTight(adj.toil_hours); // "10hrs", "4hrs 30mins"
   const cover = adj.covering_name || "cover";
   const toilCover = coveredBy(adj.covering_name, adj.covering_user_id);
@@ -220,7 +315,8 @@ export async function insertAdjustmentEvents(
     return;
   }
 
-  // Outbound: the person is away from their own watch.
+  // Outbound: the person is away from their own watch, or the one TOIL is off.
+  const awayFrom = otherWatch ?? owner.watch_unit;
   const typeLabel =
     adj.type === "flexi"    ? "Flexi Day" :
     adj.type === "training" ? "Training"  :
@@ -231,7 +327,7 @@ export async function insertAdjustmentEvents(
     ...base,
     title:
       adj.type === "h4h"  ? `H4H – Off${shiftSuffix} (covered by ${cover})` :
-      adj.type === "toil" ? `TOIL – Off ${hours}${shiftSuffix}${toilCover}` :
+      adj.type === "toil" ? `TOIL – Off ${hours}${shiftSuffix}${withOther}${toilCover}` :
       typeLabel,
     eventType,
     visibility: "personal",
@@ -250,21 +346,23 @@ export async function insertAdjustmentEvents(
     visibility: "watch",
     userId: adj.user_id,
     isWatchEvent: true,
-    watch: owner.watch_unit,
+    watch: awayFrom,
   });
 
   if ((adj.type === "h4h" || adj.type === "toil") && adj.covering_user_id) {
     await insertEvent({
       ...base,
       title:
-        adj.type === "toil"
+        otherWatch
+          ? `TOIL – Covering for ${owner.name}${shiftSuffix}${withOther} — ${hours}`
+          : adj.type === "toil"
           ? `TOIL – Covering for ${owner.name} (${owner.watch_unit} Watch)${shiftSuffix} — ${hours}`
           : `H4H – Covering for ${owner.name} (${owner.watch_unit} Watch)${shiftSuffix}`,
       eventType: "personal",
       visibility: "personal",
       userId: adj.covering_user_id,
       isWatchEvent: false,
-      watch: owner.watch_unit,
+      watch: awayFrom,
     });
   }
 }
@@ -304,9 +402,12 @@ export async function deleteAdjustmentEvents(adj: AdjustmentRow): Promise<void> 
 /**
  * Full delete of an adjustment and everything hanging off it: refunds TOIL
  * (spent ledger row), unwinds H4H debts/settlements, removes calendar
- * events, then the adjustment itself.
+ * events, then the adjustment itself. Refused, with nothing touched, while
+ * someone has TOIL off the shift it brings them in for.
  */
-export async function cascadeDeleteAdjustment(adj: AdjustmentRow): Promise<void> {
+export async function cascadeDeleteAdjustment(adj: AdjustmentRow & { watch_unit: string }, viewerId?: string): Promise<void> {
+  await assertNoToilOnIt(adj, { viewerId });
+
   if (adj.type === "toil") {
     await db.exec`
       DELETE FROM toil_ledger
@@ -336,6 +437,8 @@ export async function cascadeDeleteAdjustment(adj: AdjustmentRow): Promise<void>
 
   await deleteAdjustmentEvents(adj);
   await db.exec`DELETE FROM shift_adjustments WHERE id = ${adj.id}`;
+  // The shift it was off is theirs to work again.
+  if (adj.type === "toil") await markTakenShifts(adj.user_id, toDateOnly(adj.start_date), toDateOnly(adj.end_date));
 }
 
 /**

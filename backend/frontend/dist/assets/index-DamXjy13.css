@@ -1963,6 +1963,10 @@
     min-width: var(--radix-select-trigger-width);
   }
 
+  .min-w-full {
+    min-width: 100%;
+  }
+
   .min-w-max {
     min-width: max-content;
   }
@@ -1989,6 +1993,10 @@
 
   .flex-\[1_1_180px\] {
     flex: 180px;
+  }
+
+  .flex-auto {
+    flex: auto;
   }
 
   .flex-none {

@@ -151,26 +151,28 @@ export function MyNextShifts() {
                   </div>
                   {line.date && <div className="text-[11px] leading-tight text-muted-foreground">{line.date}</div>}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <ShiftIcon line={line} />
-                    <span
-                      className={cn(
-                        "truncate text-sm",
-                        line.tone === "off" ? "text-muted-foreground line-through decoration-muted-foreground/50" : "font-medium",
-                      )}
-                    >
-                      {line.shift}
-                    </span>
+                {/* Nothing here is cut short: on a phone the detail goes under the times, and the pill goes
+                    under both when it won't fit beside the shift. (w-0 min-w-full: only the shift decides that.) */}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="min-w-0 flex-auto">
+                    <div className="flex items-center gap-1.5">
+                      <ShiftIcon line={line} />
+                      <span
+                        className={cn(
+                          "text-sm",
+                          line.tone === "off" ? "text-muted-foreground line-through decoration-muted-foreground/50" : "font-medium",
+                        )}
+                      >
+                        {line.shift}
+                      </span>
+                    </div>
+                    <div className="flex w-0 min-w-full flex-wrap gap-x-2 text-xs text-muted-foreground">
+                      <span className={cn("font-mono tabular-nums", line.tone === "off" && "line-through decoration-muted-foreground/50")}>{line.times}</span>
+                      {line.detail && <span className={cn(line.waiting && "font-medium text-warning")}>{line.detail}</span>}
+                    </div>
                   </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    <span className={cn("font-mono tabular-nums", line.tone === "off" && "line-through decoration-muted-foreground/50")}>{line.times}</span>
-                    {line.detail && (
-                      <span className={cn(line.waiting && "font-medium text-warning")}> · {line.detail}</span>
-                    )}
-                  </div>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", PILL[line.tone])}>{line.tag}</span>
                 </div>
-                <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", PILL[line.tone])}>{line.tag}</span>
               </>
             );
             return (

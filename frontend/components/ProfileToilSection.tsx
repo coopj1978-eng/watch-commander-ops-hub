@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LogToilDialog } from "@/components/LogToilDialog";
 import { Check, Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { ukDate } from "@/lib/ukDate";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshBookings } from "@/lib/calendarQueries";
 import { cn } from "@/lib/utils";
 import { hoursShort, hoursWords, toMinutes } from "~backend/lib/hoursMinutes";
 
@@ -116,21 +116,9 @@ export function ProfileToilSection({
       }),
   });
 
-  // Edit + delete invalidate the same caches as approve so balances + ledgers
-  // refresh wherever they're shown (profile + dashboard widget).
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ["toil-balance"] });
-    queryClient.invalidateQueries({ queryKey: ["toil-entries"] });
-    queryClient.invalidateQueries({ queryKey: ["toil-pending"] });
-    queryClient.invalidateQueries({ queryKey: ["toil-watch-balance"] });
-    // Deleting a booked TOIL shift also removes its adjustment + calendar
-    // events, so the rota-facing views need refreshing too.
-    queryClient.invalidateQueries({ queryKey: ["shift-adjustments"] });
-    queryClient.invalidateQueries({ queryKey: ["shift-adjustments-mine"] });
-    queryClient.invalidateQueries({ queryKey: ["shift-adjustments-for-profile"] });
-    queryClient.invalidateQueries({ queryKey: ["crewing-roster"] });
-    refreshCalendar(queryClient);
-  };
+  // Deleting hours spent on a booked TOIL shift takes the whole booking with
+  // it, so everywhere that shows it catches up as well as the balances.
+  const invalidateAll = () => refreshBookings(queryClient);
 
   const updateMutation = useMutation({
     mutationFn: (vars: {

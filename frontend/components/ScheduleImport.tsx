@@ -5,9 +5,8 @@ import type { shift_adjustments } from "@/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { FileUp, Loader2 } from "lucide-react";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshCalendar, ROSTER_DAYS_KEY } from "@/lib/calendarQueries";
 import { KIND_LABEL, parseScheduleCsv, type RosterKind, type ScheduleRow } from "@/lib/rosterDays";
-import { ROSTER_DAYS_KEY } from "./RosterDayDialog";
 
 // Admin: load a year's schedule (John, 25 Nov 2026). The file is one line per
 // person per day — payroll number, date, code — holding only the days that

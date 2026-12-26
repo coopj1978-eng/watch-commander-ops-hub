@@ -23,12 +23,13 @@ import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { hoursText, monthName, monthOf, overtimeIn } from "@/lib/overtime";
 import type { shift_adjustments } from "@/client";
 import { localTodayIso } from "@/lib/absences";
-import { CALENDAR_EVENTS_KEY } from "@/lib/calendarQueries";
+import { refreshBookings } from "@/lib/calendarQueries";
 import { didntLoad } from "@/lib/loads";
 import { rotaDayNight } from "@/lib/shiftRota";
 import { SHIFT_TYPES, type ShiftType } from "@/lib/shiftTypes";
 import { toilAfter } from "@/lib/toil";
 import { cn } from "@/lib/utils";
+import { asBooking, EXTRA_NAME, pickShift, shiftsDue } from "~backend/lib/extraShifts";
 import { hoursWords } from "~backend/lib/hoursMinutes";
 import { addDaysIso, shiftLength } from "~backend/lib/shiftHours";
 import { shiftSlot, watchForSlot } from "~backend/lib/shiftRota";
@@ -37,7 +38,7 @@ import { NewRequestDialog } from "@/components/requests/NewRequestDialog";
 
 /** What can be logged, in the two groups the watch thinks in. */
 const GROUPS: { title: string; kinds: ShiftType[] }[] = [
-  { title: "Off your own shift", kinds: ["flexi", "h4h", "toil", "training"] },
+  { title: "Off a shift", kinds: ["flexi", "h4h", "toil", "training"] },
   { title: "Extra shifts", kinds: ["flexi_payback", "orange_day", "overtime"] },
 ];
 
@@ -162,16 +163,6 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   // Editing from a profile is about that one entry, not the viewer's own list.
   const existing = editAdjustment ? [] : existingQ.data?.adjustments ?? [];
 
-  const invalidateAdjustmentViews = () => {
-    for (const key of [
-      "shift-adjustments", "shift-adjustments-mine", "shift-adjustments-for-profile",
-      CALENDAR_EVENTS_KEY,
-      "toil-balance", "toil-entries", "toil-watch-balance", "crewing-roster",
-    ]) {
-      queryClient.invalidateQueries({ queryKey: [key] });
-    }
-  };
-
   const createMutation = useMutation({
     mutationFn: () => {
       const covering_user_id = coverMode === "roster" && coverUserId ? coverUserId : undefined;
@@ -197,7 +188,8 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
         end_date: `${isOvertime ? startDate : endDate}T00:00:00.000Z`,
         covering_user_id: noCover ? undefined : covering_user_id,
         covering_name:    noCover ? undefined : covering_name,
-        covering_watch:   isFlexiPayback ? inboundWatch || undefined : isOvertime ? overtimeWatch || undefined : undefined,
+        // TOIL off a shift with another watch says whose, as it was shown here.
+        covering_watch:   isFlexiPayback ? inboundWatch || undefined : isOvertime ? overtimeWatch || undefined : isToil && offShift?.extra ? offShift.watch : undefined,
         overtime_hours:   isOvertime ? overtimeHours : undefined,
         // Day/Night flag now drives 4 surfaces:
         //   • flexi_payback → which shift on the covered watch (inboundShift)
@@ -218,10 +210,14 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       });
     },
     onSuccess: () => {
-      invalidateAdjustmentViews();
+      refreshBookings(queryClient);
+      // TOIL off another watch's shift isn't on this watch's calendar, so it says where it is.
+      const offWith = type === "toil" && offShift?.extra ? offShift.watch : null;
       toast({
         title: `${SHIFT_TYPES[type!].label} logged`,
-        description: "It's on the calendar and the crewing board.",
+        description: offWith
+          ? `${own ? "You're" : `${first} is`} off ${offWith} Watch's crewing board. It's on ${offWith}'s calendar and ${own ? "your" : `${first}'s`} own.`
+          : "It's on the calendar and the crewing board.",
       });
       onClose();
     },
@@ -232,7 +228,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   const deleteMutation = useMutation({
     mutationFn: (id: number) => backend.shift_adjustments.deleteAdjustment(id),
     onSuccess: () => {
-      invalidateAdjustmentViews();
+      refreshBookings(queryClient);
       toast({ title: "Booking deleted" });
     },
     onError: (err: any) =>
@@ -267,7 +263,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
       });
     },
     onSuccess: () => {
-      invalidateAdjustmentViews();
+      refreshBookings(queryClient);
       toast({ title: "Booking changed" });
       finishEditing();
     },
@@ -380,7 +376,6 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
     if (!open || editingId || editAdjustment || !forAnother || !forWatch) return;
     const mine = user?.watch_unit ?? "";
     setInboundWatch(w => (w && w !== forWatch ? w : mine && mine !== forWatch ? mine : ""));
-    setCoverWatch(w => (w === forWatch ? "" : w));
   }, [open, forAnother, forWatch, editingId, editAdjustment, user?.watch_unit]);
   useEffect(() => {
     if (!open || editingId || editAdjustment) return;
@@ -404,6 +399,27 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
   const toilDays = Array.from({ length: Math.min(4, Math.max(1, daysBooked)) }, (_, i) => (i ? addDaysIso(startDate, i) : startDate));
   const toilMost = toilDays.reduce((sum, d) => sum + shiftLength(d, outboundShift), 0);
   const toilHours = toilPicked === null ? toilWhole : editingId ? toilPicked : Math.min(toilPicked, toilMost);
+
+  // Whose shift TOIL is off: their own watch's, or an extra one they're down to
+  // work with another (John, 26 Dec 2026: an orange day on a rest day).
+  const theirsQ = useQuery({
+    queryKey: ["shift-adjustments", "involving", subjectId, startDate, endDate],
+    queryFn: () => backend.shift_adjustments.list({ involving_user_id: subjectId, start_date: startDate, end_date: endDate }),
+    enabled: open && type === "toil" && !!subjectId && daysBooked > 0,
+  });
+  const theirs = theirsQ.data?.adjustments.filter(a => Number(a.id) !== Number(editingId)).map(asBooking);
+  const due = theirs && toilDays.flatMap(date => shiftsDue({ userId: subjectId, watch: userWatch, date, bookings: theirs }));
+  const offShift = due?.find(s => s.dayNight === outboundShift);
+  // On a rest day it starts on the shift they are down for.
+  const onlyExtra = due?.length && due.every(s => s.extra) ? (pickShift(due).shift ?? due[0]).dayNight : null;
+  useEffect(() => {
+    if (open && onlyExtra && !editingId && !editAdjustment) setOutboundShift(onlyExtra);
+  }, [open, onlyExtra, startDate, editingId, editAdjustment]);
+  // Cover comes from any watch but the one whose shift it is.
+  const shiftWatch = type === "toil" && offShift?.extra ? offShift.watch : userWatch;
+  useEffect(() => {
+    if (open && !editingId && !editAdjustment) setCoverWatch(w => (w === shiftWatch ? "" : w));
+  }, [open, shiftWatch, editingId, editAdjustment]);
 
   // TOIL: the hours they've got on the hub, and what this leaves. When a
   // booking is being changed its own hours are theirs to use again. A WC/CC
@@ -571,6 +587,24 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
               {(type === "h4h" || type === "toil") && (
                 <Field group label={own ? "Which shift are you off?" : `Which shift ${isFirst} off?`}>
                   <Segmented value={outboundShift} onChange={setOutboundShift} options={DAY_NIGHT} />
+                  {type === "toil" && !own && didntLoad(theirsQ) && (
+                    <DidntLoad what={first ? `${first}'s other bookings` : "Their other bookings"} so="so check it's the right shift" of={theirsQ} className="text-[13px]" />
+                  )}
+                  {type === "toil" && due && !offShift && (
+                    <Note warn>
+                      There's no {outboundShift.toLowerCase()} shift then to be off: it's not on the rota, and no extra shift is booked. Check the date, and Day or Night.
+                    </Note>
+                  )}
+                  {type === "toil" && offShift?.off && (
+                    <Note warn>
+                      {own ? "You're" : first ? `${first} is` : "They're"} already booked off that shift: {SHIFT_TYPES[offShift.off.type as ShiftType].label}.
+                    </Note>
+                  )}
+                  {type === "toil" && offShift?.extra && !offShift.off && (
+                    <Note>
+                      {own ? "Your" : first ? `${first}'s` : "Their"} {EXTRA_NAME[offShift.extra]} with <span className="font-medium text-foreground">{offShift.watch} Watch</span>. This takes {own ? "you" : first ?? "them"} off their crewing board.
+                    </Note>
+                  )}
                 </Field>
               )}
 
@@ -616,7 +650,7 @@ export default function ShiftAdjustmentModal({ open, onClose, defaultDate, editA
                     ]}
                   />
                   {coverMode === "roster" && (
-                    <WatchPerson label="Who's covering" watch={coverWatch} onWatch={setCoverWatch} person={coverUserId} onPerson={setCoverUserId} without={userWatch} />
+                    <WatchPerson label="Who's covering" watch={coverWatch} onWatch={setCoverWatch} person={coverUserId} onPerson={setCoverUserId} without={shiftWatch} />
                   )}
                   {coverMode === "freetext" && (
                     <Input aria-label="Covered by" placeholder="Their name, and watch or station" value={coverName} onChange={(e) => setCoverName(e.target.value)} />

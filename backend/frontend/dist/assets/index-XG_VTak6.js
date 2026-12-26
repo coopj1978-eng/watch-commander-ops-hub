@@ -35982,13 +35982,33 @@ function HeroToday({ watch, accent }) {
 }
 const CALENDAR_EVENTS_KEY = "cal-events";
 const CALENDAR_STRENGTH_KEY = "cal-strength";
+const ROSTER_DAYS_KEY = "roster-days";
 function refreshCalendar(queryClient2) {
   queryClient2.invalidateQueries({ queryKey: [CALENDAR_EVENTS_KEY] });
   queryClient2.invalidateQueries({ queryKey: [CALENDAR_STRENGTH_KEY] });
 }
+function refreshBookings(queryClient2) {
+  refreshCalendar(queryClient2);
+  for (const key2 of [
+    "shift-adjustments",
+    "shift-adjustments-mine",
+    "shift-adjustments-for-profile",
+    "shift-adjustments-inbound",
+    ROSTER_DAYS_KEY,
+    "crewing-roster",
+    "crewing-strength",
+    "toil-balance",
+    "toil-entries",
+    "toil-pending",
+    "toil-watch-balance"
+  ]) {
+    queryClient2.invalidateQueries({ queryKey: [key2] });
+  }
+}
 const ROLE = { oic: "OIC", driver: "Driver", ba: "BA", baeco: "BA ECO", ff: "FF" };
 const OFF = { Flexi: "Flexi day", Training: "Training", H4H: "H4H", TOIL: "TOIL", Leave: "Leave" };
 const EXTRA = { "H4H cover": "H4H", "TOIL cover": "TOIL cover", "Flexi payback": "Flexi payback", "Orange day": "Orange day", Overtime: "Overtime" };
+const WAS = { "Orange day": "Was your orange day", "Flexi payback": "Was your flexi payback" };
 function localDay(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -36038,6 +36058,7 @@ function shiftLine(s, now) {
   let detail;
   let waiting = false;
   if (s.state === "off" && s.with_name) detail = `${s.with_name} covering`;
+  else if (s.was) detail = WAS[s.was] ?? "Was covering";
   else if (s.state === "extra" && s.with_name) detail = `Covering ${s.with_name}`;
   else if (s.state === "detached") detail = s.detached_to ? `At ${s.detached_to}` : "At another station";
   else if (s.state === "on" && s.waiting) {
@@ -36048,7 +36069,7 @@ function shiftLine(s, now) {
   return {
     when: when2,
     date: date2,
-    shift: s.state === "extra" && s.watch ? `${s.watch} · ${s.shift_type}` : s.shift_type,
+    shift: (s.state === "extra" || s.was) && s.watch ? `${s.watch} · ${s.shift_type}` : s.shift_type,
     times: `${hhmm$8(start)}–${hhmm$8(end)}`,
     tag: s.state === "detached" ? "Detached" : shiftTag(s),
     detail,
@@ -36157,29 +36178,28 @@ function MyNextShifts() {
           ] }),
           line2.date && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] leading-tight text-muted-foreground", children: line2.date })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftIcon, { line: line2 }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "span",
-              {
-                className: cn(
-                  "truncate text-sm",
-                  line2.tone === "off" ? "text-muted-foreground line-through decoration-muted-foreground/50" : "font-medium"
-                ),
-                children: line2.shift
-              }
-            )
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "truncate text-xs text-muted-foreground", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-mono tabular-nums", line2.tone === "off" && "line-through decoration-muted-foreground/50"), children: line2.times }),
-            line2.detail && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn(line2.waiting && "font-medium text-warning"), children: [
-              " · ",
-              line2.detail
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-auto", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftIcon, { line: line2 }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "span",
+                {
+                  className: cn(
+                    "text-sm",
+                    line2.tone === "off" ? "text-muted-foreground line-through decoration-muted-foreground/50" : "font-medium"
+                  ),
+                  children: line2.shift
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex w-0 min-w-full flex-wrap gap-x-2 text-xs text-muted-foreground", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("font-mono tabular-nums", line2.tone === "off" && "line-through decoration-muted-foreground/50"), children: line2.times }),
+              line2.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(line2.waiting && "font-medium text-warning"), children: line2.detail })
             ] })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", PILL$1[line2.tone]), children: line2.tag })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", PILL$1[line2.tone]), children: line2.tag })
+        ] })
       ] });
       return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: r2.to ? /* @__PURE__ */ jsxRuntimeExports.jsx(
         Link,
@@ -46227,14 +46247,14 @@ function stripShifts(now, back = 3, ahead = 14) {
   }
   return out;
 }
-const sameWatch$1 = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+const sameWatch$2 = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 function shiftsToShow(now, myWatch, onlyMine) {
   if (!onlyMine || !myWatch) return stripShifts(now);
   const on = shiftAt(now).key;
-  return stripShifts(now, 7, 42).filter((s) => s.key === on || sameWatch$1(s.watch, myWatch));
+  return stripShifts(now, 7, 42).filter((s) => s.key === on || sameWatch$2(s.watch, myWatch));
 }
 function nextShiftOf(watch, now) {
-  return stripShifts(now, 0, 14).find((s) => s.start > now && sameWatch$1(s.watch, watch)) ?? null;
+  return stripShifts(now, 0, 14).find((s) => s.start > now && sameWatch$2(s.watch, watch)) ?? null;
 }
 function neighbourShift(list2, from, dir) {
   const at2 = from.start.getTime();
@@ -46639,17 +46659,7 @@ function ProfileToilSection({
       variant: "destructive"
     })
   });
-  const invalidateAll = () => {
-    queryClient2.invalidateQueries({ queryKey: ["toil-balance"] });
-    queryClient2.invalidateQueries({ queryKey: ["toil-entries"] });
-    queryClient2.invalidateQueries({ queryKey: ["toil-pending"] });
-    queryClient2.invalidateQueries({ queryKey: ["toil-watch-balance"] });
-    queryClient2.invalidateQueries({ queryKey: ["shift-adjustments"] });
-    queryClient2.invalidateQueries({ queryKey: ["shift-adjustments-mine"] });
-    queryClient2.invalidateQueries({ queryKey: ["shift-adjustments-for-profile"] });
-    queryClient2.invalidateQueries({ queryKey: ["crewing-roster"] });
-    refreshCalendar(queryClient2);
-  };
+  const invalidateAll = () => refreshBookings(queryClient2);
   const updateMutation = useMutation({
     mutationFn: (vars) => backendClient.toil.update(vars.id, {
       hours: vars.hours,
@@ -47081,6 +47091,86 @@ function watchForSlot(slot) {
   }
   return null;
 }
+const EXTRA_NAME = {
+  "Orange day": "orange day",
+  "Flexi payback": "flexi payback",
+  "H4H cover": "Head for Head cover",
+  "TOIL cover": "TOIL cover"
+};
+const dateOnly = (d) => (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10);
+function asBooking(a) {
+  return {
+    id: a.id == null ? void 0 : Number(a.id),
+    type: a.type,
+    user_id: a.user_id,
+    user_name: a.user_name,
+    start: dateOnly(a.start_date),
+    end: dateOnly(a.end_date),
+    day_night: a.shift_day_night === "Day" || a.shift_day_night === "Night" ? a.shift_day_night : null,
+    watch_unit: a.watch_unit || null,
+    covering_watch: a.covering_watch || null,
+    covering_user_id: a.covering_user_id || null,
+    covering_name: a.covering_name || null,
+    toil_hours: a.toil_hours
+  };
+}
+function sameWatch$1(a, b) {
+  return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+const bookingOn = (b, date2, dn) => b.start <= date2 && b.end >= date2 && (!b.day_night || b.day_night === dn);
+function dayNightOn(watch, date2) {
+  const label = watch ? watchShiftOn(watch, date2) : null;
+  return !label ? null : label.includes("Night") ? "Night" : label.includes("Day") ? "Day" : null;
+}
+const watchOn = (date2, dn) => {
+  var _a3;
+  return ((_a3 = watchForSlot(shiftSlot(date2, dn === "Night" ? "night" : "day"))) == null ? void 0 : _a3.watch) ?? null;
+};
+function toilOffWith(b) {
+  return b.type === "toil" && b.covering_watch && !sameWatch$1(b.covering_watch, b.watch_unit) ? b.covering_watch : null;
+}
+const offWatch = (b) => toilOffWith(b) ?? b.watch_unit;
+const THEIR_OWN = { orange_day: "Orange day", flexi_payback: "Flexi payback" };
+const COVERING = { h4h: "H4H cover", toil: "TOIL cover" };
+function extraShift(b, userId, date2) {
+  if (b.start > date2 || b.end < date2) return null;
+  const theirs = b.user_id === userId;
+  const why = theirs ? THEIR_OWN[b.type] : b.covering_user_id === userId ? COVERING[b.type] : void 0;
+  if (!why) return null;
+  const watch = theirs ? b.covering_watch : offWatch(b);
+  const dayNight = b.day_night ?? dayNightOn(watch, date2);
+  return dayNight ? { date: date2, dayNight, watch: watch ?? watchOn(date2, dayNight), why } : null;
+}
+function toilOffExtra(bookings, userId, shift2) {
+  return bookings.find((b) => {
+    const off = b.user_id === userId && bookingOn(b, shift2.date, shift2.dayNight) ? toilOffWith(b) : null;
+    return !!off && (!shift2.watch || sameWatch$1(off, shift2.watch));
+  });
+}
+const OFF_THEIR_OWN = /* @__PURE__ */ new Set(["flexi", "h4h", "toil"]);
+function shiftsDue(i) {
+  const { userId, watch, date: date2, bookings } = i;
+  if (!date2) return [];
+  const due = [];
+  const own = dayNightOn(watch, date2);
+  if (watch && own) {
+    const off = bookings.find((b) => b.user_id === userId && OFF_THEIR_OWN.has(b.type) && bookingOn(b, date2, own) && !toilOffWith(b));
+    due.push({ date: date2, dayNight: own, watch, ...off ? { off } : {} });
+  }
+  for (const b of bookings) {
+    const s = extraShift(b, userId, date2);
+    if (!(s == null ? void 0 : s.watch) || due.some((d) => d.dayNight === s.dayNight)) continue;
+    const off = toilOffExtra(bookings, userId, s);
+    due.push({ date: date2, dayNight: s.dayNight, watch: s.watch, extra: s.why, ...off ? { off } : {} });
+  }
+  return due;
+}
+function pickShift(due, dayNight) {
+  const asked = due;
+  const open = asked.filter((s) => !s.off);
+  if (open.length === 1) return { shift: open[0] };
+  return { why: open.length ? "which" : asked.length ? "off" : "none" };
+}
 const TOIL_MIN_HOURS = 4;
 const REQUEST_LABEL = {
   flexi: "Flexi Day",
@@ -47248,10 +47338,7 @@ function NewRequestDialog({ open, onClose, onBack, initialType = "flexi", defaul
     }),
     onSuccess: (d) => {
       qc.invalidateQueries({ queryKey: ["shift-requests"] });
-      refreshCalendar(qc);
-      for (const key2 of ["shift-adjustments", "shift-adjustments-mine", "shift-adjustments-for-profile", "shift-adjustments-inbound"]) {
-        qc.invalidateQueries({ queryKey: [key2] });
-      }
+      refreshBookings(qc);
       const r2 = d.request;
       toast2({
         title: forOther ? `On ${r2.user_name}'s calendar` : "On your calendar",
@@ -47343,7 +47430,7 @@ function NewRequestDialog({ open, onClose, onBack, initialType = "flexi", defaul
   ] }) });
 }
 const GROUPS = [
-  { title: "Off your own shift", kinds: ["flexi", "h4h", "toil", "training"] },
+  { title: "Off a shift", kinds: ["flexi", "h4h", "toil", "training"] },
   { title: "Extra shifts", kinds: ["flexi_payback", "orange_day", "overtime"] }
 ];
 function KindIcon$1({ kind }) {
@@ -47354,7 +47441,7 @@ function Note({ warn = false, children, ...props }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: cn("rounded-lg px-3 py-2.5 text-[13px] leading-snug", warn ? "bg-amber-500/10 text-warning" : "bg-muted text-muted-foreground"), ...props, children });
 }
 function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
-  var _a3, _b3, _c2, _d2, _e2, _f2;
+  var _a3, _b3, _c2, _d2, _e2, _f2, _g2;
   const { user: user2 } = useAuth();
   const userRole = useUserRole();
   const isManager = ["WC", "CC"].includes(userRole);
@@ -47419,20 +47506,6 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     enabled: !!(user2 == null ? void 0 : user2.id) && open && !editAdjustment
   });
   const existing = editAdjustment ? [] : ((_c2 = existingQ.data) == null ? void 0 : _c2.adjustments) ?? [];
-  const invalidateAdjustmentViews = () => {
-    for (const key2 of [
-      "shift-adjustments",
-      "shift-adjustments-mine",
-      "shift-adjustments-for-profile",
-      CALENDAR_EVENTS_KEY,
-      "toil-balance",
-      "toil-entries",
-      "toil-watch-balance",
-      "crewing-roster"
-    ]) {
-      queryClient2.invalidateQueries({ queryKey: [key2] });
-    }
-  };
   const createMutation = useMutation({
     mutationFn: () => {
       var _a4;
@@ -47452,7 +47525,8 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
         end_date: `${isOvertime ? startDate : endDate}T00:00:00.000Z`,
         covering_user_id: noCover ? void 0 : covering_user_id,
         covering_name: noCover ? void 0 : covering_name,
-        covering_watch: isFlexiPayback ? inboundWatch || void 0 : isOvertime ? overtimeWatch || void 0 : void 0,
+        // TOIL off a shift with another watch says whose, as it was shown here.
+        covering_watch: isFlexiPayback ? inboundWatch || void 0 : isOvertime ? overtimeWatch || void 0 : isToil && (offShift == null ? void 0 : offShift.extra) ? offShift.watch : void 0,
         overtime_hours: isOvertime ? overtimeHours : void 0,
         // Day/Night flag now drives 4 surfaces:
         //   • flexi_payback → which shift on the covered watch (inboundShift)
@@ -47468,10 +47542,11 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       });
     },
     onSuccess: () => {
-      invalidateAdjustmentViews();
+      refreshBookings(queryClient2);
+      const offWith = type === "toil" && (offShift == null ? void 0 : offShift.extra) ? offShift.watch : null;
       toast2({
         title: `${SHIFT_TYPES$2[type].label} logged`,
-        description: "It's on the calendar and the crewing board."
+        description: offWith ? `${own ? "You're" : `${first} is`} off ${offWith} Watch's crewing board. It's on ${offWith}'s calendar and ${own ? "your" : `${first}'s`} own.` : "It's on the calendar and the crewing board."
       });
       onClose();
     },
@@ -47480,7 +47555,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   const deleteMutation = useMutation({
     mutationFn: (id) => backendClient.shift_adjustments.deleteAdjustment(id),
     onSuccess: () => {
-      invalidateAdjustmentViews();
+      refreshBookings(queryClient2);
       toast2({ title: "Booking deleted" });
     },
     onError: (err2) => toast2({ title: "Couldn't delete it", description: (err2 == null ? void 0 : err2.message) ?? String(err2), variant: "destructive" })
@@ -47504,7 +47579,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       });
     },
     onSuccess: () => {
-      invalidateAdjustmentViews();
+      refreshBookings(queryClient2);
       toast2({ title: "Booking changed" });
       finishEditing();
     },
@@ -47596,7 +47671,6 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     if (!open || editingId || editAdjustment || !forAnother || !forWatch) return;
     const mine = (user2 == null ? void 0 : user2.watch_unit) ?? "";
     setInboundWatch((w2) => w2 && w2 !== forWatch ? w2 : mine && mine !== forWatch ? mine : "");
-    setCoverWatch((w2) => w2 === forWatch ? "" : w2);
   }, [open, forAnother, forWatch, editingId, editAdjustment, user2 == null ? void 0 : user2.watch_unit]);
   reactExports.useEffect(() => {
     if (!open || editingId || editAdjustment) return;
@@ -47614,6 +47688,22 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   const toilDays = Array.from({ length: Math.min(4, Math.max(1, daysBooked)) }, (_, i) => i ? addDaysIso(startDate, i) : startDate);
   const toilMost = toilDays.reduce((sum, d) => sum + shiftLength(d, outboundShift), 0);
   const toilHours = toilPicked === null ? toilWhole : editingId ? toilPicked : Math.min(toilPicked, toilMost);
+  const theirsQ = useQuery({
+    queryKey: ["shift-adjustments", "involving", subjectId, startDate, endDate],
+    queryFn: () => backendClient.shift_adjustments.list({ involving_user_id: subjectId, start_date: startDate, end_date: endDate }),
+    enabled: open && type === "toil" && !!subjectId && daysBooked > 0
+  });
+  const theirs = (_d2 = theirsQ.data) == null ? void 0 : _d2.adjustments.filter((a) => Number(a.id) !== Number(editingId)).map(asBooking);
+  const due = theirs && toilDays.flatMap((date2) => shiftsDue({ userId: subjectId, watch: userWatch, date: date2, bookings: theirs }));
+  const offShift = due == null ? void 0 : due.find((s) => s.dayNight === outboundShift);
+  const onlyExtra = (due == null ? void 0 : due.length) && due.every((s) => s.extra) ? (pickShift(due).shift ?? due[0]).dayNight : null;
+  reactExports.useEffect(() => {
+    if (open && onlyExtra && !editingId && !editAdjustment) setOutboundShift(onlyExtra);
+  }, [open, onlyExtra, startDate, editingId, editAdjustment]);
+  const shiftWatch = type === "toil" && (offShift == null ? void 0 : offShift.extra) ? offShift.watch : userWatch;
+  reactExports.useEffect(() => {
+    if (open && !editingId && !editAdjustment) setCoverWatch((w2) => w2 === shiftWatch ? "" : w2);
+  }, [open, shiftWatch, editingId, editAdjustment]);
   const toilYear = (/* @__PURE__ */ new Date()).getFullYear();
   const toilQ = useQuery({
     queryKey: ["toil-balance", subjectId, toilYear],
@@ -47621,7 +47711,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     enabled: open && type === "toil" && !!subjectId && (isManager || own)
   });
   const toilLeft = toilQ.data ? toilAfter(
-    (((_d2 = toilQ.data.balances.find((b) => b.user_id === subjectId)) == null ? void 0 : _d2.balance) ?? 0) + (editingAdj ? Number(editingAdj.toil_hours ?? 0) : 0),
+    (((_e2 = toilQ.data.balances.find((b) => b.user_id === subjectId)) == null ? void 0 : _e2.balance) ?? 0) + (editingAdj ? Number(editingAdj.toil_hours ?? 0) : 0),
     toilHours,
     own ? "you" : "they"
   ) : null;
@@ -47642,7 +47732,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     enabled: open && type === "overtime" && !!subjectId
   });
   const overtimeSoFar = overtimeIn(
-    (((_e2 = overtimeQ.data) == null ? void 0 : _e2.adjustments) ?? []).filter((a) => a.id !== editingId),
+    (((_f2 = overtimeQ.data) == null ? void 0 : _f2.adjustments) ?? []).filter((a) => a.id !== editingId),
     overtimeMonth
   );
   const canSubmit = (() => {
@@ -47673,7 +47763,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     const [from, to] = [a.start_date, a.end_date].map((d) => String(d).split("T")[0]);
     return from === to ? fmt(from) : `${fmt(from)} to ${fmt(to)}`;
   };
-  const ridesWith = type === "orange_day" && startDate ? (_f2 = watchForSlot(shiftSlot(startDate, orangeShift === "Night" ? "night" : "day"))) == null ? void 0 : _f2.watch : void 0;
+  const ridesWith = type === "orange_day" && startDate ? (_g2 = watchForSlot(shiftSlot(startDate, orangeShift === "Night" ? "night" : "day"))) == null ? void 0 : _g2.watch : void 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       NewRequestDialog,
@@ -47748,7 +47838,34 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             daysBooked,
             " days in a row. If it's meant to be one shift, set the last day to the same date as the first."
           ] }),
-          (type === "h4h" || type === "toil") && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { group: true, label: own ? "Which shift are you off?" : `Which shift ${isFirst} off?`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { value: outboundShift, onChange: setOutboundShift, options: DAY_NIGHT }) }),
+          (type === "h4h" || type === "toil") && /* @__PURE__ */ jsxRuntimeExports.jsxs(Field$1, { group: true, label: own ? "Which shift are you off?" : `Which shift ${isFirst} off?`, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { value: outboundShift, onChange: setOutboundShift, options: DAY_NIGHT }),
+            type === "toil" && !own && didntLoad(theirsQ) && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: first ? `${first}'s other bookings` : "Their other bookings", so: "so check it's the right shift", of: theirsQ, className: "text-[13px]" }),
+            type === "toil" && due && !offShift && /* @__PURE__ */ jsxRuntimeExports.jsxs(Note, { warn: true, children: [
+              "There's no ",
+              outboundShift.toLowerCase(),
+              " shift then to be off: it's not on the rota, and no extra shift is booked. Check the date, and Day or Night."
+            ] }),
+            type === "toil" && (offShift == null ? void 0 : offShift.off) && /* @__PURE__ */ jsxRuntimeExports.jsxs(Note, { warn: true, children: [
+              own ? "You're" : first ? `${first} is` : "They're",
+              " already booked off that shift: ",
+              SHIFT_TYPES$2[offShift.off.type].label,
+              "."
+            ] }),
+            type === "toil" && (offShift == null ? void 0 : offShift.extra) && !offShift.off && /* @__PURE__ */ jsxRuntimeExports.jsxs(Note, { children: [
+              own ? "Your" : first ? `${first}'s` : "Their",
+              " ",
+              EXTRA_NAME[offShift.extra],
+              " with ",
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium text-foreground", children: [
+                offShift.watch,
+                " Watch"
+              ] }),
+              ". This takes ",
+              own ? "you" : first ?? "them",
+              " off their crewing board."
+            ] })
+          ] }),
           type === "toil" && /* @__PURE__ */ jsxRuntimeExports.jsx(
             Field$1,
             {
@@ -47790,7 +47907,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                     ]
                   }
                 ),
-                coverMode === "roster" && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchPerson, { label: "Who's covering", watch: coverWatch, onWatch: setCoverWatch, person: coverUserId, onPerson: setCoverUserId, without: userWatch }),
+                coverMode === "roster" && /* @__PURE__ */ jsxRuntimeExports.jsx(WatchPerson, { label: "Who's covering", watch: coverWatch, onWatch: setCoverWatch, person: coverUserId, onPerson: setCoverUserId, without: shiftWatch }),
                 coverMode === "freetext" && /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { "aria-label": "Covered by", placeholder: "Their name, and watch or station", value: coverName, onChange: (e) => setCoverName(e.target.value) })
               ]
             }
@@ -47919,14 +48036,7 @@ function ProfileShiftAdjustmentsSection({
   const deleteMutation = useMutation({
     mutationFn: (id) => backendClient.shift_adjustments.deleteAdjustment(id),
     onSuccess: () => {
-      queryClient2.invalidateQueries({ queryKey: ["shift-adjustments-for-profile"] });
-      queryClient2.invalidateQueries({ queryKey: ["shift-adjustments"] });
-      queryClient2.invalidateQueries({ queryKey: ["shift-adjustments-mine"] });
-      queryClient2.invalidateQueries({ queryKey: ["toil-balance"] });
-      queryClient2.invalidateQueries({ queryKey: ["toil-entries"] });
-      queryClient2.invalidateQueries({ queryKey: ["toil-watch-balance"] });
-      refreshCalendar(queryClient2);
-      queryClient2.invalidateQueries({ queryKey: ["crewing-roster"] });
+      refreshBookings(queryClient2);
       toast2({
         title: "Shift adjustment deleted",
         description: "It's off the calendar, and any TOIL hours have been given back."
@@ -48011,8 +48121,9 @@ function ProfileShiftAdjustmentsSection({
           hours
         ].filter(Boolean).join(", ");
         const who = [
-          a.covering_name && `covered by ${a.covering_name}`,
-          a.covering_watch && `${a.type === "overtime" ? "with" : "covers"} ${a.covering_watch} Watch`
+          // TOIL off an extra shift: the watch it was with.
+          a.covering_watch && `${a.type === "overtime" || a.type === "toil" ? "with" : "covers"} ${a.covering_watch} Watch`,
+          a.covering_name && `covered by ${a.covering_name}`
         ].filter(Boolean).join(", ");
         return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-3 py-3 pl-4 pr-2 sm:pl-5 sm:pr-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", className: cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg", cfg.tile), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4" }) }),
@@ -53168,9 +53279,10 @@ const KIND_LABEL = {
   work: "Rostered shift",
   payback: "Flexi payback"
 };
-function kindMeaning(kind, confirmed) {
+function kindMeaning(kind, confirmed, toilOff = false) {
   switch (kind) {
     case "orange":
+      if (toilOff) return "You have TOIL booked off this shift.";
       return confirmed ? "You're confirmed in for this shift." : "A rest day you might be called in on. It stays faint until it's confirmed.";
     case "purple":
       return "You're on shift, but you may be sent to another station, or not be needed and called in on another day instead.";
@@ -53190,7 +53302,7 @@ function withRosterDays(base, days, me) {
     if (d.user_id !== me) continue;
     const there = out.get(d.day);
     const shift2 = d.day_night ?? void 0;
-    if (d.kind === "orange" && d.confirmed) {
+    if (d.kind === "orange" && d.confirmed && ((there == null ? void 0 : there.bookingId) == null || there.state === "in")) {
       out.set(d.day, (there == null ? void 0 : there.state) === "in" ? { ...there, tone: "orange", rosterId: d.id } : { state: "in", label: KIND_LABEL.orange, shift: shift2, tone: "orange", rosterId: d.id });
       continue;
     }
@@ -53241,15 +53353,13 @@ function parseScheduleCsv(text2) {
   }
   return { rows, bad };
 }
-const ROSTER_DAYS_KEY = "roster-days";
 const niceDay = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
   const qc = useQueryClient();
   const { toast: toast2 } = useToast();
   const ask = useConfirm();
   const done = (title, description) => {
-    qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
-    refreshCalendar(qc);
+    refreshBookings(qc);
     toast2({ title, description });
     onOpenChange(false);
   };
@@ -53267,6 +53377,7 @@ function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
     onError: failed
   });
   const busy = confirm.isPending || remove.isPending;
+  const meaning = day2 ? kindMeaning(day2.kind, day2.confirmed, day2.toil_off) : "";
   const takeOff = async () => {
     const yes = await ask({
       title: `Take this ${KIND_LABEL[day2.kind].toLowerCase()} off the calendar?`,
@@ -53283,22 +53394,28 @@ function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
           "span",
           {
             className: "rounded-full px-2 py-0.5 text-xs font-semibold tracking-normal",
-            style: day2.confirmed ? { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } : { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" },
-            children: day2.confirmed ? "Confirmed" : "Might be called in"
+            style: day2.toil_off ? { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" } : day2.confirmed ? { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } : { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" },
+            children: day2.toil_off ? "Off as TOIL" : day2.confirmed ? "Confirmed" : "Might be called in"
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: [!own && day2.user_name, niceDay(day2.day), day2.day_night && `${day2.day_night} ${shiftTimesShort(day2.day, day2.day_night)}`].filter(Boolean).join(", ") })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm", children: [
-      own ? kindMeaning(day2.kind, day2.confirmed) : kindMeaning(day2.kind, day2.confirmed).replace(/^You're/, "They're").replace(/\byou\b/g, "they"),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mt-1.5 block text-[13px] text-muted-foreground", children: [
-        "If you change it, ",
-        own ? "your WC and CC are told" : `${day2.user_name} is told`,
-        "."
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogDescription, { children: [
+        [!own && day2.user_name, niceDay(day2.day)].filter(Boolean).join(", "),
+        day2.day_night && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          ", ",
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "whitespace-nowrap", children: [
+            day2.day_night,
+            " ",
+            shiftTimesShort(day2.day, day2.day_night)
+          ] })
+        ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm", children: [
+      own ? meaning : meaning.replace(/^You\b/, "They").replace(/\byou\b/g, "they"),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1.5 block text-[13px] text-muted-foreground", children: day2.toil_off ? own ? "To put it back, open the TOIL on the calendar and delete it." : `To put it back, delete the TOIL on ${day2.user_name}'s profile, under Hours.` : `If you change it, ${own ? "your WC and CC are told" : `${day2.user_name} is told`}.` })
+    ] }),
+    !day2.toil_off && /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "destructive-ghost", className: "sm:mr-auto", disabled: busy, onClick: takeOff, children: "Take off the calendar" }),
       day2.kind === "orange" && (day2.confirmed ? /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => confirm.mutate(false), children: "Not confirmed after all" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { disabled: busy, onClick: () => confirm.mutate(true), children: own ? "Confirm I'm in" : "Confirm they're in" }))
     ] })
@@ -53308,6 +53425,7 @@ const shortDay$2 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLo
 function pill(d) {
   const when2 = d.day_night ? `, ${d.day_night.toLowerCase()} shift` : "";
   if (d.kind === "orange") {
+    if (d.toil_off) return { text: `Orange${when2}, off as TOIL`, style: { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" } };
     return d.confirmed ? { text: `Orange${when2}, confirmed`, style: { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" } } : { text: `Orange${when2}, might be called in`, style: { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" } };
   }
   if (d.kind === "purple") return { text: `Purple${when2}`, style: { background: "var(--cal-purple-bg)", color: "var(--cal-purple-fg)" } };
@@ -53325,8 +53443,7 @@ function WatchRosterDays({ watch, from, to, meId, onOpen }) {
   const confirm = useMutation({
     mutationFn: (d) => backendClient.shift_adjustments.confirmRosterDay(d.id, { confirmed: true }),
     onSuccess: (d) => {
-      qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
-      refreshCalendar(qc);
+      refreshBookings(qc);
       toast2({ title: "Orange day confirmed", description: d.user_id === meId ? "Your WC and CC are told." : `${d.user_name} will be told.` });
     },
     onError: (e) => toast2({ title: "That didn't save", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" })
@@ -53406,20 +53523,28 @@ function isoDay(v) {
 const covers = (b, day2) => isoDay(b.start_date) <= day2 && isoDay(b.end_date) >= day2;
 const withWatch = (label, watch) => watch ? `${label} (${watch})` : label;
 const idOf = (b) => b.id == null || Number.isNaN(Number(b.id)) ? void 0 : Number(b.id);
+function toilOffIt(b, all, me, day2) {
+  const extra = extraShift(asBooking(b), me, day2);
+  return extra ? all.find((t) => toilOffExtra([asBooking(t)], me, extra)) : void 0;
+}
 function myDays(bookings, me, days, watchShift, requests = []) {
   const out = /* @__PURE__ */ new Map();
   for (const day2 of days) {
     let extra;
+    let taken;
     let off;
     for (const b of bookings) {
       if (!covers(b, day2)) continue;
       const dn = b.shift_day_night ?? void 0;
-      if ((b.type === "h4h" || b.type === "toil") && b.covering_user_id === me && b.user_id !== me) {
+      const toil2 = toilOffIt(b, bookings, me, day2);
+      if (toil2) {
+        taken ?? (taken = { state: "note", label: withWatch("You're off: TOIL", toil2.covering_watch), shift: toil2.shift_day_night ?? void 0, bookingId: idOf(toil2) });
+      } else if ((b.type === "h4h" || b.type === "toil") && b.covering_user_id === me && b.user_id !== me) {
         const what = b.type === "h4h" ? "H4H" : "TOIL cover";
-        extra ?? (extra = { state: "in", label: withWatch(b.user_name ? `${what} for ${b.user_name}` : what, b.watch_unit), shift: dn, bookingId: idOf(b) });
+        extra ?? (extra = { state: "in", label: withWatch(b.user_name ? `${what} for ${b.user_name}` : what, offWatch(asBooking(b))), shift: dn, bookingId: idOf(b) });
       } else if (EXTRA_LABEL[b.type] && b.user_id === me) {
         extra ?? (extra = { state: "in", label: withWatch(EXTRA_LABEL[b.type], b.covering_watch), shift: dn, bookingId: idOf(b), ...b.type === "orange_day" ? { tone: "orange" } : {} });
-      } else if (OFF_LABEL[b.type] && b.user_id === me) {
+      } else if (OFF_LABEL[b.type] && b.user_id === me && !toilOffWith(asBooking(b))) {
         const mine = watchShift(day2);
         if (!mine || dn && dn !== mine) continue;
         const label = b.type === "h4h" && b.covering_name ? `H4H, ${b.covering_name} covering` : OFF_LABEL[b.type];
@@ -53427,7 +53552,7 @@ function myDays(bookings, me, days, watchShift, requests = []) {
       }
     }
     const asked = requests.find((r2) => r2.user_id === me && WAITING.has(r2.status) && isoDay(r2.shift_date) === day2 && ASKED_LABEL[r2.type]);
-    const note2 = extra ?? off ?? (asked ? { state: "asked", label: ASKED_LABEL[asked.type], shift: asked.day_night ?? void 0 } : void 0);
+    const note2 = extra ?? off ?? taken ?? (asked ? { state: "asked", label: ASKED_LABEL[asked.type], shift: asked.day_night ?? void 0 } : void 0);
     if (note2) out.set(day2, note2);
   }
   return out;
@@ -63807,7 +63932,7 @@ function ShiftStrip({ shifts, selectedKey, nowKey, myWatch, myNext, onlyMine, on
           children: shifts.map((s) => {
             const picked = s.key === (selectedKey ?? nowKey);
             const isNow = s.key === nowKey;
-            const own = sameWatch$1(s.watch, myWatch);
+            const own = sameWatch$2(s.watch, myWatch);
             const past = now >= s.end;
             const Icon2 = s.type === "night" ? Moon : Sun;
             const tone = s.type === "night" ? "night" : "day";
@@ -64189,7 +64314,7 @@ function ShiftPlanView({ shift: shift2, plan, me, myWatch, isManager, cardDoes, 
   const { toast: toast2 } = useToast();
   const isPhone = useIsPhone();
   const past = (((_a3 = plan.data) == null ? void 0 : _a3.when) ?? shiftWhen(shift2, /* @__PURE__ */ new Date())) === "past";
-  const own = sameWatch$1(shift2.watch, myWatch);
+  const own = sameWatch$2(shift2.watch, myWatch);
   const watchCalendar = !!shift2.watch && (own || isManager);
   const canOpenCalendar = useIsFeatureEnabled("calendar");
   const hasTraining = useIsFeatureEnabled("training") && !!shift2.watch;
@@ -64642,12 +64767,12 @@ function Tasks() {
       return p;
     }, { replace: !!planShift, state: { fromBoard: planShift ? cameFromBoard : true } });
   };
-  const pickShift = (s) => {
+  const pickShift2 = (s) => {
     if (s.key !== nowShift.key) {
       openShift(s);
       return;
     }
-    setBoardView(sameWatch$1(s.watch, user2 == null ? void 0 : user2.watch_unit) ? "mine" : "duty");
+    setBoardView(sameWatch$2(s.watch, user2 == null ? void 0 : user2.watch_unit) ? "mine" : "duty");
     backToBoard();
   };
   const columnsQ = useQuery({
@@ -64732,7 +64857,7 @@ function Tasks() {
       toast2({ title: "That change wasn't saved", description: err2.message || "Check your connection and try again.", variant: "destructive" });
     }
   });
-  const onOpenShift = viewMode === "board" && (planShift == null ? void 0 : planShift.watch) && planWhen !== "past" && (canAssignTasks || sameWatch$1(planShift.watch, user2 == null ? void 0 : user2.watch_unit));
+  const onOpenShift = viewMode === "board" && (planShift == null ? void 0 : planShift.watch) && planWhen !== "past" && (canAssignTasks || sameWatch$2(planShift.watch, user2 == null ? void 0 : user2.watch_unit));
   const goesOn = onOpenShift ? { watch_unit: planShift.watch ?? void 0, due_date: planShift.start } : { watch_unit: boardWatch, due_date: shift2 ? new Date(shift2.start) : void 0 };
   const handleTaskCreate = (title, statusKey) => {
     const colTasks = filteredTasks.filter((t) => t.status === statusKey);
@@ -65120,7 +65245,7 @@ function Tasks() {
                 myNext,
                 onlyMine,
                 onOnlyMine: (on) => keptRow.keep({ onlyMine: on }),
-                onSelect: pickShift,
+                onSelect: pickShift2,
                 compact: isPhone
               }
             ),
@@ -65135,7 +65260,7 @@ function Tasks() {
                 cardDoes,
                 prev: neighbourShift(strip, planShift, -1),
                 next: neighbourShift(strip, planShift, 1),
-                onGo: pickShift,
+                onGo: pickShift2,
                 onBack: backToBoard
               },
               planShift.key
@@ -70207,10 +70332,7 @@ function RequestCard({ id, onClose }) {
     onSuccess: (detail, { done }) => {
       qc.setQueryData(["shift-request", id], detail);
       qc.invalidateQueries({ queryKey: ["shift-requests"] });
-      refreshCalendar(qc);
-      for (const key2 of ["shift-adjustments", "shift-adjustments-mine", "shift-adjustments-for-profile", "shift-adjustments-inbound"]) {
-        qc.invalidateQueries({ queryKey: [key2] });
-      }
+      refreshBookings(qc);
       if (done) toast2({ title: done });
     },
     onError: (err2) => toast2({ title: "That didn't work", description: err2.message, variant: "destructive" })
@@ -75763,6 +75885,42 @@ function mySeatLine({ seat, boardSet, mine, ownWatch, started }) {
     detail: extra ? `You're in for an extra (${extra}) but not on the board yet.` : "Check with your Watch Commander if that's wrong."
   };
 }
+const INBOUND_LABEL = { flexi_payback: "Flexi PB", orange_day: "Orange Day", overtime: "Overtime" };
+const isAway = (type) => ["flexi", "training", "h4h", "toil"].includes(type);
+const isInbound = (type) => type in INBOUND_LABEL;
+function boardPeople(watch, dayNight, bookings) {
+  const on = bookings.filter((a) => !a.shift_day_night || a.shift_day_night === dayNight);
+  const offHere = (a) => sameWatch$1(offWatch(asBooking(a)), watch);
+  const withUs = (a) => isInbound(a.type) && sameWatch$1(a.covering_watch, watch);
+  const away = /* @__PURE__ */ new Map();
+  const taken = /* @__PURE__ */ new Map();
+  for (const a of on) {
+    if (!isAway(a.type) || !offHere(a)) continue;
+    away.set(a.user_id, a.type);
+    if (toilOffWith(asBooking(a))) taken.set(a.user_id, a);
+  }
+  const covers2 = /* @__PURE__ */ new Map();
+  const inbound = /* @__PURE__ */ new Map();
+  const was = /* @__PURE__ */ new Map();
+  for (const a of on) {
+    if ((a.type === "h4h" || a.type === "toil") && offHere(a) && (a.covering_user_id || a.covering_name)) {
+      const kind = a.type === "toil" ? "TOIL" : "H4H";
+      const id = a.covering_user_id ?? `name:${a.covering_name}`;
+      if (taken.has(id)) was.set(id, `${kind} cover`);
+      else if (!covers2.has(id)) covers2.set(id, { name: a.covering_name || "Unknown cover", userId: a.covering_user_id, kind });
+    } else if (withUs(a) && isInbound(a.type)) {
+      if (a.type === "overtime" && sameWatch$1(a.watch_unit, watch)) continue;
+      if (taken.has(a.user_id)) was.set(a.user_id, `${INBOUND_LABEL[a.type]}, ${a.watch_unit}`);
+      else if (!inbound.has(a.user_id)) inbound.set(a.user_id, { userId: a.user_id, name: a.user_name || "Cover", type: a.type, watchUnit: a.watch_unit });
+    }
+  }
+  return {
+    away,
+    covers: [...covers2.values()],
+    inbound: [...inbound.values()],
+    takenOff: [...taken].map(([userId, a]) => ({ userId, name: a.user_name || "Cover", watchUnit: a.watch_unit, was: was.get(userId) ?? a.watch_unit }))
+  };
+}
 const WATCHES$2 = ["Red", "White", "Green", "Blue", "Amber"];
 const EMPTY_IDS = /* @__PURE__ */ new Set();
 const SickIdsContext = reactExports.createContext(EMPTY_IDS);
@@ -75887,7 +76045,6 @@ function SkillBadges({ member, size: size2 = "normal" }) {
   const textCls = size2 === "small" ? "text-[10px]" : "text-[11px]";
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex min-w-0 flex-wrap gap-1", children: skills.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${textCls} rounded-full px-1.5 py-px font-medium leading-tight ${s.cls}`, children: s.label }, s.label)) });
 }
-const OUTBOUND_ADJ_TYPES = ["flexi", "training", "h4h", "toil"];
 const ADJ_BADGE = {
   flexi: { label: "Flexi", cls: "text-warning" },
   training: { label: "Training", cls: "text-info" },
@@ -75952,7 +76109,6 @@ function saveExtras(all) {
   }
 }
 const extTapId = (tempId) => `ext:${tempId}`;
-const INBOUND_LABEL = { flexi_payback: "Flexi PB", orange_day: "Orange Day", overtime: "Overtime" };
 function coverMember(id, name, watchUnit) {
   return {
     id,
@@ -76499,6 +76655,7 @@ function RosterPanel({
   adjustmentByUserId,
   h4hCovers,
   inboundCovers,
+  takenOff,
   problem,
   isLoading,
   watch,
@@ -76521,7 +76678,10 @@ function RosterPanel({
   );
   const assigned = roster.filter((m) => assignedByUserId.has(m.id) || pendingAssignIds.has(m.id));
   const absent = roster.filter((m) => absentIds.has(m.id));
-  const adjusted = roster.filter((m) => adjustmentByUserId.has(m.id));
+  const adjusted = [
+    ...roster.filter((m) => adjustmentByUserId.has(m.id)).map((member) => ({ member })),
+    ...takenOff.filter((t) => !roster.some((m) => m.id === t.userId)).map((t) => ({ member: memberById.get(t.userId) ?? coverMember(t.userId, t.name, t.watchUnit), was: t.was }))
+  ];
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(Card, { className: "gap-0 py-0 md:sticky md:top-[calc(var(--topbar)+1rem)] md:flex md:max-h-[calc(100dvh-var(--topbar)-2rem)] md:flex-col print:static print:block print:max-h-none", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(CardHeader, { className: "pt-4 pb-3 px-4 shrink-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(CardTitle$1, { className: "flex items-center gap-2 text-[15px]", children: [
@@ -76582,14 +76742,15 @@ function RosterPanel({
             adjusted.length,
             ")"
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: ROSTER_LIST, children: adjusted.map((m) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: ROSTER_LIST, children: adjusted.map(({ member, was }) => /* @__PURE__ */ jsxRuntimeExports.jsx(
             DraggableTile,
             {
-              member: m,
+              member,
               isAbsent: false,
-              adjustment: adjustmentByUserId.get(m.id)
+              adjustment: adjustmentByUserId.get(member.id),
+              tag: was ? { label: was, cls: "text-muted-foreground" } : void 0
             },
-            m.id
+            member.id
           )) })
         ] }),
         h4hCovers.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
@@ -76943,58 +77104,15 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     return ids2;
   }, [absenceQ.data, sickIds]);
   const currentShiftDN = shiftType.includes("Night") ? "Night" : "Day";
-  const adjMatchesShift = (a) => !a.shift_day_night || a.shift_day_night === currentShiftDN;
-  const adjustmentByUserId = reactExports.useMemo(() => {
-    var _a4;
-    const map = /* @__PURE__ */ new Map();
-    (((_a4 = adjQ.data) == null ? void 0 : _a4.adjustments) ?? []).filter(adjMatchesShift).forEach((a) => {
-      if (OUTBOUND_ADJ_TYPES.includes(a.type)) {
-        map.set(a.user_id, a.type);
-      }
-    });
-    return map;
-  }, [adjQ.data, currentShiftDN]);
-  const h4hCovers = reactExports.useMemo(() => {
-    var _a4;
-    const seen = /* @__PURE__ */ new Set();
-    const result = [];
-    for (const a of ((_a4 = adjQ.data) == null ? void 0 : _a4.adjustments) ?? []) {
-      if (!adjMatchesShift(a)) continue;
-      if (a.type !== "h4h" && a.type !== "toil") continue;
-      if (!a.covering_name && !a.covering_user_id) continue;
-      const key2 = a.covering_user_id ?? `name:${a.covering_name}`;
-      if (seen.has(key2)) continue;
-      seen.add(key2);
-      result.push({
-        name: a.covering_name || "Unknown cover",
-        userId: a.covering_user_id,
-        kind: a.type === "toil" ? "TOIL" : "H4H"
-      });
-    }
-    return result;
-  }, [adjQ.data, currentShiftDN]);
-  const inboundCovers = reactExports.useMemo(() => {
-    var _a4;
-    const seen = /* @__PURE__ */ new Set();
-    const result = [];
-    for (const a of ((_a4 = inboundQ.data) == null ? void 0 : _a4.adjustments) ?? []) {
-      if (!adjMatchesShift(a)) continue;
-      if (!a.user_id) continue;
-      if (a.type === "overtime" && String(a.watch_unit ?? "").toLowerCase() === watch.toLowerCase()) continue;
-      if (seen.has(a.user_id)) continue;
-      seen.add(a.user_id);
-      result.push({
-        name: a.user_name || "Cover",
-        userId: a.user_id,
-        type: a.type,
-        shiftDayNight: a.shift_day_night,
-        watchUnit: a.watch_unit
-      });
-    }
-    return result;
-  }, [inboundQ.data, currentShiftDN]);
+  const { away: adjustmentByUserId, covers: h4hCovers, inbound: inboundCovers, takenOff } = reactExports.useMemo(
+    () => {
+      var _a4, _b4;
+      return boardPeople(watch, currentShiftDN, [...((_a4 = adjQ.data) == null ? void 0 : _a4.adjustments) ?? [], ...((_b4 = inboundQ.data) == null ? void 0 : _b4.adjustments) ?? []]);
+    },
+    [watch, currentShiftDN, adjQ.data, inboundQ.data]
+  );
   const rosterIds = reactExports.useMemo(() => new Set(roster.map((m) => m.id)), [roster]);
-  const needOtherRosters = canEdit && (pendingExternal.some((p) => p.userId) || h4hCovers.some((c) => c.userId) || inboundCovers.length > 0);
+  const needOtherRosters = canEdit && (pendingExternal.some((p) => p.userId) || h4hCovers.some((c) => c.userId) || inboundCovers.length > 0 || takenOff.length > 0);
   const otherMembers = useQueries({
     queries: WATCHES$2.filter((w2) => w2 !== watch).map((w2) => ({
       queryKey: ["crewing-roster", w2],
@@ -77016,8 +77134,9 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     }
     for (const c of h4hCovers) if (c.userId) add2(c.userId, c.name, `${c.kind} cover`, false);
     for (const c of inboundCovers) add2(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, false, c.watchUnit);
+    for (const t of takenOff) add2(t.userId, t.name, t.was, false, t.watchUnit);
     return out;
-  }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers]);
+  }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers, takenOff]);
   const boardMembers = reactExports.useMemo(() => [...roster, ...[...extras.values()].map((x) => x.member)], [roster, extras]);
   const memberById = reactExports.useMemo(() => new Map(boardMembers.map((m) => [m.id, m])), [boardMembers]);
   const extraNotes = reactExports.useMemo(() => new Map([...extras].map(([id, x]) => [id, x.from])), [extras]);
@@ -77529,6 +77648,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
               adjustmentByUserId,
               h4hCovers,
               inboundCovers,
+              takenOff,
               problem: crewProblem,
               isLoading: crewLoading,
               watch,

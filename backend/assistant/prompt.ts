@@ -194,11 +194,12 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "propose_toil",
-    description: "Suggest booking TOIL (time off in lieu): someone takes a shift, or 4 hours or more of one, off using TOIL hours. Use it whenever TOIL has been approved or put through for someone, including from a screenshot of the approval, with or without a cover: a calendar entry doesn't take them off the crewing board, and this does. Don't use it for a request that was declined or is still waiting. Which shift it is comes from their watch's rota. Shown as a card; only booked if they press Confirm. The answer says how many TOIL hours that leaves them on the hub (it can go below zero, when their hours haven't been added yet) and how many the watch would have that shift.",
+    description: "Suggest booking TOIL (time off in lieu): someone takes a shift, or 4 hours or more of one, off using TOIL hours. Use it whenever TOIL has been approved or put through for someone, including from a screenshot of the approval, with or without a cover: a calendar entry doesn't take them off the crewing board, and this does. Don't use it for a request that was declined or is still waiting. Which shift it is comes from the hub: their own watch's rota, or an extra shift they're booked to work with another watch (an orange day, a flexi payback, or covering someone), which then comes off that watch's crewing board. Shown as a card; only booked if they press Confirm. The answer says how many TOIL hours that leaves them on the hub (it can go below zero, when their hours haven't been added yet) and how many the watch would have that shift.",
     input_schema: obj({
       person: s("Who is taking the TOIL (full name as in the hub). Leave out if it's the person asking."),
       date: DATE("The shift's date (a night shift is dated by the day it starts)"),
       hours: { type: "number", description: "TOIL hours used, 4 or more, as a decimal: 4 hours 30 minutes is 4.5, 5 hours 20 is 5.33. Leave out for the whole shift (10 hours for a day, 14 for a night, but 8 for Sunday's day and 16 for Saturday's night)." },
+      shift: s("Only when they have two shifts that date: the one the TOIL is for.", { enum: ["day", "night"] }),
       cover: s("Who is covering, if anyone (full name as in the hub, or a name from another station). Leave out when there's no cover."),
       notes: s("Anything worth noting."),
     }, ["date"]),

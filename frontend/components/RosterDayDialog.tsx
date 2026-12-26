@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
-import { refreshCalendar } from "@/lib/calendarQueries";
+import { refreshBookings } from "@/lib/calendarQueries";
 import { KIND_LABEL, kindMeaning } from "@/lib/rosterDays";
 import { shiftTimesShort } from "~backend/lib/shiftHours";
 
@@ -15,9 +15,6 @@ import { shiftTimesShort } from "~backend/lib/shiftHours";
 // do it — whoever didn't is told. Adding a day by hand went in Dec 2026: the
 // schedule brings them, and an orange day you're working is logged with
 // "Log shift" (which confirms the schedule's day too).
-
-/** Every list that shows roster days. */
-export const ROSTER_DAYS_KEY = "roster-days";
 
 type RosterDay = shift_adjustments.RosterDay;
 const niceDay = (iso: string) =>
@@ -38,8 +35,7 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
   const ask = useConfirm();
 
   const done = (title: string, description?: string) => {
-    qc.invalidateQueries({ queryKey: [ROSTER_DAYS_KEY] });
-    refreshCalendar(qc);
+    refreshBookings(qc);
     toast({ title, description });
     onOpenChange(false);
   };
@@ -61,6 +57,7 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
     onError: failed,
   });
   const busy = confirm.isPending || remove.isPending;
+  const meaning = day ? kindMeaning(day.kind, day.confirmed, day.toil_off) : "";
   const takeOff = async () => {
     const yes = await ask({
       title: `Take this ${KIND_LABEL[day!.kind].toLowerCase()} off the calendar?`,
@@ -81,32 +78,45 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
                 {day.kind === "orange" && (
                   <span
                     className="rounded-full px-2 py-0.5 text-xs font-semibold tracking-normal"
-                    style={day.confirmed
+                    style={day.toil_off
+                      ? { background: "var(--cal-surface-2)", color: "var(--cal-ink-2)" }
+                      : day.confirmed
                       ? { background: "var(--cal-orange-bg)", color: "var(--cal-orange-fg)" }
                       : { background: "var(--cal-maybe-bg)", color: "var(--cal-maybe-fg)", border: "1px dashed var(--cal-orange-dot)" }}
                   >
-                    {day.confirmed ? "Confirmed" : "Might be called in"}
+                    {day.toil_off ? "Off as TOIL" : day.confirmed ? "Confirmed" : "Might be called in"}
                   </span>
                 )}
               </DialogTitle>
               <DialogDescription>
-                {[!own && day.user_name, niceDay(day.day), day.day_night && `${day.day_night} ${shiftTimesShort(day.day, day.day_night)}`].filter(Boolean).join(", ")}
+                {[!own && day.user_name, niceDay(day.day)].filter(Boolean).join(", ")}
+                {day.day_night && <>, <span className="whitespace-nowrap">{day.day_night} {shiftTimesShort(day.day, day.day_night)}</span></>}
               </DialogDescription>
             </DialogHeader>
             <p className="text-sm">
-              {own ? kindMeaning(day.kind, day.confirmed) : kindMeaning(day.kind, day.confirmed).replace(/^You're/, "They're").replace(/\byou\b/g, "they")}
-              <span className="mt-1.5 block text-[13px] text-muted-foreground">If you change it, {own ? "your WC and CC are told" : `${day.user_name} is told`}.</span>
+              {own ? meaning : meaning.replace(/^You\b/, "They").replace(/\byou\b/g, "they")}
+              <span className="mt-1.5 block text-[13px] text-muted-foreground">
+                {/* Their TOIL is on their own calendar and the other watch's, not on this one. */}
+                {day.toil_off
+                  ? own
+                    ? "To put it back, open the TOIL on the calendar and delete it."
+                    : `To put it back, delete the TOIL on ${day.user_name}'s profile, under Hours.`
+                  : `If you change it, ${own ? "your WC and CC are told" : `${day.user_name} is told`}.`}
+              </span>
             </p>
-            <DialogFooter>
-              <Button variant="destructive-ghost" className="sm:mr-auto" disabled={busy} onClick={takeOff}>
-                Take off the calendar
-              </Button>
-              {day.kind === "orange" && (
-                day.confirmed
-                  ? <Button variant="outline" disabled={busy} onClick={() => confirm.mutate(false)}>Not confirmed after all</Button>
-                  : <Button disabled={busy} onClick={() => confirm.mutate(true)}>{own ? "Confirm I'm in" : "Confirm they're in"}</Button>
-              )}
-            </DialogFooter>
+            {/* Nothing here can change while TOIL is booked off it: the TOIL goes first. */}
+            {!day.toil_off && (
+              <DialogFooter>
+                <Button variant="destructive-ghost" className="sm:mr-auto" disabled={busy} onClick={takeOff}>
+                  Take off the calendar
+                </Button>
+                {day.kind === "orange" && (
+                  day.confirmed
+                    ? <Button variant="outline" disabled={busy} onClick={() => confirm.mutate(false)}>Not confirmed after all</Button>
+                    : <Button disabled={busy} onClick={() => confirm.mutate(true)}>{own ? "Confirm I'm in" : "Confirm they're in"}</Button>
+                )}
+              </DialogFooter>
+            )}
           </>
         )}
       </DialogContent>

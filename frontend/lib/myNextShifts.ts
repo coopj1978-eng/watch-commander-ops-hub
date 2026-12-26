@@ -12,12 +12,15 @@ const ROLE: Record<string, string> = { oic: "OIC", driver: "Driver", ba: "BA", b
 const OFF: Record<string, string> = { Flexi: "Flexi day", Training: "Training", H4H: "H4H", TOIL: "TOIL", Leave: "Leave" };
 const EXTRA: Record<string, string> = { "H4H cover": "H4H", "TOIL cover": "TOIL cover", "Flexi payback": "Flexi payback", "Orange day": "Orange day", Overtime: "Overtime" };
 
+/** An extra shift you've taken as TOIL: what it was. */
+const WAS: Partial<Record<string, string>> = { "Orange day": "Was your orange day", "Flexi payback": "Was your flexi payback" };
+
 export interface ShiftLine {
   /** "Now", "Today", "Tonight", "Tomorrow", "Tomorrow night" or "Sat 14". */
   when: string;
   /** The date under a relative `when` ("Mon 9"), otherwise empty. */
   date: string;
-  /** "1st Night", or "Red · 1st Day" for an extra shift. */
+  /** "1st Night", or "Red · 1st Day" for an extra shift, or one you were in for. */
   shift: string;
   /** "18:00–08:00". */
   times: string;
@@ -91,6 +94,7 @@ export function shiftLine(s: MyShift, now: Date): ShiftLine {
   let detail: string | undefined;
   let waiting = false;
   if (s.state === "off" && s.with_name) detail = `${s.with_name} covering`;
+  else if (s.was) detail = WAS[s.was] ?? "Was covering";
   else if (s.state === "extra" && s.with_name) detail = `Covering ${s.with_name}`;
   else if (s.state === "detached") detail = s.detached_to ? `At ${s.detached_to}` : "At another station";
   else if (s.state === "on" && s.waiting) { detail = `${s.waiting === "Flexi" ? "Flexi day" : "H4H"} asked for · waiting`; waiting = true; }
@@ -99,7 +103,7 @@ export function shiftLine(s: MyShift, now: Date): ShiftLine {
   return {
     when,
     date,
-    shift: s.state === "extra" && s.watch ? `${s.watch} · ${s.shift_type}` : s.shift_type,
+    shift: (s.state === "extra" || s.was) && s.watch ? `${s.watch} · ${s.shift_type}` : s.shift_type,
     times: `${hhmm(start)}–${hhmm(end)}`,
     tag: s.state === "detached" ? "Detached" : shiftTag(s),
     detail,

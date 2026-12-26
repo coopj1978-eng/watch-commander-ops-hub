@@ -53,6 +53,36 @@ describe("my days", () => {
     expect(r.get("2026-11-24")).toEqual({ state: "in", label: "H4H for Jo Bloggs (Green)", shift: "Night" });
   });
 
+  describe("TOIL off an extra shift", () => {
+    // A rest day (24 November), an orange day with Red, then TOIL for it.
+    const rest = { start_date: "2026-11-24", end_date: "2026-11-24", shift_day_night: "Day" as const, watch_unit: "Blue", covering_watch: "Red" };
+    const orange = book({ ...rest, id: 44, type: "orange_day" });
+    const toil = book({ ...rest, id: 45, type: "toil" });
+    const off = { state: "note", label: "You're off: TOIL (Red)", shift: "Day", bookingId: 45 };
+
+    it("says you're off it, and opens the TOIL", () => {
+      expect(myDays([orange, toil], ME, ["2026-11-24"], rota).get("2026-11-24")).toEqual(off);
+      expect(myDays([toil, orange], ME, ["2026-11-24"], rota).get("2026-11-24")).toEqual(off);
+      expect(myDays([orange], ME, ["2026-11-24"], rota).get("2026-11-24")?.state).toBe("in");
+    });
+
+    it("leaves your own watch's shift alone, and any other shift that day", () => {
+      const own = { start_date: "2026-11-20", end_date: "2026-11-20" };
+      expect(myDays([{ ...toil, ...own }], ME, ["2026-11-20"], rota).size).toBe(0);
+      const flexi = book({ id: 7, shift_day_night: "Day" });
+      const night = { ...own, shift_day_night: "Night" as const, covering_watch: "Amber" };
+      // Off your own day as a flexi, and off an extra night: the flexi's line stays.
+      expect(myDays([{ ...orange, ...night }, { ...toil, ...night }, flexi], ME, ["2026-11-20"], rota).get("2026-11-20")).toEqual({ state: "off", label: "Flexi day", bookingId: 7 });
+      expect(myDays([orange, toil, { ...orange, id: 46, shift_day_night: "Night", covering_watch: "Green" }], ME, ["2026-11-24"], rota).get("2026-11-24"))
+        .toMatchObject({ state: "in", label: "Orange day (Green)", bookingId: 46 });
+    });
+
+    it("covering it, you're in with the watch it's off", () => {
+      const r = myDays([{ ...toil, user_id: "jo", user_name: "Jo Bloggs", watch_unit: "Green", covering_user_id: ME }], ME, ["2026-11-24"], rota);
+      expect(r.get("2026-11-24")).toMatchObject({ state: "in", label: "TOIL cover for Jo Bloggs (Red)" });
+    });
+  });
+
   it("covers each day of a booking that runs over several days", () => {
     const r = myDays([book({ type: "training", start_date: "2026-11-20", end_date: "2026-11-22" })], ME, ["2026-11-20", "2026-11-21", "2026-11-22"], rota);
     expect([...r.keys()]).toEqual(["2026-11-20", "2026-11-22"]);

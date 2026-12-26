@@ -129,8 +129,13 @@ describe("TOIL cards", () => {
     expect(c.summary).toBe("TOIL for Evan Shaw: the whole day shift on Wed 30 Dec 2026, 10 hours, no cover");
     expect(c.payload).toEqual({
       type: "toil", start_date: "2026-12-30T00:00:00.000Z", end_date: "2026-12-30T00:00:00.000Z",
-      for_user_id: "u-evan", covering_user_id: undefined, covering_name: undefined, shift_day_night: "Day", toil_hours: 10, notes: undefined,
+      for_user_id: "u-evan", covering_user_id: undefined, covering_name: undefined, covering_watch: undefined, shift_day_night: "Day", toil_hours: 10, notes: undefined,
     });
+  });
+  it("off a shift with another watch, saying which and why they were in", () => {
+    const c = checkToilProposal({ date: "2026-12-28" }, { ...day, otherWatch: { watch: "Red", why: "orange day" } });
+    expect(c.summary).toBe("TOIL for Evan Shaw: the whole day shift with Red Watch (orange day) on Mon 28 Dec 2026, 10 hours, no cover");
+    expect(c.payload).toMatchObject({ covering_watch: "Red", shift_day_night: "Day", toil_hours: 10 });
   });
   it("part of a night, covered by someone at the station or from another one", () => {
     const night = { ...day, dayNight: "Night" as const };
