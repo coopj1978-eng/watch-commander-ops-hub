@@ -145,13 +145,23 @@ describe("TOIL cards", () => {
     expect(other.payload).toMatchObject({ covering_name: "Jo Bell" });
     expect(other.payload.covering_user_id).toBeUndefined();
   });
+  it("Sunday's day is 8 hours and Saturday's night 16", () => {
+    const sunday = checkToilProposal({ date: "2026-12-27" }, day);
+    expect(sunday.summary).toBe("TOIL for Evan Shaw: the whole day shift on Sun 27 Dec 2026, 8 hours, no cover");
+    expect(sunday.payload.toil_hours).toBe(8);
+    const saturday = checkToilProposal({ date: "2026-12-26" }, { ...day, dayNight: "Night" as const });
+    expect(saturday.summary).toBe("TOIL for Evan Shaw: the whole night shift on Sat 26 Dec 2026, 16 hours, no cover");
+    expect(saturday.payload.toil_hours).toBe(16);
+    expect(checkToilProposal({ date: "2026-12-26", hours: 14 }, { ...day, dayNight: "Night" as const }).summary).toContain("part of the night shift");
+    expect(() => checkToilProposal({ date: "2026-12-27", hours: 10 }, day)).toThrow(/day shift on Sun 27 Dec 2026 is 8 hours/);
+  });
   it("the person's own doesn't say who it's for", () => {
     expect(checkToilProposal({ date: "2026-12-30" }, { ...day, person: joe }).payload.for_user_id).toBeUndefined();
   });
   it("refuses hours that can't be right, a bad date, and covering yourself", () => {
     expect(() => checkToilProposal({ date: "2026-12-30", hours: 3 }, day)).toThrow(/4 hours or more/);
     expect(() => checkToilProposal({ date: "2026-12-30", hours: "ten" }, day)).toThrow(/4 hours or more/);
-    expect(() => checkToilProposal({ date: "2026-12-30", hours: 14 }, day)).toThrow(/day shift, which is 10 hours/);
+    expect(() => checkToilProposal({ date: "2026-12-30", hours: 14 }, day)).toThrow(/day shift on Wed 30 Dec 2026 is 10 hours/);
     expect(() => checkToilProposal({ date: "30/12/2026" }, day)).toThrow();
     expect(() => checkToilProposal({ date: "2029-12-30" }, day)).toThrow();
     expect(() => checkToilProposal({ date: "2026-12-30" }, { ...day, cover: evan })).toThrow(/their own shift/);

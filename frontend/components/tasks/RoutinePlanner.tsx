@@ -15,6 +15,8 @@ import { formatTaskLink, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { DAY_NAMES, RULE_OPTIONS, ruleLabel } from "@/lib/routineRules";
 import { RoutineHeader } from "@/components/tasks/RoutineHeader";
+import { shiftOnNow } from "@/lib/shiftRota";
+import { addDaysIso, shiftTimes, shiftTimesShort } from "~backend/lib/shiftHours";
 import type { TaskTemplate } from "~backend/task/types";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "./LineEditInput";
 import { LineMenu } from "./LineMenu";
@@ -37,9 +39,11 @@ const DAYS = [
   { key: "SU", short: "Sun", long: "Sunday" },
 ] as const;
 const SHIFTS = [
-  { key: "day", label: "Day", hours: "08:00–18:00", Icon: Sun },
-  { key: "night", label: "Night", hours: "18:00–08:00", Icon: Moon },
+  { key: "day", label: "Day", Icon: Sun },
+  { key: "night", label: "Night", Icon: Moon },
 ] as const;
+/** One of each weekday to read a shift's hours from (5 Jan 2026 is a Monday). */
+const dateOf = (day: string) => addDaysIso("2026-01-05", DAYS.findIndex((d) => d.key === day));
 
 interface PlanCard {
   /** The template id as a string, or a made-up key until the first save comes back. */
@@ -59,11 +63,8 @@ type OverState = { slot: string; card: string; idx: number | null } | null;
 
 /** The slot the watch on duty is working now: a night belongs to the day it started. */
 function currentSlot(now = new Date()): string {
-  const h = now.getHours();
-  const d = new Date(now);
-  if (h < 8) d.setDate(d.getDate() - 1);
-  const day = DAYS[(d.getDay() + 6) % 7].key;
-  return `${day}-${h >= 8 && h < 18 ? "day" : "night"}`;
+  const on = shiftOnNow(now);
+  return `${DAYS[(new Date(`${on.date}T12:00:00`).getDay() + 6) % 7].key}-${on.type}`;
 }
 
 const newKey = () => `new-${Math.random().toString(36).slice(2, 10)}`;
@@ -387,7 +388,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                       );
                     })}
                   </div>
-                  {SHIFTS.map((s) => cell(`${phoneDay}-${s.key}`, { title: <ShiftTitle shift={s} />, minHeight: 100 }))}
+                  {SHIFTS.map((s) => cell(`${phoneDay}-${s.key}`, { title: <ShiftTitle shift={s} day={phoneDay} />, minHeight: 100 }))}
                   {/* Wider than a phone, the header has this button already. */}
                   {isPhone && (
                     <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, flexShrink: 0, fontSize: 14 }}>
@@ -409,7 +410,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                   })}
                   {SHIFTS.map((s) => (
                     <Fragment key={s.key}>
-                      <div style={{ paddingTop: 12 }}><ShiftTitle shift={s} stacked /></div>
+                      <div style={{ paddingTop: 12 }}><ShiftTitle shift={s} /></div>
                       {DAYS.map((d) => cell(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90, compact: true }))}
                     </Fragment>
                   ))}
@@ -430,15 +431,21 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
   );
 }
 
-function ShiftTitle({ shift, stacked }: { shift: (typeof SHIFTS)[number]; stacked?: boolean }) {
-  const { Icon } = shift;
-  const k = shift.key === "day" ? "day" : "night";
+/** A shift and its hours: on one day, or down the side of the week with the day that's different under them. */
+function ShiftTitle({ shift, day }: { shift: (typeof SHIFTS)[number]; day?: string }) {
+  const { Icon, key: k } = shift;
+  const stacked = !day;
+  const usual = shiftTimes(dateOf("MO"), k);
+  const other = stacked ? DAYS.find((d) => shiftTimes(dateOf(d.key), k) !== usual) : undefined;
   return (
     <span style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "center", gap: stacked ? 4 : 8 }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 9px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: `var(--cal-${k}-bg)`, color: `var(--cal-${k}-fg)` }}>
         <Icon className="h-3.5 w-3.5" /> {shift.label}
       </span>
-      <span className="cal-mono" style={{ fontSize: 11, color: "var(--cal-muted)" }}>{shift.hours}</span>
+      <span className="cal-mono" style={{ fontSize: 11, color: "var(--cal-muted)" }}>
+        {day ? shiftTimes(dateOf(day), k) : usual}
+        {other && <><br />{other.short} {shiftTimesShort(dateOf(other.key), k)}</>}
+      </span>
     </span>
   );
 }

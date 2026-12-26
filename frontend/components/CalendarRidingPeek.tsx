@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { ArrowRight, Users, X } from "lucide-react";
 import type { crewing } from "@/client";
 import { usePanelKeys } from "@/lib/usePanelKeys";
+import { shiftTimes } from "~backend/lib/shiftHours";
 import { ridingLevel, ridingShortText, skillsUnknownText } from "./CalendarWidget";
 
 // Tap a shift's riding count on the calendar (Nov 2026): who's away and why,
@@ -62,7 +63,7 @@ export default function CalendarRidingPeek({
             <Users className="h-5 w-5" aria-hidden /> {shift.available} of {shift.total} available
           </h2>
           <p className="cal-mono" style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--cal-ink-2)" }}>
-            {dayLabel(shift.date)}, {night ? "18:00–08:00" : "08:00–18:00"}
+            {dayLabel(shift.date)}, {shiftTimes(shift.date, night ? "night" : "day")}
           </p>
         </div>
         <button

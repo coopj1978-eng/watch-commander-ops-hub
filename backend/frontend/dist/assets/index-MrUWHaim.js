@@ -33607,8 +33607,38 @@ function useTodaysAbsences(enabled = true, extra = false) {
     meta: { extra }
   });
 }
+const EVENING = 18;
+const isNight = (shift2) => shift2 === "night" || shift2 === "Night";
+function addDaysIso(date2, n) {
+  const [y, m, d] = date2.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+const weekday = (date2) => (/* @__PURE__ */ new Date(`${date2}T12:00:00Z`)).getUTCDay();
+const morningOf = (day2) => day2 === 0 ? 10 : 8;
+const dayStartsAt = (date2) => morningOf(weekday(date2));
+function shiftFromTo(date2, shift2) {
+  return isNight(shift2) ? { from: EVENING, to: morningOf((weekday(date2) + 1) % 7) } : { from: dayStartsAt(date2), to: EVENING };
+}
+function shiftLength(date2, shift2) {
+  const { from, to } = shiftFromTo(date2, shift2);
+  return isNight(shift2) ? 24 - from + to : to - from;
+}
+const two = (hour) => String(hour).padStart(2, "0");
+function shiftTimes(date2, shift2) {
+  const { from, to } = shiftFromTo(date2, shift2);
+  return `${two(from)}:00–${two(to)}:00`;
+}
+function shiftTimesShort(date2, shift2) {
+  const { from, to } = shiftFromTo(date2, shift2);
+  return `${two(from)}–${two(to)}`;
+}
+function shiftAtHour(date2, hour) {
+  if (hour < dayStartsAt(date2)) return { date: addDaysIso(date2, -1), type: "night" };
+  return { date: date2, type: hour < EVENING ? "day" : "night" };
+}
 const MEGA_CYCLE$1 = 70;
 const LEAVE_START$1 = 52;
+const TOUR = ["1st Day", "2nd Day", "1st Night", "2nd Night"];
 const REFERENCE_MONDAYS$1 = {
   Amber: "2026-02-09",
   Green: "2026-02-23",
@@ -33625,6 +33655,7 @@ function toDateOnly$1(iso2) {
   const [y, m, d] = iso2.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
+const isNightShift = (type) => type.endsWith("Night");
 function isoString(date2) {
   return [
     date2.getFullYear(),
@@ -33639,12 +33670,10 @@ function computeShiftForDate$1(date2, refMonday) {
   if (pos >= LEAVE_START$1) {
     return { date: dateStr, shiftType: "Annual Leave", isWorking: false, isLeave: true };
   }
-  const inRepeat = pos % 8;
-  if (inRepeat === 0) return { date: dateStr, shiftType: "1st Day", isWorking: true, isLeave: false, startTime: "08:00", endTime: "18:00" };
-  if (inRepeat === 1) return { date: dateStr, shiftType: "2nd Day", isWorking: true, isLeave: false, startTime: "08:00", endTime: "18:00" };
-  if (inRepeat === 2) return { date: dateStr, shiftType: "1st Night", isWorking: true, isLeave: false, startTime: "18:00", endTime: "08:00" };
-  if (inRepeat === 3) return { date: dateStr, shiftType: "2nd Night", isWorking: true, isLeave: false, startTime: "18:00", endTime: "08:00" };
-  return { date: dateStr, shiftType: "Rest", isWorking: false, isLeave: false };
+  const shiftType = TOUR[pos % 8];
+  if (!shiftType) return { date: dateStr, shiftType: "Rest", isWorking: false, isLeave: false };
+  const [startTime, endTime] = shiftTimes(dateStr, isNightShift(shiftType) ? "night" : "day").split("–");
+  return { date: dateStr, shiftType, isWorking: true, isLeave: false, startTime, endTime };
 }
 function getShiftForDate(watch, date2) {
   const refIso = REFERENCE_MONDAYS$1[watch];
@@ -33672,16 +33701,17 @@ function getShiftsForDateRange(watch, from, to) {
 function hasRotaConfig(watch) {
   return watch in REFERENCE_MONDAYS$1;
 }
+const shiftOnNow = (now = /* @__PURE__ */ new Date()) => shiftAtHour(isoString(now), now.getHours());
 function shiftStart(s) {
-  const [h, m] = (s.startTime ?? "08:00").split(":").map(Number);
   const d = toDateOnly$1(s.date);
-  d.setHours(h, m, 0, 0);
+  d.setHours(parseInt(s.startTime ?? "08"));
   return d;
 }
 function shiftEnd(s) {
-  const end = shiftStart(s);
-  end.setHours(end.getHours() + (s.startTime === "18:00" ? 14 : 10));
-  return end;
+  const d = toDateOnly$1(s.date);
+  if (isNightShift(s.shiftType)) d.setDate(d.getDate() + 1);
+  d.setHours(parseInt(s.endTime ?? "18"));
+  return d;
 }
 function describeStart(s, now) {
   const days = diffDays$1(toDateOnly$1(s.date), now);
@@ -33770,13 +33800,12 @@ function getNextShiftDate(watch) {
 function handoverShiftFor(watch, now = /* @__PURE__ */ new Date()) {
   var _a3;
   if (!hasRotaConfig(watch)) return null;
-  const iso2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const h = now.getHours();
-  let date2 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (h < 8 ? 1 : 0));
-  let type = h >= 8 && h < 18 ? "Day" : "Night";
+  const on = shiftOnNow(now);
+  let date2 = toDateOnly$1(on.date);
+  let type = on.type === "day" ? "Day" : "Night";
   for (let i = 0; i < 2 * 80; i++) {
     const s = (_a3 = getShiftForDate(watch, date2)) == null ? void 0 : _a3.shiftType;
-    if (type === "Day" ? s === "1st Day" || s === "2nd Day" : s === "1st Night" || s === "2nd Night") return { date: iso2(date2), type };
+    if (type === "Day" ? s === "1st Day" || s === "2nd Day" : s === "1st Night" || s === "2nd Night") return { date: isoString(date2), type };
     if (type === "Night") type = "Day";
     else {
       type = "Night";
@@ -36198,13 +36227,6 @@ function useNow(intervalMs = 3e4) {
   }, [intervalMs]);
   return now;
 }
-function shiftBounds(s) {
-  const [y, m, d] = s.date.split("-").map(Number);
-  const [h, min2] = (s.startTime ?? "08:00").split(":").map(Number);
-  const start = new Date(y, m - 1, d, h, min2);
-  const end = new Date(start.getTime() + (s.startTime === "18:00" ? 14 : 10) * 36e5);
-  return { start, end };
-}
 function formatSpan(ms) {
   const mins = Math.max(0, Math.round(ms / 6e4));
   const days = Math.floor(mins / 1440);
@@ -36221,14 +36243,16 @@ function initials$1(name) {
   return ((((_a3 = parts[0]) == null ? void 0 : _a3[0]) ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }
 function ShiftTimeline({ shift: shift2, now }) {
-  const { start, end } = shiftBounds(shift2);
+  const start = shiftStart(shift2);
+  const end = shiftEnd(shift2);
   const total = end.getTime() - start.getTime();
   const pct = Math.min(100, Math.max(0, (now.getTime() - start.getTime()) / total * 100));
-  const hours = total / 36e5;
-  const ticks = Array.from({ length: hours / 2 + 1 }, (_, i) => {
-    const t = new Date(start.getTime() + i * 2 * 36e5);
-    return { left: i * 2 * 100 / hours, label: hhmm$7(t).slice(0, 2) };
-  });
+  const times = [];
+  for (let t = start.getTime(); t < end.getTime(); t += 2 * 36e5) times.push(t);
+  const ticks = [...times, end.getTime()].map((t) => ({
+    left: (t - start.getTime()) / total * 100,
+    label: hhmm$7(new Date(t)).slice(0, 2)
+  }));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-2 rounded-full bg-white/10", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -36365,9 +36389,9 @@ function ShiftHero() {
   });
   const absencesQ = useTodaysAbsences(isManager);
   const shown = (status == null ? void 0 : status.current) ?? ((status == null ? void 0 : status.state) === "off" ? status.next : void 0);
-  const isNight = (shown == null ? void 0 : shown.startTime) === "18:00";
+  const isNight2 = (shown == null ? void 0 : shown.startTime) === "18:00";
   const state = (status == null ? void 0 : status.state) ?? "rest";
-  const accent = state === "on" ? isNight ? "#818cf8" : "#fbbf24" : state === "off" ? "#94a3b8" : state === "leave" ? "#34d399" : "#64748b";
+  const accent = state === "on" ? isNight2 ? "#818cf8" : "#fbbf24" : state === "off" ? "#94a3b8" : state === "leave" ? "#34d399" : "#64748b";
   const total = ((_a3 = statsQ.data) == null ? void 0 : _a3.total_watch_members) ?? 0;
   const memberIds = new Set(((_b3 = statsQ.data) == null ? void 0 : _b3.watch_member_ids) ?? []);
   const absent = [...latestAbsencePerPerson(((_c2 = absencesQ.data) == null ? void 0 : _c2.absences) ?? []).values()].filter(
@@ -36381,16 +36405,16 @@ function ShiftHero() {
   const myShiftsQ = useMyShifts();
   const myThisShift = crewShift ? (_e2 = myShiftsQ.data) == null ? void 0 : _e2.shifts.find((s) => s.date === crewShift.shiftDate && s.shift_type === crewShift.shiftType && s.watch.toLowerCase() === watch.toLowerCase()) : void 0;
   const myBooking = myThisShift && myThisShift.state !== "on" ? shiftTag(myThisShift) : null;
-  const StateIcon = state === "leave" ? TreePalm : state === "rest" ? BedDouble : isNight ? Moon : Sun;
+  const StateIcon = state === "leave" ? TreePalm : state === "rest" ? BedDouble : isNight2 ? Moon : Sun;
   const title = state === "on" || state === "off" ? (shown == null ? void 0 : shown.shiftType) ?? "Off now" : state === "leave" ? "Annual leave" : "Rest day";
   let countdown = null;
   if (state === "on" && (status == null ? void 0 : status.current)) {
-    countdown = `${formatSpan(shiftBounds(status.current).end.getTime() - now.getTime())} left`;
+    countdown = `${formatSpan(shiftEnd(status.current).getTime() - now.getTime())} left`;
   } else if (status == null ? void 0 : status.next) {
-    countdown = `starts in ${formatSpan(shiftBounds(status.next).start.getTime() - now.getTime())}`;
+    countdown = `starts in ${formatSpan(shiftStart(status.next).getTime() - now.getTime())}`;
   }
   const actions = (isManager ? MANAGER_ACTIONS : CREW_ACTIONS).filter((a) => canOpen(a.to));
-  const bounds = shown ? shiftBounds(shown) : null;
+  const bounds = shown ? { start: shiftStart(shown), end: shiftEnd(shown) } : null;
   const shiftWord = state === "on" ? "this shift" : "next shift";
   const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -40836,7 +40860,7 @@ function QuickDial() {
 const startOfDay$3 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 function dueDayDiff(due, now = /* @__PURE__ */ new Date()) {
   const diff = Math.round((startOfDay$3(due).getTime() - startOfDay$3(now).getTime()) / 864e5);
-  return diff === -1 && now.getHours() < 8 ? 0 : diff;
+  return diff === -1 && now.getHours() < dayStartsAt(localDay(now)) ? 0 : diff;
 }
 function isTaskOverdue(due, now = /* @__PURE__ */ new Date()) {
   return !!due && dueDayDiff(new Date(due), now) < 0;
@@ -46157,51 +46181,48 @@ function ukInstant$1(dateIso, hour) {
   const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
   return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
 }
-function addDaysIso$1(dateIso, n) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
 function watchOnShift(date2, type) {
   const [y, m, d] = date2.split("-").map(Number);
   const day2 = new Date(y, m - 1, d);
   for (const watch of WATCHES$9) {
     const s = getShiftForDate(watch, day2);
     if (!(s == null ? void 0 : s.isWorking)) continue;
-    const isNight = s.shiftType.endsWith("Night");
-    if (type === "night" === isNight) return { watch, label: s.shiftType };
+    const isNight2 = s.shiftType.endsWith("Night");
+    if (type === "night" === isNight2) return { watch, label: s.shiftType };
   }
   return null;
 }
 function stripShift(date2, type) {
   const on = watchOnShift(date2, type);
+  const { from, to } = shiftFromTo(date2, type);
   return {
     key: `${date2}-${type}`,
     date: date2,
     type,
     watch: (on == null ? void 0 : on.watch) ?? null,
     label: (on == null ? void 0 : on.label) ?? null,
-    start: type === "day" ? ukInstant$1(date2, 8) : ukInstant$1(date2, 18),
-    end: type === "day" ? ukInstant$1(date2, 18) : ukInstant$1(addDaysIso$1(date2, 1), 8)
+    start: ukInstant$1(date2, from),
+    end: ukInstant$1(type === "day" ? date2 : addDaysIso(date2, 1), to)
   };
 }
 const DAYS_AHEAD = 92;
 function shiftFromKey(key2, now) {
   const [, date2, type] = /^(\d{4}-\d{2}-\d{2})-(day|night)$/.exec(key2 ?? "") ?? [];
-  if (!date2 || addDaysIso$1(date2, 0) !== date2) return null;
+  if (!date2 || addDaysIso(date2, 0) !== date2) return null;
   const today = ukParts$1(now).date;
-  if (date2 < addDaysIso$1(today, -62) || date2 > addDaysIso$1(today, DAYS_AHEAD)) return null;
+  if (date2 < addDaysIso(today, -62) || date2 > addDaysIso(today, DAYS_AHEAD)) return null;
   return stripShift(date2, type);
 }
 function shiftAt(now) {
   const { date: date2, hour } = ukParts$1(now);
-  if (hour >= 8 && hour < 18) return stripShift(date2, "day");
-  return stripShift(hour < 8 ? addDaysIso$1(date2, -1) : date2, "night");
+  const on = shiftAtHour(date2, hour);
+  return stripShift(on.date, on.type);
 }
 function stripShifts(now, back = 3, ahead = 14) {
   const today = ukParts$1(now).date;
   const out = [];
   for (let i = -back; i <= ahead; i++) {
-    const date2 = addDaysIso$1(today, i);
+    const date2 = addDaysIso(today, i);
     out.push(stripShift(date2, "day"), stripShift(date2, "night"));
   }
   return out;
@@ -46225,8 +46246,8 @@ function shiftWhen(s, now) {
 function chipDay(date2, now) {
   const today = ukParts$1(now).date;
   if (date2 === today) return "Today";
-  if (date2 === addDaysIso$1(today, 1)) return "Tomorrow";
-  if (date2 === addDaysIso$1(today, -1)) return "Yesterday";
+  if (date2 === addDaysIso(today, 1)) return "Tomorrow";
+  if (date2 === addDaysIso(today, -1)) return "Yesterday";
   const [y, m, d] = date2.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", {
     weekday: "short",
@@ -46252,7 +46273,7 @@ function eventOnShift(e, s) {
   }
   return start < s.end && end > s.start;
 }
-const thirtyBefore = (expires) => addDaysIso$1(expires, -30);
+const thirtyBefore = (expires) => addDaysIso(expires, -30);
 function reminderFor(expires, today) {
   if (!expires || expires < today) return "";
   const day2 = thirtyBefore(expires);
@@ -46902,7 +46923,6 @@ function HoursInput({ value, onChange, min: min2, max: max2, className, ...props
   ] });
 }
 const isoDay$1 = (v) => typeof v === "string" ? v.slice(0, 10) : v.toISOString().slice(0, 10);
-const shiftHours$1 = (dayNight) => dayNight === "Night" ? 14 : 10;
 const hoursText = (h) => String(Math.round(h * 2) / 2);
 function monthName(month) {
   const [y, m] = month.split("-").map(Number);
@@ -47044,12 +47064,9 @@ function ukInstant(dateIso, hour) {
   const shownAsUtc = Date.UTC(+shown.date.slice(0, 4), +shown.date.slice(5, 7) - 1, +shown.date.slice(8, 10), shown.hour);
   return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
 }
-function addDaysIso(dateIso, n) {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
 function shiftSlot(date2, type) {
-  return type === "day" ? { date: date2, type, start: ukInstant(date2, 8), end: ukInstant(date2, 18) } : { date: date2, type, start: ukInstant(date2, 18), end: ukInstant(addDaysIso(date2, 1), 8) };
+  const { from, to } = shiftFromTo(date2, type);
+  return { date: date2, type, start: ukInstant(date2, from), end: ukInstant(type === "day" ? date2 : addDaysIso(date2, 1), to) };
 }
 function watchShiftOn(watch, dateIso) {
   const key2 = Object.keys(REFERENCE_MONDAYS).find((w2) => w2.toLowerCase() === watch.toLowerCase());
@@ -47279,7 +47296,7 @@ function NewRequestDialog({ open, onClose, onBack, initialType = "flexi", defaul
         Field$1,
         {
           label: type === "flexi" ? forOther ? "Shift off" : "Shift you want off" : "Shift to swap",
-          hint: (preview == null ? void 0 : preview.shift_type) && !preview.needs_day_night && /Day|Night/.test(preview.shift_type) ? `${preview.shift_type}, ${preview.day_night === "Night" ? "18:00 to 08:00" : "08:00 to 18:00"}` : void 0,
+          hint: (preview == null ? void 0 : preview.shift_type) && !preview.needs_day_night && /Day|Night/.test(preview.shift_type) ? `${preview.shift_type}, ${shiftTimes(date2, preview.day_night).replace("–", " to ")}` : void 0,
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: date2, onChange: (e) => setDate(e.target.value) })
         }
       ),
@@ -47361,7 +47378,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
   const [orangeShift, setOrangeShift] = reactExports.useState("Day");
   const [overtimeWatch, setOvertimeWatch] = reactExports.useState("");
   const [overtimeShift, setOvertimeShift] = reactExports.useState("Day");
-  const [overtimeHours, setOvertimeHours] = reactExports.useState(shiftHours$1("Day"));
+  const [overtimePicked, setOvertimePicked] = reactExports.useState(null);
   const [outboundShift, setOutboundShift] = reactExports.useState("Day");
   const [toilPicked, setToilPicked] = reactExports.useState(null);
   const [forAnother, setForAnother] = reactExports.useState(false);
@@ -47385,7 +47402,7 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
       setOrangeShift("Day");
       setOvertimeWatch("");
       setOvertimeShift("Day");
-      setOvertimeHours(shiftHours$1("Day"));
+      setOvertimePicked(null);
       setOutboundShift("Day");
       setToilPicked(null);
       setForAnother(false);
@@ -47511,10 +47528,15 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     deleteMutation.mutate(a.id, { onSuccess: () => onDone == null ? void 0 : onDone() });
   };
   const startEditing = (a) => {
+    const from = String(a.start_date).split("T")[0];
+    const picked = (hours) => {
+      const booked = Number(hours ?? 0);
+      return booked && booked !== shiftLength(from, a.shift_day_night ?? "Day") ? booked : null;
+    };
     setEditingId(a.id);
     setEditingAdj(a);
     setType(a.type);
-    setStartDate(String(a.start_date).split("T")[0]);
+    setStartDate(from);
     setEndDate(String(a.end_date).split("T")[0]);
     setNotes(a.notes ?? "");
     if (a.type === "h4h") {
@@ -47539,11 +47561,10 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     if (a.type === "overtime") {
       setOvertimeWatch(a.covering_watch ?? "");
       setOvertimeShift(a.shift_day_night ?? "Day");
-      setOvertimeHours(Number(a.overtime_hours ?? shiftHours$1(a.shift_day_night ?? "Day")));
+      setOvertimePicked(picked(a.overtime_hours));
     }
     if (a.type === "toil") {
-      const booked = Number(a.toil_hours ?? 0);
-      setToilPicked(booked && booked !== shiftHours$1(a.shift_day_night ?? "Day") ? booked : null);
+      setToilPicked(picked(a.toil_hours));
       if (a.covering_user_id) {
         setCoverMode("roster");
         setCoverUserId(a.covering_user_id);
@@ -47582,17 +47603,17 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     const dn = rotaDayNight(inboundWatch, startDate);
     if (dn) setInboundShift(dn);
   }, [open, startDate, inboundWatch, editingId, editAdjustment]);
-  const pickOvertimeShift = (s) => {
-    setOvertimeHours((h) => h === shiftHours$1(overtimeShift) ? shiftHours$1(s) : h);
-    setOvertimeShift(s);
-  };
   reactExports.useEffect(() => {
     if (!open || editingId || editAdjustment || type !== "overtime") return;
     const dn = rotaDayNight(overtimeWatch, startDate);
-    if (dn) pickOvertimeShift(dn);
+    if (dn) setOvertimeShift(dn);
   }, [open, startDate, overtimeWatch, editingId, editAdjustment, type]);
-  const toilMost = shiftHours$1(outboundShift) * Math.min(4, Math.max(1, daysBooked));
-  const toilHours = toilPicked === null ? shiftHours$1(outboundShift) : editingId ? toilPicked : Math.min(toilPicked, toilMost);
+  const overtimeWhole = shiftLength(startDate, overtimeShift);
+  const overtimeHours = overtimePicked ?? overtimeWhole;
+  const toilWhole = shiftLength(startDate, outboundShift);
+  const toilDays = Array.from({ length: Math.min(4, Math.max(1, daysBooked)) }, (_, i) => i ? addDaysIso(startDate, i) : startDate);
+  const toilMost = toilDays.reduce((sum, d) => sum + shiftLength(d, outboundShift), 0);
+  const toilHours = toilPicked === null ? toilWhole : editingId ? toilPicked : Math.min(toilPicked, toilMost);
   const toilYear = (/* @__PURE__ */ new Date()).getFullYear();
   const toilQ = useQuery({
     queryKey: ["toil-balance", subjectId, toilYear],
@@ -47733,14 +47754,14 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
             {
               label: "TOIL hours",
               error: editingAdj && toilHours < TOIL_MIN_HOURS && toilHours === Number(editingAdj.toil_hours) ? `TOIL has to be ${TOIL_MIN_HOURS} hours or more.` : void 0,
-              hint: `A whole ${outboundShift.toLowerCase()} shift is ${shiftHours$1(outboundShift)} hours, and ${TOIL_MIN_HOURS} is the least you can take.`,
+              hint: `The whole ${outboundShift.toLowerCase()} shift is ${toilWhole} hours, and ${TOIL_MIN_HOURS} is the least you can take.`,
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(
                 HoursMinutesInput,
                 {
                   min: TOIL_MIN_HOURS,
                   max: Math.max(toilMost, toilHours),
                   value: toilHours,
-                  onChange: (h) => setToilPicked(h === shiftHours$1(outboundShift) ? null : h)
+                  onChange: (h) => setToilPicked(h === toilWhole ? null : h)
                 }
               )
             }
@@ -47805,8 +47826,8 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
                 w2 === userWatch ? " (own watch)" : ""
               ] }, w2)) })
             ] }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { group: true, label: "Shift", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { value: overtimeShift, onChange: pickOvertimeShift, options: DAY_NIGHT }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Hours worked", hint: `A whole ${overtimeShift.toLowerCase()} shift is ${shiftHours$1(overtimeShift)} hours. Half hours are fine.`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursInput, { min: 0.5, max: 24, value: overtimeHours, onChange: setOvertimeHours }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { group: true, label: "Shift", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { value: overtimeShift, onChange: setOvertimeShift, options: DAY_NIGHT }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Hours worked", hint: `The whole ${overtimeShift.toLowerCase()} shift is ${overtimeWhole} hours. Half hours are fine.`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(HoursInput, { min: 0.5, max: 24, value: overtimeHours, onChange: (h) => setOvertimePicked(h === overtimeWhole ? null : h) }) }),
             didntLoad(overtimeQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: `The overtime already logged for ${monthName(overtimeMonth)}`, of: overtimeQ, className: "text-[13px]" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(Note, { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium text-foreground", children: [
                 overtimeQ.data ? hoursText(overtimeSoFar + (overtimeHours || 0)) : "…",
@@ -50362,19 +50383,19 @@ const MyDaysContext = reactExports.createContext(null);
 const useMyDays = () => reactExports.useContext(MyDaysContext);
 const MyDayOpenContext = reactExports.createContext(null);
 const myKind = (m) => (m == null ? void 0 : m.state) !== "in" ? null : m.shift === "Night" ? "night" : m.shift === "Day" ? "day" : null;
-function myDayText(m) {
+function myDayText(m, day2) {
   if (m.state === "off") return `You're off: ${m.label}`;
   if (m.state === "asked") return `${m.label} asked for, waiting`;
-  const when2 = m.shift === "Day" ? ", Day 08–18" : m.shift === "Night" ? ", Night 18–08" : "";
+  const when2 = m.shift ? `, ${m.shift} ${shiftTimesShort(isoDate(day2), m.shift)}` : "";
   if (m.state === "maybe") return `${m.label}, might be called in${when2}`;
   if (m.state === "note") return m.tone === "purple" ? `${m.label}, may be sent elsewhere` : m.label;
   return `You're in: ${m.label}${when2}`;
 }
 const orangeTone = (m) => (m == null ? void 0 : m.tone) === "orange" || (m == null ? void 0 : m.tone) === "maybe" ? m.tone : null;
-function MyDayPill({ note: note2, small }) {
+function MyDayPill({ note: note2, day: day2, small }) {
   const open = reactExports.useContext(MyDayOpenContext);
   if (!note2) return null;
-  const words2 = myDayText(note2);
+  const words2 = myDayText(note2, day2);
   const mine = small ? /^You're (in|off)(: .+)$/.exec(words2) : null;
   const text2 = !mine ? words2 : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "@max-[7.5rem]/day:hidden", children: [
@@ -50790,8 +50811,9 @@ function DayColumn({
   const kind = shiftKind(getShiftsForDay(shiftSchedule, day2, userWatch)[0]);
   const prevNight = shiftKind(getShiftsForDay(shiftSchedule, addDays(day2, -1), userWatch)[0]) === "night";
   const shades = [];
-  if (prevNight) shades.push({ k: "night", from: 0, to: 8 });
-  if (kind === "day") shades.push({ k: "day", from: 8, to: 18 });
+  const morning = dayStartsAt(isoDate(day2));
+  if (prevNight) shades.push({ k: "night", from: 0, to: morning });
+  if (kind === "day") shades.push({ k: "day", from: morning, to: 18 });
   if (kind === "night") shades.push({ k: "night", from: 18, to: 24 });
   if (kind === "leave") shades.push({ k: "leave", from: 0, to: 24 });
   const placed = layoutDay(items, day2);
@@ -50915,7 +50937,7 @@ function ShiftLine({ day: day2, shift: shift2, note: note2, sayRest }) {
       "–",
       shift2.endTime
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(MyDayPill, { note: note2 }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(MyDayPill, { note: note2, day: day2 }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(RidingCount, { day: day2, className: "cal-focus tap" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(RidingNote, { day: day2 })
   ] });
@@ -51170,7 +51192,7 @@ function MonthView({
                 }
               )
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(MyDayPill, { note: note2, small: true }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(MyDayPill, { note: note2, day: day2, small: true }),
             visible.map((it) => /* @__PURE__ */ jsxRuntimeExports.jsx(EventPill, { item: it, showTime: true, onClick: (e) => onEventClick == null ? void 0 : onEventClick(it, anchorOf(e)), style: { height: 22, fontSize: 11.5 } }, `${it.type}-${it.id}`)),
             more > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "button",
@@ -51333,8 +51355,8 @@ function YearView({
                     type: "button",
                     onClick: () => onDayClick(day2),
                     className: "cal-focus cal-mono",
-                    "aria-label": `${day2.getDate()} ${MONTH_NAMES[mi]}${k ? `, ${k === "leave" ? "leave" : `${k} shift`}` : ""}${(note2 == null ? void 0 : note2.tone) ? `, ${myDayText(note2)}` : ""}${shortWord(ridingFor(riding, day2))}${hasItems ? ", something on" : ""}`,
-                    title: (note2 == null ? void 0 : note2.tone) ? myDayText(note2) : void 0,
+                    "aria-label": `${day2.getDate()} ${MONTH_NAMES[mi]}${k ? `, ${k === "leave" ? "leave" : `${k} shift`}` : ""}${(note2 == null ? void 0 : note2.tone) ? `, ${myDayText(note2, day2)}` : ""}${shortWord(ridingFor(riding, day2))}${hasItems ? ", something on" : ""}`,
+                    title: (note2 == null ? void 0 : note2.tone) ? myDayText(note2, day2) : void 0,
                     style: {
                       position: "relative",
                       height: 26,
@@ -51578,7 +51600,7 @@ function MobileMonth({
           type: "button",
           onClick: () => onDaySelect(day2),
           className: "cal-focus",
-          "aria-label": `${day2.getDate()} ${MONTH_NAMES[day2.getMonth()]}${watchK ? `, ${watchK} shift` : ""}${note2 ? `, ${myDayText(note2)}` : ""}${shortWord(ridingFor(riding, day2))}${dots.length ? `, ${dots.length} calendar${dots.length > 1 ? "s" : ""} with events` : ""}`,
+          "aria-label": `${day2.getDate()} ${MONTH_NAMES[day2.getMonth()]}${watchK ? `, ${watchK} shift` : ""}${note2 ? `, ${myDayText(note2, day2)}` : ""}${shortWord(ridingFor(riding, day2))}${dots.length ? `, ${dots.length} calendar${dots.length > 1 ? "s" : ""} with events` : ""}`,
           style: {
             position: "relative",
             height: 50,
@@ -51935,6 +51957,7 @@ function CalendarWidget({
   ] }) }) }) });
 }
 const WATCHES$6 = ["Red", "White", "Green", "Blue", "Amber"];
+const MON = "2026-01-05", SAT = "2026-01-10", SUN = "2026-01-11";
 const CALENDAR_LAYERS = [
   { key: "personal", label: "My calendar", sub: "Only you, plus your shifts and bookings", dot: "var(--cal-personal-dot)" },
   { key: "watch", label: "Watch calendar", sub: "", dot: "var(--cal-watch-dot)" },
@@ -52066,14 +52089,22 @@ function CalendarFilters({
       watchShown && visible.has("shifts") && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-1.5 px-2 pb-1.5 pt-1 text-[11px] font-medium", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-full px-2 py-0.5", style: { background: "var(--cal-day-bg)", color: "var(--cal-day-fg)" }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "h-3 w-3" }),
-          " Day 08–18"
+          " Day ",
+          shiftTimesShort(MON, "day")
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-full px-2 py-0.5", style: { background: "var(--cal-night-bg)", color: "var(--cal-night-fg)" }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Moon, { className: "h-3 w-3" }),
-          " Night 18–08"
+          " Night ",
+          shiftTimesShort(MON, "night")
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full px-2 py-0.5", style: { background: "var(--cal-leave-bg)", color: "var(--cal-leave-fg)" }, children: "Leave" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full border border-dashed px-2 py-0.5 text-muted-foreground", children: "Rest" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full border border-dashed px-2 py-0.5 text-muted-foreground", children: "Rest" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "w-full font-normal text-muted-foreground", children: [
+          "Sunday day ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: shiftTimesShort(SUN, "day") }),
+          ", Saturday night ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: shiftTimesShort(SAT, "night") })
+        ] })
       ] })
     ] })
   ] });
@@ -52216,7 +52247,7 @@ const calendars = (watch) => [
   { value: "station", label: /* @__PURE__ */ jsxRuntimeExports.jsx(DotLabel, { color: "var(--cal-station-dot)", children: "Station" }) }
 ];
 const whoSees = (calendar2, watch, isNew) => calendar2 === "personal" ? "Only you see it." : calendar2 === "watch" ? `Everyone on ${watch ? `${watch} Watch` : "the watch"} sees it${isNew ? ", and it goes on their task board" : ""}.` : `Everyone at the station sees it${isNew ? ", and it goes on the task board of the watch on duty then" : ""}.`;
-const dateOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dateOf$1 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const timeOf = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 const at = (date2, time2) => /* @__PURE__ */ new Date(`${date2}T${time2}:00`);
 const fmtDay = (d) => format(new Date(d), "EEE d MMM yyyy");
@@ -52240,9 +52271,9 @@ function Form({ writing, watchName, busy, onSubmit, onDelete, onStrike, onReinst
   const event = writing.event;
   const [was] = reactExports.useState(() => event ? { start: new Date(event.start_time), end: new Date(event.end_time) } : newTimes(writing.date));
   const [title, setTitle] = reactExports.useState((event == null ? void 0 : event.title) ?? "");
-  const [startDate, setStartDate] = reactExports.useState(dateOf(was.start));
+  const [startDate, setStartDate] = reactExports.useState(dateOf$1(was.start));
   const [startTime, setStartTime] = reactExports.useState(timeOf(was.start));
-  const [endDate, setEndDate] = reactExports.useState(dateOf(was.end));
+  const [endDate, setEndDate] = reactExports.useState(dateOf$1(was.end));
   const [endTime, setEndTime] = reactExports.useState(timeOf(was.end));
   const [allDay, setAllDay] = reactExports.useState((event == null ? void 0 : event.all_day) ?? false);
   const [calendar2, setCalendar] = reactExports.useState((event == null ? void 0 : event.calendar_visibility) ?? writing.calendar);
@@ -52264,12 +52295,12 @@ function Form({ writing, watchName, busy, onSubmit, onDelete, onStrike, onReinst
     const start = at(date2, time2);
     if (at(endDate, endTime) <= start) {
       const end = new Date(start.getTime() + 36e5);
-      setEndDate(dateOf(end));
+      setEndDate(dateOf$1(end));
       setEndTime(timeOf(end));
     }
   };
   const backwards = allDay ? endDate < startDate : at(endDate, endTime) < at(startDate, startTime);
-  const moved = !!event && dateOf(was.start) !== startDate;
+  const moved = !!event && dateOf$1(was.start) !== startDate;
   const ready = !!title.trim() && !!startDate && !!endDate && !backwards;
   const sent = reactExports.useRef(false);
   reactExports.useEffect(() => {
@@ -52605,7 +52636,7 @@ function CalendarRidingPeek({
         /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "cal-mono", style: { margin: "6px 0 0", fontSize: 12.5, color: "var(--cal-ink-2)" }, children: [
           dayLabel(shift2.date),
           ", ",
-          night ? "18:00–08:00" : "08:00–18:00"
+          shiftTimes(shift2.date, night ? "night" : "day")
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -52761,11 +52792,11 @@ function CalendarDayPeek({
       /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { style: list2, children: [
         note2 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: onOpenBooking && (note2.bookingId != null || note2.rosterId != null) ? /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOpenBooking, className: "cal-focus tc-check", style: rowBtn, title: note2.state === "maybe" ? "Open to confirm or change it" : "Open the booking to change or delete it", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", boxSizing: "border-box", ...note2.tone === "maybe" ? { background: "var(--cal-maybe-bg)", border: "1px dashed var(--cal-orange-dot)" } : { background: note2.tone ? `var(--cal-${note2.tone}-dot)` : "var(--cal-personal-dot)" } } }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600 }, children: myDayText(note2) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600 }, children: myDayText(note2, date2) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0", style: { color: "var(--cal-muted)" } })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { style: { ...rowBtn, margin: 0, cursor: "default" }, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: 10, height: 10, borderRadius: 3, flex: "none", background: "var(--cal-personal-dot)" } }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600 }, children: myDayText(note2) })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600 }, children: myDayText(note2, date2) })
         ] }) }),
         items.map((it) => {
           const cancelled = !!(it.type === "event" || it.type === "training" ? it.data.cancelled_at : null);
@@ -53153,7 +53184,6 @@ function kindMeaning(kind, confirmed) {
       return "A flexi payback shift.";
   }
 }
-const shiftHours = (dn) => dn === "Day" ? "Day 08–18" : dn === "Night" ? "Night 18–08" : "";
 function withRosterDays(base, days, me) {
   const out = new Map(base);
   for (const d of days) {
@@ -53258,7 +53288,7 @@ function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: [!own && day2.user_name, niceDay(day2.day), day2.day_night && shiftHours(day2.day_night)].filter(Boolean).join(", ") })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: [!own && day2.user_name, niceDay(day2.day), day2.day_night && `${day2.day_night} ${shiftTimesShort(day2.day, day2.day_night)}`].filter(Boolean).join(", ") })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm", children: [
       own ? kindMeaning(day2.kind, day2.confirmed) : kindMeaning(day2.kind, day2.confirmed).replace(/^You're/, "They're").replace(/\byou\b/g, "they"),
@@ -58115,7 +58145,7 @@ function LineLinkButton({ label, url, onClick, size: size2 = 22 }) {
 }
 function overBy(due, at2) {
   const d = new Date(due);
-  return isWholeDay(d) ? ukInstant$1(addDaysIso$1(ukParts$1(d).date, 1), 0).getTime() <= at2 : d.getTime() < at2;
+  return isWholeDay(d) ? ukInstant$1(addDaysIso(ukParts$1(d).date, 1), 0).getTime() <= at2 : d.getTime() < at2;
 }
 function carriedOver(due, shiftStart2, now = /* @__PURE__ */ new Date()) {
   return !!due && !!shiftStart2 && overBy(due, Math.min(new Date(shiftStart2).getTime(), now.getTime()));
@@ -58205,7 +58235,7 @@ function entryWhen(e, shift2) {
   const to = ukParts$1(end).date;
   const times = end > s ? `${hhmm$3(s)}–${hhmm$3(end)}` : hhmm$3(s);
   if (from === to) return from === shift2.date ? times : `${day$2(s)}, ${times}`;
-  if (from === shift2.date && to === addDaysIso$1(from, 1)) return times;
+  if (from === shift2.date && to === addDaysIso(from, 1)) return times;
   return `${day$2(s)} ${hhmm$3(s)} – ${day$2(end)} ${hhmm$3(end)}`;
 }
 function calendarName(e, watch) {
@@ -62641,15 +62671,13 @@ const DAYS$1 = [
   { key: "SU", short: "Sun", long: "Sunday" }
 ];
 const SHIFTS = [
-  { key: "day", label: "Day", hours: "08:00–18:00", Icon: Sun },
-  { key: "night", label: "Night", hours: "18:00–08:00", Icon: Moon }
+  { key: "day", label: "Day", Icon: Sun },
+  { key: "night", label: "Night", Icon: Moon }
 ];
+const dateOf = (day2) => addDaysIso("2026-01-05", DAYS$1.findIndex((d) => d.key === day2));
 function currentSlot(now = /* @__PURE__ */ new Date()) {
-  const h = now.getHours();
-  const d = new Date(now);
-  if (h < 8) d.setDate(d.getDate() - 1);
-  const day2 = DAYS$1[(d.getDay() + 6) % 7].key;
-  return `${day2}-${h >= 8 && h < 18 ? "day" : "night"}`;
+  const on = shiftOnNow(now);
+  return `${DAYS$1[((/* @__PURE__ */ new Date(`${on.date}T12:00:00`)).getDay() + 6) % 7].key}-${on.type}`;
 }
 const newKey = () => `new-${Math.random().toString(36).slice(2, 10)}`;
 function defaultName(slot, existing) {
@@ -62951,7 +62979,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
                     d.key
                   );
                 }) }),
-                SHIFTS.map((s) => cell2(`${phoneDay}-${s.key}`, { title: /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTitle, { shift: s }), minHeight: 100 })),
+                SHIFTS.map((s) => cell2(`${phoneDay}-${s.key}`, { title: /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTitle, { shift: s, day: phoneDay }), minHeight: 100 })),
                 isPhone && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOpenOtherChecks, className: "cal-btn", style: { height: 48, flexShrink: 0, fontSize: 14 }, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Repeat, { className: "h-4 w-4" }),
                   " Other checks",
@@ -62967,7 +62995,7 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
                   ] }, d.key);
                 }),
                 SHIFTS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { paddingTop: 12 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTitle, { shift: s, stacked: true }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { paddingTop: 12 }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftTitle, { shift: s }) }),
                   DAYS$1.map((d) => cell2(`${d.key}-${s.key}`, { minHeight: s.key === "day" ? 160 : 90, compact: true }))
                 ] }, s.key))
               ] }),
@@ -62980,16 +63008,26 @@ function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }) {
     document.body
   );
 }
-function ShiftTitle({ shift: shift2, stacked }) {
-  const { Icon: Icon2 } = shift2;
-  const k = shift2.key === "day" ? "day" : "night";
+function ShiftTitle({ shift: shift2, day: day2 }) {
+  const { Icon: Icon2, key: k } = shift2;
+  const stacked = !day2;
+  const usual = shiftTimes(dateOf("MO"), k);
+  const other = stacked ? DAYS$1.find((d) => shiftTimes(dateOf(d.key), k) !== usual) : void 0;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "center", gap: stacked ? 4 : 8 }, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 9px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: `var(--cal-${k}-bg)`, color: `var(--cal-${k}-fg)` }, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3.5 w-3.5" }),
       " ",
       shift2.label
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "cal-mono", style: { fontSize: 11, color: "var(--cal-muted)" }, children: shift2.hours })
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "cal-mono", style: { fontSize: 11, color: "var(--cal-muted)" }, children: [
+      day2 ? shiftTimes(dateOf(day2), k) : usual,
+      other && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("br", {}),
+        other.short,
+        " ",
+        shiftTimesShort(dateOf(other.key), k)
+      ] })
+    ] })
   ] });
 }
 function SlotCell(p) {
@@ -64560,7 +64598,7 @@ function Tasks() {
     queryFn: () => backendClient.task.shiftBoard({ watch: boardView === "mine" ? user2 == null ? void 0 : user2.watch_unit : void 0 }),
     enabled: !!user2,
     refetchInterval: 6e4
-    // rolls over at 08:00 and 18:00
+    // rolls over when the shift does
   });
   const shiftData = shiftQ.data;
   const shift2 = shiftData == null ? void 0 : shiftData.shift;
@@ -73235,8 +73273,7 @@ const ANSWER_LOOK = {
 const TEXT = { OK: "text-success", Defective: "text-warning", Missing: "text-destructive" };
 const ASK = { Defective: "What's wrong? (optional)", Missing: "Where is it? (optional)" };
 function shiftNow(watch) {
-  const h = (/* @__PURE__ */ new Date()).getHours();
-  return currentDayNight(watch) ?? (h >= 8 && h < 18 ? "Day" : "Night");
+  return currentDayNight(watch) ?? (shiftOnNow().type === "day" ? "Day" : "Night");
 }
 function CheckForm({ open, onOpenChange, applianceId, applianceName }) {
   const confirm = useConfirm();
@@ -74856,7 +74893,7 @@ function QuickAssignTasks() {
     setSelectedFFs(/* @__PURE__ */ new Set());
   };
   const spaced = formData.stagger_days > 0;
-  const lastDue = spaced && selectedFFs.size > 1 && formData.start_date ? addDaysIso$1(formData.start_date, formData.stagger_days * (selectedFFs.size - 1)) : null;
+  const lastDue = spaced && selectedFFs.size > 1 && formData.start_date ? addDaysIso(formData.start_date, formData.stagger_days * (selectedFFs.size - 1)) : null;
   const gapHint = !spaced ? "0 makes them all due on the same day." : `In the order you pick them.${lastDue ? ` The last one's due ${format(/* @__PURE__ */ new Date(`${lastDue}T12:00:00`), "EEE d MMM")}.` : ""}`;
   const crewQ = useMyCrew();
   const users = crewQ.data;
@@ -75342,7 +75379,7 @@ function ShiftNavigator({
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block truncate text-[11px] text-muted-foreground print:text-sm", children: [
                 watch,
                 " Watch, ",
-                night ? "18:00–08:00" : "08:00–18:00"
+                shiftTimes(date2, night ? "night" : "day")
               ] })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "ml-1 hidden h-4 w-4 shrink-0 text-muted-foreground sm:block print:hidden" })
@@ -75760,21 +75797,11 @@ const APPLIANCE_LABELS = {
   detached: "Detached / Other"
 };
 const PLACE_TAG = "shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground";
-function currentShiftDate() {
-  const now = /* @__PURE__ */ new Date();
-  if (now.getHours() < 8) {
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    return yesterday.toISOString().split("T")[0];
-  }
-  return now.toISOString().split("T")[0];
-}
 function getSmartDefaults(watchName) {
   const live = crewingBoardShiftFor(watchName);
   if (live) return { shiftDate: live.shiftDate, shiftType: live.shiftType };
-  const shiftDate = currentShiftDate();
-  const h = (/* @__PURE__ */ new Date()).getHours();
-  const clockFallback = h >= 8 && h < 18 ? "2nd Day" : "2nd Night";
+  const { date: shiftDate, type } = shiftOnNow();
+  const clockFallback = type === "day" ? "2nd Day" : "2nd Night";
   if (watchName && hasRotaConfig(watchName)) {
     const operativeDate = /* @__PURE__ */ new Date(shiftDate + "T12:00:00");
     const rotaShifts = getShiftsForDateRange(watchName, operativeDate, operativeDate);
@@ -76903,8 +76930,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       boardSet: entries.length > 0,
       mine,
       ownWatch: watch.toLowerCase() === ((user2 == null ? void 0 : user2.watch_unit) ?? "").toLowerCase(),
-      // Days start at 08:00, nights at 18:00.
-      started: Date.now() >= (/* @__PURE__ */ new Date(`${shiftDate}T${shiftType.includes("Night") ? "18" : "08"}:00:00`)).getTime()
+      started: Date.now() >= (/* @__PURE__ */ new Date(`${shiftDate}T${shiftTimes(shiftDate, shiftType.includes("Night") ? "night" : "day").slice(0, 5)}:00`)).getTime()
     });
   }, [canEdit, me, boardIn, entries, myShifts.data, shiftDate, shiftType, watch, user2 == null ? void 0 : user2.watch_unit]);
   const sickIds = (_d2 = sickOnQ.data) == null ? void 0 : _d2.ids;
@@ -77350,7 +77376,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
         const opening = crewingBoardShiftFor(watch);
         const running = opening == null ? void 0 : opening.running;
         if (!running) return null;
-        const tonight = running.shiftType.includes("Night");
+        const until = shiftTimes(running.shiftDate, running.shiftType.includes("Night") ? "night" : "day").slice(6);
         const strip = "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm print:hidden";
         if (opening.shiftDate === shiftDate && opening.shiftType === shiftType) {
           return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: strip, children: [
@@ -77358,25 +77384,30 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: "This is your next shift's board." }),
               " ",
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
-                tonight ? "Tonight's" : "Today's",
-                " ",
+                "The ",
                 running.shiftType,
-                " is still on duty."
+                " is on duty until ",
+                until,
+                "."
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", className: "h-9", onClick: () => {
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "outline", size: "sm", className: "h-9", onClick: () => {
               setShiftDate(running.shiftDate);
               setShiftType(running.shiftType);
               setActiveSlotId(null);
-            }, children: tonight ? "Tonight's board" : "Today's board" })
+            }, children: [
+              running.shiftType,
+              "'s board"
+            ] })
           ] });
         }
         if (running.shiftDate !== shiftDate || running.shiftType !== shiftType) return null;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "status", className: strip, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold", children: [
-              tonight ? "Tonight's" : "Today's",
-              " board."
+              "On duty until ",
+              until,
+              "."
             ] }),
             " ",
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-muted-foreground", children: [
@@ -77772,11 +77803,11 @@ function refreshHandovers(queryClient2) {
 const shiftWords = (h, day2 = "EEE d MMM") => `${format(parseISO(h.shift_date), day2)}, ${h.shift_type.toLowerCase()} shift`;
 function shiftToHandOver(watch) {
   const rota = watch ? handoverShiftFor(watch) : null;
-  const hour = (/* @__PURE__ */ new Date()).getHours();
+  const on = shiftOnNow();
   return {
     watch: watch ?? "",
-    shift_type: (rota == null ? void 0 : rota.type) ?? (hour >= 8 && hour < 18 ? "Day" : "Night"),
-    shift_date: (rota == null ? void 0 : rota.date) ?? localTodayIso()
+    shift_type: (rota == null ? void 0 : rota.type) ?? (on.type === "day" ? "Day" : "Night"),
+    shift_date: (rota == null ? void 0 : rota.date) ?? on.date
   };
 }
 function HandoverDialog({ writing, onClose }) {
@@ -78332,7 +78363,7 @@ function Handover() {
   ] });
 }
 const COMPETENCIES = ["BA", "PRPS", "Driver LGV", "Driver ERD", "First Aid", "Water", "HAZMAT", "RTC"];
-const MAX_HOURS = 14;
+const MAX_HOURS = 16;
 function LogTrainingDialog({ session, onClose }) {
   const [shown, setShown] = reactExports.useState(session);
   if (session && session !== shown) setShown(session);

@@ -1,9 +1,15 @@
 /**
  * shiftRota.ts — 5WDS backend rota engine (ported from frontend lib)
  *
- * Pattern: 2 Day (08:00–18:00) → 2 Night (18:00–08:00) → 4 Rest → 18 Annual Leave
+ * Pattern: 2 Day → 2 Night → 4 Rest → 18 Annual Leave
  * Mega-cycle = 70 days. Verified against SFRS 5WDS 2026 Calendar.
+ *
+ * Days are 08:00–18:00 and nights 18:00–08:00, but not at the weekend: the
+ * hours are in lib/shiftHours.
  */
+import { addDaysIso, shiftAtHour, shiftFromTo } from "./shiftHours";
+
+export { addDaysIso };
 
 const MEGA_CYCLE  = 70;
 const LEAVE_START = 52;
@@ -46,11 +52,8 @@ function computeShiftForDate(date: Date, refMonday: Date): ShiftType {
 }
 
 /**
- * Given a datetime, returns which watch is on shift at that moment.
- *
- * Day shift  : 08:00–17:59 → looks up 1st Day / 2nd Day on that calendar date
- * Night shift: 18:00–07:59 → looks up 1st Night / 2nd Night
- *   - If hour < 8 the shift started the *previous* calendar day
+ * Given a datetime, returns which watch is on shift at that moment. In the
+ * small hours that's the night that started the day before.
  *
  * Returns null if no watch matches (e.g. all on rest/leave).
  */
@@ -99,26 +102,20 @@ export function ukInstant(dateIso: string, hour: number): Date {
   return new Date(guess.getTime() - (shownAsUtc - guess.getTime()));
 }
 
-export function addDaysIso(dateIso: string, n: number): string {
-  const [y, m, d] = dateIso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-
 export type SlotType = "day" | "night";
 export interface ShiftSlot { date: string; type: SlotType; start: Date; end: Date }
 
-/** The day (08–18) or night (18–08 next day) shift starting on a date, in UK time. */
+/** The day or night shift starting on a date (a night ends the next morning), in UK time. */
 export function shiftSlot(date: string, type: SlotType): ShiftSlot {
-  return type === "day"
-    ? { date, type, start: ukInstant(date, 8), end: ukInstant(date, 18) }
-    : { date, type, start: ukInstant(date, 18), end: ukInstant(addDaysIso(date, 1), 8) };
+  const { from, to } = shiftFromTo(date, type);
+  return { date, type, start: ukInstant(date, from), end: ukInstant(type === "day" ? date : addDaysIso(date, 1), to) };
 }
 
-/** The shift running at `now`: day 08:00–18:00, or night 18:00–08:00 (dated the day it started). */
+/** The shift running at `now`. A night is dated the day it started. */
 export function slotAt(now: Date = new Date()): ShiftSlot {
   const { date, hour } = ukParts(now);
-  if (hour >= 8 && hour < 18) return shiftSlot(date, "day");
-  return shiftSlot(hour < 8 ? addDaysIso(date, -1) : date, "night");
+  const on = shiftAtHour(date, hour);
+  return shiftSlot(on.date, on.type);
 }
 
 /** A watch's rota entry for a date ("1st Day", "Rest"…), or null for an unknown watch. */
@@ -141,13 +138,13 @@ export function watchForSlot(slot: ShiftSlot): { watch: string; label: ShiftType
 }
 
 /**
- * When the tour a rota entry belongs to ends: 08:00 after its 2nd Night.
- * Null for a rest day or leave. E.g. a 1st Day on the 6th ends at 08:00 on the 10th.
+ * When the tour a rota entry belongs to ends: the morning after its 2nd Night.
+ * Null for a rest day or leave. E.g. a 1st Day on the 6th ends on the morning of the 10th.
  */
 export function tourEnd(date: string, label: ShiftType): Date | null {
   const tour: ShiftType[] = ["1st Day", "2nd Day", "1st Night", "2nd Night"];
   const i = tour.indexOf(label);
-  return i < 0 ? null : ukInstant(addDaysIso(date, tour.length - i), 8);
+  return i < 0 ? null : shiftSlot(addDaysIso(date, tour.length - 1 - i), "night").end;
 }
 
 /** The slot a watch is working now, or its next one (past rest days and leave). */

@@ -2001,7 +2001,7 @@ export namespace crewing {
 
     /** One of your own next shifts (backend lib/myShifts.ts). */
     export interface MyShift {
-        /** YYYY-MM-DD the shift starts (a night runs to 08:00 the next day). */
+        /** YYYY-MM-DD the shift starts (a night runs into the next morning). */
         date: string
         /** "1st Day"…"2nd Night" on the watch you're working, or "Day"/"Night" when that watch's rota doesn't say. */
         "shift_type": string

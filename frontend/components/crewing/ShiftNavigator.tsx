@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Copy, Loader2, Moon, Sparkles,
 import type { crewing } from "@/client";
 import { cn } from "@/lib/utils";
 import { getShiftForDate, hasRotaConfig } from "@/lib/shiftRota";
+import { shiftTimes } from "~backend/lib/shiftHours";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -82,7 +83,7 @@ export function ShiftNavigator({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold leading-tight print:text-xl">{format(parseISO(date), "EEE d MMM")}, {type}</span>
-            <span className="block truncate text-[11px] text-muted-foreground print:text-sm">{watch} Watch, {night ? "18:00–08:00" : "08:00–18:00"}</span>
+            <span className="block truncate text-[11px] text-muted-foreground print:text-sm">{watch} Watch, {shiftTimes(date, night ? "night" : "day")}</span>
           </span>
           <CalendarDays className="ml-1 hidden h-4 w-4 shrink-0 text-muted-foreground sm:block print:hidden" />
         </button>

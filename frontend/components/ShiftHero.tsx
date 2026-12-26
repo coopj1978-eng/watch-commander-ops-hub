@@ -5,7 +5,7 @@ import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import { useCanOpen } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { crewingBoardShiftFor, crewingShiftFor, getWatchShiftStatus, type ShiftDay } from "@/lib/shiftRota";
+import { crewingBoardShiftFor, crewingShiftFor, getWatchShiftStatus, shiftEnd, shiftStart, type ShiftDay } from "@/lib/shiftRota";
 import { latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
 import { DidntLoad } from "@/components/DidntLoad";
 import { didntLoad } from "@/lib/loads";
@@ -59,14 +59,6 @@ function useNow(intervalMs = 30_000) {
   return now;
 }
 
-function shiftBounds(s: ShiftDay) {
-  const [y, m, d] = s.date.split("-").map(Number);
-  const [h, min] = (s.startTime ?? "08:00").split(":").map(Number);
-  const start = new Date(y, m - 1, d, h, min);
-  const end = new Date(start.getTime() + (s.startTime === "18:00" ? 14 : 10) * 3_600_000);
-  return { start, end };
-}
-
 function formatSpan(ms: number) {
   const mins = Math.max(0, Math.round(ms / 60_000));
   const days = Math.floor(mins / 1440);
@@ -87,14 +79,17 @@ function initials(name: string) {
 // ── Shift timeline ────────────────────────────────────────────────────────────
 
 function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
-  const { start, end } = shiftBounds(shift);
+  const start = shiftStart(shift);
+  const end = shiftEnd(shift);
   const total = end.getTime() - start.getTime();
   const pct = Math.min(100, Math.max(0, ((now.getTime() - start.getTime()) / total) * 100));
-  const hours = total / 3_600_000;
-  const ticks = Array.from({ length: hours / 2 + 1 }, (_, i) => {
-    const t = new Date(start.getTime() + i * 2 * 3_600_000);
-    return { left: (i * 2 * 100) / hours, label: hhmm(t).slice(0, 2) };
-  });
+  // Every two hours, then the end (a night the clocks change on is an odd number long).
+  const times: number[] = [];
+  for (let t = start.getTime(); t < end.getTime(); t += 2 * 3_600_000) times.push(t);
+  const ticks = [...times, end.getTime()].map((t) => ({
+    left: ((t - start.getTime()) / total) * 100,
+    label: hhmm(new Date(t)).slice(0, 2),
+  }));
 
   return (
     <div className="mt-6">
@@ -301,14 +296,14 @@ export function ShiftHero() {
 
   let countdown: string | null = null;
   if (state === "on" && status?.current) {
-    countdown = `${formatSpan(shiftBounds(status.current).end.getTime() - now.getTime())} left`;
+    countdown = `${formatSpan(shiftEnd(status.current).getTime() - now.getTime())} left`;
   } else if (status?.next) {
-    countdown = `starts in ${formatSpan(shiftBounds(status.next).start.getTime() - now.getTime())}`;
+    countdown = `starts in ${formatSpan(shiftStart(status.next).getTime() - now.getTime())}`;
   }
 
   // Only pages this person can open (firefighters' pages come on in phases).
   const actions = (isManager ? MANAGER_ACTIONS : CREW_ACTIONS).filter((a) => canOpen(a.to));
-  const bounds = shown ? shiftBounds(shown) : null;
+  const bounds = shown ? { start: shiftStart(shown), end: shiftEnd(shown) } : null;
   const shiftWord = state === "on" ? "this shift" : "next shift";
   const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 

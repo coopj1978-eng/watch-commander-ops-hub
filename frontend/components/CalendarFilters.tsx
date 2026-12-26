@@ -9,12 +9,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { shiftTimesShort } from "~backend/lib/shiftHours";
 
 // The calendar page's "Calendars" menu (Nov 2026) — which calendars and
 // overlays show, and (WC/CC) whose watch calendar. It replaces the old left
 // panel, whose mini month repeated the main grid.
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
+
+/** One of each to read the key's hours from: a Monday's are the usual ones, and the weekend's differ. */
+const MON = "2026-01-05", SAT = "2026-01-10", SUN = "2026-01-11";
 
 // Yours first, then the watch's, then the station's (Nov 2026).
 export const CALENDAR_LAYERS = [
@@ -156,13 +160,16 @@ export default function CalendarFilters({
         {watchShown && visible.has("shifts") && (
           <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 pt-1 text-[11px] font-medium">
             <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: "var(--cal-day-bg)", color: "var(--cal-day-fg)" }}>
-              <Sun className="h-3 w-3" /> Day 08–18
+              <Sun className="h-3 w-3" /> Day {shiftTimesShort(MON, "day")}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: "var(--cal-night-bg)", color: "var(--cal-night-fg)" }}>
-              <Moon className="h-3 w-3" /> Night 18–08
+              <Moon className="h-3 w-3" /> Night {shiftTimesShort(MON, "night")}
             </span>
             <span className="rounded-full px-2 py-0.5" style={{ background: "var(--cal-leave-bg)", color: "var(--cal-leave-fg)" }}>Leave</span>
             <span className="rounded-full border border-dashed px-2 py-0.5 text-muted-foreground">Rest</span>
+            <p className="w-full font-normal text-muted-foreground">
+              Sunday day <span className="whitespace-nowrap">{shiftTimesShort(SUN, "day")}</span>, Saturday night <span className="whitespace-nowrap">{shiftTimesShort(SAT, "night")}</span>
+            </p>
           </div>
         )}
       </DropdownMenuContent>

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ConfirmBox";
 import { refreshCalendar } from "@/lib/calendarQueries";
-import { KIND_LABEL, kindMeaning, shiftHours } from "@/lib/rosterDays";
+import { KIND_LABEL, kindMeaning } from "@/lib/rosterDays";
+import { shiftTimesShort } from "~backend/lib/shiftHours";
 
 // One of your own days on top of the watch rota (John, 25 Nov 2026), from the
 // yearly schedule: open an orange day to say you're in (it goes from faint to
@@ -89,7 +90,7 @@ export default function RosterDayDialog({ open, onOpenChange, day, meId }: Roste
                 )}
               </DialogTitle>
               <DialogDescription>
-                {[!own && day.user_name, niceDay(day.day), day.day_night && shiftHours(day.day_night)].filter(Boolean).join(", ")}
+                {[!own && day.user_name, niceDay(day.day), day.day_night && `${day.day_night} ${shiftTimesShort(day.day, day.day_night)}`].filter(Boolean).join(", ")}
               </DialogDescription>
             </DialogHeader>
             <p className="text-sm">

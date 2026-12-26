@@ -15,6 +15,7 @@ import backend from "@/lib/backend";
 import { REQUEST_LABEL } from "@/lib/shiftRequests";
 import { refreshCalendar } from "@/lib/calendarQueries";
 import type { shift_adjustments } from "@/client";
+import { shiftTimes } from "~backend/lib/shiftHours";
 import { CheckList } from "./CheckList";
 
 // Putting a Flexi Day or a Head for Head on the calendar. Since 9 Nov 2026
@@ -177,7 +178,7 @@ export function NewRequestDialog({ open, onClose, onBack, initialType = "flexi",
           <Field
             label={type === "flexi" ? (forOther ? "Shift off" : "Shift you want off") : "Shift to swap"}
             hint={preview?.shift_type && !preview.needs_day_night && /Day|Night/.test(preview.shift_type)
-              ? `${preview.shift_type}, ${preview.day_night === "Night" ? "18:00 to 08:00" : "08:00 to 18:00"}`
+              ? `${preview.shift_type}, ${shiftTimes(date, preview.day_night).replace("–", " to ")}`
               : undefined}
           >
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

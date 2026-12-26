@@ -1,7 +1,7 @@
 import db from "../db";
 import { createNotification } from "../notification/helpers";
 import { notifyLineManagers } from "./absenceAccess";
-import { addDaysIso, ukInstant, watchShiftOn } from "./shiftRota";
+import { addDaysIso, shiftSlot, watchShiftOn } from "./shiftRota";
 
 // Back to work interviews (Oct 2026): due on the person's first rostered
 // shift back after a sickness. Private like the rest of the sickness record —
@@ -22,11 +22,11 @@ export async function firstShiftBack(userId: string, fitDateIso: string): Promis
     for (let i = 0; i < 80; i++) {
       const d = addDaysIso(fitDateIso, i);
       const s = watchShiftOn(watch, d);
-      if (s === "1st Day" || s === "2nd Day") return { due: ukInstant(d, 8), label: `${s} ${shortDay(d)}` };
-      if (s === "1st Night" || s === "2nd Night") return { due: ukInstant(d, 18), label: `${s} ${shortDay(d)}` };
+      if (s === "1st Day" || s === "2nd Day") return { due: shiftSlot(d, "day").start, label: `${s} ${shortDay(d)}` };
+      if (s === "1st Night" || s === "2nd Night") return { due: shiftSlot(d, "night").start, label: `${s} ${shortDay(d)}` };
     }
   }
-  return { due: ukInstant(fitDateIso, 8), label: shortDay(fitDateIso) };
+  return { due: shiftSlot(fitDateIso, "day").start, label: shortDay(fitDateIso) };
 }
 
 /** Record the interview as due for this sickness (re-booking just moves it). */

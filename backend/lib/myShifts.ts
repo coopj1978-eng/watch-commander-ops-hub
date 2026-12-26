@@ -19,7 +19,7 @@ export interface MyDetachment { date: string; to_station: string }
 export interface MyOpenRequest { type: string; date: string; day_night: DayNight }
 
 export interface MyShift {
-  /** YYYY-MM-DD the shift starts (a night runs to 08:00 the next day). */
+  /** YYYY-MM-DD the shift starts (a night ends the next morning). */
   date: string;
   /** "1st Day"…"2nd Night" on the watch you're working, or "Day"/"Night" when that watch's rota doesn't say. */
   shift_type: string;

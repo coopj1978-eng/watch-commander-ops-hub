@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coveredBy, toilProblem, wholeShiftHours } from "./toil";
+import { coveredBy, toilProblem } from "./toil";
 
 describe("logging TOIL", () => {
   const crew = { hours: 10, hasCover: true, available: 10, manager: false };
@@ -29,9 +29,6 @@ describe("logging TOIL", () => {
       expect(toilProblem({ ...crew, hours })).toMatch(/4 hours or more/);
     }
     expect(toilProblem({ ...wc, hours: 4 })).toBeNull();
-  });
-  it("a day is 10 hours and a night 14", () => {
-    expect([wholeShiftHours("Day"), wholeShiftHours("Night")]).toEqual([10, 14]);
   });
   it("wording", () => {
     expect(coveredBy("Sam Kerr")).toBe(" (covered by Sam Kerr)");

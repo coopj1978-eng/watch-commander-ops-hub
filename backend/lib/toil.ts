@@ -9,13 +9,9 @@
 // as a note, which left the person on the crewing board (John, Dec 2026).
 // Anyone else logging their own still names a cover and needs the hours.
 import { hoursWords, toMinutes } from "./hoursMinutes";
-import type { DayNight } from "./shiftRequests";
 
-/** The least that can be taken at once. */
+/** The least that can be taken at once. The most is the whole shift (lib/shiftHours). */
 export const TOIL_MIN_HOURS = 4;
-
-/** Days are 08:00–18:00, nights 18:00–08:00. */
-export const wholeShiftHours = (dayNight: DayNight): number => (dayNight === "Night" ? 14 : 10);
 
 /** Why this TOIL can't be logged, or null if it can. */
 export function toilProblem(i: {

@@ -27,6 +27,13 @@ describe("when a shift's checks are made", () => {
     // 06:05 UK on 15 Jun = 05:05 UTC.
     expect(slotsToMake(new Date("2026-06-15T05:05:00Z")).map((s) => `${s.date} ${s.type}`)).toEqual(["2026-06-14 night", "2026-06-15 day"]);
   });
+
+  it("from 08:00 on a Sunday, when the day shift starts at 10:00", () => {
+    const made = (time: string) => slotsToMake(new Date(time)).map((s) => `${s.date} ${s.type}`);
+    expect(made("2026-12-27T07:05:00Z")).toEqual(["2026-12-26 night"]);
+    expect(made("2026-12-27T08:05:00Z")).toEqual(["2026-12-26 night", "2026-12-27 day"]);
+    expect(made("2026-12-27T10:05:00Z")).toEqual(["2026-12-27 day"]);
+  });
 });
 
 describe("what the templates make for a shift", () => {
@@ -55,6 +62,17 @@ describe("what the templates make for a shift", () => {
     const w = watchForSlot(day)!;
     expect(routine.owner).toBe(w.watch);
     expect(routine.due).toEqual(tourEnd(day.date, w.label));
+  });
+
+  it("Saturday night's checks, and the day's, last until 10:00 on the Sunday", () => {
+    const sundayTen = new Date("2026-12-27T10:00:00Z");
+    const every = planStationChecks(templates as any, shiftSlot("2026-12-26", "night")).find((p) => p.template.id === 1)!;
+    expect(every.due).toEqual(sundayTen);
+    const daily = planStationChecks(templates as any, shiftSlot("2026-12-26", "day")).find((p) => p.template.id === 3)!;
+    expect(daily.due).toEqual(sundayTen);
+    // Sunday's own daily check is due at 08:00 on the Monday, as on any other day.
+    const next = planStationChecks(templates as any, shiftSlot("2026-12-27", "day")).find((p) => p.template.id === 3)!;
+    expect(next.due).toEqual(new Date("2026-12-28T08:00:00Z"));
   });
 
   it("the night gets its own routine", () => {

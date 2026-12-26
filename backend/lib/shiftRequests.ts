@@ -1,4 +1,5 @@
-import { addDaysIso, ukInstant, ukParts, watchShiftOn } from "./shiftRota";
+import { shiftTimes } from "./shiftHours";
+import { addDaysIso, shiftSlot, ukParts, watchShiftOn } from "./shiftRota";
 
 // The checks a WC sees when a Flexi Day or Head for Head request comes in
 // (Nov 2026), and who may sign one. Pure, so they can be tested and so the
@@ -46,7 +47,7 @@ export function rotaFor(watch: string, date: string) {
   };
 }
 
-export const shiftStart = (date: string, dn: DayNight) => ukInstant(date, dn === "Night" ? 18 : 8);
+export const shiftStart = (date: string, dn: DayNight) => shiftSlot(date, dn === "Night" ? "night" : "day").start;
 
 /** When an authorised flexi must be on Kronos by. */
 export function kronosDeadline(date: string, dn: DayNight, noticeHours: number): Date {
@@ -102,9 +103,10 @@ export function findClashes(i: {
         break;
       }
       if (Math.abs(gap) === 1) {
+        const [from, to] = shiftTimes(c.date, dn).split("–");
         const when = gap > 0
-          ? `${c.what} starts at ${dn === "Night" ? "18:00" : "08:00"} on ${dayLabel(c.date)}, straight after this shift`
-          : `${c.what} finishes at ${dn === "Night" ? "08:00" : "18:00"} on ${dayLabel(dn === "Night" ? addDaysIso(c.date, 1) : c.date)}, straight before this shift`;
+          ? `${c.what} starts at ${from} on ${dayLabel(c.date)}, straight after this shift`
+          : `${c.what} finishes at ${to} on ${dayLabel(dn === "Night" ? addDaysIso(c.date, 1) : c.date)}, straight before this shift`;
         clashes.push({ kind: "runs_into", firm: c.firm, text: when.charAt(0).toUpperCase() + when.slice(1) });
         break;
       }

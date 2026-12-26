@@ -12,7 +12,7 @@ import {
 } from "@/lib/j4Check";
 import { kitSections } from "@/lib/kitList";
 import { didntLoad } from "@/lib/loads";
-import { currentDayNight } from "@/lib/shiftRota";
+import { currentDayNight, shiftOnNow } from "@/lib/shiftRota";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmBox";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -64,8 +64,7 @@ const ASK: Record<Problem, string> = { Defective: "What's wrong? (optional)", Mi
 
 /** The shift this check is for, from the watch's rota (the clock if there's no rota). */
 function shiftNow(watch: string | undefined): "Day" | "Night" {
-  const h = new Date().getHours();
-  return currentDayNight(watch) ?? (h >= 8 && h < 18 ? "Day" : "Night");
+  return currentDayNight(watch) ?? (shiftOnNow().type === "day" ? "Day" : "Night");
 }
 
 interface CheckFormProps {

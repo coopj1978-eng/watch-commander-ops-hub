@@ -30,7 +30,8 @@ describe("reference rota (server)", () => {
       period: { start: "2026-11-01", endDate: "2026-12-01" }, watch: "Blue", tourStart: "2026-11-22", due: ukInstant("2026-11-26", 8),
     }]);
     const [annual] = referenceCardPlans(4, "annual", "2026-11-02");
-    expect([annual.watch, annual.tourStart, annual.due]).toEqual(["Blue", "2026-12-30", ukInstant("2027-01-03", 8)]);
+    // That tour's 2nd Night is a Saturday, so it ends at 10:00 on the Sunday.
+    expect([annual.watch, annual.tourStart, annual.due]).toEqual(["Blue", "2026-12-30", ukInstant("2027-01-03", 10)]);
     // A period's card is for that year's holder: Blue's 2027 annual card,
     // Green's from January 2028 when the references move on.
     expect(referenceCardPlans(4, "annual", "2027-06-01")[0].watch).toBe("Blue");

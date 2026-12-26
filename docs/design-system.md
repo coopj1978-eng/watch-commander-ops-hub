@@ -94,6 +94,9 @@ for the picked tile. Cards never lift on hover: hover changes colour, not positi
 - **Hours to the minute** are said and added up by `backend/lib/hoursMinutes`, never by hand:
   "9 hours 30 minutes" in a sentence, "9h 30m" in a figure or a table, `HoursFigure` when it's the
   big number on a card.
+- **When a shift starts, ends and how long it is** comes from `backend/lib/shiftHours`, on the server
+  and the pages: `shiftTimes` ("18:00–10:00"), `shiftTimesShort` ("18–10") and `shiftLength`, each
+  for a date and Day or Night. Never type 08:00 or "14 hours": the weekend is different.
 - **Dialog**: from the bottom on a phone, centred on a computer. `pinned` keeps the heading and
   buttons still while the middle scrolls; `beside` puts it next to what was pressed. It never
   puts the keyboard up by itself on a phone, starts in the first empty box on a computer, and
@@ -256,6 +259,17 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 26 Dec 2026 — Sunday's day shift starts at 10:00 and Saturday's night works on until then (John:
+  "all the way through to 10am sunday morning"). So a Saturday's night is 16 hours and a Sunday's day
+  8; every other day is still 10 and every other night 14. The hours were typed in all over the hub and
+  are in one file now (`backend/lib/shiftHours`). What follows from it: Home, the top bar and the crewing board
+  keep the night watch on until 10:00; station checks are due when that night ends, and Sunday's own
+  come up two hours before 10:00; the bar on Home marks every two hours, then the end; TOIL and
+  overtime start at that shift's own hours and follow the date as well as Day or Night, but hours
+  somebody's typed are left alone. Where one line speaks for the whole week (the calendar's key, the
+  weekly routine's rows) it gives the usual hours, with the different one under them. The crewing board
+  says when the shift on duty finishes, since "Tonight's 2nd Night" is wrong at 09:00 on a Sunday.
+  Bookings already saved keep the hours they were saved with.
 - 26 Dec 2026 — TOIL is hours and minutes everywhere it's shown, typed or told (John: the profile's
   "is done in decimal"). 38.3 was being read as 38 hours 30 and is 38 hours 18, and people had typed
   hours and minutes with a dot. The hours and the minutes each have their own box now; a dot, a colon

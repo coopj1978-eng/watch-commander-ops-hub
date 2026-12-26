@@ -14,9 +14,8 @@ import { Input } from "@/components/ui/input";
 import { DAY_NIGHT, Segmented } from "@/components/ui/segmented";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import { localTodayIso } from "@/lib/absences";
 import { savedLines, startLines } from "@/lib/handoverLines";
-import { handoverShiftFor, watchOnNext } from "@/lib/shiftRota";
+import { handoverShiftFor, shiftOnNow, watchOnNext } from "@/lib/shiftRota";
 import { onTouchScreen } from "@/lib/touchPopupFocus";
 import { useKept } from "@/lib/useKept";
 import { HandoverLines } from "./HandoverLines";
@@ -47,11 +46,11 @@ export const shiftWords = (h: { shift_date: string; shift_type: string }, day = 
  */
 function shiftToHandOver(watch: string | undefined) {
   const rota = watch ? handoverShiftFor(watch) : null;
-  const hour = new Date().getHours();
+  const on = shiftOnNow();
   return {
     watch: watch ?? "",
-    shift_type: rota?.type ?? (hour >= 8 && hour < 18 ? "Day" : "Night"),
-    shift_date: rota?.date ?? localTodayIso(),
+    shift_type: rota?.type ?? (on.type === "day" ? "Day" : "Night"),
+    shift_date: rota?.date ?? on.date,
   } as const;
 }
 

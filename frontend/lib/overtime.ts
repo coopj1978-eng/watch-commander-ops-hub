@@ -18,9 +18,6 @@ export interface OvertimeMonth {
 
 const isoDay = (v: string | Date) => (typeof v === "string" ? v.slice(0, 10) : v.toISOString().slice(0, 10));
 
-/** A full shift's hours: days are 08:00–18:00, nights 18:00–08:00. */
-export const shiftHours = (dayNight: "Day" | "Night") => (dayNight === "Night" ? 14 : 10);
-
 /** "10", "4.5" — no trailing ".0". */
 export const hoursText = (h: number) => String(Math.round(h * 2) / 2);
 

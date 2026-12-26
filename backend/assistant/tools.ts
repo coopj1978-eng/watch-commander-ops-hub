@@ -4,6 +4,7 @@
 import db from "../db";
 import { eventVisibility, onYourCalendar, VISIBILITY_JOINS } from "../calendar/visibility";
 import { rotaFor } from "../lib/shiftRequests";
+import { shiftTimes } from "../lib/shiftHours";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
 import { RIDE_BOTH, RIDE_ONE, shiftStrength } from "../lib/strength";
 import { loadStrengthData } from "../lib/strengthData";
@@ -565,7 +566,7 @@ function watchOnDuty(input: Record<string, unknown>): ToolOutcome {
   const w = watchForSlot(slot);
   return {
     content: w
-      ? `${ukDateTimeLabel(at)}: ${w.watch} Watch on duty (${w.label}, the ${slot.type} shift ${slot.type === "day" ? "08:00–18:00" : "18:00–08:00"} dated ${ukDayLabel(ukLocal(slot.date, "12:00"))}).`
+      ? `${ukDateTimeLabel(at)}: ${w.watch} Watch on duty (${w.label}, the ${slot.type} shift ${shiftTimes(slot.date, slot.type)} dated ${ukDayLabel(ukLocal(slot.date, "12:00"))}).`
       : `${ukDateTimeLabel(at)}: the rota doesn't show a watch on duty.`,
   };
 }
