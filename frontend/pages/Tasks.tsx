@@ -54,6 +54,9 @@ export default function Tasks() {
     setSearchParams((p) => { if (view === "list") p.set("view", view); else p.delete("view"); return p; }, { replace: true, state: location.state });
   const [showTemplateManager, setShowTemplateManager] = useState(false);
   const [showRoutines, setShowRoutines] = useState(false);
+  /** The card Routines opens at, when it's opened from one on the board. */
+  const [routineCard, setRoutineCard] = useState<number | null>(null);
+  const openRoutines = (card?: number) => { setRoutineCard(card ?? null); setShowRoutines(true); };
   // The panel beside the board (missed checks, Upcoming) folds away (remembered per device).
   const [calOpen, setCalOpen] = useState(() => { try { return localStorage.getItem("tasks-cal-panel") !== "closed"; } catch { return true; } });
   const toggleCal = () => setCalOpen((open) => {
@@ -79,6 +82,7 @@ export default function Tasks() {
   const tuckedAway = useScrollingDown();
 
   const canAssignTasks = ["WC", "CC"].includes(userRole);
+  const canManageChecks = canAssignTasks || !!user?.is_admin;
   const canEditStatus = ["WC", "CC", "FF"].includes(userRole);
   const watchName = user?.watch_unit ?? "Watch";
 
@@ -562,7 +566,7 @@ export default function Tasks() {
                 <button type="button" onClick={() => setViewMode(viewMode === "board" ? "list" : "board")} aria-label={viewMode === "board" ? "Switch to list" : "Switch to board"} className="cal-btn" style={iconBtn}>
                   {viewMode === "board" ? <List className="h-[18px] w-[18px]" /> : <LayoutGrid className="h-[18px] w-[18px]" />}
                 </button>
-                <button type="button" onClick={() => setShowRoutines(true)} aria-label="Weekly routine" className="cal-btn" style={iconBtn}>
+                <button type="button" onClick={() => openRoutines()} aria-label="Routines" className="cal-btn" style={iconBtn}>
                   <CalendarRange className="h-[18px] w-[18px]" />
                 </button>
               </div>
@@ -591,9 +595,9 @@ export default function Tasks() {
                   ))}
                 </div>
 
-                <button type="button" onClick={() => setShowRoutines(true)} className="cal-btn" style={{ height: 44, padding: "0 16px", fontSize: 14 }}>
+                <button type="button" onClick={() => openRoutines()} className="cal-btn" style={{ height: 44, padding: "0 16px", fontSize: 14 }}>
                   <CalendarRange className="h-[17px] w-[17px]" />
-                  Weekly routine
+                  Routines
                 </button>
 
                 {watchName !== "Watch" && !inShift && (
@@ -815,14 +819,18 @@ export default function Tasks() {
         onDelete={(id) => { dropFromShifts(id); setSelectedTask(null); setIsNewTask(false); }}
         canEdit={canEditStatus && (isNewTask || !syncedSelectedTask || mayTick(syncedSelectedTask))}
         isNewTask={isNewTask}
-        onOpenRoutine={() => { setSelectedTask(null); setIsNewTask(false); setShowRoutines(true); }}
+        canManageChecks={canManageChecks}
+        onOpenRoutines={(card) => { setSelectedTask(null); setIsNewTask(false); openRoutines(card); }}
+        onOpenOtherChecks={() => { setSelectedTask(null); setIsNewTask(false); setShowTemplateManager(true); }}
       />
 
-      {/* ── Weekly routine planner, and the other scheduled checks ───────────── */}
+      {/* ── Routines, and the other scheduled checks ────────────────────────── */}
       <RoutinePlanner
         open={showRoutines}
         onClose={() => setShowRoutines(false)}
-        canManage={canAssignTasks || !!user?.is_admin}
+        canManage={canManageChecks}
+        showCard={routineCard}
+        myWatch={user?.watch_unit}
         onOpenOtherChecks={() => { setShowRoutines(false); setShowTemplateManager(true); }}
       />
       <TaskTemplateManager

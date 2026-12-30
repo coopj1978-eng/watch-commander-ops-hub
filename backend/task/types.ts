@@ -42,6 +42,15 @@ export interface Task {
   source_type?: string;
   source_id?: number;
   calendar_event_id?: number;
+  /** A station check: the card in Routines, on Watch references or among the other checks it was made from. */
+  template_id?: number;
+  /** That card's slot in Routines, e.g. 'MO-day', 'every', or 'quarter' / 'quarter-blue' for one done on a watch's last tour of the quarter. */
+  routine_slot?: string;
+  /** Which weeks it comes round ('weekly', 'first'…). */
+  routine_rule?: string;
+  /** A reference duty card: which reference (1–5, or 0 for the quarterly report to the SC) and how often. */
+  reference_no?: number;
+  reference_cadence?: string;
   created_at: Date;
   updated_at: Date;
 }
@@ -69,7 +78,11 @@ export interface TaskTemplate {
   per_shift: boolean;
   /** Every-shift templates limited to the day or the night shift. */
   shift_only?: "day" | "night" | null;
-  /** Weekly routine slot: 'every' or a weekday + shift, e.g. 'MO-day'. */
+  /**
+   * A card in Routines: 'every', a weekday + shift such as 'MO-day', or, for a
+   * quarterly one done on a watch's last tour of the quarter, 'quarter' (every
+   * watch) or 'quarter-blue' (that watch).
+   */
   routine_slot?: string | null;
   /** Which weeks a routine card comes round: 'weekly' | 'first' | 'last' | 'quarter-last'. */
   routine_rule?: string | null;
@@ -78,8 +91,10 @@ export interface TaskTemplate {
   routine_position?: number;
   /** Links put on every card it makes ("Name\nhttps://…" or just the address), as a card's own links. */
   card_links?: string[];
-  /** A reference duty card (1–5) — made by the reference rota, not shown under Other checks. */
+  /** A reference duty card (1–5), or the quarterly report to the SC (0) — made by the reference rota, not shown under Other checks. */
   reference_no?: number | null;
+  /** …and how often it's done: 'monthly' | 'quarterly' | 'annual'. */
+  reference_cadence?: string | null;
   is_active: boolean;
   created_by: string;
   created_at: Date;

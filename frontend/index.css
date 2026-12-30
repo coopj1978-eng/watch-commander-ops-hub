@@ -782,6 +782,7 @@ table.plain tbody tr:last-child td { border-bottom: none; }
 .cal-menu-item[data-highlighted], .cal-menu-item[aria-expanded="true"] { background: var(--cal-surface-2); }
 .cal-menu-sub { height: 34px; margin-left: 14px; padding: 0 10px; font-size: 13px; color: var(--cal-ink-2); }
 .cal-menu-sub[data-state="checked"] { color: var(--cal-ink); font-weight: 600; }
+@media (pointer: coarse) { .cal-menu-sub { height: 40px; font-size: 14px; } }
 .cal-menu-danger { color: var(--cal-danger-fg); font-weight: 600; }
 .cal-menu-sep { height: 1px; background: var(--cal-line); margin: 4px 6px; }
 /* Checklist rows ticked straight from a board card, and the routine planner's items. */

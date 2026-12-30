@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * A checklist line being reworded where it sits: Enter or tapping away
- * saves, Escape puts it back. Used on a task, the weekly routine and the
+ * saves, Escape puts it back. Used on a task, in Routines and in the
  * other scheduled checks, so all three behave the same. The same box is
  * used for a line's link (see LineLinkButton).
  */

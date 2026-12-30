@@ -1,10 +1,11 @@
 /**
- * The weekly routine (Nov 2026): a station's routine changes every day but
+ * Routines, day by day (Nov 2026): a station's routine changes every day but
  * repeats each week, and some checks are done every shift. The Routines
  * planner keeps the cards for each slot — 'every' or a weekday + shift such as
- * 'MO-day' / 'MO-night'. A slot can hold several cards (John's Trello board
- * has "Monday weekly" and "Monday monthly"), each a template with a rule for
- * which weeks it comes round.
+ * 'MO-day' / 'MO-night' — and the quarterly ones together (lib/quarterly). A
+ * slot can hold several cards (John's Trello board has "Monday weekly" and
+ * "Monday monthly"), each a template with a rule for which weeks it comes
+ * round.
  * No Encore imports, so it can be unit-tested directly.
  */
 

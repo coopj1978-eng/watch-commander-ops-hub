@@ -1,8 +1,10 @@
 import { dueDayDiff } from "@/lib/taskDue";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { assigneeList, mineAlone } from "@/lib/taskAssign";
+import { checkNote } from "@/lib/checkNote";
 import { useAuth } from "@/App";
 import { useUserRole } from "@/lib/rbac";
 import { getNextShiftDate, getShiftForDate } from "@/lib/shiftRota";
@@ -36,8 +38,10 @@ interface TaskDetailDrawerProps {
   canEdit?: boolean;
   isNewTask?: boolean;
   onCompleted?: (task: Task) => void;
-  /** Opens the weekly routine planner (station checks are changed there, not on the card). */
-  onOpenRoutine?: () => void;
+  /** Station checks are changed where they come from, not on the card: whether this person can, and what opens those places. */
+  canManageChecks?: boolean;
+  onOpenRoutines?: (templateId?: number) => void;
+  onOpenOtherChecks?: () => void;
 }
 
 const COVER_FROM = [
@@ -144,7 +148,7 @@ function ProgressBar({ pct, className }: { pct: number; className?: string }) {
   );
 }
 
-export default function TaskDetailDrawer({ task, columns, onClose, onDelete, canEdit: canWork = false, isNewTask = false, onCompleted, onOpenRoutine }: TaskDetailDrawerProps) {
+export default function TaskDetailDrawer({ task, columns, onClose, onDelete, canEdit: canWork = false, isNewTask = false, onCompleted, canManageChecks = false, onOpenRoutines, onOpenOtherChecks }: TaskDetailDrawerProps) {
   const { user } = useAuth();
   const userRole = useUserRole();
   // canWork (the prop): move it between columns and tick its checklist — anyone
@@ -497,28 +501,22 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     : isOverdue ? `Overdue · ${shortDate(dueDateObj)}`
     : dueDateObj.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-  // Station checks come from the routine / scheduled checks: their timing,
-  // repeat and watch are set there, so those fields aren't shown on the card.
-  const isCheck = (task as Task & { source_type?: string }).source_type === "template";
-  const routineSlot = (task as Task & { routine_slot?: string }).routine_slot;
-  const fromRoutine = !!routineSlot;
-  const routineRule = (task as Task & { routine_rule?: string }).routine_rule ?? "weekly";
-  const checkTiming = !routineSlot
-    ? "Due by the end of its shift (or before the next one is made); anything not done then is marked missed."
-    : routineSlot === "every"
-    ? "Due by the end of this shift; anything not done then is marked missed."
-    : routineRule === "weekly"
-    ? "Stays on this watch's board until it's done or their 2nd Night ends, then it's marked missed. It never passes to another watch."
-    : "Stays on this watch's board until it's done, and is marked missed when the next one comes round. It never passes to another watch.";
-  const checkNote = isCheck && (
+  // Station checks come from Routines, Watch references or the other checks:
+  // their timing, repeat and watch are set there, so those fields aren't shown.
+  const isCheck = task.source_type === "template";
+  const about = isCheck ? checkNote(task) : null;
+  const goThere = "cal-btn pointer-coarse:!h-10 self-start px-3 text-[13px]";
+  const checkNoteBox = about && (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 14, background: "var(--cal-brand-soft)", color: "var(--cal-brand-text)", fontSize: 13, lineHeight: 1.4 }}>
-      <span style={{ fontWeight: 600 }}>{fromRoutine ? "From the weekly routine" : "Station check"}</span>
+      <span style={{ fontWeight: 600 }}>{about.title}</span>
       <span style={{ color: "var(--cal-ink-2)" }}>
-        {checkTiming} Change what's on it in the {fromRoutine ? "weekly routine" : "other checks"}.
+        {about.stays}{canManageChecks && about.change && ` ${about.change.words}`}
       </span>
-      {onOpenRoutine && (
-        <button type="button" onClick={onOpenRoutine} className="cal-btn pointer-coarse:!h-10" style={{ alignSelf: "flex-start", height: 34, padding: "0 12px", fontSize: 13 }}>
-          Open weekly routine
+      {about.change?.place === "reference" ? canManageChecks && (
+        <Link to={`/references#ref-${task.reference_no}`} className={goThere} style={{ height: 34, textDecoration: "none" }}>{about.change.button}</Link>
+      ) : about.change && (
+        <button type="button" onClick={() => (about.change?.place === "routines" ? onOpenRoutines?.(task.template_id) : onOpenOtherChecks?.())} className={goThere} style={{ height: 34 }}>
+          {about.change.button}
         </button>
       )}
     </div>
@@ -789,7 +787,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                     </label>}
                   </div>
                   {!isCheck && dueHint}
-                  {checkNote}
+                  {checkNoteBox}
                 </div>
 
                 {/* Checklist */}
@@ -1219,7 +1217,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
                   </Select>
                 </Field>
 
-                {isCheck ? checkNote : <>
+                {isCheck ? checkNoteBox : <>
                 <Field label="Due date" htmlFor={`${uid}-due`} hint={dueHint}>
                   <input
                     id={`${uid}-due`}

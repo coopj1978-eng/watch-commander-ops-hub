@@ -416,7 +416,7 @@ const Waiting = ({ heights }: { heights: number[] }) => (
 
 const FREQ: Record<string, string> = {
   shift: "Every shift", daily: "Daily", weekly: "Weekly", fortnightly: "Fortnightly", monthly: "Monthly",
-  quarterly: "Quarterly", annual: "Yearly", repeat: "Repeats", routine: "Weekly routine",
+  quarterly: "Quarterly", annual: "Yearly", repeat: "Repeats", routine: "Routine",
 };
 
 /** How one card went on a shift that's over; pressing it opens the card. */
@@ -426,7 +426,8 @@ function Row({ item, onOpen }: { item: PlanItem; onOpen?: () => void }) {
     : item.status === "Missed" ? { Icon: XCircle, colour: "var(--cal-danger-dot)", text: "Missed" }
     : { Icon: Circle, colour: "var(--cal-todo-dot)", text: "Not done" };
   const about = [
-    item.kind === "reference" ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? null : null,
+    // The report to the SC is every watch's: it's quarterly, not a reference.
+    item.kind === "reference" && item.task?.reference_no !== 0 ? "Reference" : item.check_freq ? FREQ[item.check_freq] ?? null : null,
     item.kind !== "watch" && item.watch ? `${item.watch} Watch` : null,
   ].filter(Boolean).join(", ");
   const style: React.CSSProperties = {

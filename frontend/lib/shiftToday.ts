@@ -118,7 +118,7 @@ export function shiftToday(i: {
     });
   }
   // Before the shift starts its cards haven't been made yet: say what's coming
-  // from the weekly routine.
+  // from Routines.
   if (!shift.on_duty) {
     const onBoard = new Set(checks.map((t) => t.title.trim().toLowerCase()));
     const slot = `${DAYS[new Date(`${shift.date}T12:00:00`).getDay()]}-${shift.type}`;

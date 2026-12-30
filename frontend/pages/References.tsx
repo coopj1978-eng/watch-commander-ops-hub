@@ -298,6 +298,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["references"] });
       qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["task-templates"] });
       setEditing(false);
       toast({ title: `Reference ${n} cards saved` });
     },
@@ -323,6 +324,7 @@ function ReferenceCards({ n, cards, canEdit, holder }: { n: number; cards: refer
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Each card comes up on the 1st day of the watch's last tour of the month, quarter or year, and is due by the end of that tour's 2nd night. If it isn't done by then, it stays on their board until it is.
+        {canEdit && " The quarterly one is in Routines on the Tasks page too: it's the same card, so change it in either place."}
       </p>
       {editing && (
         <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm">

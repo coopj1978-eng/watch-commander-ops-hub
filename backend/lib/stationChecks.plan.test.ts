@@ -45,11 +45,12 @@ describe("what the templates make for a shift", () => {
     { ...base, id: 3, title_template: "Daily check", rrule: "FREQ=DAILY" },
     { ...base, id: 4, title_template: "Reference 1", rrule: "FREQ=MONTHLY", reference_no: 1, reference_cadence: "monthly" },
     { ...base, id: 5, title_template: "Hydrant routine", rrule: "FREQ=DAILY", routine_slot: "WE-day", routine_rule: "weekly" },
+    { ...base, id: 6, title_template: "Quarterly stock count", rrule: "FREQ=DAILY", routine_slot: "quarter-blue", routine_rule: "quarter-last" },
   ];
 
   it("an every-shift check is due when its shift ends; a daily one the next morning", () => {
     const plans = planStationChecks(templates as any, day);
-    expect(plans.map((p) => p.template.id)).toEqual([1, 3, 5]); // no night-only routine, no reference card
+    expect(plans.map((p) => p.template.id)).toEqual([1, 3, 5]); // no night-only routine, nor one that waits for a watch's last tour
     const [shiftCheck, daily] = plans;
     expect(shiftCheck).toMatchObject({ title: "Appliance check Day", shiftKey: "day", owner: null });
     expect(shiftCheck.due).toEqual(day.end);

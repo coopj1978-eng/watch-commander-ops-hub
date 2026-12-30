@@ -101,8 +101,8 @@ export function RoutineHeader({
 // type on its colour from the station standards sheet, and which period it's
 // for — "Monthly · November", "Quarterly · Q3 Oct–Dec", "Annual · 2026" (it
 // comes up on the period's last tour, which can run into the next one).
-// reference_no 0 is the quarterly report to the SC — not a reference, but it
-// comes round on every watch's last tour of the quarter the same way.
+// 0 is a quarterly card that isn't a reference's, like the report to the SC: it
+// comes round on the watches' last tours the same way, and has its own name on it.
 const REF_COLOURS: Record<number, [string, string]> = {
   0: ["#334155", "#94a3b8"],
   1: ["#5b4bb7", "#a78bfa"],
@@ -123,9 +123,11 @@ function periodLabel(cadence: string | undefined, period: string | undefined): s
 }
 
 export function ReferenceHeader({
-  refNo, cadence, period, cover, height = 72, radius = 11,
-}: { refNo: number; cadence?: string; /** First day of the month / quarter / year, e.g. "2026-10-01". */ period?: string; cover?: string | null; height?: number; radius?: number }) {
+  refNo, cadence, period, name = "", cover, height = 72, radius = 11,
+}: { refNo: number; cadence?: string; /** First day of the month / quarter / year, e.g. "2026-10-01". */ period?: string; /** The card's name: the big words when it isn't a reference's. */ name?: string; cover?: string | null; height?: number; radius?: number }) {
   const [a, b] = REF_COLOURS[refNo] ?? REF_COLOURS[3];
+  // The label above already says how often: "Quarterly report to the SC" is "Report to the SC".
+  const own = name.replace(/^quarterly\s+/i, "");
   const compact = height < 60;
   return (
     <div
@@ -145,8 +147,15 @@ export function ReferenceHeader({
       >
         {periodLabel(cadence, period)}
       </span>
-      <span style={{ position: "relative", fontSize: compact ? 17 : 26, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.05, textShadow: "0 1px 2px rgba(0,0,0,.25)" }}>
-        {refNo === 0 ? "Report to the SC" : `Reference ${refNo}`}
+      <span
+        style={{
+          position: "relative", flexShrink: 0, fontSize: compact ? 17 : 26, fontWeight: 800, letterSpacing: "-.02em", textShadow: "0 1px 2px rgba(0,0,0,.25)",
+          // A name can be long, and has tails a tighter line would cut: its line is
+          // taller, and takes up no more room.
+          ...(refNo === 0 ? { lineHeight: 1.25, margin: "-.1em 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : { lineHeight: 1.05 }),
+        }}
+      >
+        {refNo === 0 ? own.charAt(0).toUpperCase() + own.slice(1) : `Reference ${refNo}`}
       </span>
     </div>
   );

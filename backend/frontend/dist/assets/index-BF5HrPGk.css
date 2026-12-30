@@ -10974,6 +10974,13 @@ table.plain tbody tr:last-child td {
   font-weight: 600;
 }
 
+@media (pointer: coarse) {
+  .cal-menu-sub {
+    height: 40px;
+    font-size: 14px;
+  }
+}
+
 .cal-menu-danger {
   color: var(--cal-danger-fg);
   font-weight: 600;

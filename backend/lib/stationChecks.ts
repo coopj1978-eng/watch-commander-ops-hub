@@ -2,7 +2,8 @@ import db from "../db";
 import log from "encore.dev/log";
 import { rruleFiresOn } from "./rrule";
 import { routineRuleFires } from "./routine";
-import { nextReferenceCardUp, referenceCardPeriod, referenceCardPlans, type ReferenceCardPlan } from "./referenceRota";
+import { tourCard, tourCardPlans, tourKey } from "./quarterly";
+import { nextReferenceCardUp, referenceCardPeriod, type ReferenceCardPlan } from "./referenceRota";
 import { addDaysIso, shiftSlot, slotAfter, slotAt, tourEnd, watchForSlot, type ShiftSlot, type SlotType } from "./shiftRota";
 
 /**
@@ -80,14 +81,15 @@ export interface CheckPlan {
 }
 
 /**
- * The cards the templates make for a shift (reference cards aside, which
- * follow the reference rota). No database: the generator and the shift plan
- * (what a shift will have, looked at ahead) both use it.
+ * The cards the templates make for a shift (aside from the ones that follow a
+ * watch's tours: the references, the report to the SC and the other quarterly
+ * cards done by the watch, below). No database: the generator and the shift
+ * plan (what a shift will have, looked at ahead) both use it.
  */
 export function planStationChecks(templates: CheckTemplate[], slot: ShiftSlot): CheckPlan[] {
   const plans: CheckPlan[] = [];
   for (const t of templates) {
-    if (t.reference_no !== null) continue; // reference cards follow the reference rota
+    if (tourCard(t)) continue; // comes up on a watch's last tour, not on a day
     if (!rruleFiresOn(t.rrule, slot.date, t.created_at)) continue;
     // A weekday's night routine isn't made on the day shift, and vice versa.
     if (t.per_shift && t.shift_only && t.shift_only !== slot.type) continue;
@@ -199,9 +201,13 @@ export interface CheckOnBoard {
   status: string;
   due_at: Date | string | null;
   watch_unit: string | null;
-  /** From its instance row: the shift it was made for ("ref" or "ref-blue" on a reference card)… */
+  /**
+   * From its instance row: the shift it was made for (on one that follows a
+   * watch's tours, "ref" for a reference's, "ref-blue" for one Blue does every
+   * quarter)…
+   */
   shift_key: string | null;
-  /** …and the date, which for a reference card is the start of its period. */
+  /** …and the date, which for those is the start of its period. */
   for_date: Date | string | null;
   reference_no: number | null;
   reference_cadence: string | null;
@@ -210,15 +216,19 @@ export interface CheckOnBoard {
 /**
  * Whether an unfinished check will be off the board by the time a shift still
  * to come starts, for looking at that shift ahead. The rules are the ones the
- * cards are retired by below: its time is up by then, or, for a reference
- * card (which otherwise stays until it's done), its next one has come up.
+ * cards are retired by below: its time is up by then, or, for a reference or
+ * quarterly card (which otherwise stays until it's done), its next one has
+ * come up.
  */
 export function retiredBy(c: CheckOnBoard, slot: Pick<ShiftSlot, "date" | "start">): boolean {
   if (c.source_type !== "template" || c.status === "Done") return false;
   if (c.shift_key?.startsWith("ref")) {
-    if (c.reference_no == null || !c.reference_cadence || !c.for_date) return false;
+    if (!c.for_date) return false;
     const period = (c.for_date instanceof Date ? c.for_date.toISOString() : c.for_date).slice(0, 10);
-    return nextReferenceCardUp(c.reference_no, c.reference_cadence, period, c.watch_unit, slot.date);
+    // Goes by the card itself, since its quarterly may have been deleted or given to another watch.
+    return c.shift_key === "ref"
+      ? nextReferenceCardUp(c.reference_no ?? 0, c.reference_cadence ?? "", period, c.watch_unit, slot.date)
+      : nextReferenceCardUp(0, "quarterly", period, c.watch_unit, slot.date);
   }
   return !!c.due_at && new Date(c.due_at).getTime() <= slot.start.getTime();
 }
@@ -235,6 +245,7 @@ export function slotsToMake(now: Date): ShiftSlot[] {
 }
 
 export async function ensureStationChecks(now: Date = new Date()): Promise<{ created: number }> {
+  await ensureScReportTemplate();
   const templates = await loadCheckTemplates();
   let created = 0;
   for (const slot of slotsToMake(now)) {
@@ -246,7 +257,7 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
     for (const p of planStationChecks(templates, slot)) {
       if (await makeCheck(p, slot, early)) made++;
     }
-    made += await ensureReferenceCards(slot);
+    made += await ensureTourCards(templates, slot);
     if (made) log.info("Station checks made", { created: made, date: slot.date, shift: slot.type, early });
     created += made;
   }
@@ -256,7 +267,7 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
   // or monthly one when its next card is due. (Making the next card does the
   // same, but a weekday's routine only comes round again next week, and a
   // deleted template's cards would never go.)
-  // Reference cards are left: they stay with their watch until done.
+  // Cards that follow a watch's tours stay with it for longer (below).
   await db.rawExec(
     `UPDATE tasks SET status = 'Missed', updated_at = NOW()
      WHERE source_type = 'template'
@@ -264,7 +275,29 @@ export async function ensureStationChecks(now: Date = new Date()): Promise<{ cre
        AND NOT EXISTS (SELECT 1 FROM task_template_instances i WHERE i.task_id = tasks.id AND i.generated_for_shift LIKE 'ref%')`,
     now
   ).catch((err) => log.error("Retiring expired station checks failed", { error: String(err) }));
+  await retireTourCards(now).catch((err) => log.error("Retiring reference and quarterly cards failed", { error: String(err) }));
   return { created };
+}
+
+/**
+ * A card that follows a watch's tours stays with it until it's done, or until
+ * the next one comes up. Making that one marks the card before it missed too,
+ * but there's none to make if it's been deleted in Routines or given to another
+ * watch since they started on it.
+ */
+async function retireTourCards(now: Date): Promise<void> {
+  const open = await db.rawQueryAll<CheckOnBoard & { id: number }>(
+    `SELECT t.id, t.source_type, t.status, t.due_at, t.watch_unit, i.generated_for_shift AS shift_key, i.generated_for_date AS for_date,
+            tt.reference_no, tt.reference_cadence
+     FROM tasks t
+     JOIN task_template_instances i ON i.task_id = t.id
+     JOIN task_templates tt ON tt.id = i.template_id
+     WHERE i.generated_for_shift LIKE 'ref%' AND t.status NOT IN ('Done', 'Missed') AND t.due_at <= $1`,
+    now
+  );
+  const slot = slotAt(now);
+  const over = open.filter((c) => retiredBy(c, slot)).map((c) => Number(c.id));
+  if (over.length) await db.rawExec(`UPDATE tasks SET status = 'Missed', updated_at = NOW() WHERE id = ANY($1::int[])`, over);
 }
 
 /** Makes one planned card (and its instance row), unless it's been made already. */
@@ -332,8 +365,12 @@ async function makeCheck(p: CheckPlan, slot: ShiftSlot, early: boolean): Promise
  * The quarterly report to the SC isn't a reference — every WC/CC sends one —
  * but it comes round the same way, so it's kept as reference_no 0's quarterly
  * card: one for each watch on its own last tour of the financial quarter,
- * keyed 'ref-<watch>' instead of 'ref'. It's built in (not set on the
- * References page), so it's made here if it's missing.
+ * keyed 'ref-<watch>' instead of 'ref'. The quarterly cards added in Routines
+ * come round like it, for every watch or for one (lib/quarterly.ts).
+ *
+ * The report starts out built in, so it's made here if there isn't one. From
+ * then on it's edited in Routines like any other card: what it's called there,
+ * or its having been deleted there, stands.
  */
 const SC_REPORT_TITLE = "Quarterly report to the SC";
 const SC_REPORT_CHECK = "Quarterly targets spreadsheet filled in and emailed to the SC";
@@ -343,42 +380,34 @@ async function ensureScReportTemplate(): Promise<void> {
     `INSERT INTO task_templates
        (name, description, title_template, category, priority, checklist, rrule, created_by, per_shift, is_active, reference_no, reference_cadence)
      SELECT $1, NULL, $1, 'Other', 'Med', $2, 'FREQ=MONTHLY;INTERVAL=3', u.id, false, true, 0, 'quarterly'
-     FROM users u WHERE u.role = 'WC' ORDER BY u.created_at LIMIT 1
-     ON CONFLICT (reference_no, reference_cadence) WHERE reference_no IS NOT NULL
-     DO UPDATE SET name = EXCLUDED.name, title_template = EXCLUDED.title_template, updated_at = NOW()
-     WHERE task_templates.title_template IS DISTINCT FROM EXCLUDED.title_template`,
+     FROM users u
+     WHERE u.role = 'WC' AND NOT EXISTS (SELECT 1 FROM task_templates WHERE reference_no = 0 AND reference_cadence = 'quarterly')
+     ORDER BY u.created_at LIMIT 1
+     ON CONFLICT (reference_no, reference_cadence) WHERE reference_no IS NOT NULL DO NOTHING`,
     SC_REPORT_TITLE, JSON.stringify([{ label: SC_REPORT_CHECK, done: false }])
   ).catch((err) => log.error("SC report template failed", { error: String(err) }));
 }
 
-async function ensureReferenceCards(slot: ShiftSlot): Promise<number> {
-  await ensureScReportTemplate();
-  const templates = await db.rawQueryAll<{
-    id: number; name: string; title_template: string; task_description: string | null; category: string; priority: string;
-    checklist: unknown; rrule: string; created_by: string; reference_no: number; reference_cadence: string;
-  }>(`SELECT * FROM task_templates WHERE is_active = true AND reference_no IS NOT NULL`);
-
+async function ensureTourCards(templates: CheckTemplate[], slot: ShiftSlot): Promise<number> {
   let created = 0;
   for (const t of templates) {
+    const card = tourCard(t);
     // This period's card, and last period's while a tour that began in it is
     // still running (e.g. days on 30–31 Dec, nights into January).
-    const current = referenceCardPeriod(t.reference_cadence, slot.date);
+    const current = card && referenceCardPeriod(card.cadence, slot.date);
     if (!current) continue;
-    const plans = [
-      ...referenceCardPlans(t.reference_no, t.reference_cadence, addDaysIso(current.start, -1)),
-      ...referenceCardPlans(t.reference_no, t.reference_cadence, slot.date),
-    ];
+    const plans = [...tourCardPlans(card, addDaysIso(current.start, -1)), ...tourCardPlans(card, slot.date)];
     for (const plan of plans) {
       if (plan.tourStart <= slot.date && slot.date <= addDaysIso(plan.tourStart, 3)) {
-        created += await makeReferenceCard(t, plan, t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref", slot.start);
+        created += await makeTourCard(t, plan, tourKey(card, plan.watch), slot.start);
       }
     }
   }
   return created;
 }
 
-async function makeReferenceCard(
-  t: { id: number; title_template: string; task_description: string | null; category: string; priority: string; checklist: unknown; rrule: string; created_by: string },
+async function makeTourCard(
+  t: CheckTemplate,
   plan: ReferenceCardPlan,
   key: string,
   availableAt: Date,
@@ -393,11 +422,13 @@ async function makeReferenceCard(
   const tx = await db.begin();
   try {
     const task = await tx.rawQueryRow<{ id: number }>(
-      `INSERT INTO tasks (title, description, category, assigned_by, priority, checklist, rrule, status, watch_unit, source_type, due_at, tags, available_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'NotStarted', $8, 'template', $9, $10, $11)
+      `INSERT INTO tasks (title, description, category, assigned_by, priority, checklist, rrule, status, watch_unit, source_type, due_at, tags, available_at, cover_colour, attachments)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'NotStarted', $8, 'template', $9, $10, $11, $12, $13)
        RETURNING id`,
+      // Tagged apart from the "routine" cards: those go down as missed when
+      // their time's up, while these stay, overdue, and the bell can say so.
       t.title_template, t.task_description ?? null, t.category, t.created_by, t.priority, checklist, t.rrule, plan.watch,
-      plan.due, ["reference"], availableAt
+      plan.due, ["reference"], availableAt, t.cover ?? null, t.card_links?.length ? t.card_links : null
     );
     const instance = task && await tx.rawQueryRow<{ id: number }>(
       `INSERT INTO task_template_instances (template_id, task_id, generated_for_date, generated_for_shift)
@@ -420,7 +451,7 @@ async function makeReferenceCard(
     return 1;
   } catch (err) {
     await tx.rollback().catch(() => {});
-    log.error("Reference card failed", { template_id: t.id, error: String(err) });
+    log.error("Reference or quarterly card failed", { template_id: t.id, error: String(err) });
     return 0;
   }
 }

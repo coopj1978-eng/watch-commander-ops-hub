@@ -9,6 +9,7 @@ import { ukParts } from "@/lib/shiftStrip";
 import { taskLinks } from "@/lib/taskLinks";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { Segmented } from "@/components/ui/segmented";
+import { tourCard } from "~backend/lib/quarterly";
 import type { Task, TaskColumn, TaskPriority } from "~backend/task/types";
 import { getCoverStyle, getLabelById, isPictureCover } from "@/lib/taskLabels";
 import { ChecklistBar, DueChip, Initials, LabelTag, OnlyYouTag, PRIORITIES, PRIORITY_PICKS, PriorityChip, initialsOf, personTint, priorityKey, priorityLabel, tickTime, useIsPhone } from "@/lib/taskUi";
@@ -255,7 +256,7 @@ function CardMenu(props: MenuProps) {
 }
 
 const FREQ_LABEL: Record<string, string> = {
-  shift: "Every shift", routine: "Weekly routine", daily: "Daily", weekly: "Weekly", fortnightly: "Fortnightly",
+  shift: "Every shift", routine: "Routine", daily: "Daily", weekly: "Weekly", fortnightly: "Fortnightly",
   monthly: "Monthly", quarterly: "Quarterly", annual: "Annual", repeat: "Repeating",
 };
 
@@ -268,7 +269,7 @@ export const tagStyle = (bg: string, fg: string): React.CSSProperties => ({
 const cameUp = (task: Task & { available_at?: string | Date | null }) => new Date(task.available_at ?? task.created_at);
 
 /** What the card is on the shift board: a station check, carried over, or from the calendar. */
-export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_freq?: string; reference_no?: number }; shiftStart?: string }) {
+export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; check_freq?: string }; shiftStart?: string }) {
   const due = task.due_at ? new Date(task.due_at) : null;
   // Left over from an earlier shift. Not said of a job due between now and a
   // shift looked at ahead: that one's just due.
@@ -276,9 +277,10 @@ export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; c
   const short = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   if (task.kind === "check") {
     const long = ["weekly", "fortnightly", "monthly", "quarterly", "annual"].includes(task.check_freq ?? "");
-    // A reference card is due when its tour's 2nd Night ends (the morning
-    // after), so it's dated by that night; one not done stays until it is.
-    const carried = task.reference_no != null && late;
+    // A reference or quarterly card is due when its tour's 2nd Night ends (the
+    // morning after), so it's dated by that night; one not done stays until it is.
+    const byTour = !!tourCard(task);
+    const carried = byTour && late;
     return (
       <>
         <span style={tagStyle("var(--cal-brand-soft)", "var(--cal-brand-text)")}>
@@ -290,7 +292,7 @@ export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; c
           </span>
         ) : long && due && task.status !== "Done" && (
           <span className="cal-mono" style={tagStyle("var(--cal-surface-2)", "var(--cal-ink-2)")}>
-            Due by {short(new Date(due.getTime() - (task.reference_no != null ? 14 * 3_600_000 : 60_000)))}
+            Due by {short(new Date(due.getTime() - (byTour ? 14 * 3_600_000 : 60_000)))}
           </span>
         )}
       </>
@@ -316,8 +318,11 @@ export function ShiftTag({ task, shiftStart }: { task: Task & { kind?: string; c
   return null;
 }
 
+/** A routine card for a day, whose header says which. One that follows a watch's tours has a tag to say when it's due. */
+export const isDayCard = (task: Pick<Task, "routine_slot" | "reference_no">) => !!task.routine_slot && !tourCard(task);
+
 /** A routine card stays with its watch while it isn't done; this says since when. */
-export function routineCarriedTag(task: Task & { routine_slot?: string; routine_rule?: string; available_at?: string | Date | null }, shiftStart?: string): React.ReactNode {
+export function routineCarriedTag(task: Task & { available_at?: string | Date | null }, shiftStart?: string): React.ReactNode {
   if (!task.routine_slot || task.routine_slot === "every" || task.status === "Done" || !shiftStart) return null;
   const up = cameUp(task);
   if (up.getTime() >= Math.min(new Date(shiftStart).getTime(), Date.now())) return null;
@@ -333,16 +338,14 @@ export function routineCarriedTag(task: Task & { routine_slot?: string; routine_
 
 /** What's across the top of a card: its day or reference header, its own picture, or a thin band of its colour. */
 export function cardTop(task: Task): { header: React.ReactNode; picture?: React.CSSProperties; band: string | null } {
-  const t = task as Task & {
-    kind?: string; cover_colour?: string; routine_slot?: string; routine_rule?: string;
-    reference_no?: number; reference_cadence?: string; reference_period?: string;
-  };
+  const t = task as Task & { kind?: string; reference_period?: string };
   const isCheck = t.kind === "check";
+  const tour = isCheck ? tourCard(t) : null;
   // A routine or reference card keeps its header words over its own cover.
-  const header = isCheck && t.routine_slot
+  const header = tour
+    ? <ReferenceHeader refNo={tour.ref} cadence={tour.cadence} period={t.reference_period} name={t.title} cover={t.cover_colour} />
+    : isCheck && t.routine_slot
     ? <RoutineHeader slot={t.routine_slot} rule={t.routine_rule} name={t.title} cover={t.cover_colour} />
-    : isCheck && t.reference_no != null
-    ? <ReferenceHeader refNo={t.reference_no} cadence={t.reference_cadence} period={t.reference_period} cover={t.cover_colour} />
     : null;
   const own = header ? undefined : getCoverStyle(t.cover_colour);
   // A picture keeps its full cover. A colour on its own is a thin band along
@@ -531,7 +534,6 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
   const isCheck = (task as Task & { kind?: string }).kind === "check";
   // A station check's tag already says it's routine work.
   const labelIds = (task.tags ?? []).filter((id) => getLabelById(id) && !(isCheck && id === "routine"));
-  const routineSlot = (task as Task & { routine_slot?: string }).routine_slot;
   const { header: routineHeader, picture: coverStyle, band: coverBand } = cardTop(task);
   const page = cardPage(task);
   // Links someone put on the card: the first two open straight from the board.
@@ -541,9 +543,9 @@ export default function TaskCard({ task, onTitleEdit, onClick, onChecklistToggle
     : null;
   const done = task.status === "Done";
   const shiftTask = task as Task & { kind?: string; check_freq?: string; completed_by_name?: string };
-  // A routine card's header already says it's a station check and how often,
-  // so it's only tagged when it has carried on from an earlier shift.
-  const tag = shiftTask.kind && !routineSlot ? <ShiftTag task={shiftTask} shiftStart={shiftStart} /> : routineCarriedTag(task, shiftStart);
+  // A day's routine card says in its header that it's a station check and how
+  // often, so it's only tagged when it has carried on from an earlier shift.
+  const tag = shiftTask.kind && !isDayCard(task) ? <ShiftTag task={shiftTask} shiftStart={shiftStart} /> : routineCarriedTag(task, shiftStart);
   // On the shift board the tag says when it's for, so the due chip is only kept for plain watch tasks.
   const showDue = !!task.due_at && (!shiftTask.kind || (shiftTask.kind === "watch" && !carriedOver(task.due_at, shiftStart)));
   const tagRow = labelIds.length > 0 || !!tag || !!task.only_me;
