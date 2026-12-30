@@ -283,7 +283,7 @@ export function useFingers(): boolean {
 /**
  * True when a screen is too narrow for a whole week side by side (under
  * 1100px): seven day columns there leave a line only a few letters wide, so
- * the weekly routine shows a day at a time instead.
+ * Routines shows a day at a time instead.
  */
 export function useIsNarrowForWeek(): boolean {
   return useMatches("(max-width: 1099px)");

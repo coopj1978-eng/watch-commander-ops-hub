@@ -1,33 +1,42 @@
 // web-design-drag-alternative: each check has Move up / Move down (its own buttons, or in its ⋯ in the week grid and on a touch screen); dragging is mouse-only
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Copy, ExternalLink, GripVertical, ImagePlus, Link2, Moon, MoreHorizontal, Palette, Pencil, Plus, Repeat, Sun, Trash2, X } from "lucide-react";
 import backend from "@/lib/backend";
 import { DidntLoad } from "@/components/DidntLoad";
 import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { glide } from "@/lib/glide";
 import { didntLoad } from "@/lib/loads";
 import { rewordLine, useFingers, useIsNarrowForWeek, useIsPhone } from "@/lib/taskUi";
 import { CARD_COVERS } from "@/lib/taskLabels";
 import { formatTaskLink, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { DAY_NAMES, RULE_OPTIONS, ruleLabel } from "@/lib/routineRules";
-import { RoutineHeader } from "@/components/tasks/RoutineHeader";
+import { nameForDay, quarterlyWords } from "@/lib/quarterlyCards";
+import { cardsByPart, roundOf, routineSaver, withSaved, type PlanCard, type PlanParts } from "@/lib/routineSaves";
+import { ReferenceHeader, RoutineHeader } from "@/components/tasks/RoutineHeader";
 import { shiftOnNow } from "@/lib/shiftRota";
+import { ukParts } from "@/lib/shiftStrip";
+import { QUARTER, quarterSlotFor, tourCard, WATCH_NAMES } from "~backend/lib/quarterly";
 import { addDaysIso, shiftTimes, shiftTimesShort } from "~backend/lib/shiftHours";
 import type { TaskTemplate } from "~backend/task/types";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton } from "./LineEditInput";
 import { LineMenu } from "./LineMenu";
-import { linkOf, linksForSave, linksFromChecklist, moveLineLink, readTypedLink, setLineLink, type LineLinks } from "@/lib/lineLinks";
+import { linkOf, moveLineLink, readTypedLink, setLineLink } from "@/lib/lineLinks";
 
-// The weekly routine (Nov 2026). A station's routine changes every day but
-// repeats each week, as on the Blue Watch Trello board: each day has its own
-// cards — "Monday weekly checks", "Monday monthly checks" (1st Monday only),
-// a quarterly card in its week — each with a header that tells them apart,
-// plus the start-of-shift cards done every shift. Each card is a template on
-// the server; the watch on duty gets the cards due that shift on the board.
+// Routines (Nov 2026; "Weekly routine" until the quarterly cards joined it in
+// Dec 2026). A station's routine changes every day but repeats each week, as on
+// the Blue Watch Trello board: each day has its own cards — "Monday weekly
+// checks", "Monday monthly checks" (1st Monday only) — each with a header that
+// tells them apart, plus the start-of-shift cards done every shift. The watch
+// on duty gets the cards due that shift on the board. The quarterly cards are
+// together in a section of their own underneath, whoever does them: the report
+// to the SC, the references' and any others (backend/lib/quarterly.ts). Each
+// card is a template on the server.
 
 const DAYS = [
   { key: "MO", short: "Mon", long: "Monday" },
@@ -45,19 +54,11 @@ const SHIFTS = [
 /** One of each weekday to read a shift's hours from (5 Jan 2026 is a Monday). */
 const dateOf = (day: string) => addDaysIso("2026-01-05", DAYS.findIndex((d) => d.key === day));
 
-interface PlanCard {
-  /** The template id as a string, or a made-up key until the first save comes back. */
-  key: string;
-  id?: number;
-  name: string;
-  rule: string;
-  cover: string | null;
-  items: string[];
-  /** The web address a line's wording opens, for the lines that have one (lib/lineLinks.ts). */
-  links?: LineLinks;
-  /** The card's own links, kept as a task card keeps them ("Name\nhttps://…" or the address). */
-  cardLinks?: string[];
-}
+/** A slot in words: "Every shift", "Quarterly", "Monday day". */
+const slotName = (slot: string) => {
+  const [d, shift] = slot.split("-");
+  return slot === "every" ? "Every shift" : slot === QUARTER ? "Quarterly" : `${DAY_NAMES[d]} ${shift}`;
+};
 type DragState = { slot: string; card: string; idx: number } | null;
 type OverState = { slot: string; card: string; idx: number | null } | null;
 
@@ -71,6 +72,7 @@ const newKey = () => `new-${Math.random().toString(36).slice(2, 10)}`;
 
 function defaultName(slot: string, existing: PlanCard[]): string {
   if (slot === "every") return existing.length ? "Start of shift – Crew" : "Start of shift";
+  if (slot === QUARTER) return "Quarterly checks";
   const [d, shift] = slot.split("-");
   return `${DAY_NAMES[d]}${shift === "night" ? " night" : ""} ${existing.length ? "monthly" : "weekly"} checks`;
 }
@@ -101,105 +103,112 @@ interface Props {
   open: boolean;
   onClose: () => void;
   canManage: boolean;
+  /** Opens at this card (by its template), as from a task card's note. */
+  showCard?: number | null;
+  /** Whose date to give on a card every watch does. */
+  myWatch?: string | null;
   /** Opens the other scheduled checks (fortnightly, every few months…). */
   onOpenOtherChecks: () => void;
 }
 
-export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherChecks }: Props) {
+export default function RoutinePlanner({ open, onClose, canManage, showCard = null, myWatch, onOpenOtherChecks }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const isPhone = useIsPhone();
   // Too narrow for seven readable day columns: a day at a time, with tabs.
   const oneDay = useIsNarrowForWeek();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const quarterlyRef = useRef<HTMLHeadingElement>(null);
   usePanelKeys(dialogRef, open, onClose);
 
   const templatesQ = useQuery({
     queryKey: ["task-templates"],
     queryFn: async () => (await backend.task.listTemplates()).templates as unknown as TaskTemplate[],
     enabled: open,
+    // Asked for afresh each time it's opened: a card is saved whole, so it's
+    // changed from how it is now, not how it was a few minutes ago.
+    staleTime: 0,
   });
   const templates = templatesQ.data ?? [];
-  const serverSlots = useMemo(() => {
-    const m = new Map<string, PlanCard[]>();
-    const sorted = [...templates].filter((t) => t.routine_slot)
-      .sort((a, b) => (a.routine_position ?? 0) - (b.routine_position ?? 0) || a.id - b.id);
-    for (const t of sorted) {
-      const list = m.get(t.routine_slot!) ?? [];
-      list.push({
-        key: String(t.id), id: t.id, name: t.name, rule: t.routine_rule ?? "weekly", cover: t.cover ?? null,
-        items: (t.checklist ?? []).map((i) => i.label),
-        links: linksFromChecklist(t.checklist),
-        cardLinks: t.card_links ?? [],
-      });
-      m.set(t.routine_slot!, list);
-    }
-    return m;
-  }, [templates]);
+  const onServer = useMemo(() => cardsByPart(templatesQ.data ?? []), [templatesQ.data]);
+  const onServerNow = useRef(onServer);
+  onServerNow.current = onServer;
   const otherChecks = templates.filter((t) => !t.routine_slot && t.reference_no == null).length;
 
-  // Edits show at once and save in order, one slot at a time; each save sends
-  // the slot as it is by then, and new cards get their ids from the reply.
-  const [draft, setDraft] = useState<Record<string, PlanCard[]>>({});
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
-  const chains = useRef<Record<string, Promise<void>>>({});
-  useEffect(() => { if (open) setDraft({}); }, [open]);
-  const cardsOf = (slot: string): PlanCard[] => draft[slot] ?? serverSlots.get(slot) ?? [];
+  // Changes show at once and save in order (lib/routineSaves.ts).
+  const [draft, setDraft] = useState<PlanParts>({});
+  const [saver] = useState(() => routineSaver({
+    onServer: (part) => onServerNow.current.get(part) ?? [],
+    put: (part, body) => backend.task.saveRoutine(part, body),
+    show: setDraft,
+    saved: (part, cards) => {
+      // A list still on its way was asked for before this was saved.
+      void qc.cancelQueries({ queryKey: ["task-templates"] });
+      qc.setQueryData(["task-templates"], (old: TaskTemplate[] | undefined) => old && withSaved(old, part, cards as unknown as TaskTemplate[]));
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      if (part === QUARTER) qc.invalidateQueries({ queryKey: ["references"] });
+    },
+    failed: (e) => {
+      qc.invalidateQueries({ queryKey: ["task-templates"] });
+      toast({ title: "That change wasn't saved", description: e.message, variant: "destructive" });
+    },
+  }));
+  useEffect(() => { if (open) saver.fresh(); }, [open, saver]);
+  const cardsOf = saver.cards;
 
-  const save = (slot: string, cards: PlanCard[]) => {
-    const next = { ...draftRef.current, [slot]: cards };
-    draftRef.current = next;
-    setDraft(next);
-    chains.current[slot] = (chains.current[slot] ?? Promise.resolve()).then(async () => {
-      const latest = draftRef.current[slot] ?? [];
-      try {
-        const res = await backend.task.saveRoutine(slot, {
-          cards: latest.map((c) => ({ key: c.key, id: c.id, name: c.name, rule: c.rule, cover: c.cover, items: c.items, links: linksForSave(c.links, c.items), card_links: c.cardLinks ?? [] })),
-        });
-        const ids = new Map(res.keys.map((k) => [k.key, k.id]));
-        const withIds = (draftRef.current[slot] ?? []).map((c) => (c.id || !ids.has(c.key) ? c : { ...c, id: ids.get(c.key) }));
-        draftRef.current = { ...draftRef.current, [slot]: withIds };
-        setDraft(draftRef.current);
-        qc.setQueryData(["task-templates"], (old: TaskTemplate[] | undefined) =>
-          old ? [...old.filter((t) => t.routine_slot !== slot), ...(res.cards as unknown as TaskTemplate[])] : old);
-        qc.invalidateQueries({ queryKey: ["tasks"] });
-      } catch (e) {
-        const { [slot]: _, ...rest } = draftRef.current;
-        draftRef.current = rest;
-        setDraft(rest);
-        qc.invalidateQueries({ queryKey: ["task-templates"] });
-        toast({ title: "Couldn't save the routine", description: (e as Error).message, variant: "destructive" });
-      }
-    });
-  };
   const patchCard = (slot: string, key: string, patch: Partial<PlanCard>) =>
-    save(slot, cardsOf(slot).map((c) => (c.key === key ? { ...c, ...patch } : c)));
+    saver.change({ [slot]: cardsOf(slot).map((c) => (c.key === key ? { ...c, ...patch } : c)) });
 
   const addCard = (slot: string) => {
     const cards = cardsOf(slot);
-    save(slot, [...cards, { key: newKey(), name: defaultName(slot, cards), rule: cards.length && slot !== "every" ? "first" : "weekly", cover: null, items: [], cardLinks: [] }]);
+    saver.change({
+      [slot]: [...cards, {
+        key: newKey(), name: defaultName(slot, cards), cover: null, items: [], cardLinks: [],
+        ...(slot === QUARTER ? { rule: "quarter-last", who: QUARTER } : { rule: cards.length && slot !== "every" ? "first" : "weekly" }),
+      }],
+    });
   };
   const removeCard = (slot: string, key: string) => {
-    const before = cardsOf(slot);
-    const gone = before.find((c) => c.key === key);
-    save(slot, before.filter((c) => c.key !== key));
-    if (gone) {
-      toast({
-        title: `Removed "${gone.name}"`,
-        duration: 10_000,
-        action: <ToastAction altText="Undo" onClick={() => save(slot, [...cardsOf(slot), { ...gone, id: undefined, key: newKey() }])}>Undo</ToastAction>,
-      });
-    }
+    const at = cardsOf(slot).findIndex((c) => c.key === key);
+    if (at < 0) return;
+    const gone = cardsOf(slot)[at];
+    saver.remove(slot, key);
+    toast({
+      title: `Removed "${gone.name}"`,
+      duration: 10_000,
+      action: <ToastAction altText="Undo" onClick={() => saver.restore(slot, gone, at)}>Undo</ToastAction>,
+    });
   };
-  const copyCard = (slot: string, key: string, toSlot: string) => {
+  /** To another day, or for another watch. */
+  const copyCard = (slot: string, key: string, to: string) => {
     const card = cardsOf(slot).find((c) => c.key === key);
     if (!card) return;
-    const [fromDay] = slot.split("-");
-    const [toDay] = toSlot.split("-");
-    const name = card.name.replace(DAY_NAMES[fromDay] ?? "\u0000", DAY_NAMES[toDay] ?? "");
-    save(toSlot, [...cardsOf(toSlot), { ...card, key: newKey(), id: undefined, name }]);
-    toast({ title: `Copied to ${DAY_NAMES[toDay]}` });
+    const quarterly = slot === QUARTER;
+    const copy: PlanCard = {
+      ...card, key: newKey(), id: undefined, name: nameForDay(card.name, quarterly ? card.who : slot, to),
+      ...(quarterly ? { who: to, refNo: null, rule: "quarter-last" } : {}),
+    };
+    // Beside the one it's a copy of, in the section they share.
+    if (quarterly) saver.change({ [slot]: cardsOf(slot).flatMap((c) => (c.key === key ? [c, copy] : [c])) });
+    else saver.change({ [to]: [...cardsOf(to), copy] });
+    const watch = tourCard({ routine_slot: to });
+    toast({ title: watch ? `Copied for ${watch.only ? `${watch.only} Watch` : "every watch"}` : `Copied to ${DAY_NAMES[to.slice(0, 2)]}` });
+  };
+  /** A card made quarterly goes to that section; one that isn't any more goes back to its day. */
+  const setRule = (slot: string, key: string, rule: string) => {
+    const card = cardsOf(slot).find((c) => c.key === key);
+    if (!card || card.rule === rule) return;
+    const day = slot === QUARTER ? card.who ?? "" : slot;
+    const to = rule === "quarter-last" ? QUARTER : day;
+    if (to === slot) { patchCard(slot, key, { rule }); return; }
+    saver.change({
+      [slot]: cardsOf(slot).filter((c) => c.key !== key),
+      [to]: [...cardsOf(to), { ...card, rule, who: to === QUARTER ? day : undefined }],
+    }, [to]);
+    toast({
+      title: `"${card.name}" is ${to === QUARTER ? "in Quarterly" : `on ${DAY_NAMES[day.slice(0, 2)]}`} now`,
+      action: <ToastAction altText="Show it" onClick={() => goTo(to, key)}>Show</ToastAction>,
+    });
   };
   const addItem = (slot: string, key: string, label: string) => {
     const card = cardsOf(slot).find((c) => c.key === key);
@@ -262,17 +271,38 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     items.splice(beforeIdx ?? items.length, 0, label);
     // A line dragged to another card takes its link with it.
     const links = setLineLink(dest.links, label, linkOf(src.links, label) ?? null);
-    if (from.slot === slot) {
-      save(slot, cardsOf(slot).map((c) =>
-        c.key === cardKey ? { ...c, items, links } : c.key === from.card ? { ...c, items: c.items.filter((_, i) => i !== from.idx) } : c));
-    } else {
-      patchCard(from.slot, from.card, { items: src.items.filter((_, i) => i !== from.idx) });
-      patchCard(slot, cardKey, { items, links });
-    }
+    const moved = (cards: PlanCard[]) => cards.map((c) =>
+      c.key === cardKey ? { ...c, items, links } : c.key === from.card ? { ...c, items: c.items.filter((_, i) => i !== from.idx) } : c);
+    // Saved where it's gone before it's taken from where it was, so it's never on neither.
+    saver.change({ [slot]: moved(cardsOf(slot)), ...(from.slot === slot ? {} : { [from.slot]: moved(cardsOf(from.slot)) }) });
   };
 
   const now = currentSlot();
   const [phoneDay, setPhoneDay] = useState<string>(now.slice(0, 2));
+
+  // Going to a card: its day first, then the card, with a ring round it for a moment.
+  const [ringed, setRinged] = useState<{ card: string } | null>(null);
+  const goTo = (slot: string, key: string) => {
+    if (DAY_NAMES[slot.slice(0, 2)]) setPhoneDay(slot.slice(0, 2));
+    setRinged({ card: key });
+  };
+  useEffect(() => {
+    if (!ringed) return;
+    const card = dialogRef.current?.querySelector<HTMLElement>(`[data-card="${ringed.card}"]`);
+    card?.scrollIntoView({ block: card.offsetHeight > window.innerHeight / 2 ? "start" : "center", behavior: glide() });
+    card?.focus({ preventScroll: true });
+    const t = setTimeout(() => setRinged(null), 2500);
+    return () => clearTimeout(t);
+  }, [ringed]);
+  // Opened at a card: once its cards are in, and only the once.
+  const went = useRef(false);
+  if (!open) went.current = false;
+  useEffect(() => {
+    if (!open || showCard == null || went.current || !templatesQ.data) return;
+    went.current = true;
+    const slot = [...onServer].find(([, cards]) => cards.some((c) => c.id === showCard))?.[0];
+    if (slot) goTo(slot, String(showCard));
+  }, [open, showCard, templatesQ.data, onServer]);
 
   if (!open) return null;
 
@@ -280,15 +310,18 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
     <SlotCell
       key={slot}
       slot={slot}
-      cards={cardsOf(slot)}
+      cards={draft[slot] ?? onServer.get(slot) ?? []}
       canManage={canManage}
       isNow={slot === now}
+      myWatch={myWatch}
+      ringed={ringed?.card ?? null}
       title={opts.title}
       row={opts.row}
       minHeight={opts.minHeight}
       compact={opts.compact}
       onAddCard={() => addCard(slot)}
       onPatch={(key, patch) => patchCard(slot, key, patch)}
+      onRule={(key, rule) => setRule(slot, key, rule)}
       onRemoveCard={(key) => removeCard(slot, key)}
       onCopyCard={(key, to) => copyCard(slot, key, to)}
       onAddItem={(key, label) => addItem(slot, key, label)}
@@ -325,13 +358,24 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
             <span className="cal-mono" style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cal-muted)" }}>
               The station's checks{canManage ? "" : ", view only"}
             </span>
-            <h2 id="rp-title" style={{ margin: 0, fontSize: isPhone ? 24 : 30, fontWeight: 600, letterSpacing: "-.02em", lineHeight: 1.1 }}>Weekly routine</h2>
+            <h2 id="rp-title" style={{ margin: 0, fontSize: isPhone ? 24 : 30, fontWeight: 600, letterSpacing: "-.02em", lineHeight: 1.1 }}>Routines</h2>
             {!isPhone && (
               <p style={{ margin: 0, fontSize: 14, color: "var(--cal-ink-2)", maxWidth: 820 }}>
-                Each day can have several cards: weekly ones, plus monthly or quarterly ones that only come round in their week. Whichever watch is on duty gets the cards due that shift, and ticks show who did each item.
+                Each day has its weekly cards, plus monthly ones that only come round in their week. Whichever watch is on duty gets the cards due that shift, and ticks show who did each item. The quarterly cards have their own section underneath.
               </p>
             )}
           </div>
+          {templatesQ.data && (
+            <button
+              type="button"
+              onClick={() => { quarterlyRef.current?.focus({ preventScroll: true }); quarterlyRef.current?.scrollIntoView({ block: "start", behavior: glide() }); }}
+              className="cal-btn tap"
+              style={{ height: 40, padding: isPhone ? "0 12px" : "0 14px", fontSize: 13, flex: "none" }}
+            >
+              Quarterly
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
           {!isPhone && (
             <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 40, padding: "0 14px", fontSize: 13 }}>
               <Repeat className="h-4 w-4" />
@@ -344,22 +388,19 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
           </button>
         </header>
 
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: isPhone ? "14px 14px calc(14px + var(--home-bar))" : "18px 28px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+        {/* Positioned, so words only a screen reader sees scroll with their line: held
+            by the box instead, they made it scroll as well, and its heading went off the top. */}
+        <div style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", padding: isPhone ? "14px 14px calc(14px + var(--home-bar))" : "18px 28px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
           {/* Saving a day replaces the cards it had, so it can't be changed until they're here. */}
           {didntLoad(templatesQ) ? (
-            <DidntLoad what="The routine" of={templatesQ} variant="plain" />
+            <DidntLoad what="The routines" of={templatesQ} variant="plain" />
           ) : !templatesQ.data ? (
-            <p style={{ fontSize: 14, color: "var(--cal-muted)" }}>Loading the routine…</p>
+            <p style={{ fontSize: 14, color: "var(--cal-muted)" }}>Loading the routines…</p>
           ) : (
             <>
               {cell("every", {
                 row: !isPhone,
-                title: (
-                  <span style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 15, fontWeight: 600 }}>Every shift</span>
-                    <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>days and nights, every day of the week</span>
-                  </span>
-                ),
+                title: <SlotTitle about="days and nights, every day of the week">Every shift</SlotTitle>,
               })}
 
               {oneDay ? (
@@ -367,7 +408,7 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                   <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14, background: "var(--track)" }}>
                     {DAYS.map((d) => {
                       const on = phoneDay === d.key;
-                      const n = cardsOf(`${d.key}-day`).length + cardsOf(`${d.key}-night`).length;
+                      const n = SHIFTS.reduce((sum, s) => sum + (draft[`${d.key}-${s.key}`] ?? onServer.get(`${d.key}-${s.key}`) ?? []).length, 0);
                       return (
                         <button
                           key={d.key}
@@ -389,12 +430,6 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                     })}
                   </div>
                   {SHIFTS.map((s) => cell(`${phoneDay}-${s.key}`, { title: <ShiftTitle shift={s} day={phoneDay} />, minHeight: 100 }))}
-                  {/* Wider than a phone, the header has this button already. */}
-                  {isPhone && (
-                    <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, flexShrink: 0, fontSize: 14 }}>
-                      <Repeat className="h-4 w-4" /> Other checks{otherChecks ? ` (${otherChecks})` : ""}
-                    </button>
-                  )}
                 </>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "84px repeat(7, minmax(0, 1fr))", gap: 8, alignItems: "start" }}>
@@ -417,17 +452,48 @@ export default function RoutinePlanner({ open, onClose, canManage, onOpenOtherCh
                 </div>
               )}
 
-              <p style={{ margin: 0, fontSize: 13, color: "var(--cal-muted)", maxWidth: 860 }}>
-                {canManage
-                  ? `Changes save as you go and reach today's cards straight away (ticks are kept). ${isPhone ? "" : "Drag an item to move it to another card. "}Use a card's ⋯ to set how often it comes round, change its header or copy it to another day. "Add link" puts a link on the card every time it comes round. A weekly card stays with its watch until it's done or their 2nd Night ends, and an every-shift card until the shift ends. Anything not done by then is marked missed and shows on the WC dashboard.`
-                  : "Only Watch and Crew Commanders can change the routine."}
-              </p>
+              {cell(QUARTER, {
+                row: !isPhone,
+                title: <SlotTitle ref={quarterlyRef} about="once a quarter, each with who does it and when">Quarterly</SlotTitle>,
+              })}
+
+              {/* Wider than a phone, the header has this button already. */}
+              {isPhone && (
+                <button type="button" onClick={onOpenOtherChecks} className="cal-btn" style={{ height: 48, flexShrink: 0, fontSize: 14 }}>
+                  <Repeat className="h-4 w-4" /> Other checks{otherChecks ? ` (${otherChecks})` : ""}
+                </button>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, lineHeight: 1.45, color: "var(--cal-muted)", maxWidth: 860 }}>
+                {canManage ? (
+                  <>
+                    <p style={{ margin: 0 }}>
+                      Changes save as you go and reach the cards on the board straight away (ticks are kept). {isPhone ? "" : "Drag a check to move it to another card. "}Use a card's ⋯ to set how often it comes round, or who does a quarterly one, and to copy it or change its header. "Add link" puts a link on the card every time it comes round.
+                    </p>
+                    <p style={{ margin: 0 }}>
+                      A card that isn't done is marked missed and shows on the WC dashboard: an every-shift one when the shift ends, a weekly one when its watch's 2nd Night ends, a monthly or quarterly one when the next comes round.
+                    </p>
+                  </>
+                ) : (
+                  <p style={{ margin: 0 }}>Only Watch and Crew Commanders can change the routines.</p>
+                )}
+              </div>
             </>
           )}
         </div>
       </div>
     </div>,
     document.body
+  );
+}
+
+/** The heading of a part that isn't a day's: "Every shift", "Quarterly". */
+function SlotTitle({ about, children, ref }: { about: string; children: string; ref?: React.Ref<HTMLHeadingElement> }) {
+  return (
+    <span style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+      <h3 ref={ref} tabIndex={ref ? -1 : undefined} style={{ margin: 0, fontSize: 15, fontWeight: 600, outline: "none", scrollMarginTop: 12 }}>{children}</h3>
+      <span style={{ fontSize: 12, color: "var(--cal-muted)" }}>{about}</span>
+    </span>
   );
 }
 
@@ -460,10 +526,15 @@ interface CellProps {
   minHeight?: number;
   /** In the week grid: each line gets one ⋯ instead of its own buttons, so the wording has room. */
   compact?: boolean;
+  myWatch?: string | null;
+  /** The card being shown to somebody who's just come to it. */
+  ringed: string | null;
   onAddCard: () => void;
   onPatch: (key: string, patch: Partial<PlanCard>) => void;
+  onRule: (key: string, rule: string) => void;
   onRemoveCard: (key: string) => void;
-  onCopyCard: (key: string, toSlot: string) => void;
+  /** To another day's slot, or for another watch ('quarter-blue'). */
+  onCopyCard: (key: string, to: string) => void;
   onAddItem: (key: string, label: string) => void;
   onRenameItem: (key: string, idx: number, label: string) => void;
   onRemoveItem: (key: string, idx: number) => void;
@@ -477,12 +548,12 @@ interface CellProps {
   onDrop: (card: string, idx: number | null) => void;
 }
 
-/** One day + shift (or every shift): its cards and an "Add card" button. */
+/** One day + shift, every shift or the quarterly ones: its cards and an "Add card" button. */
 function SlotCell(p: CellProps) {
   const fingers = useFingers();
   return (
     <section
-      aria-label={p.slot === "every" ? "Every shift" : p.slot}
+      aria-label={slotName(p.slot)}
       style={{
         // flexShrink 0: in the phone sheet's scrolling column, a minHeight
         // would otherwise let the box squash and its cards spill over the next.
@@ -516,20 +587,22 @@ function SlotCell(p: CellProps) {
             marginTop: "auto",
           }}
         >
-          <Plus className="h-3.5 w-3.5" /> {p.cards.length ? "Add card" : p.slot === "every" ? "Add every-shift card" : "Add card"}
+          <Plus className="h-3.5 w-3.5" /> {p.cards.length ? "Add card" : p.slot === "every" ? "Add every-shift card" : p.slot === QUARTER ? "Add quarterly card" : "Add card"}
         </button>
       )}
     </section>
   );
 }
 
-/** A routine card: header, name, ⋯ (how often, header, copy, delete), and its items. */
-function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
+/** A routine card: header, name, ⋯ (how often, who does it, header, copy, delete), and its items. */
+function CardEditor({ slot, card, canManage, compact = false, myWatch, ringed, onPatch, onRule, onRemoveCard, onCopyCard, onAddItem, onRenameItem, onRemoveItem, onMoveItem, onUploadError, drag, over, onDragStart, onDragEnd, onDragOver, onDrop }: CellProps & { card: PlanCard }) {
   const isPhone = useIsPhone();
   const fingers = useFingers();
-  // One ⋯ a line in place of its own link, move and remove buttons: in the
-  // week grid there's no room for them, and to a finger they're too small.
-  const oneMenu = compact || fingers;
+  const quarterly = slot === QUARTER;
+  // One ⋯ a line in place of its own link, move and remove buttons: in the week
+  // grid there's no room for them, the quarterly cards' long lines need it, and
+  // to a finger they're too small.
+  const oneMenu = compact || quarterly || fingers;
   /** Finger-sized, outside the week grid (which has no width to spare). */
   const big = fingers && !compact;
   const [adding, setAdding] = useState(false);
@@ -564,8 +637,15 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
   useEffect(() => { if (!renaming) setName(card.name); }, [card.name, renaming]);
 
   const every = slot === "every";
-  const [dayKey] = slot.split("-");
-  const dayName = DAY_NAMES[dayKey] ?? "";
+  // A quarterly card goes by the watches' tours, or by the day like the rest.
+  const round = roundOf(slot, card);
+  const tour = tourCard(round);
+  const [dayKey, shift] = tour || every ? [undefined, undefined] : (round.routine_slot ?? "").split("-");
+  const dayName = DAY_NAMES[dayKey ?? ""] ?? "";
+  /** The report to the SC is every watch's, and a reference's card whoever holds it. */
+  const settled = card.refNo != null;
+  const words = quarterly ? quarterlyWords(round, ukParts(new Date()).date, myWatch) : null;
+  const setWho = (who: string) => onPatch(card.key, { who, name: nameForDay(card.name, card.who, who) });
   const commitItem = (keepOpen: boolean) => {
     const label = text.trim();
     if (label) onAddItem(card.key, label);
@@ -579,16 +659,46 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
   };
   const dropOnCard = !!drag && over?.slot === slot && over.card === card.key && over.idx === null;
 
+  // The list that's open in the card's ⋯, one at a time.
+  const [opened, setOpened] = useState<string | null>(null);
+  const list = (name: string, title: React.ReactNode, choices: React.ReactNode) => (
+    <SubList title={title} open={opened === name} onToggle={() => setOpened(opened === name ? null : name)}>{choices}</SubList>
+  );
+  const headers = (
+    <>
+      <Menu.Item className="cal-menu-item" onSelect={() => onPatch(card.key, { cover: null })}>
+        <Tick on={!card.cover} /> Automatic ({every ? "every shift" : tour ? "quarterly" : `${dayName}, ${ruleLabel(card.rule, dayKey).split(" ")[0].toLowerCase()}`})
+      </Menu.Item>
+      <Menu.Item className="cal-menu-item" onSelect={() => fileRef.current?.click()}>
+        <ImagePlus className="h-3.5 w-3.5" /> Use a picture…
+      </Menu.Item>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: fingers ? 8 : 6, padding: "6px 12px 8px", maxWidth: 290 }}>
+        {CARD_COVERS.filter((c) => c.id && !c.id.startsWith("grad")).map((c) => (
+          <Menu.Item
+            key={c.id}
+            onSelect={() => onPatch(card.key, { cover: c.id })}
+            aria-label={`${c.name} header`}
+            style={{ width: fingers ? 40 : 22, height: fingers ? 40 : 22, borderRadius: fingers ? 10 : 6, background: c.bg, cursor: "pointer", outline: card.cover === c.id ? "2px solid var(--cal-ink)" : "none", outlineOffset: 2 }}
+          />
+        ))}
+      </div>
+    </>
+  );
+
   return (
     <article
+      data-card={card.key}
+      tabIndex={-1}
       onDragOver={(e) => { if (!drag || !canManage) return; e.preventDefault(); if (!(over?.slot === slot && over.card === card.key)) onDragOver(card.key, null); }}
       onDrop={(e) => { e.preventDefault(); onDrop(card.key, over?.slot === slot && over.card === card.key ? over.idx : null); }}
       style={{
-        display: "flex", flexDirection: "column", gap: 6, padding: 6, borderRadius: 14, background: "var(--cal-surface)",
-        boxShadow: dropOnCard ? "0 0 0 2px var(--cal-brand)" : "var(--cal-shadow)",
+        display: "flex", flexDirection: "column", gap: 6, padding: 6, borderRadius: 14, background: "var(--cal-surface)", outline: "none", scrollMarginTop: 12,
+        boxShadow: dropOnCard ? "0 0 0 2px var(--cal-brand)" : ringed === card.key ? "0 0 0 3px var(--cal-brand)" : "var(--cal-shadow)", transition: "box-shadow .3s",
       }}
     >
-      <RoutineHeader slot={slot} rule={card.rule} name={card.name} cover={card.cover} height={52} radius={10} />
+      {tour
+        ? <ReferenceHeader refNo={tour.ref} cadence={tour.cadence} name={card.name} cover={card.cover} height={52} radius={10} />
+        : <RoutineHeader slot={round.routine_slot ?? ""} rule={card.rule} name={card.name} cover={card.cover} height={52} radius={10} />}
 
       <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 2px" }}>
         {renaming ? (
@@ -615,55 +725,63 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
           </button>
         )}
         {canManage && (
-          <Menu.Root>
+          <Menu.Root onOpenChange={(open) => { if (!open) setOpened(null); }}>
             <Menu.Trigger asChild>
               <button type="button" aria-label={`More for ${card.name}`} className="cal-focus" style={{ width: big ? 44 : 28, height: big ? 44 : 28, borderRadius: big ? 10 : 8, border: "none", background: "transparent", color: "var(--cal-muted)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, flex: "none" }}>
                 <MoreHorizontal className={big ? "h-[18px] w-[18px]" : "h-4 w-4"} />
               </button>
             </Menu.Trigger>
             <Menu.Portal>
-              <Menu.Content align="end" sideOffset={4} collisionPadding={12} className="cal-menu" style={{ zIndex: 70, minWidth: 250, maxHeight: "70vh", overflowY: "auto" }}>
-                {!every && (
+              <Menu.Content align="end" sideOffset={4} collisionPadding={12} className="cal-menu" style={{ zIndex: 70, minWidth: 250, maxHeight: "min(70vh, var(--radix-dropdown-menu-content-available-height))", overflowY: "auto" }}>
+                {dayKey && (
                   <>
                     <MenuHeading>How often</MenuHeading>
                     {RULE_OPTIONS.map((o) => (
-                      <Menu.Item key={o.rule} className="cal-menu-item" onSelect={() => onPatch(card.key, { rule: o.rule })}>
-                        <span style={{ width: 16, display: "inline-grid", placeItems: "center" }}>{card.rule === o.rule && <Check className="h-3.5 w-3.5" />}</span>
-                        {o.label(dayName)}
+                      <Menu.Item key={o.rule} className="cal-menu-item" onSelect={() => onRule(card.key, o.rule)}>
+                        <Tick on={card.rule === o.rule} /> {o.label(dayName)}
                       </Menu.Item>
                     ))}
                   </>
                 )}
-                <MenuHeading>Header</MenuHeading>
-                <Menu.Item className="cal-menu-item" onSelect={() => onPatch(card.key, { cover: null })}>
-                  <span style={{ width: 16, display: "inline-grid", placeItems: "center" }}>{!card.cover && <Check className="h-3.5 w-3.5" />}</span>
-                  Automatic ({every ? "every shift" : `${dayName}, ${ruleLabel(card.rule, dayKey).toLowerCase()}`})
-                </Menu.Item>
-                <Menu.Item className="cal-menu-item" onSelect={() => fileRef.current?.click()}>
-                  <ImagePlus className="h-3.5 w-3.5" /> Use a picture…
-                </Menu.Item>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: fingers ? 8 : 6, padding: "6px 12px 8px", maxWidth: 290 }}>
-                  {CARD_COVERS.filter((c) => c.id && !c.id.startsWith("grad")).map((c) => (
-                    <Menu.Item
-                      key={c.id}
-                      onSelect={() => onPatch(card.key, { cover: c.id })}
-                      aria-label={`${c.name} header`}
-                      style={{ width: fingers ? 40 : 22, height: fingers ? 40 : 22, borderRadius: fingers ? 10 : 6, background: c.bg, cursor: "pointer", outline: card.cover === c.id ? "2px solid var(--cal-ink)" : "none", outlineOffset: 2 }}
-                    />
-                  ))}
-                </div>
-                {!every && (
-                  <Menu.Sub>
-                    <Menu.SubTrigger className="cal-menu-item"><Copy className="h-3.5 w-3.5" /> Copy card to…</Menu.SubTrigger>
-                    <Menu.Portal>
-                      <Menu.SubContent className="cal-menu" sideOffset={4} collisionPadding={12} style={{ zIndex: 71 }}>
-                        {DAYS.filter((d) => d.key !== dayKey).map((d) => (
-                          <Menu.Item key={d.key} className="cal-menu-item" onSelect={() => onCopyCard(card.key, `${d.key}${slot.slice(2)}`)}>{d.long}</Menu.Item>
-                        ))}
-                      </Menu.SubContent>
-                    </Menu.Portal>
-                  </Menu.Sub>
+                {quarterly && <MenuHeading>Who does it</MenuHeading>}
+                {quarterly && settled && (
+                  <Menu.Label style={{ padding: "2px 12px 6px", maxWidth: 270, fontSize: 13, lineHeight: 1.4, color: "var(--cal-ink-2)" }}>
+                    {card.refNo === 0 ? "Every watch sends one, on its last tour." : `Whichever watch holds Reference ${card.refNo}, on its last tour.`}
+                  </Menu.Label>
                 )}
+                {quarterly && !!card.refNo && (
+                  <Menu.Item asChild className="cal-menu-item">
+                    <Link to={`/references#ref-${card.refNo}`} style={{ color: "inherit", textDecoration: "none" }}>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /> See Reference {card.refNo}
+                    </Link>
+                  </Menu.Item>
+                )}
+                {quarterly && !settled && (
+                  <>
+                    <Menu.Item className="cal-menu-item" onSelect={() => setWho(QUARTER)}>
+                      <Tick on={!!tour && !tour.only} /> Every watch, on its last tour
+                    </Menu.Item>
+                    {list("watch", <><Tick on={!!tour?.only} /> One watch, on its last tour</>, WATCH_NAMES.map((w) => (
+                      <Menu.Item key={w} className="cal-menu-item cal-menu-sub" onSelect={() => setWho(quarterSlotFor(w))}>
+                        <Tick on={tour?.only === w} /> {w} Watch
+                      </Menu.Item>
+                    )))}
+                    {list("day", <><Tick on={!tour} /> Whoever's on duty</>, DAYS.map((d) => (
+                      <Menu.Item key={d.key} className="cal-menu-item cal-menu-sub" onSelect={() => setWho(`${d.key}-${shift ?? "day"}`)}>
+                        <Tick on={dayKey === d.key} /> Last {d.long}
+                      </Menu.Item>
+                    )))}
+                  </>
+                )}
+                {/* On a touch screen the colours are finger-sized, and pushed "Delete card" out of sight. */}
+                {fingers ? list("header", <><Palette className="h-3.5 w-3.5" aria-hidden="true" /> Header</>, headers) : <><MenuHeading>Header</MenuHeading>{headers}</>}
+                {!every && list("copy", <><Copy className="h-3.5 w-3.5" aria-hidden="true" /> {tour ? "Copy card for…" : "Copy card to…"}</>, tour
+                  ? [{ to: QUARTER, name: "Every watch" }, ...WATCH_NAMES.map((w) => ({ to: quarterSlotFor(w), name: `${w} Watch` }))].map((w) => (
+                    <Menu.Item key={w.to} className="cal-menu-item cal-menu-sub" onSelect={() => onCopyCard(card.key, w.to)}>{w.name}</Menu.Item>
+                  ))
+                  : DAYS.filter((d) => d.key !== dayKey).map((d) => (
+                    <Menu.Item key={d.key} className="cal-menu-item cal-menu-sub" onSelect={() => onCopyCard(card.key, `${d.key}-${shift}`)}>{d.long}</Menu.Item>
+                  )))}
                 <Menu.Item className="cal-menu-item cal-menu-danger" onSelect={() => onRemoveCard(card.key)}>
                   <Trash2 className="h-3.5 w-3.5" /> Delete card
                 </Menu.Item>
@@ -684,6 +802,13 @@ function CardEditor({ slot, card, canManage, compact = false, onPatch, onRemoveC
           }}
         />
       </div>
+
+      {words && (
+        <p style={{ display: "flex", flexDirection: "column", margin: 0, padding: "0 2px 2px", fontSize: big ? 13 : 12, lineHeight: 1.4, color: "var(--cal-ink-2)" }}>
+          <span>{words.who}</span>
+          {card.items.length > 0 && words.next && <span style={{ color: "var(--cal-ink)", fontWeight: 500 }}>{words.next}</span>}
+        </p>
+      )}
 
       {(shownLinks.length > 0 || cardLinkForm !== null) && (
         <ul aria-label="Links" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -916,7 +1041,7 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
   };
   const keys = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") { e.preventDefault(); submit(); }
-    // Escape only closes this; it mustn't also close the routine behind.
+    // Escape only closes this; it mustn't also close the routines behind.
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); }
   };
   const btn: React.CSSProperties = { height: fingers ? 44 : 28, padding: fingers ? "0 14px" : "0 10px", borderRadius: fingers ? 11 : 9, fontSize: fingers ? 14 : 12.5 };
@@ -966,6 +1091,26 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
         )}
       </div>
     </div>
+  );
+}
+
+/** The mark beside what's chosen in a menu, and its space beside what isn't. */
+const Tick = ({ on }: { on: boolean }) => (
+  <span style={{ width: 16, flex: "none", display: "inline-grid", placeItems: "center" }}>{on && <><Check className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">Chosen: </span></>}</span>
+);
+
+/** A line in a card's ⋯ whose choices open under it, as a task card's do: a list beside the menu is off the edge of a phone. */
+function SubList({ title, open, onToggle, children }: { title: React.ReactNode; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const choices = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) choices.current?.scrollIntoView({ block: "nearest" }); }, [open]);
+  return (
+    <>
+      <Menu.Item className="cal-menu-item" aria-expanded={open} onSelect={(e) => { e.preventDefault(); onToggle(); }}>
+        {title}
+        <ChevronRight className="ml-auto h-3.5 w-3.5" style={{ color: "var(--cal-muted)", transform: open ? "rotate(90deg)" : undefined }} aria-hidden="true" />
+      </Menu.Item>
+      {open && <div ref={choices}>{children}</div>}
+    </>
   );
 }
 

@@ -2,7 +2,8 @@ import { api, APIError, Query } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { CHECKS_LEAD_MS, cardPreview, comesUpAt, ensureStationChecks, loadCheckTemplates, planStationChecks, retiredBy, type CheckTemplate } from "../lib/stationChecks";
-import { referenceCardPlans } from "../lib/referenceRota";
+import { tourCard, tourCardPlans, tourKey } from "../lib/quarterly";
+import { setAsideSql } from "../lib/routineCards";
 import { sendBackToWorkReminders } from "../lib/backToWork";
 import { addDaysIso, shiftSlot, slotAt, slotForWatch, ukInstant, ukParts, watchForSlot, type ShiftSlot, type SlotType } from "../lib/shiftRota";
 import { taskVisibleSql } from "../lib/taskPrivacy";
@@ -37,14 +38,7 @@ export interface ShiftTask extends Task {
   kind: "check" | "watch" | "calendar";
   /** Station checks: shift | routine | daily | weekly | fortnightly | monthly | quarterly | repeat. */
   check_freq?: string;
-  /** Weekly routine cards: their planner slot, e.g. 'MO-day' or 'every'. */
-  routine_slot?: string;
-  /** Which weeks a routine card comes round — for its header ('weekly', 'first'…). */
-  routine_rule?: string;
-  /** A reference duty card: which reference (1–5, or 0 for the quarterly report to the SC) and how often. */
-  reference_no?: number;
-  reference_cadence?: string;
-  /** The first day of the month / quarter / year a reference card is for. */
+  /** The first day of the month / quarter / year it's for, on a card that follows a watch's tours. */
   reference_period?: string;
   /** A reference / all-watches card's link, e.g. the shared spreadsheet. */
   link_url?: string;
@@ -60,7 +54,7 @@ export interface ShiftBoardResponse {
 }
 
 function checkFreq(perShift: boolean | null, rrule: string | null, routineSlot?: string | null): string {
-  if (routineSlot && routineSlot !== "every") return "routine";
+  if (routineSlot && routineSlot !== "every") return tourCard({ routine_slot: routineSlot }) ? "quarterly" : "routine";
   if (perShift) return "shift";
   const freq = rrule?.match(/FREQ=([A-Z]+)/)?.[1];
   const interval = parseInt(rrule?.match(/INTERVAL=(\d+)/)?.[1] ?? "1") || 1;
@@ -158,10 +152,11 @@ function toShiftTask(t: any): ShiftTask {
     routine_rule: kind === "check" && routine_slot ? (routine_rule ?? "weekly") : undefined,
     reference_no: kind === "check" ? (reference_no ?? undefined) : undefined,
     reference_cadence: kind === "check" ? (reference_cadence ?? undefined) : undefined,
-    reference_period: kind === "check" && reference_no != null && instance_date
+    reference_period: kind === "check" && instance_date && String(instance_shift).startsWith("ref")
       ? (instance_date instanceof Date ? instance_date.toISOString() : String(instance_date)).slice(0, 10)
       : undefined,
     link_url: kind === "check" ? (link_url ?? undefined) : undefined,
+    template_id: kind === "check" && instance_template != null ? Number(instance_template) : undefined,
   };
 }
 
@@ -252,9 +247,10 @@ export interface PlanPreview {
   routine_rule: string | null;
   cover: string | null;
   link_url: string | null;
-  /** A reference duty card: which reference, how often, and the first day of the period it's for. */
+  /** A reference duty card: which reference and how often. */
   reference_no: number | null;
   reference_cadence: string | null;
+  /** The first day of the period it's for, on a card that follows a watch's tours. */
   reference_period: string | null;
 }
 
@@ -306,14 +302,15 @@ function comingItem(kind: PlanItem["kind"], title: string, t: CheckTemplate, c: 
   };
 }
 
-/** The reference cards that come up on a shift: on the 1st Day of the holding watch's last tour of the period. */
-function referencesComing(templates: CheckTemplate[], slot: ShiftSlot) {
+/** The reference and quarterly cards that come up on a shift: on the 1st Day of a watch's last tour of the period. */
+function tourCardsComing(templates: CheckTemplate[], slot: ShiftSlot) {
   if (slot.type !== "day") return [];
   return templates.flatMap((t) => {
-    if (t.reference_no === null) return [];
-    return referenceCardPlans(t.reference_no, t.reference_cadence ?? "", slot.date)
+    const card = tourCard(t);
+    if (!card) return [];
+    return tourCardPlans(card, slot.date)
       .filter((plan) => plan.tourStart === slot.date)
-      .map((plan) => ({ template: t, plan, key: t.reference_no === 0 ? `ref-${plan.watch.toLowerCase()}` : "ref" }));
+      .map((plan) => ({ template: t, plan, freq: card.cadence, key: tourKey(card, plan.watch) }));
   });
 }
 
@@ -348,14 +345,14 @@ async function itemsAhead(slot: ShiftSlot, watch: string | null, me: string, whe
       due: p.due, watch: p.owner, at: comesUpAt(slot.date, p.shiftKey),
     }));
   }
-  for (const { template, plan, key } of referencesComing(templates, slot)) {
+  for (const { template, plan, freq, key } of tourCardsComing(templates, slot)) {
     const card = await db.rawQueryRow<{ task_id: number }>(
       `SELECT task_id FROM task_template_instances WHERE template_id = $1 AND generated_for_date = $2 AND generated_for_shift = $3`,
       template.id, plan.period.start, key
     );
     if (card) continue;
-    items.push(comingItem("reference", template.title_template, template, {
-      freq: template.reference_cadence ?? "", due: plan.due, watch: plan.watch, period: plan.period.start,
+    items.push(comingItem(template.reference_no != null ? "reference" : "routine", template.title_template, template, {
+      freq, due: plan.due, watch: plan.watch, period: plan.period.start,
       // Made on the 1st Day of the tour, with the day's checks.
       at: comesUpAt(slot.date, "day"),
     }));
@@ -365,15 +362,16 @@ async function itemsAhead(slot: ShiftSlot, watch: string | null, me: string, whe
 
 /** Over: how the checks made for it went, and what the watch finished on it. */
 async function itemsPast(slot: ShiftSlot, watch: string | null, me: string): Promise<PlanItem[]> {
-  const refs = referencesComing(await loadCheckTemplates(), slot);
+  const refs = tourCardsComing(await loadCheckTemplates(), slot);
   const checks = await db.rawQueryAll<any>(
     `${CARD_ROWS}
-       WHERE (i.generated_for_date = $1 AND i.generated_for_shift IN ($2, ''))
-          OR (i.template_id = ANY($3::bigint[]) AND to_char(i.generated_for_date, 'YYYY-MM-DD') = ANY($4::text[]) AND i.generated_for_shift LIKE 'ref%')
+       WHERE ((i.generated_for_date = $1 AND i.generated_for_shift IN ($2, ''))
+          OR (i.template_id = ANY($3::bigint[]) AND to_char(i.generated_for_date, 'YYYY-MM-DD') = ANY($4::text[]) AND i.generated_for_shift LIKE 'ref%'))
+         AND NOT ${setAsideSql()}
        ORDER BY t.position ASC, t.id ASC`,
     slot.date, slot.type, refs.map((r) => r.template.id), refs.map((r) => r.plan.period.start)
   );
-  // The report to the SC has a card for each watch: only the one that came up on this shift.
+  // One every watch does (the report to the SC, say) has a card for each: only the one that came up on this shift.
   const wanted = new Set(refs.map((r) => `${r.template.id}|${r.plan.period.start}|${r.key}`));
   const items = checks
     .map((r) => ({ r, t: toShiftTask(r) }))
@@ -442,13 +440,13 @@ export const missedChecks = api<{ days?: Query<number> }, { checks: MissedCheck[
     const days = Math.min(31, Math.max(1, Number(req.days) || 7));
     // due_at is set on every check the shift-board generator makes; the old
     // generator's leftovers (retired by migration 068) have none.
-    const rows = await db.rawQueryAll<{ id: number; title: string; d: Date | string; shift: string; per_shift: boolean | null; rrule: string | null; routine_slot: string | null }>(
-      `SELECT t.id, t.title, i.generated_for_date AS d, i.generated_for_shift AS shift, tt.per_shift, tt.rrule, tt.routine_slot
+    const rows = await db.rawQueryAll<{ id: number; title: string; watch_unit: string | null; d: Date | string; shift: string; per_shift: boolean | null; rrule: string | null; routine_slot: string | null }>(
+      `SELECT t.id, t.title, t.watch_unit, i.generated_for_date AS d, i.generated_for_shift AS shift, tt.per_shift, tt.rrule, tt.routine_slot
        FROM tasks t
        JOIN task_template_instances i ON i.task_id = t.id
        LEFT JOIN task_templates tt ON tt.id = i.template_id
        WHERE t.source_type = 'template' AND t.status = 'Missed' AND t.due_at IS NOT NULL
-         AND t.due_at > NOW() - make_interval(days => $1::int)
+         AND t.due_at > NOW() - make_interval(days => $1::int) AND NOT ${setAsideSql()}
        ORDER BY t.due_at DESC`,
       days
     );
@@ -456,6 +454,8 @@ export const missedChecks = api<{ days?: Query<number> }, { checks: MissedCheck[
       checks: rows.map((r) => {
         const date = r.d instanceof Date ? r.d.toISOString().slice(0, 10) : String(r.d).slice(0, 10);
         const freq = checkFreq(r.per_shift, r.rrule, r.routine_slot);
+        // A reference or quarterly card is one watch's, for a whole period: it isn't from a shift.
+        if (r.shift.startsWith("ref")) return { id: r.id, title: r.title, date, shift: "", freq, watches: r.watch_unit ? [r.watch_unit] : [] };
         const slots = r.shift
           ? [shiftSlot(date, r.shift as SlotType)]
           : freq === "daily" ? [shiftSlot(date, "day"), shiftSlot(date, "night")] : [];

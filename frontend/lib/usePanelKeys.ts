@@ -9,8 +9,8 @@ const stopsIn = (panel: HTMLElement) =>
   [...panel.querySelectorAll<HTMLElement>(STOPS)].filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]'));
 
 /**
- * The keyboard, for the pop-ups that aren't built on `ui/dialog` (a task, the
- * weekly routine, other checks, the calendar's cards). It goes into the panel when
+ * The keyboard, for the pop-ups that aren't built on `ui/dialog` (a task,
+ * Routines, other checks, the calendar's cards). It goes into the panel when
  * that opens, Tab stays inside, Escape closes it, and it goes back to whatever
  * opened it. A menu or a question open on top looks after its own keys.
  *

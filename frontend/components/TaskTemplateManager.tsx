@@ -417,7 +417,7 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
               {watch ? `${watch} Watch, ` : ""}{canManage ? "WC and CC only" : "set by a WC or CC"}
             </span>
             <h2 id="ttm-title" className="ttm-h1">Other checks</h2>
-            <span className="ttm-sub">Checks outside the weekly routine: fortnightly, monthly, quarterly. Each one comes up on the board of the watch on duty.</span>
+            <span className="ttm-sub">Checks that aren't in Routines, such as fortnightly ones. Each one comes up on the board of the watch on duty.</span>
           </div>
           <span style={{ flex: 1 }} />
           {canManage && !none && (

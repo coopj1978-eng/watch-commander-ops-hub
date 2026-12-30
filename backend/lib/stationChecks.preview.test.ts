@@ -129,4 +129,13 @@ describe("which checks will be gone by a shift still to come", () => {
     expect(retiredBy(nov, lastTour)).toBe(true); // December's comes up that morning
     expect(retiredBy({ ...nov, for_date: new Date("2026-11-01T00:00:00Z") }, lastTour)).toBe(true);
   });
+
+  it("a quarterly card stays with its watch until that watch's next one, even if there's none to come", () => {
+    // Autumn's, for a card kept for one watch, every watch, or since deleted: Blue's next last tour is in March.
+    const autumn = check({ due_at: "2026-10-04T09:00:00Z", watch_unit: "Blue", shift_key: "ref-blue", for_date: "2026-07-01" });
+    expect(retiredBy(autumn, shiftSlot("2026-12-28", "day"))).toBe(false); // another watch's last tour
+    expect(retiredBy(autumn, lastTour)).toBe(true); // Blue's
+    expect(retiredBy({ ...autumn, for_date: "2026-10-01" }, lastTour)).toBe(false); // the one that comes up then
+    expect(retiredBy({ ...autumn, for_date: null }, lastTour)).toBe(false);
+  });
 });

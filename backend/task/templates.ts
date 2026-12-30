@@ -1,7 +1,9 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
-import { ROUTINE_RULES, cleanCardLinks, cleanChecklistLinks, cleanRoutineItems, mergeCardLinks, mergeChecklist, routineSlotSpec } from "../lib/routine";
+import { ROUTINE_RULES, cleanCardLinks, cleanChecklistLinks, cleanRoutineItems, routineSlotSpec } from "../lib/routine";
+import { QUARTER, QUARTERLY_SQL, REMOVED, isQuarterly, quarterlySpec } from "../lib/quarterly";
+import { dropOpenCards, settleQuarterlyCards, syncOpenCardLinks, syncOpenCardLook, syncOpenCards } from "../lib/routineCards";
 import type { TaskTemplate, TaskCategory, TaskPriority, ChecklistItem } from "./types";
 
 interface ListTemplatesResponse {
@@ -41,15 +43,11 @@ interface DeleteTemplateRequest {
 export const listTemplates = api<void, ListTemplatesResponse>(
   { auth: true, expose: true, method: "GET", path: "/task-templates" },
   async () => {
+    // Without the quarterly cards that have been deleted (kept only so Undo can bring them back).
     const rawTemplates = await db.rawQueryAll<any>(
-      `SELECT * FROM task_templates ORDER BY created_at DESC`
+      `SELECT * FROM task_templates WHERE routine_position > $1 ORDER BY created_at DESC`, REMOVED
     );
-    const templates: TaskTemplate[] = rawTemplates.map((t) => ({
-      ...t,
-      checklist: typeof t.checklist === "string" ? JSON.parse(t.checklist) : (t.checklist ?? []),
-      card_links: Array.isArray(t.card_links) ? t.card_links : [],
-    }));
-    return { templates };
+    return { templates: rawTemplates.map(parseTemplate) };
   }
 );
 
@@ -150,40 +148,26 @@ export const deleteTemplate = api<DeleteTemplateRequest, void>(
   }
 );
 
-/**
- * A changed checklist also reaches the template's cards already on the board
- * (say an item is added to Monday's routine on a Monday): ticks are kept,
- * new items arrive unticked.
- */
-async function syncOpenCards(templateId: number, checklist: ChecklistItem[]): Promise<void> {
-  const cards = await db.rawQueryAll<{ id: number; checklist: unknown }>(
-    `SELECT t.id, t.checklist FROM tasks t
-     JOIN task_template_instances i ON i.task_id = t.id
-     WHERE i.template_id = $1 AND t.status NOT IN ('Done', 'Missed')`,
-    templateId
-  );
-  for (const c of cards) {
-    const current: ChecklistItem[] = typeof c.checklist === "string" ? JSON.parse(c.checklist) : ((c.checklist as ChecklistItem[]) ?? []);
-    const next = mergeChecklist(Array.isArray(current) ? current : [], checklist);
-    // Emptied and nothing ticked: the card has nothing left to do, so it goes.
-    if (next.length === 0) await db.rawExec(`DELETE FROM tasks WHERE id = $1`, c.id);
-    else await db.rawExec(`UPDATE tasks SET checklist = $1, updated_at = NOW() WHERE id = $2`, JSON.stringify(next), c.id);
-  }
-}
-
-// ─── Weekly routine (the Routines planner) ───────────────────────────────────
+// ─── Routines (the planner on the Tasks page) ───────────────────────────────
 
 interface RoutineCardInput {
   /** The planner's own id for a card it hasn't saved yet — echoed back with the new id. */
   key?: string;
   /** Set for a card that's already saved. */
   id?: number;
-  name: string;
-  /** 'weekly' (default) | 'first' | 'last' | 'quarter-last'. Ignored for every-shift cards. */
+  /** A saved card sent with no name and no items is only there for its place in the order: it stays as it is. */
+  name?: string;
+  /** 'weekly' (default) | 'first' | 'last' | 'quarter-last'. Ignored for every-shift and quarterly cards. */
   rule?: string;
+  /**
+   * A quarterly card: who does it. 'quarter' = every watch, on its own last tour
+   * of the quarter; 'quarter-blue' = that watch, on its; 'TU-day' = whoever's on
+   * duty on the last Tuesday. The report to the SC and the references keep theirs.
+   */
+  who?: string;
   /** null = automatic header; else a colour id, image URL or uploaded picture (data URL). */
   cover?: string | null;
-  items: string[];
+  items?: string[];
   /** The web address a line's wording opens, for the lines that have one. */
   links?: RoutineLineLink[];
   /**
@@ -199,10 +183,15 @@ interface RoutineLineLink {
 }
 
 interface SaveRoutineRequest {
-  /** 'every' or a weekday + shift, e.g. 'MO-day', 'FR-night'. */
+  /** 'every', a weekday + shift such as 'MO-day' or 'FR-night', or 'quarter' for the quarterly cards. */
   slot: string;
-  /** The slot's cards, in order. Cards left out are removed. */
+  /** The slot's cards, in order. */
   cards: RoutineCardInput[];
+  /**
+   * The cards that were deleted. Left out (an older copy of the app), any of a
+   * day's cards that wasn't sent is.
+   */
+  removed?: number[];
 }
 
 interface SaveRoutineResponse {
@@ -220,114 +209,157 @@ function cleanCover(cover: string | null | undefined): string | null {
   throw APIError.invalidArgument("Unrecognised header.");
 }
 
+/** A template's links: its own, after the one kept apart for a reference's card (set on Watch references). */
+const linksOn = (t: { link_url?: string | null; card_links?: string[] | null }): string[] =>
+  t.link_url ? cleanCardLinks([t.link_url, ...(t.card_links ?? [])]) : t.card_links ?? [];
+
 const parseTemplate = (raw: any): TaskTemplate => ({
   ...raw,
   checklist: typeof raw.checklist === "string" ? JSON.parse(raw.checklist) : (raw.checklist ?? []),
-  card_links: Array.isArray(raw.card_links) ? raw.card_links : [],
+  card_links: linksOn(raw),
 });
 
-/**
- * A routine card's changed links also reach its cards already on the board;
- * links someone put on one of those cards themselves stay.
- */
-async function syncOpenCardLinks(templateId: number, oldLinks: string[], links: string[]): Promise<void> {
-  const cards = await db.rawQueryAll<{ id: number; attachments: string[] | null }>(
-    `SELECT t.id, t.attachments FROM tasks t
-     JOIN task_template_instances i ON i.task_id = t.id
-     WHERE i.template_id = $1 AND t.status NOT IN ('Done', 'Missed')`,
-    templateId
-  );
-  for (const c of cards) {
-    await db.rawExec(
-      `UPDATE tasks SET attachments = $1, updated_at = NOW() WHERE id = $2`,
-      mergeCardLinks(c.attachments, oldLinks, links), c.id
-    );
-  }
+/** A card as it's kept, as far as saving the routine needs. */
+interface RoutineRow {
+  id: number;
+  checklist: unknown;
+  card_links: string[] | null;
+  link_url: string | null;
+  rrule: string;
+  per_shift: boolean;
+  shift_only: string | null;
+  routine_slot: string | null;
+  routine_rule: string | null;
+  routine_position: number;
+  reference_no: number | null;
+  reference_cadence: string | null;
 }
 
-// PUT /task-templates/routine/:slot — set one slot's cards (WC/CC, or the
-// admin). Each card is a template; cards on today's board pick up name,
-// header, link and item changes (ticks are kept), and a card taken out of the
-// planner leaves the board if nobody has ticked anything on it yet.
+/**
+ * Takes a card out of the routine: its cards come off the boards if nobody has
+ * ticked anything on them. A quarterly one is only put out of sight, since its
+ * cards can't be made again until next quarter if it's a mistake.
+ */
+async function removeCard(row: RoutineRow): Promise<void> {
+  if (isQuarterly(row)) {
+    await db.rawExec(`UPDATE task_templates SET is_active = false, routine_position = $2, updated_at = NOW() WHERE id = $1`, row.id, REMOVED);
+    await settleQuarterlyCards(row.id);
+    return;
+  }
+  await dropOpenCards(row.id);
+  await db.rawExec(`DELETE FROM task_templates WHERE id = $1`, row.id);
+}
+
+// PUT /task-templates/routine/:slot — set one slot's cards, or the quarterly
+// ones (WC/CC, or the admin). Each card is a template; cards on today's board
+// pick up name, header, link and item changes (ticks are kept), and a card
+// taken out of the planner leaves the board if nobody has ticked anything on
+// it yet.
 export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
   { auth: true, expose: true, method: "PUT", path: "/task-templates/routine/:slot" },
-  async ({ slot, cards }) => {
+  async ({ slot, cards, removed }) => {
     const auth = getAuthData()!;
     if (!["WC", "CC"].includes(auth.role) && !auth.isAdmin) {
       throw APIError.permissionDenied("only Watch Commanders and Crew Commanders can change the routine");
     }
-    const spec = routineSlotSpec(slot);
-    if (!spec) throw APIError.invalidArgument("unknown routine slot");
-    const input = (Array.isArray(cards) ? cards : []).slice(0, 12);
+    const quarterly = slot === QUARTER;
+    const day = quarterly ? null : routineSlotSpec(slot);
+    if (!quarterly && !day) throw APIError.invalidArgument("unknown routine slot");
+    const input = (Array.isArray(cards) ? cards : []).slice(0, quarterly ? 40 : 12);
 
-    const existing = await db.rawQueryAll<{ id: number; checklist: unknown; card_links: string[] | null }>(
-      `SELECT id, checklist, card_links FROM task_templates WHERE routine_slot = $1`, slot
-    );
-    const existingIds = new Set(existing.map((e) => e.id));
-    const linksBefore = new Map(existing.map((e) => [e.id, e.card_links ?? []]));
+    // What's there now, and any card that has just been moved here: a weekly
+    // one made quarterly, say. (A day's own quarterly card counts as the day's,
+    // so it can be made weekly or monthly again.)
+    const here = (r: RoutineRow) => (quarterly ? isQuarterly(r) : r.routine_slot === slot);
+    const canMove = (r: RoutineRow) => r.reference_no === null && !!r.routine_slot && r.routine_slot !== "every" && slot !== "every";
+    const rows = (await db.rawQueryAll<RoutineRow>(
+      `SELECT id, checklist, card_links, link_url, rrule, per_shift, shift_only, routine_slot, routine_rule, routine_position, reference_no, reference_cadence
+       FROM task_templates WHERE id = ANY($1::int[]) OR ${quarterly ? QUARTERLY_SQL : "routine_slot = $2"}`,
+      input.map((c) => Number(c.id)).filter(Number.isInteger), ...(quarterly ? [] : [slot])
+    )).filter((r) => here(r) || canMove(r));
+    const byId = new Map(rows.map((r) => [Number(r.id), r]));
     const keys: { key: string; id: number }[] = [];
     const kept = new Set<number>();
 
     for (const [position, card] of input.entries()) {
-      const name = String(card.name ?? "").trim().slice(0, 80) || spec.name;
-      const rule = slot === "every" ? "weekly" : (ROUTINE_RULES as readonly string[]).includes(card.rule ?? "") ? card.rule! : "weekly";
+      const row = card.id ? byId.get(Number(card.id)) : undefined;
+      const placeOnly = card.name === undefined && card.items === undefined;
+      // An out-of-date page mustn't undo what somebody else has done since: a card
+      // it hasn't changed stays where they've moved it, and deleted if they deleted it.
+      // (An older copy of the app sends every card whole, changed or not.)
+      if (row && !here(row) && (placeOnly || removed === undefined)) continue;
+      if (placeOnly) {
+        if (row && row.routine_position !== REMOVED) {
+          if (row.routine_position !== position) await db.rawExec(`UPDATE task_templates SET routine_position = $2 WHERE id = $1`, row.id, position);
+          kept.add(row.id);
+        }
+        continue;
+      }
+
+      const name = String(card.name ?? "").trim().slice(0, 80) || (day?.name ?? "Quarterly checks");
       const cover = cleanCover(card.cover);
       const checklist = cleanRoutineItems(Array.isArray(card.items) ? card.items : [], card.links ?? []);
-      const oldLinks = (card.id && linksBefore.get(card.id)) || [];
+      const oldLinks = row ? linksOn(row) : [];
       const cardLinks = card.card_links === undefined ? oldLinks : cleanCardLinks(card.card_links);
+      // When it comes round, and for whom.
+      let round: Pick<RoutineRow, "rrule" | "per_shift" | "shift_only" | "routine_slot" | "routine_rule">;
+      if (row && row.reference_no !== null) {
+        round = row; // the report to the SC goes to every watch, a reference to whoever holds it
+      } else if (day) {
+        const rule = slot === "every" ? "weekly" : (ROUTINE_RULES as readonly string[]).includes(card.rule ?? "") ? card.rule! : "weekly";
+        round = { rrule: day.rrule, per_shift: true, shift_only: day.shift_only, routine_slot: slot, routine_rule: rule };
+      } else {
+        const who = card.who ?? row?.routine_slot ?? QUARTER;
+        const spec = quarterlySpec(who);
+        if (!spec) throw APIError.invalidArgument("unknown choice for who does the quarterly card");
+        round = { ...spec, routine_slot: who, routine_rule: "quarter-last" };
+      }
 
-      if (card.id && existingIds.has(card.id)) {
+      let id: number;
+      if (row) {
+        id = row.id;
         await db.rawExec(
           `UPDATE task_templates
-           SET name = $1, title_template = $1, checklist = $2, routine_rule = $3, cover = $4,
-               routine_position = $5, is_active = $6, card_links = $7, updated_at = NOW()
-           WHERE id = $8`,
-          name, JSON.stringify(checklist), rule, cover, position, checklist.length > 0, cardLinks, card.id
+           SET name = $1, title_template = $1, checklist = $2, cover = $3, routine_position = $4, is_active = $5,
+               card_links = $6, link_url = NULL, rrule = $7, per_shift = $8, shift_only = $9, routine_slot = $10, routine_rule = $11,
+               updated_at = NOW()
+           WHERE id = $12`,
+          name, JSON.stringify(checklist), cover, position, checklist.length > 0,
+          cardLinks, round.rrule, round.per_shift, round.shift_only, round.routine_slot, round.routine_rule, id
         );
-        if (cardLinks.join("\n\n") !== oldLinks.join("\n\n")) await syncOpenCardLinks(card.id, oldLinks, cardLinks);
-        await syncOpenCards(card.id, checklist);
-        await db.rawExec(
-          `UPDATE tasks SET title = $1, cover_colour = $2, updated_at = NOW()
-           WHERE id IN (SELECT task_id FROM task_template_instances WHERE template_id = $3)
-             AND status NOT IN ('Done', 'Missed')`,
-          name, cover, card.id
-        );
-        kept.add(card.id);
-        if (card.key) keys.push({ key: card.key, id: card.id });
+        const nowQuarterly = isQuarterly({ ...round, reference_no: row.reference_no, reference_cadence: row.reference_cadence });
+        await syncOpenCardLinks(id, row.card_links ?? [], cardLinks);
+        await syncOpenCards(id, checklist, nowQuarterly);
+        await syncOpenCardLook(id, name, cover);
+        if (nowQuarterly || isQuarterly(row)) await settleQuarterlyCards(id);
       } else {
-        const row = await db.rawQueryRow<{ id: number }>(
+        const added = await db.rawQueryRow<{ id: number }>(
           `INSERT INTO task_templates
              (name, description, title_template, category, priority, checklist, rrule, created_by, per_shift, shift_only,
               routine_slot, routine_rule, cover, routine_position, is_active, card_links)
-           VALUES ($1, NULL, $1, 'Other', 'Med', $2, $3, $4, true, $5, $6, $7, $8, $9, $10, $11)
+           VALUES ($1, NULL, $1, 'Other', 'Med', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
            RETURNING id`,
-          name, JSON.stringify(checklist), spec.rrule, auth.userID, spec.shift_only, slot, rule, cover, position, checklist.length > 0, cardLinks
+          name, JSON.stringify(checklist), round.rrule, auth.userID, round.per_shift, round.shift_only,
+          round.routine_slot, round.routine_rule, cover, position, checklist.length > 0, cardLinks
         );
-        if (row) {
-          kept.add(row.id);
-          if (card.key) keys.push({ key: card.key, id: row.id });
-        }
+        if (!added) continue;
+        id = added.id;
       }
+      kept.add(id);
+      if (card.key) keys.push({ key: card.key, id });
     }
 
-    // Cards taken out: their untouched cards come off the board, then the template goes.
-    for (const e of existing) {
-      if (kept.has(e.id)) continue;
-      const open = await db.rawQueryAll<{ id: number; checklist: unknown }>(
-        `SELECT t.id, t.checklist FROM tasks t JOIN task_template_instances i ON i.task_id = t.id
-         WHERE i.template_id = $1 AND t.status NOT IN ('Done', 'Missed')`,
-        e.id
-      );
-      for (const c of open) {
-        const list: ChecklistItem[] = typeof c.checklist === "string" ? JSON.parse(c.checklist) : ((c.checklist as ChecklistItem[]) ?? []);
-        if (!list.some((i) => i.done)) await db.rawExec(`DELETE FROM tasks WHERE id = $1`, c.id);
-      }
-      await db.rawExec(`DELETE FROM task_templates WHERE id = $1`, e.id);
+    for (const r of rows) {
+      const gone = removed ? removed.map(Number).includes(Number(r.id)) : !quarterly;
+      if (gone && here(r) && !kept.has(r.id) && r.routine_position !== REMOVED) await removeCard(r);
     }
 
-    const rows = await db.rawQueryAll<any>(
-      `SELECT * FROM task_templates WHERE routine_slot = $1 ORDER BY routine_position, id`, slot
+    const saved = await db.rawQueryAll<any>(
+      quarterly
+        ? `SELECT * FROM task_templates WHERE ${QUARTERLY_SQL} AND routine_position > $1 ORDER BY routine_position, COALESCE(reference_no, 9), id`
+        : `SELECT * FROM task_templates WHERE routine_slot = $2 AND routine_position > $1 ORDER BY routine_position, id`,
+      ...(quarterly ? [REMOVED] : [REMOVED, slot])
     );
-    return { cards: rows.map(parseTemplate), keys };
+    return { cards: saved.map(parseTemplate), keys };
   }
 );

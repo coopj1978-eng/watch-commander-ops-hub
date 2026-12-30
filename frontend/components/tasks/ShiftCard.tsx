@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, ExternalLink, Link2 } from "lucide-react";
-import { CardChecklist, CardLink, ShiftTag, TickBox, cardPage, cardTop, routineCarriedTag } from "@/components/TaskCard";
+import { CardChecklist, CardLink, ShiftTag, TickBox, cardPage, cardTop, isDayCard, routineCarriedTag } from "@/components/TaskCard";
 import { carriedOver } from "@/lib/shiftPlan";
 import { getLabelById } from "@/lib/taskLabels";
 import { taskLinks } from "@/lib/taskLinks";
@@ -147,8 +147,8 @@ export default function ShiftCard({ card, shiftStart, does, me, tag }: {
   const lines = card.checklist?.length ?? 0;
   const isCheck = card.kind === "check";
   const labels = (card.tags ?? []).filter((id) => getLabelById(id) && !(isCheck && id === "routine"));
-  // A routine card's header says what it is; anything else has a tag for it.
-  const kind = card.routine_slot ? routineCarriedTag(t, shiftStart)
+  // A day's routine card says what it is in its header; anything else has a tag for it.
+  const kind = isDayCard(t) ? routineCarriedTag(t, shiftStart)
     : card.kind === "watch" && !carriedOver(card.due_at, shiftStart) ? null
     : <ShiftTag task={t} shiftStart={shiftStart} />;
   const showDue = !done && !!card.due_at && card.kind === "watch" && !carriedOver(card.due_at, shiftStart);

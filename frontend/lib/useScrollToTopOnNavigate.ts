@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
 /**
@@ -8,11 +8,14 @@ import { useLocation, useNavigationType } from "react-router-dom";
  *
  * Going Back is left alone — the browser puts you where you were — and so is
  * a change of tab or filter on the same page (only the path counts).
+ *
+ * It's a layout effect so it comes before the page's own: a link to one part of
+ * a page ("/references#ref-4") was taken back to the top once it got there.
  */
 export function useScrollToTopOnNavigate(): void {
   const { pathname } = useLocation();
   const type = useNavigationType();
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (type !== "POP") window.scrollTo(0, 0);
   }, [pathname, type]);
 }

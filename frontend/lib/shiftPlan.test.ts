@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { calendar, task } from "~backend/client";
 import { calendarName, carriedOver, comingCard, entryWhen, jobPlace, keepFinished, patchPlanItems, planParts, shiftEvents } from "./shiftPlan";
 import { stripShift } from "./shiftStrip";
+import { tourCard } from "~backend/lib/quarterly";
 
 const tuesdayDay = stripShift("2026-12-22", "day"); // Blue, 1st Day
 const wednesdayDay = stripShift("2026-12-23", "day"); // Blue, 2nd Day
@@ -133,6 +134,18 @@ describe("a check still to come, as its card", () => {
       attachments: ["Sheet\nhttps://example.com/x"],
     });
     expect(card.reference_no).toBeUndefined();
+  });
+
+  it("knows a quarterly card that goes by the watch's tours", () => {
+    const card = comingCard({
+      kind: "routine", title: "Quarterly checks", status: "Coming", check_freq: "quarterly", due_at: "2027-01-03T10:00:00Z", watch: "Blue",
+      preview: {
+        comes_up_at: "2026-12-30T06:00:00Z", description: null, links: [], priority: "Med", checklist: [{ label: "Hose tests" }],
+        routine_slot: "quarter-blue", routine_rule: "quarter-last", cover: "teal", link_url: null, reference_no: null, reference_period: "2026-10-01",
+      },
+    });
+    expect(card).toMatchObject({ kind: "check", routine_slot: "quarter-blue", routine_rule: "quarter-last", reference_period: "2026-10-01", cover_colour: "teal" });
+    expect(tourCard(card)).toEqual({ ref: 0, cadence: "quarterly", only: "Blue" });
   });
 });
 

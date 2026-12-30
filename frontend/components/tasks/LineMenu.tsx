@@ -6,10 +6,10 @@ import { linkHost } from "@/lib/taskLinks";
 /**
  * A checklist line's options behind one ⋯: reword, link, move, remove.
  *
- * Used where a line has no room for a button each: in the weekly routine's
- * week grid, and wherever there are fingers (Dec 2026: on a phone the four
- * buttons were 22 to 30px and touching, so "remove" was easy to press by
- * mistake, and they left the wording half the line).
+ * Used where a line has no room for a button each: in Routines' week grid,
+ * and wherever there are fingers (Dec 2026: on a phone the four buttons were
+ * 22 to 30px and touching, so "remove" was easy to press by mistake, and they
+ * left the wording half the line).
  */
 export function LineMenu({ label, url, first = true, last = true, size = 40, onReword, onLink, onMove, onRemove, removeWord = "Remove" }: {
   label: string;

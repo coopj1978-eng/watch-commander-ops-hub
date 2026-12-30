@@ -104,6 +104,8 @@ for the picked tile. Cards never lift on hover: hover changes colour, not positi
   sure?": the title is the question, the button says what happens. Leaving a half-done form asks.
 - **Toast**: one at a time, on navy, with a mark for done, notice or warning; red when it failed.
   Since only one shows, a warning goes in the last one, never before it.
+- **Menu** (`.cal-menu`): a line with more choices opens them under itself, one list at a time.
+  Never beside it: on a phone that's off the edge.
 - **DidntLoad** and **OfflineBar**: see "Loading, and a bad signal".
 - **EmptyState**, **PersonAvatar** (solid, never a gradient), **WatchBadge**, **Badge**,
   **LineMenu** (one "…" per checklist line where there are fingers, a button each with a mouse:
@@ -140,7 +142,7 @@ Nothing may read as "none", "0" or "all done" because it didn't load, or hasn't 
   doesn't say so itself, and says when a page is old. `meta: { extra: true }` marks what a page is
   whole without (weather, badges).
 - "It's gone" and "not yours to see" are answers, said in their own words and not asked twice.
-- Anything whose save replaces what's there (the weekly routine, a reference's duties, the page
+- Anything whose save replaces what's there (Routines, a reference's duties, the page
   switches, "Copy last" on the crewing board) can't be changed until it's in.
 - "Show more" adds to a list, never swaps it. A counting-up number ends on the exact figure.
 
@@ -259,6 +261,21 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 30 Dec 2026 — "Weekly routine" is Routines, and the quarterly cards are in it, changed the same way
+  as the rest and in a section of their own under the daily, weekly and monthly ones (John: "have the
+  quarely section on its own"). He'd gone looking for where to change the report to the SC. There was
+  nowhere: it was built in, and the note on its card sent him to a page with nothing on it. The section
+  has the report, the five references' quarterly cards, any card made quarterly, and new ones. Each says
+  who does it and when it's next due, since the day of the week doesn't: every watch or one, on its last
+  tour of the quarter; whoever holds the reference; or whoever's on duty that day. A reference's is the
+  same card as on Watch references, so it can be changed in either place, and both pages say so. A
+  quarterly card can't be made again once its tour is over, so a deleted one is kept out of sight, with
+  its cards from the boards, and Undo brings back the very same ones. A check's note says where its card
+  is changed and opens Routines there, with a ring round it. With two people in Routines at once, only
+  the card someone changed is sent whole, so neither undoes the other, and what the other did shows after
+  the next save. A card's ⋯ opens its lists under the line pressed: beside the menu they were off the
+  edge of a phone. On a touch screen its header colours fold away, or "Delete card" is out of sight.
+  A link to one part of a page stays there; opening a page used to go back to its top after it.
 - 26 Dec 2026 — TOIL can be taken off a shift someone is working for another watch, not only their own
   watch's (John: "the hub only lets someone take TOIL off a shift on their own watch's rota"). It counts
   an orange day, a flexi payback, and covering somebody's H4H or TOIL; not overtime, which is changed or

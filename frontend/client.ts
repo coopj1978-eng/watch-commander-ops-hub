@@ -5230,6 +5230,14 @@ export namespace task {
         "calendar_event_id"?: number
         /** A task you gave yourself: nobody else sees it. */
         "only_me"?: boolean
+        /** A station check: the card in Routines, on Watch references or among the other checks it was made from. */
+        "template_id"?: number
+        /** That card's slot in Routines, e.g. 'MO-day', 'every', or 'quarter' / 'quarter-blue' for one done on a watch's last tour of the quarter. */
+        "routine_slot"?: string
+        "routine_rule"?: string
+        /** A reference duty card: which reference (1–5, or 0 for the quarterly report to the SC) and how often. */
+        "reference_no"?: number
+        "reference_cadence"?: string
         "created_at": string
         "updated_at": string
     }
@@ -5261,7 +5269,7 @@ export namespace task {
         rrule: string
         "per_shift": boolean
         "shift_only"?: "day" | "night" | null
-        /** Weekly routine slot: 'every' or a weekday + shift, e.g. 'MO-day'. */
+        /** Its slot in Routines: 'every', a weekday + shift, e.g. 'MO-day', or 'quarter' / 'quarter-blue'. */
         "routine_slot"?: string | null
         /** Which weeks a routine card comes round: 'weekly' | 'first' | 'last' | 'quarter-last'. */
         "routine_rule"?: string | null
@@ -5271,6 +5279,7 @@ export namespace task {
         /** Links put on every card it makes ("Name\nhttps://…" or just the address). */
         "card_links"?: string[]
         "reference_no"?: number | null
+        "reference_cadence"?: string | null
         "is_active": boolean
         "created_by": string
         "created_at": string
@@ -5296,14 +5305,16 @@ export namespace task {
     }
 
     /** The shift board: what the watch on duty should see this shift. */
-    /** One card in a weekly-routine slot, as the planner sends it. */
+    /** One card in Routines, as the planner sends it. With no name and no items it's only there for its place in the order. */
     export interface RoutineCardInput {
         key?: string
         id?: number
-        name: string
+        name?: string
         rule?: string
+        /** A quarterly card: who does it ('quarter' every watch, 'quarter-blue' that one, 'TU-day' whoever's on duty). */
+        who?: string
         cover?: string | null
-        items: string[]
+        items?: string[]
         /** The web address a line's wording opens, for the lines that have one. */
         links?: { label: string; url: string }[]
         /** Links on the card itself ("Name\nhttps://…" or the address). Left out: kept as they were. */
@@ -5323,12 +5334,7 @@ export namespace task {
     export interface ShiftTask extends Task {
         kind: "check" | "watch" | "calendar"
         "check_freq"?: string
-        "routine_slot"?: string
-        "routine_rule"?: string
-        /** A reference duty card: which reference (1–5) and how often. */
-        "reference_no"?: number
-        "reference_cadence"?: string
-        /** The first day of the month / quarter / year a reference card is for. */
+        /** The first day of the month / quarter / year it's for, on a card that follows a watch's tours. */
         "reference_period"?: string
         /** A reference / all-watches card's link, e.g. the shared spreadsheet. */
         "link_url"?: string
@@ -5430,8 +5436,8 @@ export namespace task {
             this.saveRoutine = this.saveRoutine.bind(this)
         }
 
-        /** Set one weekly-routine slot's cards ('every', 'MO-day', 'MO-night'…). Cards left out are removed. */
-        public async saveRoutine(slot: string, params: { cards: RoutineCardInput[] }): Promise<{ cards: TaskTemplate[]; keys: { key: string; id: number }[] }> {
+        /** Set one slot's cards in Routines ('every', 'MO-day', 'MO-night'…), or the quarterly ones ('quarter'). `removed`: the ones deleted. */
+        public async saveRoutine(slot: string, params: { cards: RoutineCardInput[]; removed: number[] }): Promise<{ cards: TaskTemplate[]; keys: { key: string; id: number }[] }> {
             const resp = await this.baseClient.callTypedAPI("PUT", `/task-templates/routine/${encodeURIComponent(slot)}`, JSON.stringify(params))
             return await resp.json() as { cards: TaskTemplate[]; keys: { key: string; id: number }[] }
         }
