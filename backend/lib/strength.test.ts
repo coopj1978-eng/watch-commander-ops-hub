@@ -41,6 +41,15 @@ describe("riding strength", () => {
     expect(r.covers).toEqual([{ id: "x", name: "X", why: "H4H cover" }]);
   });
 
+  it("says who's in for somebody, when the booking does", () => {
+    const h4h = adj({ type: "h4h", covering_user_id: "x", covering_name: "X" });
+    expect(run({ adjustments: [h4h] }).away).toEqual([{ id: "a", name: "A", why: "H4H", cover: "X" }]);
+    expect(run({ adjustments: [adj({ type: "toil" })] }).away).toEqual([{ id: "a", name: "A", why: "TOIL" }]);
+    // Off sick after all: nobody was asked to cover that.
+    const sick = { person: "a", type: "sickness", start: "2026-11-10", end: "2026-11-10", back: null };
+    expect(run({ adjustments: [h4h], absences: [sick] }).away).toEqual([{ id: "a", name: "A", why: "Sick" }]);
+  });
+
   it("someone from another watch on Flexi payback adds one", () => {
     const r = run({ adjustments: [adj({ user_id: "y", user_name: "Y", type: "flexi_payback", watch_unit: "Red", covering_watch: "blue" })] });
     expect(r.available).toBe(5);
@@ -56,6 +65,9 @@ describe("riding strength", () => {
       expect(run({ adjustments: [orange] }).available).toBe(5);
       expect(run({ adjustments: [orange, toil] })).toMatchObject({ total: 4, available: 4, away: [], covers: [] });
       expect(run({ adjustments: [toil, orange] })).toMatchObject({ available: 4, covers: [] });
+      expect(run({ adjustments: [orange, toil] }).notComing).toEqual([{ id: "y", name: "Y" }]);
+      expect(run({ adjustments: [orange, { ...toil, covering_name: "Z" }] }).notComing).toEqual([{ id: "y", name: "Y", cover: "Z" }]);
+      expect(run({ adjustments: [adj({ type: "toil" })] }).notComing).toEqual([]);
       // The night's another shift.
       expect(run({ adjustments: [{ ...orange, day_night: "Night" }, toil], dayNight: "Night" }).available).toBe(5);
     });

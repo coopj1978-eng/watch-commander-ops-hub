@@ -42,6 +42,8 @@ export interface ShiftTask extends Task {
   reference_period?: string;
   /** A reference / all-watches card's link, e.g. the shared spreadsheet. */
   link_url?: string;
+  /** Station checks: on the office's list, not the crew's. */
+  for_office?: boolean;
   completed_by_name?: string;
   assigned_to_name?: string;
 }
@@ -67,7 +69,7 @@ function checkFreq(perShift: boolean | null, rrule: string | null, routineSlot?:
 
 /** A task and what its card needs: who's on it and the template it came from. */
 const CARD_ROWS = `SELECT t.* /* tasks v104 */, u.name AS completed_by_name, giv.name AS assigned_to_name,
-              tt.per_shift, tt.rrule AS template_rrule, tt.routine_slot, tt.routine_rule, tt.reference_no, tt.reference_cadence, tt.link_url,
+              tt.per_shift, tt.rrule AS template_rrule, tt.routine_slot, tt.routine_rule, tt.reference_no, tt.reference_cadence, tt.link_url, tt.for_office,
               i.template_id AS instance_template, i.generated_for_date AS instance_date, i.generated_for_shift AS instance_shift
        FROM tasks t
        LEFT JOIN task_template_instances i ON i.task_id = t.id
@@ -135,7 +137,7 @@ async function boardRows(b: BoardFor): Promise<any[]> {
 
 /** A row read out as the card the pages draw. */
 function toShiftTask(t: any): ShiftTask {
-  const { per_shift, template_rrule, routine_slot, routine_rule, reference_no, reference_cadence, link_url, instance_template, instance_date, instance_shift, ...rest } = t;
+  const { per_shift, template_rrule, routine_slot, routine_rule, reference_no, reference_cadence, link_url, for_office, instance_template, instance_date, instance_shift, ...rest } = t;
   const kind: ShiftTask["kind"] =
     t.source_type === "template" ? "check"
     : t.source_type === "station_event" || t.calendar_event_id ? "calendar" : "watch";
@@ -156,6 +158,7 @@ function toShiftTask(t: any): ShiftTask {
       ? (instance_date instanceof Date ? instance_date.toISOString() : String(instance_date)).slice(0, 10)
       : undefined,
     link_url: kind === "check" ? (link_url ?? undefined) : undefined,
+    for_office: kind === "check" ? !!for_office : undefined,
     template_id: kind === "check" && instance_template != null ? Number(instance_template) : undefined,
   };
 }
@@ -252,6 +255,8 @@ export interface PlanPreview {
   reference_cadence: string | null;
   /** The first day of the period it's for, on a card that follows a watch's tours. */
   reference_period: string | null;
+  /** On the office's list, not the crew's. */
+  for_office: boolean;
 }
 
 export interface PreviewLine {
@@ -298,6 +303,7 @@ function comingItem(kind: PlanItem["kind"], title: string, t: CheckTemplate, c: 
       reference_no: t.reference_no ?? null,
       reference_cadence: t.reference_no != null ? t.reference_cadence : null,
       reference_period: c.period ?? null,
+      for_office: t.for_office,
     },
   };
 }

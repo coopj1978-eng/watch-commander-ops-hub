@@ -45,7 +45,7 @@ export const listTemplates = api<void, ListTemplatesResponse>(
   async () => {
     // Without the quarterly cards that have been deleted (kept only so Undo can bring them back).
     const rawTemplates = await db.rawQueryAll<any>(
-      `SELECT * FROM task_templates WHERE routine_position > $1 ORDER BY created_at DESC`, REMOVED
+      `SELECT * /* templates v110 */ FROM task_templates WHERE routine_position > $1 ORDER BY created_at DESC`, REMOVED
     );
     return { templates: rawTemplates.map(parseTemplate) };
   }
@@ -63,7 +63,7 @@ export const createTemplate = api<CreateTemplateRequest, TaskTemplate>(
       `INSERT INTO task_templates
          (name, description, title_template, task_description, category, priority, checklist, rrule, created_by, per_shift)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING *`,
+       RETURNING * /* templates v110 */`,
       req.name,
       req.description ?? null,
       req.title_template,
@@ -117,7 +117,7 @@ export const updateTemplate = api(
     queryParams.push(id);
 
     const raw = await db.rawQueryRow<any>(
-      `UPDATE task_templates SET ${setClauses.join(", ")} WHERE id = $${paramIndex} RETURNING *`,
+      `UPDATE task_templates SET ${setClauses.join(", ")} WHERE id = $${paramIndex} RETURNING * /* templates v110 */`,
       ...queryParams
     );
     if (!raw) throw APIError.notFound("template not found");
@@ -175,6 +175,11 @@ interface RoutineCardInput {
    * every card it makes. Left out (an older copy of the app): kept as they were.
    */
   card_links?: string[];
+  /**
+   * On the office's list (the Watch and Crew Commanders do it), not the crew's.
+   * Left out (an older copy of the app): as it was, and a new one is the crew's.
+   */
+  for_office?: boolean;
 }
 
 interface RoutineLineLink {
@@ -322,10 +327,11 @@ export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
           `UPDATE task_templates
            SET name = $1, title_template = $1, checklist = $2, cover = $3, routine_position = $4, is_active = $5,
                card_links = $6, link_url = NULL, rrule = $7, per_shift = $8, shift_only = $9, routine_slot = $10, routine_rule = $11,
-               updated_at = NOW()
+               for_office = COALESCE($13::boolean, for_office), updated_at = NOW()
            WHERE id = $12`,
           name, JSON.stringify(checklist), cover, position, checklist.length > 0,
-          cardLinks, round.rrule, round.per_shift, round.shift_only, round.routine_slot, round.routine_rule, id
+          cardLinks, round.rrule, round.per_shift, round.shift_only, round.routine_slot, round.routine_rule, id,
+          card.for_office ?? null
         );
         const nowQuarterly = isQuarterly({ ...round, reference_no: row.reference_no, reference_cadence: row.reference_cadence });
         await syncOpenCardLinks(id, row.card_links ?? [], cardLinks);
@@ -336,11 +342,11 @@ export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
         const added = await db.rawQueryRow<{ id: number }>(
           `INSERT INTO task_templates
              (name, description, title_template, category, priority, checklist, rrule, created_by, per_shift, shift_only,
-              routine_slot, routine_rule, cover, routine_position, is_active, card_links)
-           VALUES ($1, NULL, $1, 'Other', 'Med', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+              routine_slot, routine_rule, cover, routine_position, is_active, card_links, for_office)
+           VALUES ($1, NULL, $1, 'Other', 'Med', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
            RETURNING id`,
           name, JSON.stringify(checklist), round.rrule, auth.userID, round.per_shift, round.shift_only,
-          round.routine_slot, round.routine_rule, cover, position, checklist.length > 0, cardLinks
+          round.routine_slot, round.routine_rule, cover, position, checklist.length > 0, cardLinks, card.for_office ?? false
         );
         if (!added) continue;
         id = added.id;
@@ -356,8 +362,8 @@ export const saveRoutine = api<SaveRoutineRequest, SaveRoutineResponse>(
 
     const saved = await db.rawQueryAll<any>(
       quarterly
-        ? `SELECT * FROM task_templates WHERE ${QUARTERLY_SQL} AND routine_position > $1 ORDER BY routine_position, COALESCE(reference_no, 9), id`
-        : `SELECT * FROM task_templates WHERE routine_slot = $2 AND routine_position > $1 ORDER BY routine_position, id`,
+        ? `SELECT * /* templates v110 */ FROM task_templates WHERE ${QUARTERLY_SQL} AND routine_position > $1 ORDER BY routine_position, COALESCE(reference_no, 9), id`
+        : `SELECT * /* templates v110 */ FROM task_templates WHERE routine_slot = $2 AND routine_position > $1 ORDER BY routine_position, id`,
       ...(quarterly ? [REMOVED] : [REMOVED, slot])
     );
     return { cards: saved.map(parseTemplate), keys };

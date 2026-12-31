@@ -773,6 +773,13 @@ function CardEditor({ slot, card, canManage, compact = false, myWatch, ringed, o
                     )))}
                   </>
                 )}
+                {/* Which of the two lists on Home it's on, for the Watch and Crew Commanders. */}
+                <MenuHeading>Whose list</MenuHeading>
+                {[false, true].map((office) => (
+                  <Menu.Item key={String(office)} className="cal-menu-item" onSelect={() => onPatch(card.key, { office })}>
+                    <Tick on={!!card.office === office} /> {office ? "The office's" : "The crew's"}
+                  </Menu.Item>
+                ))}
                 {/* On a touch screen the colours are finger-sized, and pushed "Delete card" out of sight. */}
                 {fingers ? list("header", <><Palette className="h-3.5 w-3.5" aria-hidden="true" /> Header</>, headers) : <><MenuHeading>Header</MenuHeading>{headers}</>}
                 {!every && list("copy", <><Copy className="h-3.5 w-3.5" aria-hidden="true" /> {tour ? "Copy card for…" : "Copy card to…"}</>, tour
@@ -803,10 +810,11 @@ function CardEditor({ slot, card, canManage, compact = false, myWatch, ringed, o
         />
       </div>
 
-      {words && (
+      {(words || card.office) && (
         <p style={{ display: "flex", flexDirection: "column", margin: 0, padding: "0 2px 2px", fontSize: big ? 13 : 12, lineHeight: 1.4, color: "var(--cal-ink-2)" }}>
-          <span>{words.who}</span>
-          {card.items.length > 0 && words.next && <span style={{ color: "var(--cal-ink)", fontWeight: 500 }}>{words.next}</span>}
+          {words && <span>{words.who}</span>}
+          {words?.next && card.items.length > 0 && <span style={{ color: "var(--cal-ink)", fontWeight: 500 }}>{words.next}</span>}
+          {card.office && <span>On the office's list</span>}
         </p>
       )}
 

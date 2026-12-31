@@ -42,6 +42,7 @@ import { ConfirmProvider } from "./components/ConfirmBox";
 import { CantReach, Starting } from "./components/Starting";
 import { NoSuchPage } from "./components/NoSuchPage";
 import { saidSignedOut } from "./lib/signedOut";
+import { forgetSheets } from "./lib/keptSheet";
 import { noAnswer } from "./lib/loads";
 
 const queryClient = new QueryClient({
@@ -126,8 +127,11 @@ function AppInner() {
         },
         isLoaded: true,
       });
+      forgetSheets(result.id);
     } catch (error) {
-      setAuthState({ user: null, isLoaded: true, noAnswer: !saidSignedOut(error) });
+      const signedOut = saidSignedOut(error);
+      if (signedOut) forgetSheets();
+      setAuthState({ user: null, isLoaded: true, noAnswer: !signedOut });
     }
   }, []);
 
@@ -138,6 +142,7 @@ function AppInner() {
   const signOut = async () => {
     await backendClient.localauth.signOut();
     localStorage.removeItem("auth_token");
+    forgetSheets();
     setAuthState({ user: null, isLoaded: true });
     window.location.href = "/sign-in";
   };
@@ -227,7 +232,7 @@ function AppRoutes() {
         <Route path="/resources" element={<Navigate to="/policies" replace />} />
         <Route path="/bulletins" element={<Bulletins />} />
         <Route path="/handover" element={<HandoverPage />} />
-        {/* The detachment rota is the Rotas tab on Shift (it was built twice). */}
+        {/* The detachment rota is the Rotas tab on Crewing (it was built twice). */}
         <Route path="/detachments" element={<Navigate to="/handover?tab=detachments" replace />} />
         <Route path="/library" element={<LibraryIndex />} />
         <Route path="/training" element={<TrainingPage />} />

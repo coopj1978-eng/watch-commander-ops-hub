@@ -65,6 +65,7 @@ const WORDS: Record<string, string> = {
   // the crewing board
   add_crewing: "Put on the crewing board",
   remove_crewing: "Taken off the crewing board",
+  detach_crewing: "Detached to another station",
   copy_previous_crewing: "Copied the last shift's crewing",
   remove_detachment: "Took someone off the detachment rota",
   // J4 and kit
@@ -167,7 +168,12 @@ export function aboutWhat(log: { action: string; entity_type: string; entity_id?
     case "api": return [text(d.key_name), METHOD[String(d.method)] ?? text(d.method), text(d.path)].filter(Boolean).join(" ");
     case "shift_crewing": {
       const seat = text(d.appliance);
-      parts.push(person ?? text(d.external_name), seat && (/^b\d/i.test(seat) ? seat.toUpperCase() : words(seat)), text(d.shift_type), day && ukDate(day), text(d.watch) && `${d.watch} Watch`);
+      const station = text(d.to_station);
+      parts.push(
+        person ?? text(d.external_name),
+        station ? `to ${station}` : seat && (/^b\d/i.test(seat) ? seat.toUpperCase() : words(seat)),
+        text(d.shift_type), day && ukDate(day), text(d.watch) && `${d.watch} Watch`,
+      );
       break;
     }
     case "equipment_check":

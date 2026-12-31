@@ -13,7 +13,8 @@ export async function loadStrengthData(watch: string, start: string, end: string
      WHERE u.left_at IS NULL
        AND u.role IN ('WC', 'CC', 'FF')
        AND (LOWER(u.watch_unit) = LOWER($1) OR LOWER(p.watch) = LOWER($1))
-       AND ${onWatchHereSql("p")}`,
+       AND ${onWatchHereSql("p")}
+     ORDER BY CASE u.role WHEN 'WC' THEN 1 WHEN 'CC' THEN 2 ELSE 3 END, u.name`,
     watch
   );
   const ids = roster.map((m) => m.id);

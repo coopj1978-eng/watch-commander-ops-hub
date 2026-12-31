@@ -65,6 +65,8 @@ export interface CheckTemplate {
   link_url: string | null;
   reference_no: number | null;
   reference_cadence: string | null;
+  /** On the office's list (the Watch and Crew Commanders do it), not the crew's. */
+  for_office: boolean;
   created_by: string;
   created_at: Date | null;
 }
@@ -234,7 +236,7 @@ export function retiredBy(c: CheckOnBoard, slot: Pick<ShiftSlot, "date" | "start
 }
 
 export async function loadCheckTemplates(): Promise<CheckTemplate[]> {
-  return db.rawQueryAll<CheckTemplate>(`SELECT * FROM task_templates WHERE is_active = true`);
+  return db.rawQueryAll<CheckTemplate>(`SELECT * /* templates v110 */ FROM task_templates WHERE is_active = true`);
 }
 
 /** The shifts to make checks for now: this one, and the next once it's within CHECKS_LEAD_MS. */
@@ -378,8 +380,8 @@ const SC_REPORT_CHECK = "Quarterly targets spreadsheet filled in and emailed to 
 async function ensureScReportTemplate(): Promise<void> {
   await db.rawExec(
     `INSERT INTO task_templates
-       (name, description, title_template, category, priority, checklist, rrule, created_by, per_shift, is_active, reference_no, reference_cadence)
-     SELECT $1, NULL, $1, 'Other', 'Med', $2, 'FREQ=MONTHLY;INTERVAL=3', u.id, false, true, 0, 'quarterly'
+       (name, description, title_template, category, priority, checklist, rrule, created_by, per_shift, is_active, reference_no, reference_cadence, for_office)
+     SELECT $1, NULL, $1, 'Other', 'Med', $2, 'FREQ=MONTHLY;INTERVAL=3', u.id, false, true, 0, 'quarterly', true
      FROM users u
      WHERE u.role = 'WC' AND NOT EXISTS (SELECT 1 FROM task_templates WHERE reference_no = 0 AND reference_cadence = 'quarterly')
      ORDER BY u.created_at LIMIT 1

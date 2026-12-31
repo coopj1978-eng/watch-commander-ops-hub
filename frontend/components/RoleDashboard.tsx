@@ -7,7 +7,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Switch } from "@/components/ui/switch";
 
 // WC home
-import { ShiftHero }              from "@/components/ShiftHero";
+import { HomeTop }                from "@/components/home/RollCallHome";
 import { WCAlertBanner }          from "@/components/WCAlertBanner";
 import { BulletinsTile }          from "@/components/BulletinsTile";
 import { PolicyAcksTile }         from "@/components/PolicyAcksTile";
@@ -43,7 +43,8 @@ export default function RoleDashboard() {
 // ── Watch Commander home (Nov 2026 rebuild; bento layout 12 Nov 2026) ─────────
 //
 // One screen, in the order a WC reads it at the start of a shift:
-//   1. the shift now (ShiftHero: clock, countdown, who's riding);
+//   1. the shift now (ShiftHero: clock, countdown, who's riding), or on a
+//      phone the roll call sheet and the day's lists (home/RollCallHome);
 //   2. four "at a glance" tiles: crew, missed checks, the J4 board, the
 //      shift board;
 //   3. three columns that fill the width of a desktop screen:
@@ -156,7 +157,7 @@ function WatchCommanderDashboard() {
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--gap-section)" }}>
-      <ShiftHero />
+      <HomeTop />
       {show("pulse") && <PulseTiles />}
 
       {/* Three columns on a desktop, two on a small laptop, one on a phone.

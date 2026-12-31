@@ -24,12 +24,13 @@ import ShiftStrip from "@/components/tasks/ShiftStrip";
 import ShiftPlanView from "@/components/tasks/ShiftPlanView";
 import type { CardDoes } from "@/components/tasks/ShiftCard";
 import { didntLoad } from "@/lib/loads";
-import { carriedOver, patchPlanItems } from "@/lib/shiftPlan";
+import { carriedOver } from "@/lib/shiftPlan";
 import { neighbourShift, nextShiftOf, sameWatch, shiftAt, shiftFromKey, shiftWhen as shiftTime, shiftsToShow, type StripShift } from "@/lib/shiftStrip";
-import { autoStatusFor, canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
+import { canTickTask, personTint, useIsPhone } from "@/lib/taskUi";
 import { stillOn } from "@/lib/stillOn";
 import { useKeptSearch, usePageSettings } from "@/lib/usePageSettings";
 import { SHIFT_PLAN_KEY, useShiftPlan } from "@/lib/useShiftPlan";
+import { useTicks } from "@/lib/useTicks";
 import { NO_BOARD_FILTERS, NO_LIST_FILTERS, boardFiltersFromUrl, showsOnBoard, tidyBoardFilters, tidyListFilters, tidyShiftRow, type BoardFilters } from "@/lib/taskFilters";
 import { TASK_LABELS } from "@/lib/taskLabels";
 import { TUCKED_AWAY, useScrollingDown } from "@/lib/useScrollingDown";
@@ -237,7 +238,6 @@ export default function Tasks() {
     mutationFn: async (params: { id: number } & any) => { const { id, ...rest } = params; return backend.task.update(id, rest); },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
     onError: (err: Error) => {
-      // A tick shows before it's saved, so one that's refused is put back.
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       toast({ title: "That change wasn't saved", description: err.message || "Check your connection and try again.", variant: "destructive" });
     },
@@ -306,67 +306,27 @@ export default function Tasks() {
   }, [searchParams, boardIn]);
 
   // "?task=12" (a "Task for you" notification) opens that card once it's loaded.
+  // With "?shift=" as well it may only be on that shift, so that's waited for too.
   const linkedTask = Number(searchParams.get("task")) || null;
   useEffect(() => {
     if (!linkedTask || !stillOn(location.pathname)) return;
     const found = filteredTasks.find((t) => t.id === linkedTask);
-    if (!found && !(tasksQ.data && shiftQ.data)) return;
+    if (!found && !(tasksQ.data && shiftQ.data && (!planShift || plan.data))) return;
     setSearchParams((p) => { p.delete("task"); return p; }, { replace: true });
     if (found) { setIsNewTask(false); setSelectedTask(found); }
     else toast({ variant: "info", title: "That task isn't on your board", description: "It may have been finished or removed." });
-  }, [linkedTask, filteredTasks, tasksQ.data, shiftQ.data]);
+  }, [linkedTask, filteredTasks, tasksQ.data, shiftQ.data, planShift, plan.data]);
 
   const handleTitleEdit = (taskId: number, newTitle: string) => {
     updateTaskMutation.mutate({ id: taskId, title: newTitle });
     if (selectedTask?.id === taskId) setSelectedTask((prev) => prev ? { ...prev, title: newTitle } : prev);
   };
 
-  // Ticks show at once: patch every cached copy of the card, then save.
-  const patchCachedTask = (id: number, patch: Partial<Task>) => {
-    const apply = (t: Task) => (t.id === id ? { ...t, ...patch } : t);
-    queryClient.setQueriesData({ queryKey: ["tasks"] }, (old: unknown) => {
-      if (Array.isArray(old)) return old.map(apply);
-      if (old && typeof old === "object" && Array.isArray((old as { tasks?: unknown }).tasks)) {
-        return { ...(old as object), tasks: (old as { tasks: Task[] }).tasks.map(apply) };
-      }
-      if (old && typeof old === "object" && Array.isArray((old as { items?: unknown }).items)) {
-        const open = old as unknown as task.ShiftPlanResponse;
-        return { ...open, items: patchPlanItems(open.items, id, patch as unknown as Partial<task.ShiftTask>) };
-      }
-      return old;
-    });
-  };
-
   // Ticking from the card: the last tick moves it to Done (with Undo); nothing else moves it.
+  const { tickLine, tickCard } = useTicks();
   const handleChecklistToggle = (taskId: number, itemLabel: string, done: boolean) => {
-    const task = filteredTasks.find((t) => t.id === taskId);
-    if (!task || !task.checklist) return;
-    const updatedChecklist = task.checklist.map((item) => item.label === itemLabel ? { ...item, done } : item);
-    const next = autoStatusFor(task.status, updatedChecklist, columns.map((c) => c.status_key));
-    const patch = { checklist: updatedChecklist, ...(next ? { status: next } : {}) };
-    // Shown at once with who ticked it; the server puts its own name and time on what it keeps.
-    const ticked = done ? { done_at: new Date().toISOString(), done_by: user?.id, done_by_name: user?.name } : { done_at: undefined, done_by: undefined, done_by_name: undefined };
-    const shown = {
-      ...patch,
-      checklist: updatedChecklist.map((item) => (item.label === itemLabel ? { ...item, ...ticked } : item)),
-      ...(next ? { completed_by_name: next === "Done" ? user?.name : undefined } : {}),
-    };
-    queryClient.cancelQueries({ queryKey: ["tasks"] });
-    patchCachedTask(taskId, shown as Partial<Task>);
-    updateTaskMutation.mutate({ id: taskId, ...patch });
-    if (next === "Done") {
-      const back = { checklist: task.checklist, status: task.status };
-      toast({
-        duration: 10_000, // long enough to reach Undo
-        title: "All ticked, so it's in Done",
-        description: task.title,
-        action: (
-          <ToastAction altText="Undo" onClick={() => { patchCachedTask(taskId, { ...back, completed_by_name: undefined } as Partial<Task>); updateTaskMutation.mutate({ id: taskId, ...back }); }}>
-            Undo
-          </ToastAction>
-        ),
-      });
-    }
+    const card = filteredTasks.find((t) => t.id === taskId);
+    if (card) void tickLine(card, itemLabel, done);
   };
 
   const handleStatusChange = (taskId: number, newStatus: string) => {
@@ -379,20 +339,13 @@ export default function Tasks() {
   const mayTick = (t: Task) =>
     canTickTask(t, user, userRole, { dutyWatch: nowShift.watch, assigneeWatch: watchOf.get(t.assigned_to_user_id ?? "") });
 
-  /** The one box on a card with no lines. The card stays there, done, so it can be unticked. */
-  const handleCardTick = (taskId: number, done: boolean) => {
-    const patch = { status: done ? "Done" : "NotStarted" };
-    queryClient.cancelQueries({ queryKey: ["tasks"] });
-    patchCachedTask(taskId, { ...patch, completed_by_name: done ? user?.name : undefined } as Partial<Task>);
-    updateTaskMutation.mutate({ id: taskId, ...patch });
-  };
-
   const cardDoes = (card: task.ShiftTask): CardDoes => {
     const t = card as unknown as Task;
     return {
       mayTick: mayTick(t),
-      onTickLine: (label, done) => handleChecklistToggle(t.id, label, done),
-      onTickCard: (done) => handleCardTick(t.id, done),
+      onTickLine: (label, done) => void tickLine(t, label, done),
+      // The card stays there, done, so it can be unticked.
+      onTickCard: (done) => void tickCard(t, done),
       onShut: () => toast(userRole === "RO"
         ? { title: "You can look at this but not tick it", description: "Someone on the watch can tick it off." }
         : { title: `This is ${card.watch_unit} Watch's to tick`, description: `They can tick it any time. You can too while ${card.watch_unit} Watch is on duty.` }),

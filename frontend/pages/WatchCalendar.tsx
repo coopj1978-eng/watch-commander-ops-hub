@@ -25,6 +25,7 @@ import { useConfirm } from "@/components/ConfirmBox";
 import { DidntLoad } from "@/components/DidntLoad";
 import type { CalendarVisibility } from "~backend/calendar/types";
 import { getShiftForDate, getShiftsForDateRange, hasRotaConfig } from "@/lib/shiftRota";
+import { shiftFromKey } from "@/lib/shiftStrip";
 import { didntLoad, type Asked } from "@/lib/loads";
 import { myDays as buildMyDays } from "@/lib/myShifts";
 import { trainingLink } from "@/lib/watchFilters";
@@ -342,13 +343,16 @@ export default function UnifiedCalendar() {
     setFormOpen(true);
   };
 
-  // "?new=1" (the quick-add button) opens a new event at the next hour.
+  // "?new=1" (the quick-add button) opens a new event at the next hour, or for
+  // a shift still to come ("&shift=2027-01-01-night", from Home) when it starts.
   useEffect(() => {
     if (searchParams.get("new") !== "1") return;
-    setSearchParams((p) => { p.delete("new"); return p; }, { replace: true });
-    const at = new Date();
-    at.setHours(at.getHours() + 1, 0, 0, 0);
-    handleSlotClick(at);
+    const now = new Date();
+    const shift = shiftFromKey(searchParams.get("shift"), now);
+    setSearchParams((p) => { p.delete("new"); p.delete("shift"); return p; }, { replace: true });
+    const nextHour = new Date(now);
+    nextHour.setHours(now.getHours() + 1, 0, 0, 0);
+    handleSlotClick(shift && shift.start > now ? shift.start : nextHour);
   }, [searchParams]);
 
   const closeForm = () => {

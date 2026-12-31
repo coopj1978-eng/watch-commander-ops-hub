@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNowStrict, parseISO } from "date-fns";
 import { Check, ChevronDown, ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
@@ -18,9 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { tagLabel, type Item } from "@/lib/handoverLines";
 import { useHandoverNews } from "@/lib/useHandoverNews";
-import { OLD_BOXES, refreshHandovers, shiftWords, type Writing } from "./HandoverDialog";
+import { refreshHandovers, shiftWords, type Writing } from "./HandoverDialog";
+import { Lines, NoteBody } from "./NoteBody";
 
 const PAGE_SIZE = 20;
 
@@ -129,8 +129,6 @@ function NoteRow({ note: n, open, toRead, onToggle, onEdit }: {
   const queryClient = useQueryClient();
   const heading = useRef<HTMLButtonElement>(null);
   const canChange = role === "WC" || n.written_by_user_id === user?.id;
-  const jobs = n.items.filter((i) => i.kind === "action");
-  const info = n.items.filter((i) => i.kind === "info");
   const id = `handover-${n.id}`;
   // Saved again more than a minute after it was written.
   const edited = parseISO(n.updated_at).getTime() - parseISO(n.created_at).getTime() > 60_000;
@@ -176,10 +174,7 @@ function NoteRow({ note: n, open, toRead, onToggle, onEdit }: {
 
       {/* Closed ones are still here, out of sight: printing prints them all. */}
       <div id={id} className={cn("handover-card-body space-y-4 border-t border-border/60 bg-muted/30 px-4 py-4 sm:px-5 print:bg-transparent", !open && "hidden")}>
-        {jobs.length > 0 && <Part title="Needs doing"><Lines items={jobs} /></Part>}
-        {info.length > 0 && <Part title="For info"><Lines items={info} /></Part>}
-        {n.general_notes && <Part title="Anything else"><Said>{n.general_notes}</Said></Part>}
-        {OLD_BOXES.map(([box, label]) => n[box] && <Part key={box} title={label}><Said>{n[box]}</Said></Part>)}
+        <NoteBody note={n} />
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-[13px] text-muted-foreground">
@@ -210,32 +205,3 @@ function NoteRow({ note: n, open, toRead, onToggle, onEdit }: {
     </li>
   );
 }
-
-/** A handover's lines. Under each: what it's about, whose it is and how long it's up for, or who did it. */
-const Lines = ({ items }: { items: (Item & { from_watch?: string })[] }) => (
-  <ul className="mt-1.5 space-y-2">
-    {items.map((i) => {
-      const under = [
-        tagLabel(i.tag),
-        i.from_watch && `From ${i.from_watch} Watch`,
-        i.show_until && `Kept up until ${format(parseISO(i.show_until), "EEE d MMM")}`,
-        i.done && `Done${i.done_by_name ? ` by ${i.done_by_name}` : ""}`,
-      ].filter(Boolean).join(". ");
-      return (
-        <li key={i.id} className="text-sm">
-          {i.text}
-          {under && <span className="block text-[13px] text-muted-foreground">{under}</span>}
-        </li>
-      );
-    })}
-  </ul>
-);
-
-const Part = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div>
-    <h3 className="text-[13px] font-medium text-muted-foreground">{title}</h3>
-    {children}
-  </div>
-);
-
-const Said = ({ children }: { children: ReactNode }) => <p className="mt-1 whitespace-pre-wrap text-sm">{children}</p>;

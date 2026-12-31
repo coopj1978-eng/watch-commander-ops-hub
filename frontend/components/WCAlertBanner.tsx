@@ -21,11 +21,10 @@ import {
   Flame,
 } from "lucide-react";
 import { isBefore, parseISO, startOfDay } from "date-fns";
-import { crewingShiftFor } from "@/lib/shiftRota";
-import { useSickOn } from "@/lib/absences";
 import { didntLoad } from "@/lib/loads";
-
-
+import { boardLink, outOnBoard } from "@/lib/rollCall";
+import { useIsPhone } from "@/lib/taskUi";
+import { useTodaysCrewSheet } from "@/lib/useCrewSheet";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -91,11 +90,6 @@ export function WCAlertBanner() {
   const [expanded, setExpanded] = useState(true);
   const { user } = useAuth();
   const watch     = user?.watch_unit ?? "";
-  // The crewing board that matters now (from the watch's rota): the shift
-  // running, or the next one today — e.g. tonight's night in the afternoon.
-  const crewShift = crewingShiftFor(watch);
-  const shiftDate = crewShift?.shiftDate ?? "";
-  const shiftType = crewShift?.shiftType;
 
   // Re-use same queryKeys as the individual widgets → React Query returns cached
   // data instantly; no extra network requests are made.
@@ -156,19 +150,12 @@ export function WCAlertBanner() {
     refetchInterval: 5 * 60 * 1000,
   });
 
-  // Who is off sick on that shift's date (station-wide, so a Head for Head
-  // from another watch counts too)?
-  const sickOnQ = useSickOn(shiftDate, !!crewShift);
-
-  // That shift's crewing for this watch (same key as WCShiftWidget → cache hit)
-  const crewingQ = useQuery({
-    queryKey: ["wc-shift-crewing", watch, shiftDate, shiftType],
-    queryFn: () => backend.crewing.list({ watch, shift_date: shiftDate, shift_type: shiftType! }),
-    enabled: !!watch && !!crewShift,
-  });
+  // Who's down for a pump on the watch's shift that's on, or its next one today, and isn't in.
+  const isPhone = useIsPhone();
+  const sheetQ = useTodaysCrewSheet();
 
   // Everything the list is made from (the names only label it).
-  const asked = [btwQ, requestsQ, hydrantQ, missedQ, inspectionsQ, profilesQ, statsQ, skillsQ, sickOnQ, crewingQ];
+  const asked = [btwQ, requestsQ, hydrantQ, missedQ, inspectionsQ, profilesQ, statsQ, skillsQ, sheetQ];
   const failed = didntLoad(...asked);
 
   // ── Derive alert items ─────────────────────────────────────────────────────
@@ -229,34 +216,20 @@ export function WCAlertBanner() {
     });
   }
 
-  // CRITICAL: Sick staff assigned to today's crewing slots → gap alert
-  const sickUserIds  = sickOnQ.data?.ids ?? new Set<string>();
-  const crewEntries  = crewingQ.data?.entries ?? [];
-  const sickOnCrew   = crewEntries.filter((e) => e.user_id && sickUserIds.has(e.user_id));
-
-  if (sickOnCrew.length > 0) {
-    // Build a short label: first person's name + role, then "and N others" if multiple
-    const roleLabel = (role: string) =>
-      role === "oic" ? "OIC" : role === "driver" ? "Driver" : role === "ba" ? "BA" : role === "baeco" ? "BA ECO" : role.toUpperCase();
-    const applianceLabel = (a: string) =>
-      a === "b10p1" ? "B10P1" : a === "b10p2" ? "B10P2" : a;
-
-    const first = sickOnCrew[0];
-    const firstName = first.user_name ?? "Unknown";
-    const firstSlot = `${roleLabel(first.crew_role)}, ${applianceLabel(first.appliance)}`;
-    const rest = sickOnCrew.length - 1;
-
-    const label = rest === 0
-      ? `crew gap: ${firstName} (${firstSlot}) is off sick`
-      : `crew gaps: ${firstName} (${firstSlot}) and ${rest} other${rest > 1 ? "s" : ""} off sick`;
-
+  // CRITICAL: Somebody on a pump who isn't in: sick, or booked off since. On a
+  // phone the roll call sheet at the top of Home marks their seat already.
+  const gone = sheetQ.data && !isPhone ? outOnBoard(sheetQ.data) : [];
+  if (gone.length > 0 && sheetQ.shift) {
+    const [first] = gone;
+    const others = gone.length - 1;
+    const who = `${first.name} (${first.label}, ${first.pump.toUpperCase()})`;
     alerts.push({
-      id:       "sick-crew-gap",
+      id:       "crew-gap",
       severity: "critical",
       Icon:     UserX,
-      label,
-      count:    sickOnCrew.length,
-      href:     "/handover",
+      label:    others === 0 ? `crew gap: ${who} isn't in` : `crew gaps: ${who} and ${others} other${others > 1 ? "s" : ""} aren't in`,
+      count:    gone.length,
+      href:     boardLink(sheetQ.shift),
     });
   }
 

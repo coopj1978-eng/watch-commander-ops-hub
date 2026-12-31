@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/App";
@@ -9,10 +8,14 @@ import { crewingBoardShiftFor, crewingShiftFor, getWatchShiftStatus, shiftEnd, s
 import { latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
 import { DidntLoad } from "@/components/DidntLoad";
 import { didntLoad } from "@/lib/loads";
+import { awayCounts, outOnBoard } from "@/lib/rollCall";
+import { useTodaysCrewSheet } from "@/lib/useCrewSheet";
+import { useNow } from "@/lib/useNow";
 import { ShiftWeather } from "@/components/home/ShiftWeather";
 import { HeroToday } from "@/components/home/HeroToday";
 import { useMyShifts } from "@/components/home/MyNextShifts";
 import { shiftTag } from "@/lib/myNextShifts";
+import { PUMPS, SEATS, seatCrew } from "~backend/lib/seats";
 import {
   CalendarDays,
   ClipboardList,
@@ -36,12 +39,11 @@ import {
 // it matches the TopBar and crewing board. Re-renders every 30 s so the
 // timeline and countdown stay live on a wall-mounted screen.
 //
-// Strength (who's sick / on leave) is only shown to WCs and CCs — firefighters
-// only ever see their own absence records, so the numbers would be wrong.
+// Strength (who's off or detached) is only shown to WCs and CCs. It's counted
+// from the roll call sheet, as is anyone on a pump who isn't in: they're marked,
+// and their seat counts as short (31 Dec 2026).
 // ──────────────────────────────────────────────────────────────────────────────
 
-const MIN_CREW: Record<"b10p1" | "b10p2", number> = { b10p1: 5, b10p2: 4 };
-const ROLE_ORDER = ["oic", "driver", "ba", "baeco", "ff"];
 const ROLE_LABEL: Record<string, string> = {
   oic: "OIC", driver: "Driver", ba: "BA", baeco: "BA ECO", ff: "FF", detached: "Detached",
 };
@@ -49,15 +51,6 @@ const ROLE_LABEL: Record<string, string> = {
 const ROLE_SHORT: Record<string, string> = {
   oic: "OIC", driver: "DRV", ba: "BA", baeco: "ECO", ff: "FF", detached: "DET",
 };
-
-function useNow(intervalMs = 30_000) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 function formatSpan(ms: number) {
   const mins = Math.max(0, Math.round(ms / 60_000));
@@ -130,24 +123,36 @@ function ShiftTimeline({ shift, now }: { shift: ShiftDay; now: Date }) {
 
 // ── Riding board: who's on each pump. Initials on a phone, names anywhere wider ──
 
+type BoardEntry = { appliance: string; user_id?: string; user_name?: string; external_name?: string; crew_role: string; to_station?: string };
+
+const nameOf = (e: BoardEntry) => e.user_name || e.external_name || "Unknown";
+
 function RidingBoard({
   entries,
+  out,
   myId,
   loading,
 }: {
-  entries: { appliance: string; user_id?: string; user_name?: string; external_name?: string; crew_role: string }[];
+  entries: BoardEntry[];
+  /** Down for a seat, but not in. Only a WC or CC is told. */
+  out: Set<string | undefined>;
   myId?: string;
   loading: boolean;
 }) {
   return (
     <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-1">
-      {(["b10p1", "b10p2"] as const).map((app) => {
-        const seats = entries
-          .filter((e) => e.appliance === app)
-          .sort((a, b) => ROLE_ORDER.indexOf(a.crew_role) - ROLE_ORDER.indexOf(b.crew_role))
-          .map((e) => ({ ...e, name: e.user_name || e.external_name || "Unknown", mine: !!myId && e.user_id === myId }));
-        const target = MIN_CREW[app];
-        const short = Math.max(0, target - seats.length);
+      {PUMPS.map((app) => {
+        const { seated, spare } = seatCrew(entries.filter((e) => e.appliance === app), SEATS[app]);
+        const isOut = (e: BoardEntry) => !!e.user_id && out.has(e.user_id);
+        const who = (e: BoardEntry) => ({ name: nameOf(e), crew_role: e.crew_role, mine: !!myId && e.user_id === myId, out: isOut(e) });
+        // In the order they're called. A seat nobody has shows as one to fill, if the pump can't go without it.
+        const rows = [
+          ...SEATS[app].flatMap((s, i) => (seated[i] || s.required ? [{ label: s.short, who: seated[i] && who(seated[i]) }] : [])),
+          ...spare.map((e) => ({ label: ROLE_LABEL[e.crew_role] ?? e.crew_role, who: who(e) })),
+        ];
+        const seats = rows.flatMap((r) => (r.who ? [r.who] : []));
+        const empty = rows.length - seats.length;
+        const short = SEATS[app].filter((s, i) => s.required && !(seated[i] && !isOut(seated[i]))).length;
         return (
           <div key={app} className="min-w-0 max-sm:flex max-sm:items-center max-sm:gap-3">
             <div className="w-16 shrink-0 sm:flex sm:w-auto sm:items-baseline sm:justify-between sm:border-b sm:border-white/10 sm:pb-1.5">
@@ -171,33 +176,35 @@ function RidingBoard({
                   className={cn(
                     "relative grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold",
                     s.mine ? "bg-white text-neutral-900 ring-2 ring-[var(--hero-accent)]" : "bg-white/15 text-white",
+                    // web-design-ok: light status colours on the dark hero
+                    s.out && "ring-2 ring-red-300",
                   )}
                 >
-                  <span className="sr-only">{s.name}, {ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
+                  <span className="sr-only">{s.name}, {ROLE_LABEL[s.crew_role] ?? s.crew_role}{s.out && ", not in"}</span>
                   <span aria-hidden="true">{initials(s.name)}</span>
                   <span aria-hidden="true" className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xs bg-chrome px-1 font-mono text-[9px] leading-3 text-white/80 ring-1 ring-white/10">
                     {ROLE_SHORT[s.crew_role] ?? ROLE_LABEL[s.crew_role] ?? s.crew_role}
                   </span>
                 </span>
               ))}
-              {Array.from({ length: short }, (_, i) => (
+              {Array.from({ length: empty }, (_, i) => (
                 <span key={`gap-${i}`} className="h-8 w-8 rounded-full border border-dashed border-white/25" aria-hidden />
               ))}
             </div>
 
             <ul className="mt-1.5 hidden sm:block">
-              {seats.map((s, i) => (
+              {seats.length > 0 && rows.map((r, i) => (
                 <li key={i} className="flex min-h-7 items-center gap-3 text-sm">
-                  <span className="w-14 shrink-0 text-xs text-white/60">{ROLE_LABEL[s.crew_role] ?? s.crew_role}</span>
-                  <span className={cn("min-w-0 truncate", s.mine ? "font-semibold text-white" : "text-white/85")}>{s.name}</span>
-                  {s.mine && <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-semibold text-white">You</span>}
-                </li>
-              ))}
-              {!loading && seats.length > 0 && Array.from({ length: short }, (_, i) => (
-                <li key={`gap-${i}`} className="flex min-h-7 items-center gap-3 text-sm">
-                  <span className="w-14 shrink-0" aria-hidden />
+                  <span className="w-14 shrink-0 text-xs text-white/60">{r.label}</span>
                   {/* web-design-ok: light status colours on the dark hero */}
-                  <span className="text-amber-300">Seat to fill</span>
+                  {!r.who ? <span className="text-amber-300">Seat to fill</span> : (
+                    <>
+                      <span className={cn("min-w-0 truncate", r.who.mine ? "font-semibold text-white" : "text-white/85")}>{r.who.name}</span>
+                      {r.who.mine && <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-semibold text-white">You</span>}
+                      {/* web-design-ok: light status colours on the dark hero */}
+                      {r.who.out && <span className="shrink-0 text-xs font-medium text-red-300">Not in</span>}
+                    </>
+                  )}
                 </li>
               ))}
               {!loading && seats.length === 0 && <li className="flex min-h-7 items-center text-sm text-white/60">Nobody's on it yet</li>}
@@ -205,6 +212,20 @@ function RidingBoard({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Who's away to another station, under the pumps. */
+function DetachedList({ entries }: { entries: BoardEntry[] }) {
+  const detached = entries.filter((e) => e.appliance === "detached");
+  if (detached.length === 0) return null;
+  return (
+    <div className="mt-4 flex gap-3 text-sm">
+      <span className="w-14 shrink-0 text-xs leading-5 text-white/60">Detached</span>
+      <ul className="min-w-0 space-y-1 text-white/85">
+        {detached.map((e, i) => <li key={i}>{nameOf(e)}{e.to_station && <span className="text-white/60"> to {e.to_station}</span>}</li>)}
+      </ul>
     </div>
   );
 }
@@ -269,7 +290,11 @@ export function ShiftHero() {
     : state === "leave" ? "#34d399"
     : "#64748b";
 
-  // Strength — same derivation as the crew table and staffing widget.
+  // Who can ride. On a shift the roll call sheet says, bookings and detachments and
+  // all; on a rest day there's only today's sickness and leave to go by.
+  const sheetQ = useTodaysCrewSheet();
+  const sheet = sheetQ.data;
+  const out = new Set(sheet ? outOnBoard(sheet).map((p) => p.id) : []);
   const total = statsQ.data?.total_watch_members ?? 0;
   const memberIds = new Set(statsQ.data?.watch_member_ids ?? []);
   const absent = [...latestAbsencePerPerson(absencesQ.data?.absences ?? []).values()].filter((a) =>
@@ -277,7 +302,10 @@ export function ShiftHero() {
   );
   const sick = absent.filter((a) => a.type === "sickness").length;
   const leave = absent.length - sick;
-  const available = Math.max(0, total - absent.length);
+  const strength = sheet ? { available: sheet.available, total: sheet.total, ...awayCounts(sheet) }
+    // Once who's off is in too: before that everyone would look available.
+    : !sheetQ.isLoading && absencesQ.data ? { available: Math.max(0, total - absent.length), total, sick, off: leave, detached: 0 }
+    : null;
 
   const entries = crewingQ.data?.entries ?? [];
   const mine = entries.find((e) => e.user_id && e.user_id === user?.id);
@@ -402,14 +430,13 @@ export function ShiftHero() {
             <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/60">
               {crewShift?.upcoming ? `Riding · ${crewShift.shiftType}` : "Riding now"}
             </h3>
-            {/* Once who's off is in too: before that everyone would look available. */}
-            {isManager && !!total && absencesQ.data && (
-              <Link to="/people" className="tap text-xs text-white/60 hover:text-white">
-                <span className="font-mono font-semibold text-white">{available}</span>/{total} available
+            {isManager && !!strength?.total && (
+              <Link to="/people" className="tap text-right text-xs text-white/60 hover:text-white">
+                <span className="font-mono font-semibold text-white">{strength.available}</span>/{strength.total} available
                 {/* web-design-ok: light status colours on the dark hero */}
-                {sick > 0 && <span className="text-red-300"> · {sick} sick</span>}
-                {/* web-design-ok: on the dark hero */}
-                {leave > 0 && <span className="text-sky-300"> · {leave} leave</span>}
+                {strength.sick > 0 && <>, <span className="text-red-300">{strength.sick} sick</span></>}
+                {strength.off > 0 && `, ${strength.off} off`}
+                {strength.detached > 0 && `, ${strength.detached} detached`}
               </Link>
             )}
           </div>
@@ -419,7 +446,7 @@ export function ShiftHero() {
               <div className="mt-4 flex-1">
                 {noCrewing
                   ? <DidntLoad what="Who's riding" of={crewingQ} onDark />
-                  : <RidingBoard entries={entries} myId={user?.id} loading={crewingQ.isLoading} />}
+                  : <><RidingBoard entries={entries} out={out} myId={user?.id} loading={crewingQ.isLoading} /><DetachedList entries={entries} /></>}
               </div>
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm">
                 <span className="truncate text-white/70">
@@ -431,7 +458,7 @@ export function ShiftHero() {
                     ? null
                     : entries.length === 0
                     ? "Crewing not set for this shift"
-                    : `${entries.length} crew assigned`}
+                    : sheet ? `${sheet.riding} riding` : `${entries.length} crew assigned`}
                 </span>
                 {canOpen("/handover") && (
                   <Link

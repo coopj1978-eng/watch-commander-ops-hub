@@ -397,7 +397,8 @@ export function TickBox({ done, shut, size = 18 }: { done?: boolean; shut?: bool
       style={{
         width: size, height: size, borderRadius: size / 3, flex: "none", display: "grid", placeItems: "center", transition: "background-color .12s",
         ...(done ? { background: "var(--cal-brand)" }
-          : { boxShadow: "inset 0 0 0 1.5px var(--cal-line-2)", background: shut ? "var(--cal-surface-3)" : "var(--cal-surface)" }),
+          // Outlined as strongly as a field (3:1), so it's there in daylight. One that's shut is fainter.
+          : { boxShadow: `inset 0 0 0 1.5px var(${shut ? "--cal-line-2" : "--input"})`, background: shut ? "var(--cal-surface-3)" : "var(--cal-surface)" }),
       }}
     >
       {done && <Check style={{ width: size * 0.66, height: size * 0.66 }} strokeWidth={3.4} color="var(--cal-on-brand)" />}

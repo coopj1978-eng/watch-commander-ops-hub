@@ -293,8 +293,14 @@ export default function TaskTemplateManager({ isOpen, onClose, onUseTemplate, ca
   const setIntervalN = (n: number) => setF({ interval: Math.min(52, Math.max(1, n)) });
 
   const addChecklistItem = () => {
-    if (!form.newItem.trim()) return;
-    setF({ checklist: [...form.checklist, { label: form.newItem.trim(), done: false }], newItem: "" });
+    const label = form.newItem.trim();
+    if (!label) return;
+    // A tick goes by a line's words, so no two can be the same.
+    if (form.checklist.some((i) => i.label.toLowerCase() === label.toLowerCase())) {
+      toast({ variant: "info", title: "Already there", description: "Another item on this list says the same." });
+      return;
+    }
+    setF({ checklist: [...form.checklist, { label, done: false }], newItem: "" });
   };
 
   const removeChecklistItem = (idx: number) =>

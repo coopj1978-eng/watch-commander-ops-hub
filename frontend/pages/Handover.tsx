@@ -344,7 +344,7 @@ export default function Handover() {
           the header takes no room at all: its button is under the tabs, so the
           tabs stay put when you go from one to the next. */}
       <PageHeader
-        title="Shift"
+        title="Crewing"
         // A printed board is headed by its shift, not the page's name.
         className={cn("max-md:contents", activeTab === "crewing" && "print:hidden")}
         actions={
@@ -365,12 +365,12 @@ export default function Handover() {
 
       {/* ── Tab bar ─────────────────────────────────────────────────────── */}
       <PageTabs
-        label="Shift"
+        label="Crewing"
         value={activeTab}
         onChange={setActiveTab}
         ready={toRead}
         tabs={[
-          { key: "crewing", label: "Crewing board", icon: <Users /> },
+          { key: "crewing", label: "Board", icon: <Users /> },
           { key: "handover", label: "Handover notes", icon: <ClipboardList />, count: toRead, waiting: true },
           { key: "detachments", label: "Rotas", icon: <MapPin /> },
         ]}

@@ -19,6 +19,8 @@ export interface PlanCard {
   who?: string;
   /** 0 = the quarterly report to the SC, every watch's; 1–5 = that reference's card, for the watch holding it. */
   refNo?: number | null;
+  /** On the office's list (the Watch and Crew Commanders do it), not the crew's. */
+  office?: boolean;
   cover: string | null;
   items: string[];
   /** The web address a line's wording opens, for the lines that have one (lib/lineLinks.ts). */
@@ -48,7 +50,7 @@ export function cardsByPart(templates: TaskTemplate[]): Map<string, PlanCard[]> 
     parts.set(part, [...(parts.get(part) ?? []), {
       key: String(t.id), id: t.id, name: t.name, rule: t.routine_rule ?? "weekly",
       ...(part === QUARTER ? { who: t.routine_slot ?? undefined, refNo: t.reference_no } : {}),
-      cover: t.cover ?? null, items: (t.checklist ?? []).map((i) => i.label), links: linksFromChecklist(t.checklist), cardLinks: t.card_links ?? [],
+      office: t.for_office, cover: t.cover ?? null, items: (t.checklist ?? []).map((i) => i.label), links: linksFromChecklist(t.checklist), cardLinks: t.card_links ?? [],
     }]);
   }
   return parts;
@@ -104,6 +106,7 @@ export function routineSaver(o: {
 
   const whole = (c: PlanCard, part: string): task.RoutineCardInput => ({
     key: c.key, id: idOf(c), name: c.name, rule: c.rule, cover: c.cover, items: c.items, links: linksForSave(c.links, c.items), card_links: c.cardLinks ?? [],
+    for_office: c.office ?? false,
     ...(part === QUARTER && c.who ? { who: c.who } : {}),
   });
 

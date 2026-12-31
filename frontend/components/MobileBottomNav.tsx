@@ -60,7 +60,7 @@ export function MobileBottomNav({ onSearch, onChangePassword }: MobileBottomNavP
                 key={item.path}
                 to={item.path}
                 aria-current={active ? "page" : undefined}
-                className="flex flex-1 flex-col items-center justify-center gap-1 focus-visible:outline-none"
+                className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 focus-visible:outline-none"
               >
                 <TabIcon icon={item.icon} active={active} badge={item.badge ? badges[item.badge] : undefined} />
                 <TabLabel active={active}>{item.name}</TabLabel>
@@ -71,7 +71,7 @@ export function MobileBottomNav({ onSearch, onChangePassword }: MobileBottomNavP
             type="button"
             onClick={() => setMoreOpen(true)}
             aria-current={!onTab ? "page" : undefined}
-            className="flex flex-1 flex-col items-center justify-center gap-1 focus-visible:outline-none"
+            className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 focus-visible:outline-none"
           >
             <TabIcon icon={MoreHorizontal} active={!onTab || moreOpen} badge={moreBadge} />
             <TabLabel active={!onTab}>More</TabLabel>
@@ -100,7 +100,8 @@ function TabIcon({ icon: Icon, active, badge }: { icon: React.ElementType; activ
   return (
     <span
       className={cn(
-        "relative grid h-8 w-14 place-items-center rounded-full transition duration-200",
+        // Narrower when the phone's words are set very large, so More stays on the bar.
+        "relative grid h-8 w-full max-w-14 place-items-center rounded-full transition duration-200",
         active ? "bg-brand/10 text-brand dark:bg-brand-bright/15 dark:text-brand-bright" : "text-muted-foreground",
       )}
     >

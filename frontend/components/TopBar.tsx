@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import type { notification } from "@/client";
 import { latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
 import { shiftDisplay } from "@/lib/shiftRota";
+import { useIsPhone } from "@/lib/taskUi";
+import { useTodaysCrewSheet } from "@/lib/useCrewSheet";
 import { menuEntryFor } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { WatchDot } from "@/components/WatchBadge";
@@ -106,12 +108,15 @@ function ShiftStatus() {
 
   const absencesQ = useTodaysAbsences(!!watch, true);
 
+  // On a shift, the roll call sheet knows who's booked off or detached as well (a WC or CC, on a computer).
+  const sheet = useTodaysCrewSheet(!useIsPhone(), true).data;
+
   const total = profilesQ.data?.total ?? 0;
   const absences = [...latestAbsencePerPerson(absencesQ.data?.absences ?? []).values()];
   const watchUserIds = new Set((profilesQ.data?.profiles ?? []).map(p => p.user_id));
   const watchAbsences = watch ? absences.filter(a => watchUserIds.has(a.firefighter_id)) : absences;
-  const off = watchAbsences.length;
-  const on  = Math.max(0, total - off);
+  const off = sheet ? sheet.total - sheet.available : watchAbsences.length;
+  const on  = sheet ? sheet.available : Math.max(0, total - off);
 
   // From the watch's own rota: on a shift, off until the next, rest or leave.
   const shift = shiftDisplay(watch);

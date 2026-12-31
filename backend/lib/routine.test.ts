@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanRoutineItems, mergeChecklist, routineSlotSpec, stampChecklist, routineRuleFires, ticksOnly, cleanCardLinks, mergeCardLinks } from "./routine";
+import { autoStatusFor, cleanRoutineItems, keepTicks, linesOf, mergeChecklist, routineSlotSpec, stampChecklist, routineRuleFires, ticksOnly, cleanCardLinks, mergeCardLinks } from "./routine";
 
 describe("routineSlotSpec", () => {
   it("makes a weekday's day and night routines", () => {
@@ -85,6 +85,86 @@ describe("ticksOnly", () => {
     const before = [{ label: "A", done: false }, { label: "B", done: true, done_by: "u1" }, { label: "C", done: false }];
     const sent = [{ label: "A", done: true }, { label: "B reworded", done: false }, { label: "Extra", done: true }];
     expect(ticksOnly(before, sent)).toEqual([{ label: "A", done: true }, { label: "B", done: true, done_by: "u1" }, { label: "C", done: false }]);
+  });
+});
+
+describe("two people on the same list", () => {
+  const lines = [{ label: "Boards", done: false }, { label: "Flags", done: false }, { label: "Keys", done: false }];
+  const at = (hm: string) => new Date(`2026-12-31T${hm}:00Z`);
+  const press = (list: typeof lines, label: string, done: boolean, who: string, hm: string) =>
+    stampChecklist(list, ticksOnly(list, [{ label, done }]), { id: who, name: who }, at(hm));
+
+  it("keep both ticks, whichever was sent first", () => {
+    const both = press(press(lines, "Boards", true, "evan", "08:01"), "Keys", true, "joe", "08:02");
+    expect(both.map((l) => [l.label, l.done, (l as { done_by?: string }).done_by])).toEqual([
+      ["Boards", true, "evan"], ["Flags", false, undefined], ["Keys", true, "joe"],
+    ]);
+  });
+  it("leave a line with whoever ticked it first", () => {
+    const twice = press(press(lines, "Boards", true, "evan", "08:01"), "Boards", true, "joe", "08:02");
+    expect(twice[0]).toMatchObject({ done: true, done_by: "evan", done_at: "2026-12-31T08:01:00.000Z" });
+  });
+  it("can untick one without touching the rest", () => {
+    const both = press(press(lines, "Boards", true, "evan", "08:01"), "Keys", true, "joe", "08:02");
+    expect(press(both, "Boards", false, "joe", "08:03").map((l) => l.done)).toEqual([false, false, true]);
+  });
+});
+
+describe("keepTicks", () => {
+  const evan = { done: true, done_by: "evan", done_by_name: "Evan" };
+  const now = [{ label: "Boards", ...evan }, { label: "Flags", done: false }];
+  it("goes by the server for what's ticked, not by the screen the wording was changed on", () => {
+    // That screen was opened before Evan ticked, and had Flags ticked by mistake.
+    const edited = [{ label: "Boards", done: false }, { label: "Flags", done: true }, { label: "Keys", done: false }];
+    expect(keepTicks(now, edited).map((l) => l.done)).toEqual([true, false, false]);
+  });
+  it("moves a tick with the line when it's reworded, and drops it with a line taken off", () => {
+    expect(keepTicks(now, [{ label: "Notice boards", done: false }, { label: "Flags", done: false }]).map((l) => l.done)).toEqual([true, false]);
+    expect(keepTicks(now, [{ label: "Flags", done: false }])).toEqual([{ label: "Flags", done: false }]);
+  });
+  it("keeps the tick, and whose it is, when only the capitals are put right", () => {
+    const small = [{ label: "check hose", ...evan }, { label: "Flags", done: false }];
+    const edited = [{ label: "Check hose", done: true }, { label: "Flags", done: false }];
+    const kept = keepTicks(small, edited);
+    expect(kept.map((l) => l.done)).toEqual([true, false]);
+    expect(stampChecklist(small, kept, { id: "neil", name: "Neil" })[0]).toMatchObject({ label: "Check hose", done: true, done_by: "evan" });
+    // With a line added above it at the same time, too.
+    expect(keepTicks(small, [{ label: "Keys", done: false }, ...edited]).map((l) => l.done)).toEqual([false, true, false]);
+  });
+  it("keeps a link put on a line", () => {
+    expect(keepTicks(now, [{ label: "Boards", done: false, url: "https://e.com/" }, { label: "Flags", done: false }])[0])
+      .toMatchObject({ label: "Boards", done: true, url: "https://e.com/" });
+  });
+});
+
+describe("autoStatusFor", () => {
+  const cols = ["NotStarted", "InProgress", "Done", "Notes_1"];
+  const items = (...done: boolean[]) => done.map((d) => ({ done: d }));
+  it("leaves a card where it is while it's being ticked — In Progress is set by hand", () => {
+    expect(autoStatusFor("NotStarted", items(true, false), cols)).toBeNull();
+    expect(autoStatusFor("InProgress", items(true, false), cols)).toBeNull();
+    expect(autoStatusFor("InProgress", items(false, false), cols)).toBeNull();
+  });
+  it("moves it to Done on the last tick, from To Do or In Progress", () => {
+    expect(autoStatusFor("InProgress", items(true, true), cols)).toBe("Done");
+    expect(autoStatusFor("NotStarted", items(true), cols)).toBe("Done");
+  });
+  it("puts a Done card back in To Do when something is unticked", () => {
+    expect(autoStatusFor("Done", items(true, false), cols)).toBe("NotStarted");
+  });
+  it("leaves custom columns, empty checklists and missing columns alone", () => {
+    expect(autoStatusFor("Notes_1", items(true, true), cols)).toBeNull();
+    expect(autoStatusFor("NotStarted", [], cols)).toBeNull();
+    expect(autoStatusFor("NotStarted", items(true, true), ["NotStarted", "InProgress"])).toBeNull();
+  });
+});
+
+describe("linesOf", () => {
+  it("reads a list however the database gives it, and nothing as an empty one", () => {
+    expect(linesOf('[{"label":"Boards","done":true}]')).toEqual([{ label: "Boards", done: true }]);
+    expect(linesOf([{ label: "Boards", done: true }])).toEqual([{ label: "Boards", done: true }]);
+    expect(linesOf(null)).toEqual([]);
+    expect(linesOf("null")).toEqual([]);
   });
 });
 

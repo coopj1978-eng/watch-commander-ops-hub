@@ -1904,8 +1904,43 @@ export namespace crewing {
         "external_name"?: string
         "crew_role": CrewRole
         "is_change_of_shift": boolean
+        /**
+         * Where somebody detached has gone.
+         */
+        "to_station"?: string
         notes?: string
         "created_at": string
+    }
+
+    /**
+     * Somebody sent to another station for a shift.
+     */
+    export interface DetachRequest {
+        watch: string
+        "shift_date": string
+        "shift_type": ShiftType
+        /**
+         * Somebody in the hub…
+         */
+        "user_id"?: string
+        /**
+         * …or a name typed in, which goes on the board but not on the detachment rota.
+         */
+        "external_name"?: string
+        /**
+         * Needed for somebody in the hub.
+         */
+        "to_station"?: string
+        reason?: string
+        notes?: string
+    }
+
+    export interface DetachResponse {
+        entry: CrewingEntry
+        /**
+         * Where they were on this board before, if they were on it.
+         */
+        was?: Appliance
     }
 
     export interface ListCrewingRequest {
@@ -2043,16 +2078,84 @@ export namespace crewing {
         leave: MyLeave | null
     }
 
+    export interface SheetPerson {
+        /** Nobody in the hub, just a name typed in, hasn't one. */
+        id?: string
+        name: string
+        /** Whose watch they're from, when it isn't this one: "Red Watch". */
+        from?: string
+        /** They're down for this, but they aren't in. */
+        out?: boolean
+    }
+
+    export interface SheetSeat {
+        role: "oic" | "driver" | "ba" | "baeco"
+        label: string
+        required: boolean
+        who?: SheetPerson
+    }
+
+    /** Down for a seat somebody else is already in. */
+    export interface SheetExtra extends SheetPerson {
+        label: string
+    }
+
+    export interface SheetPump {
+        pump: "b10p1" | "b10p2"
+        seats: SheetSeat[]
+        extra: SheetExtra[]
+    }
+
+    export interface SheetDetached extends SheetPerson {
+        /** The station, when it's been said. */
+        to?: string
+    }
+
+    export interface SheetReason {
+        id: string
+        /** Not there when it's leave on a watch that isn't the reader's own. */
+        why?: "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL"
+        /** Who's in for them. */
+        cover?: string
+    }
+
+    /** One shift's roll call sheet (backend lib/rollCall.ts). */
+    export interface CrewSheet {
+        watch: string
+        "shift_date": string
+        "shift_type": ShiftType
+        /** When this was true, as the server's clock has it. */
+        at: string
+        pumps: SheetPump[]
+        canteen: SheetPerson[]
+        detached: SheetDetached[]
+        /** In for this shift, but not on the board yet. */
+        "not_placed": SheetPerson[]
+        /** Not in, and nothing to do about it on the board. */
+        off: SheetPerson[]
+        /** Why somebody isn't in, apart from their name: the sheet is read out. */
+        why: SheetReason[]
+        /** Seats with somebody in them who's in. */
+        riding: number
+        /** Seats the two pumps can't go without that haven't. */
+        short: number
+        /** The watch's own people, and how many of them are in and not detached. */
+        total: number
+        available: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.add = this.add.bind(this)
+            this.detach = this.detach.bind(this)
             this.copyPrevious = this.copyPrevious.bind(this)
             this.list = this.list.bind(this)
             this.remove = this.remove.bind(this)
             this.roster = this.roster.bind(this)
+            this.sheet = this.sheet.bind(this)
             this.strength = this.strength.bind(this)
             this.myShiftsApi = this.myShiftsApi.bind(this)
             this.listCanteen = this.listCanteen.bind(this)
@@ -2070,6 +2173,17 @@ export namespace crewing {
             })
             const resp = await this.baseClient.callTypedAPI("GET", `/canteen-history`, undefined, {query})
             return await resp.json() as { duties: CanteenDuty[] }
+        }
+
+        /** GET /crewing/sheet — one shift's roll call sheet (WC/CC only) */
+        public async sheet(params: { watch: string, "shift_date": string, "shift_type": ShiftType }): Promise<CrewSheet> {
+            const query = makeRecord<string, string | string[]>({
+                watch: params.watch,
+                "shift_date": params["shift_date"],
+                "shift_type": params["shift_type"],
+            })
+            const resp = await this.baseClient.callTypedAPI("GET", `/crewing/sheet`, undefined, {query})
+            return await resp.json() as CrewSheet
         }
 
         /** GET /canteen — who's on canteen for one shift */
@@ -2112,10 +2226,21 @@ export namespace crewing {
         }
 
         /**
+         * POST /crewing/detach — send somebody to another station for a shift: onto the
+         * Detached list (off their seat, if they had one) and onto the detachment rota,
+         * both or neither. A name typed in only goes on the list: the rota counts the watch.
+         */
+        public async detach(params: DetachRequest): Promise<DetachResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/crewing/detach`, JSON.stringify(params))
+            return await resp.json() as DetachResponse
+        }
+
+        /**
          * POST /crewing/copy-previous
          * Copies crewing from the most recent previous shift of the same type for this watch.
-         * Change-of-shift (external) entries are NOT copied — they're specific to their shift.
-         * Any existing crewing for the target date is replaced.
+         * It takes the place of whoever is on the pumps for the target date. Anyone already
+         * detached for it stays detached.
          */
         public async copyPrevious(params: CopyPreviousRequest): Promise<ListCrewingResponse> {
             // Now make the actual call to the API
@@ -4582,6 +4707,10 @@ export namespace schedule {
         "all_day"?: boolean
         /** Someone's day off, cover or overtime: worth knowing, nothing to do. */
         booking?: boolean
+        /** Yours alone: on your own calendar, your reminder or your 1:1. Never on a list that's read out. */
+        personal?: boolean
+        /** Only this watch's. Left out: the whole station's. */
+        watch?: string
         what: string
         location?: string
         "is_critical"?: boolean
@@ -4592,6 +4721,8 @@ export namespace schedule {
     export interface ListScheduleRequest {
         from?: string
         to?: string
+        /** A WC or CC working an extra shift with another watch: that watch's training and calendar in place of their own. */
+        watch?: string
     }
 
     export interface ListScheduleResponse {
@@ -4610,6 +4741,7 @@ export namespace schedule {
             const qs: string[] = []
             if (params?.from) qs.push(`from=${encodeURIComponent(params.from)}`)
             if (params?.to) qs.push(`to=${encodeURIComponent(params.to)}`)
+            if (params?.watch) qs.push(`watch=${encodeURIComponent(params.watch)}`)
             const q = qs.length ? `?${qs.join("&")}` : ""
             const resp = await this.baseClient.callTypedAPI("GET", `/schedule${q}`)
             return await resp.json() as ListScheduleResponse
@@ -5138,6 +5270,11 @@ export namespace task {
         "done_at"?: string
     }
 
+    export interface ChecklistTick {
+        label: string
+        done: boolean
+    }
+
     export interface CreateColumnRequest {
         name: string
         "status_key": string
@@ -5280,6 +5417,8 @@ export namespace task {
         "card_links"?: string[]
         "reference_no"?: number | null
         "reference_cadence"?: string | null
+        /** On the office's list (the Watch and Crew Commanders do it), not the crew's. */
+        "for_office": boolean
         "is_active": boolean
         "created_by": string
         "created_at": string
@@ -5319,6 +5458,8 @@ export namespace task {
         links?: { label: string; url: string }[]
         /** Links on the card itself ("Name\nhttps://…" or the address). Left out: kept as they were. */
         "card_links"?: string[]
+        /** On the office's list, not the crew's. Left out: as it was. */
+        "for_office"?: boolean
     }
 
     export interface ShiftInfo {
@@ -5338,6 +5479,8 @@ export namespace task {
         "reference_period"?: string
         /** A reference / all-watches card's link, e.g. the shared spreadsheet. */
         "link_url"?: string
+        /** Station checks: on the office's list, not the crew's. */
+        "for_office"?: boolean
         "completed_by_name"?: string
         "assigned_to_name"?: string
         /** When a station check came up on the board (made cards are put up 2 hours before their shift). */
@@ -5398,6 +5541,8 @@ export namespace task {
         "reference_no"?: number | null
         "reference_cadence"?: string | null
         "reference_period"?: string | null
+        /** On the office's list, not the crew's. */
+        "for_office"?: boolean
     }
 
     export interface PreviewLine {
@@ -5533,6 +5678,10 @@ export namespace task {
     priority?: TaskPriority
     "due_date"?: string
     checklist?: ChecklistItem[]
+    /** The list's wording was changed, not its ticks: those stay as the server has them. */
+    "keep_ticks"?: boolean
+    /** Only the lines pressed: they go on the card's list as it is now, and the card moves as that says. */
+    ticks?: ChecklistTick[]
     attachments?: string[]
     rrule?: string
     tags?: string[]

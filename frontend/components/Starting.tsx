@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CrewSheet } from "@/components/home/CrewSheet";
+import { firstKept } from "@/lib/keptSheet";
+import { sheetShift } from "@/lib/rollCall";
+import { useNow } from "@/lib/useNow";
 
 const Logo = () => <img src="/logo.svg" alt="" width={56} height={56} className="h-14 w-14 rounded-2xl" />;
 
@@ -17,7 +21,8 @@ export function Starting() {
 /**
  * The hub didn't answer when it was opened: no signal, or it's restarting. Not
  * the sign-in page, which told people in a dead spot they'd been signed out.
- * Has another go by itself when the signal comes back.
+ * Has another go by itself when the signal comes back. A WC or CC can still read
+ * out the last roll call sheet this phone had.
  */
 export function CantReach({ signedIn, onRetry }: { signedIn: boolean; onRetry: () => Promise<void> }) {
   const [trying, setTrying] = useState(false);
@@ -32,8 +37,12 @@ export function CantReach({ signedIn, onRetry }: { signedIn: boolean; onRetry: (
     return () => window.removeEventListener("online", back);
   }, [onRetry]);
 
+  const now = useNow();
+  const kept = signedIn ? firstKept(now) : null;
+  const shift = kept && sheetShift(kept.shift_date, kept.shift_type);
+
   return (
-    <main className="grid min-h-dvh place-items-center bg-page p-6">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-page px-4 py-[max(1.5rem,env(safe-area-inset-top))]">
       <div className="flex max-w-xs flex-col items-center text-center">
         <Logo />
         <h1 className="mt-5 text-lg font-semibold">Can't reach The Station Hub</h1>
@@ -44,6 +53,7 @@ export function CantReach({ signedIn, onRetry }: { signedIn: boolean; onRetry: (
           {trying && <Loader2 className="animate-spin" />}{trying ? "Trying…" : "Try again"}
         </Button>
       </div>
+      {shift && <div className="w-full max-w-md"><CrewSheet shift={shift} now={now} sheet={kept} old readOnly heading="h2" /></div>}
     </main>
   );
 }
