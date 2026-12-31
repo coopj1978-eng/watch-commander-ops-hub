@@ -9,6 +9,7 @@ describe("whatHappened", () => {
     ["sign_in", "auth", "Signed in"],
     ["add_crewing", "shift_crewing", "Put on the crewing board"],
     ["remove_crewing", "shift_crewing", "Taken off the crewing board"],
+    ["detach_crewing", "shift_crewing", "Detached to another station"],
     ["delete_task", "task", "Deleted a task"],
     ["create_shift_adjustment", "shift_adjustment", "Added a booking"],
     ["update_profile", "profile", "Changed a profile"],
@@ -32,6 +33,11 @@ describe("aboutWhat", () => {
   });
   it("someone from another station, by the name typed in", () => {
     expect(aboutWhat({ action: "add_crewing", entity_type: "shift_crewing", details: { external_name: "Neil Lawson", appliance: "detached" } }, nameOf)).toBe("Neil Lawson, detached");
+  });
+  it("someone detached, by where they've gone", () => {
+    const details = { user_id: "u2", external_name: null, to_station: "Maryhill", came_off: "b10p1", shift_type: "1st Day", shift_date: "2026-12-23", watch: "Blue" };
+    expect(aboutWhat({ action: "detach_crewing", entity_type: "shift_crewing", details }, nameOf)).toBe("Amy Reid, to Maryhill, 1st Day, 23 Dec 2026, Blue Watch");
+    expect(aboutWhat({ action: "remove_crewing", entity_type: "shift_crewing", details: { user_id: "u2", appliance: "detached", to_station: null } }, nameOf)).toBe("Amy Reid, detached");
   });
   it("a role change, on the account it was about", () => {
     expect(aboutWhat({ action: "change_role", entity_type: "user", entity_id: "u2", details: { old_role: "FF", new_role: "CC" } }, nameOf)).toBe("Amy Reid, FF to CC");

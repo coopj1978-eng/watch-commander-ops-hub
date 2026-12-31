@@ -5,6 +5,7 @@ import { ChefHat, Plus, X } from "lucide-react";
 import backend from "@/lib/backend";
 import type { crewing } from "@/client";
 import { didntLoad } from "@/lib/loads";
+import { CREW_SHEET_KEY } from "@/lib/useCrewSheet";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -45,6 +46,7 @@ export function useCanteen(watch: string, shiftDate: string, shiftType: ShiftTyp
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key });
     qc.invalidateQueries({ queryKey: ["canteen-rota", watch] });
+    qc.invalidateQueries({ queryKey: [CREW_SHEET_KEY] });
   };
   const add = useMutation({
     mutationFn: (userId: string) => backend.crewing.addCanteen({ watch, shift_date: shiftDate, shift_type: shiftType, user_id: userId }),
@@ -144,6 +146,7 @@ export function CanteenCard({
           <span key={d.id} className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 py-1 pl-3 pr-1 text-sm font-medium text-foreground">
             <ChefHat className="h-3.5 w-3.5" />
             {d.user_name ?? "Unknown"}
+            {canEdit && offDuty.has(d.user_id) && <span className="text-xs font-semibold text-destructive">{offDuty.get(d.user_id)}</span>}
             {canEdit && (
               <button
                 onClick={() => remove.mutate(d.id)}

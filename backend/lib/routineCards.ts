@@ -1,6 +1,7 @@
 import db from "../db";
 import type { ChecklistItem } from "../task/types";
-import { mergeCardLinks, mergeChecklist } from "./routine";
+import { withCardList } from "./cardList";
+import { linesOf, mergeCardLinks, mergeChecklist } from "./routine";
 import { tourCard } from "./quarterly";
 import { retiredBy } from "./stationChecks";
 import { slotAt } from "./shiftRota";
@@ -25,11 +26,6 @@ export const setAsideSql = (t = "t"): string => `(${t}.status = 'Missed' AND '${
 /** SQL: a card still to be done, on a board or set aside from one. */
 const OPEN = `(t.status NOT IN ('Done', 'Missed') OR ${setAsideSql()})`;
 
-const linesOf = (v: unknown): ChecklistItem[] => {
-  const list = typeof v === "string" ? JSON.parse(v) : v;
-  return Array.isArray(list) ? list : [];
-};
-
 const openCards = (templateId: number) =>
   db.rawQueryAll<{ id: number; checklist: unknown; attachments: string[] | null }>(
     `SELECT t.id, t.checklist, t.attachments FROM tasks t
@@ -46,9 +42,11 @@ const openCards = (templateId: number) =>
  */
 export async function syncOpenCards(templateId: number, checklist: ChecklistItem[], keepEmpty = false): Promise<void> {
   for (const c of await openCards(templateId)) {
-    const next = mergeChecklist(linesOf(c.checklist), checklist);
-    if (next.length === 0 && !keepEmpty) await db.rawExec(`DELETE FROM tasks WHERE id = $1`, c.id);
-    else await db.rawExec(`UPDATE tasks SET checklist = $1, updated_at = NOW() WHERE id = $2`, JSON.stringify(next), c.id);
+    await withCardList(c.id, async (card, tx) => {
+      const next = mergeChecklist(card.lines, checklist);
+      if (next.length === 0 && !keepEmpty) await tx.rawExec(`DELETE FROM tasks WHERE id = $1`, c.id);
+      else await tx.rawExec(`UPDATE tasks SET checklist = $1, updated_at = NOW() WHERE id = $2`, JSON.stringify(next), c.id);
+    });
   }
 }
 

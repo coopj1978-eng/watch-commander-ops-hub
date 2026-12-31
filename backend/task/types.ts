@@ -16,6 +16,12 @@ export interface ChecklistItem {
   done_at?: string;
 }
 
+/** One line of a card's list pressed: its wording, and whether it's ticked now. */
+export interface ChecklistTick {
+  label: string;
+  done: boolean;
+}
+
 export interface Task {
   id: number;
   title: string;
@@ -95,6 +101,8 @@ export interface TaskTemplate {
   reference_no?: number | null;
   /** …and how often it's done: 'monthly' | 'quarterly' | 'annual'. */
   reference_cadence?: string | null;
+  /** On the office's list (the Watch and Crew Commanders do it), not the crew's. */
+  for_office: boolean;
   is_active: boolean;
   created_by: string;
   created_at: Date;
@@ -131,6 +139,14 @@ export interface UpdateTaskRequest {
   priority?: TaskPriority;
   due_date?: Date;
   checklist?: ChecklistItem[];
+  /** The list's wording was changed, not its ticks: those stay as they are on the server, whatever this screen had. */
+  keep_ticks?: boolean;
+  /**
+   * Only the lines pressed. They go on the card's list as it is now, so two
+   * people ticking the same list both count, and the card moves as that list
+   * says (to Done with the last one) unless a status is sent too.
+   */
+  ticks?: ChecklistTick[];
   attachments?: string[];
   rrule?: string;
   tags?: string[];

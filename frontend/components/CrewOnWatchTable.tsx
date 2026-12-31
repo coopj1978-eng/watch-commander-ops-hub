@@ -16,31 +16,33 @@ import { HeartPulse, Stethoscope } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { fitQuestion, invalidateAbsenceViews, latestAbsencePerPerson, useTodaysAbsences } from "@/lib/absences";
 import { didntLoad } from "@/lib/loads";
+import { awayWord } from "@/lib/rollCall";
+import { useTodaysCrewSheet } from "@/lib/useCrewSheet";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // CrewOnWatchTable: the watch's crew on a WC's Home. Who's off comes first, one
 // line each, then everyone else as names.
 //
-// Joins three things other cards on Home read too, so it asks for nothing new:
+// Joins four things other cards on Home read too, so it asks for nothing new:
 //
 //   1. backend.crewing.roster({ watch })    → who's on the watch
 //   2. backend.profile.list({ watch })      → absence triggers
 //   3. backend.absence.list({ today })      → today's sickness and leave
+//   4. backend.crewing.sheet(…)             → on a shift, who's booked off it or detached
 //
 // Never a stage for the triggers: that's the Station Commander's note on the
 // attendance file. Crewing itself is done on the crewing board (/handover).
 // ──────────────────────────────────────────────────────────────────────────────
 
-type Status =
-  | { kind: "stage3"; label: "Triggers hit" }
-  | { kind: "sick"; label: "Sick" }
-  | { kind: "leave"; label: "Leave" }
-  | { kind: "on_duty"; label: "On duty" };
+type Status = {
+  /** "away": leave, or booked off or detached for the shift. */
+  kind: "stage3" | "sick" | "away" | "on_duty";
+  label: string;
+};
 
-function StatusBadge({ status }: { status: Status }) {
-  const tone = status.kind === "stage3" ? "danger" : status.kind === "sick" ? "warning" : status.kind === "leave" ? "info" : "success";
-  return <Badge variant={tone}>{status.label}</Badge>;
-}
+const TONE = { stage3: "danger", sick: "warning", away: "info", on_duty: "success" } as const;
+
+const StatusBadge = ({ status }: { status: Status }) => <Badge variant={TONE[status.kind]}>{status.label}</Badge>;
 
 /** Their rank, or the one their role implies. */
 function rankOf(m: { rank?: string; system_role: string }): string {
@@ -101,10 +103,11 @@ export function CrewOnWatchTable() {
   });
 
   const absencesQ = useTodaysAbsences();
+  const sheetQ = useTodaysCrewSheet();
 
   // Without who's off, everyone would look on duty. (Without the profiles only the trigger marks go.)
-  const failed = didntLoad(rosterQ, absencesQ);
-  const isLoading = rosterQ.isLoading || profilesQ.isLoading || absencesQ.isLoading;
+  const failed = didntLoad(rosterQ, absencesQ, sheetQ);
+  const isLoading = rosterQ.isLoading || profilesQ.isLoading || absencesQ.isLoading || sheetQ.isLoading;
 
   // ── Join and derive ───────────────────────────────────────────────────────
   const members = rosterQ.data?.members ?? [];
@@ -113,6 +116,8 @@ export function CrewOnWatchTable() {
 
   const profileByUser = new Map(profiles.map((p) => [p.user_id, p]));
   const absenceByUser = latestAbsencePerPerson(absences);
+  const awayOnShift = new Map((sheetQ.data?.why ?? []).map((w) => [w.id, w]));
+  const detached = new Set((sheetQ.data?.detached ?? []).map((p) => p.id));
 
   const rows = members.map((m) => {
     const profile = profileByUser.get(m.id);
@@ -120,14 +125,13 @@ export function CrewOnWatchTable() {
 
     // Triggers hit isn't an absence — show it alongside the real status so
     // someone at work who has hit their triggers still counts as on duty.
-    let status: Status;
-    if (absence?.type === "sickness") {
-      status = { kind: "sick", label: "Sick" };
-    } else if (absence) {
-      status = { kind: "leave", label: "Leave" };
-    } else {
-      status = { kind: "on_duty", label: "On duty" };
-    }
+    const why = awayOnShift.get(m.id);
+    const status: Status =
+      absence?.type === "sickness" || why?.why === "Sick" ? { kind: "sick", label: "Sick" }
+      : absence ? { kind: "away", label: "Leave" }
+      : why ? { kind: "away", label: awayWord(why) }
+      : detached.has(m.id) ? { kind: "away", label: "Detached" }
+      : { kind: "on_duty", label: "On duty" };
 
     return {
       id: m.id,
@@ -143,7 +147,7 @@ export function CrewOnWatchTable() {
   // the on-duty block is contiguous at the top — what a WC wants to scan.
   const rankOrder: Record<string, number> = { "Watch Commander": 0, "Crew Commander": 1, "Leading Firefighter": 2, "Firefighter": 3 };
   rows.sort((a, b) => {
-    const statusOrder: Record<Status["kind"], number> = { on_duty: 0, stage3: 1, sick: 2, leave: 3 };
+    const statusOrder: Record<Status["kind"], number> = { on_duty: 0, stage3: 1, sick: 2, away: 3 };
     const sDiff = statusOrder[a.status.kind] - statusOrder[b.status.kind];
     if (sDiff !== 0) return sDiff;
     const rDiff = (rankOrder[a.rank] ?? 9) - (rankOrder[b.rank] ?? 9);
@@ -165,7 +169,7 @@ export function CrewOnWatchTable() {
         </Link>
       </div>
       {failed ? (
-        <DidntLoad what="The crew" of={[rosterQ, absencesQ]} className="mt-3" />
+        <DidntLoad what="The crew" of={[rosterQ, absencesQ, sheetQ]} className="mt-3" />
       ) : isLoading ? (
         <div className="mt-3 space-y-1.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
       ) : rows.length === 0 ? (

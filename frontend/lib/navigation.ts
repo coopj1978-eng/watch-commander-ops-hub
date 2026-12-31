@@ -83,7 +83,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Today",
     items: [
       { name: "Home",     path: "/",         icon: House,         shortcut: "D", keywords: "dashboard needs you" },
-      { name: "Shift",    path: "/handover", icon: ClipboardList, featureKey: "handover",  shortcut: "H", keywords: "handover crewing board riding rotas detachments detached duty canteen" },
+      // "Shift" until 31 Dec 2026 (John: "could we change the name of shift to Crewing"). Both words still find it.
+      { name: "Crewing",  path: "/handover", icon: ClipboardList, featureKey: "handover",  shortcut: "H", keywords: "shift handover notes board riding rotas detachments detached duty canteen" },
       { name: "Tasks",    path: "/tasks",    icon: CheckSquare,   featureKey: "tasks",     shortcut: "T", badge: "tasks", keywords: "shift board checks to do" },
       { name: "Calendar", path: "/calendar", icon: Calendar,      featureKey: "calendar",  keywords: "events leave rota" },
       { name: "Assistant", path: "/assistant", icon: MessageSquareText, managersOrAdmin: true, keywords: "ask chat claude ai sop policy question screenshot email summary knowledge report j4 ba" },

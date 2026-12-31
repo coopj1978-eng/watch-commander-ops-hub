@@ -2,7 +2,7 @@ import { api } from "encore.dev/api";
 import { Query } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
-import { onYourCalendar } from "../calendar/visibility";
+import { isPrivateEntry, onYourCalendar } from "../calendar/visibility";
 import { trainingTitle } from "../lib/assistantRules";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -51,6 +51,10 @@ export interface ScheduleEvent {
   all_day?: boolean;
   /** Someone's day off, cover or overtime: worth knowing, nothing to do. */
   booking?: boolean;
+  /** Theirs alone: on their own calendar, their reminder or their 1:1. Never on a list that's read out. */
+  personal?: boolean;
+  /** Only this watch's. Left out: the whole station's. */
+  watch?: string;
   what: string;
   /** Display prefix before `what` — usually the event's category label. */
   location?: string;
@@ -63,6 +67,8 @@ export interface ScheduleEvent {
 interface ListScheduleRequest {
   from?: Query<string>;
   to?: Query<string>;
+  /** A WC or CC working an extra shift with another watch: that watch's training and calendar in place of their own. */
+  watch?: Query<string>;
 }
 
 interface ListScheduleResponse {
@@ -102,6 +108,8 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
     `;
     const callerWatch = caller?.watch_unit ?? null;
     const isManager = auth.role === "WC" || auth.role === "CC";
+    // Their 1:1s stay with their own watch's WC and CC, whoever's day it is.
+    const dayOf = isManager && req.watch ? req.watch.toLowerCase() : callerWatch;
 
     const events: ScheduleEvent[] = [];
 
@@ -172,8 +180,8 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
     }
 
     // ── 2. Training / drills ────────────────────────────────────────────────
-    // Only the caller's watch. Attendees pulled from training_attendance.
-    if (callerWatch) {
+    // Only the one watch's. Attendees pulled from training_attendance.
+    if (dayOf) {
       const trainings = await db.rawQueryAll<{
         id: number;
         watch: string;
@@ -189,7 +197,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
            AND training_date <= $3::date
            AND status = 'planned'
          ORDER BY training_date ASC`,
-        callerWatch,
+        dayOf,
         from,
         to
       );
@@ -208,7 +216,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
              AND tr.training_date >= $2::date
              AND tr.training_date <= $3::date
              AND tr.status = 'planned'`,
-          callerWatch,
+          dayOf,
           from,
           to
         );
@@ -230,6 +238,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
             id: `train-${t.id}`,
             type: "drill",
             ...dayOnly(t.training_date),
+            watch: t.watch,
             what: trainingTitle(t.training_type, t.topic),
             crew: attendeesByTraining.get(t.id) ?? [],
             link: `/training?watch=${encodeURIComponent(t.watch)}`,
@@ -278,6 +287,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
           id: `oto-${o.user_id}`,
           type: "one_to_one",
           ...dayOnly(o.next_one_to_one_date),
+          ...(mine ? { personal: true } : { watch: callerWatch }),
           what,
           is_critical: stage3,
           crew: [
@@ -305,8 +315,11 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
       attendees: string[] | null;
       all_day: boolean | null;
       shift_adjustment_id: number | null;
+      calendar_visibility: string;
+      watch: string | null;
     }>(
-      `SELECT ce.id, ce.title, ce.event_type, ce.start_time, ce.end_time, ce.attendees, ce.all_day, ce.shift_adjustment_id
+      `SELECT ce.id, ce.title, ce.event_type, ce.start_time, ce.end_time, ce.attendees, ce.all_day, ce.shift_adjustment_id,
+              ce.calendar_visibility, COALESCE(ce.watch, creator.watch_unit) AS watch
        FROM calendar_events ce
        LEFT JOIN users creator ON creator.id = ce.created_by
        WHERE ce.start_time >= $1
@@ -328,7 +341,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
        ORDER BY ce.start_time ASC`,
       from,
       to,
-      callerWatch ?? "",
+      dayOf ?? "",
       auth.userID
     );
 
@@ -376,6 +389,7 @@ export const list = api<ListScheduleRequest, ListScheduleResponse>(
           end_when: c.end_time?.toISOString(),
           ...(c.all_day ? { all_day: true } : {}),
           ...(c.shift_adjustment_id ? { booking: true } : {}),
+          ...(isPrivateEntry(c) ? { personal: true } : c.calendar_visibility === "watch" && c.watch ? { watch: c.watch } : {}),
           what: c.title,
           crew,
           link: "/calendar",

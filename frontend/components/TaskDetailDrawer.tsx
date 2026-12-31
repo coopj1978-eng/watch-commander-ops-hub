@@ -20,7 +20,7 @@ import {
   X, Trash2, Plus, Clock, User, ImageIcon, Upload, Check, ChevronDown, Loader2, Pencil, Link2, ExternalLink, Eye, Lock,
 } from "lucide-react";
 import { TASK_LABELS, CARD_COVERS, getCoverStyle } from "@/lib/taskLabels";
-import { autoStatusFor, canEditTaskDetails, PRIORITIES, PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, tickTime, useFingers } from "@/lib/taskUi";
+import { canEditTaskDetails, PRIORITIES, PRIORITY_PICKS, priorityKey, priorityLabel, rewordLine, tickTime, useFingers } from "@/lib/taskUi";
 import LineEditInput, { LINK_MAX, LINK_PLACEHOLDER, LineLinkButton, LineLinkText } from "@/components/tasks/LineEditInput";
 import { LineMenu } from "@/components/tasks/LineMenu";
 import { readTypedLink } from "@/lib/lineLinks";
@@ -28,6 +28,9 @@ import { useGrowing } from "@/lib/useGrowing";
 import { usePanelKeys } from "@/lib/usePanelKeys";
 import { formatTaskLink, linkHost, taskLinks, tidyUrl } from "@/lib/taskLinks";
 import { glide } from "@/lib/glide";
+import { inTurn } from "@/lib/inTurn";
+import { lineBack, lineChange, takeTicks } from "@/lib/ticks";
+import { useTicks } from "@/lib/useTicks";
 import type { Task, TaskColumn, ChecklistItem, TaskPriority } from "~backend/task/types";
 
 interface TaskDetailDrawerProps {
@@ -37,7 +40,6 @@ interface TaskDetailDrawerProps {
   onDelete?: (taskId: number) => void;
   canEdit?: boolean;
   isNewTask?: boolean;
-  onCompleted?: (task: Task) => void;
   /** Station checks are changed where they come from, not on the card: whether this person can, and what opens those places. */
   canManageChecks?: boolean;
   onOpenRoutines?: (templateId?: number) => void;
@@ -148,7 +150,7 @@ function ProgressBar({ pct, className }: { pct: number; className?: string }) {
   );
 }
 
-export default function TaskDetailDrawer({ task, columns, onClose, onDelete, canEdit: canWork = false, isNewTask = false, onCompleted, canManageChecks = false, onOpenRoutines, onOpenOtherChecks }: TaskDetailDrawerProps) {
+export default function TaskDetailDrawer({ task, columns, onClose, onDelete, canEdit: canWork = false, isNewTask = false, canManageChecks = false, onOpenRoutines, onOpenOtherChecks }: TaskDetailDrawerProps) {
   const { user } = useAuth();
   const userRole = useUserRole();
   // canWork (the prop): move it between columns and tick its checklist — anyone
@@ -186,7 +188,9 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   const [addingLink, setAddingLink] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkName, setLinkName] = useState("");
-  const [saving, setSaving] = useState(false);
+  // How many changes are still being saved.
+  const [saves, setSaves] = useState(0);
+  const saving = saves > 0;
   const [tags, setTags] = useState<string[]>([]);
   const [coverColour, setCoverColour] = useState<string>("");
   const [showCoverPicker, setShowCoverPicker] = useState(false);
@@ -224,13 +228,14 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
   };
   useEffect(resetFields, [task?.id]);
   useEffect(() => setOnlyMe(!!task?.only_me), [task?.only_me]);
-  // Who ticked what arrives from the server after a save; take it without
-  // touching anything still being edited here.
+  // Ticks made since it was opened, here or on anyone else's phone. A list
+  // that's being changed on this screen keeps its wording, and takes the ticks.
+  const changing = saving || editingIdx !== null || linkIdx !== null;
   useEffect(() => {
-    const server = task?.checklist;
-    if (!server) return;
-    setChecklist((prev) => prev.map((it, i) => (server[i] && server[i].label === it.label && server[i].done === it.done ? { ...it, ...server[i] } : it)));
+    const now = task?.checklist;
+    if (now) setChecklist((mine) => (changing ? takeTicks(mine, now) : [...now]));
   }, [task?.checklist]);
+  useEffect(() => { if (task) setStatus(task.status); }, [task?.status]);
 
   // A brand-new task opens with its placeholder title selected, ready to type over.
   useEffect(() => {
@@ -247,11 +252,15 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     if (el && window.matchMedia("(max-width: 639.98px)").matches) el.scrollIntoView({ block: "nearest", behavior: glide() });
   }, [showCoverPicker]);
 
+  const { tickLine } = useTicks();
+  /** The card that's open. What comes back about one that was open before leaves this one alone. */
+  const openCard = useRef(task?.id);
+  useEffect(() => { openCard.current = task?.id; }, [task?.id]);
   const updateMutation = useMutation({
     // Which task goes with the change: what's typed is still being saved as the pop-up closes.
-    mutationFn: async ({ id, updates }: { id: number; updates: any }) => backend.task.update(id, updates),
+    mutationFn: ({ id, updates }: { id: number; updates: any }) => inTurn(id, undefined, () => backend.task.update(id, updates)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: (err: Error) => {
+    onError: (err: Error, { id }) => {
       toast({
         title: "That change wasn't saved",
         description: /permission/i.test(err.message ?? "")
@@ -259,7 +268,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
           : err.message || "Please try again.",
         variant: "destructive",
       });
-      resetFields(); // put back what's really saved
+      if (openCard.current === id) resetFields(); // put back what's really saved
     },
   });
 
@@ -307,15 +316,17 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
 
   /** Saves, and gives back the task as it now is (null if it wasn't saved: that's been said, and the fields put back). */
   const save = async (updates: any): Promise<Task | null> => {
-    setSaving(true);
+    setSaves((n) => n + 1);
     sentFor.current = task.id;
     try {
       const saved = (await updateMutation.mutateAsync({ id: task.id, updates })) as unknown as Task;
-      setOnlyMe(!!saved.only_me);
+      if (openCard.current === task.id) setOnlyMe(!!saved.only_me);
       return saved;
     } catch { return null; }
-    finally { setSaving(false); }
+    finally { setSaves((n) => n - 1); }
   };
+  /** The list's wording: its ticks stay as the server has them, whatever this screen had. */
+  const saveList = (list: ChecklistItem[]) => { setChecklist(list); void save({ checklist: list, keep_ticks: true }); };
 
   const isDoneStatus = (k: string) => {
     if (k === "Done") return true;
@@ -349,13 +360,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     save({ attachments: updated });
   };
 
-  const handleStatusChange = (val: string) => {
-    const wasDone = isDoneStatus(task.status);
-    const nowDone = isDoneStatus(val);
-    setStatus(val);
-    save({ status: val });
-    if (!wasDone && nowDone) onCompleted?.(task);
-  };
+  const handleStatusChange = (val: string) => { setStatus(val); save({ status: val }); };
 
   const handlePriorityChange = (v: string) => { setPriority(v as TaskPriority); save({ priority: v }); };
 
@@ -410,23 +415,29 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
     }
   };
 
-  const handleChecklistToggle = (idx: number) => {
-    const updated = checklist.map((item, i) => i === idx ? { ...item, done: !item.done } : item);
-    setChecklist(updated);
-    // The last tick finishes the card (as on the board); nothing else moves it.
-    const next = autoStatusFor(status, updated, columns.map((c) => c.status_key));
-    if (next) {
-      setStatus(next);
-      save({ checklist: updated, status: next });
-      if (!isDoneStatus(status) && isDoneStatus(next)) onCompleted?.(task);
-    } else save({ checklist: updated });
+  const handleChecklistToggle = async (idx: number) => {
+    const { label, done } = checklist[idx];
+    const was = { ...task, status, checklist };
+    // The lists behind this panel show it too. It's put on here as well because
+    // a card opened from the calendar may not be in any of them.
+    const shown = lineChange(was, label, !done, { id: user?.id, name: user?.name });
+    setChecklist(shown.checklist!);
+    if (shown.status) setStatus(shown.status);
+    setSaves((n) => n + 1);
+    sentFor.current = task.id;
+    const saved = await tickLine(was, label, !done);
+    setSaves((n) => n - 1);
+    if (openCard.current !== was.id) return;
+    if (!saved) {
+      setChecklist((mine) => lineBack({ checklist: mine }, was, label).checklist!);
+      setStatus(was.status);
+    } else if (saved.alone) {
+      setChecklist((mine) => takeTicks(mine, saved.checklist ?? []));
+      setStatus(saved.status);
+    }
   };
 
-  const handleChecklistDelete = (idx: number) => {
-    const updated = checklist.filter((_, i) => i !== idx);
-    setChecklist(updated);
-    save({ checklist: updated });
-  };
+  const handleChecklistDelete = (idx: number) => saveList(checklist.filter((_, i) => i !== idx));
 
   const handleChecklistReword = (idx: number, next: string) => {
     setEditingIdx(null);
@@ -436,9 +447,7 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
       return;
     }
     // The tick, and who ticked it, stay with the line.
-    const updated = checklist.map((item, i) => (i === idx ? { ...item, label: res.labels[idx] } : item));
-    setChecklist(updated);
-    save({ checklist: updated });
+    saveList(checklist.map((item, i) => (i === idx ? { ...item, label: res.labels[idx] } : item)));
   };
 
   // A line's link (John, 25 Nov 2026): the wording opens the web page, the
@@ -450,20 +459,21 @@ export default function TaskDetailDrawer({ task, columns, onClose, onDelete, can
       toast({ title: "That isn't a web address", description: "Paste the full address, like https://…", variant: "destructive" });
       return;
     }
-    const updated = checklist.map((item, i) => {
+    saveList(checklist.map((item, i) => {
       if (i !== idx) return item;
       const { url: _was, ...rest } = item;
       return "url" in res ? { ...rest, url: res.url } : rest;
-    });
-    setChecklist(updated);
-    save({ checklist: updated });
+    }));
   };
 
   const handleAddChecklistItem = () => {
-    if (!newChecklistItem.trim()) return;
-    const updated = [...checklist, { label: newChecklistItem.trim(), done: false }];
-    setChecklist(updated);
-    save({ checklist: updated });
+    const label = newChecklistItem.trim();
+    if (!label) return;
+    if (checklist.some((item) => item.label.toLowerCase() === label.toLowerCase())) {
+      toast({ variant: "info", title: "Already there", description: "Another line on this card says the same." });
+      return;
+    }
+    saveList([...checklist, { label, done: false }]);
     setNewChecklistItem("");
     newItemInputRef.current?.focus();
   };

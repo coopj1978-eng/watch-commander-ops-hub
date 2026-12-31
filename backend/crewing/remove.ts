@@ -21,9 +21,10 @@ export const remove = api<{ id: number }, { ok: boolean }>(
       crew_role: string;
       user_id: string | null;
       external_name: string | null;
+      to_station: string | null;
     }>(
       `SELECT watch, shift_date::text, shift_type, appliance, crew_role,
-              user_id, external_name
+              user_id, external_name, to_station
        FROM shift_crewing WHERE id = $1`,
       req.id
     );

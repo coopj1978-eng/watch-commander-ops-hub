@@ -110,6 +110,7 @@ export function comingCard(item: PlanItem): ShiftTask {
     reference_cadence: p.reference_cadence ?? undefined,
     reference_period: p.reference_period ?? undefined,
     link_url: p.link_url ?? undefined,
+    for_office: p.for_office,
     available_at: p.comes_up_at, created_at: p.comes_up_at, updated_at: p.comes_up_at,
   };
 }

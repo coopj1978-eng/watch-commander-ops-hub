@@ -85,6 +85,24 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 /** The UK calendar day an instant falls on, as YYYY-MM-DD. */
 const ukDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 
+/**
+ * What's scheduled on a shift, in the order it comes: whole-day things first,
+ * with no time, then by the clock. Something set for midnight is a whole-day
+ * entry: it belongs to the day the shift starts, not to a night shift that
+ * runs past midnight into it.
+ */
+export function scheduledOn<E extends Pick<TodayEvent, "when" | "all_day">>(
+  events: E[], shift: { date: string; start: string | Date; end: string | Date },
+): { e: E; time?: string }[] {
+  const start = new Date(shift.start).getTime();
+  const end = new Date(shift.end).getTime();
+  return events
+    .map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm(e.when) === "00:00" }))
+    .filter(({ e, at, allDay }) => (allDay ? ukDay(e.when) === shift.date : at >= start && at < end))
+    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at)
+    .map(({ e, allDay }) => (allDay ? { e } : { e, time: hhmm(e.when) }));
+}
+
 /** "Amy Reid" → "Amy R" — enough to know who, short enough for one line. */
 export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -103,8 +121,6 @@ export function shiftToday(i: {
   handoverToRead?: number;
 }): TodayItem[] {
   const { shift, tasks } = i;
-  const start = new Date(shift.start).getTime();
-  const end = new Date(shift.end).getTime();
   const items: TodayItem[] = [];
 
   // ── The routine and check cards on the board.
@@ -134,16 +150,9 @@ export function shiftToday(i: {
 
   // ── Timed things inside the shift, in time order. A calendar event with a
   //    card on the board opens the board, and shows done when its card is.
-  //    Something set for midnight is an all-day entry: it belongs to the day
-  //    the shift starts (not to a night shift that runs past midnight into
-  //    it), comes first, and shows no time.
   const shown = new Set<number>();
   const bookings: TodayItem[] = [];
-  const timed = i.events
-    .map((e) => ({ e, at: new Date(e.when).getTime(), allDay: e.all_day ?? hhmm(e.when) === "00:00" }))
-    .filter(({ e, at, allDay }) => (allDay ? ukDay(e.when) === shift.date : at >= start && at < end))
-    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at);
-  for (const { e, allDay } of timed) {
+  for (const { e, time } of scheduledOn(i.events, shift)) {
     if (e.booking) {
       bookings.push({ key: `event-${e.id}`, kind: "booking", label: e.what, to: e.link || "/calendar" });
       continue;
@@ -152,7 +161,7 @@ export function shiftToday(i: {
     const card = Number.isFinite(calId) ? tasks.find((t) => t.calendar_event_id === calId) : undefined;
     if (card) shown.add(calId);
     items.push({
-      key: `event-${e.id}`, kind: "event", time: allDay ? undefined : hhmm(e.when),
+      key: `event-${e.id}`, kind: "event", time,
       label: SHORT_NAME[e.type ?? ""] ?? e.what,
       to: card ? "/tasks" : e.link || "/calendar",
       done: card?.status === "Done",

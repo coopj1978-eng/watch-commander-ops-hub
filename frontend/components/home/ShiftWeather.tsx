@@ -1,7 +1,7 @@
-import { Wind } from "lucide-react";
+import { CloudRain, Wind } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  STATION_PLACE, rainChanceBetween, useStationWeather, weatherIcon, weatherLabel, windWarning,
+  STATION_PLACE, rainChanceBetween, useStationWeather, weatherIcon, weatherLabel, windWarning, type StationWeather,
 } from "@/lib/weather";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -12,6 +12,32 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigg
 
 const dayName = (iso: string, i: number) =>
   i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long" });
+
+/** The next five days, from whichever way the weather is shown. */
+function FiveDays({ data }: { data: StationWeather }) {
+  return (
+    <DropdownMenuContent align="end" collisionPadding={16} className="w-[22rem] max-w-[calc(100vw-2rem)]">
+      <DropdownMenuLabel>{STATION_PLACE} · next 5 days</DropdownMenuLabel>
+      <ul className="px-2 pb-2">
+        {data.daily.time.slice(0, 5).map((d, i) => {
+          const DayIcon = weatherIcon(data.daily.weather_code[i]);
+          return (
+            <li key={d} className="flex items-center gap-3 py-1.5 text-sm">
+              <span className="w-20 shrink-0">{dayName(d, i)}</span>
+              <DayIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{weatherLabel(data.daily.weather_code[i])}</span>
+              <span className="font-mono text-xs tabular-nums">
+                {Math.round(data.daily.temperature_2m_max[i])}°<span className="text-muted-foreground">/{Math.round(data.daily.temperature_2m_min[i])}°</span>
+              </span>
+              <span className="w-10 text-right font-mono text-xs tabular-nums text-muted-foreground">{data.daily.precipitation_probability_max[i]}%</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">% = highest chance of rain that day · Open-Meteo</p>
+    </DropdownMenuContent>
+  );
+}
 
 export function ShiftWeather({
   start, end, shiftWord, compact = false, className,
@@ -33,29 +59,6 @@ export function ShiftWeather({
   const wind = windWarning(c.wind_speed_10m);
   const temp = Math.round(c.temperature_2m);
 
-  const forecast = (
-    <DropdownMenuContent align="end" className="w-[22rem] max-w-[calc(100vw-2rem)]">
-      <DropdownMenuLabel>{STATION_PLACE} · next 5 days</DropdownMenuLabel>
-      <ul className="px-2 pb-2">
-        {data.daily.time.slice(0, 5).map((d, i) => {
-          const DayIcon = weatherIcon(data.daily.weather_code[i]);
-          return (
-            <li key={d} className="flex items-center gap-3 py-1.5 text-sm">
-              <span className="w-20 shrink-0">{dayName(d, i)}</span>
-              <DayIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{weatherLabel(data.daily.weather_code[i])}</span>
-              <span className="font-mono text-xs tabular-nums">
-                {Math.round(data.daily.temperature_2m_max[i])}°<span className="text-muted-foreground">/{Math.round(data.daily.temperature_2m_min[i])}°</span>
-              </span>
-              <span className="w-10 text-right font-mono text-xs tabular-nums text-muted-foreground">{data.daily.precipitation_probability_max[i]}%</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">% = highest chance of rain that day · Open-Meteo</p>
-    </DropdownMenuContent>
-  );
-
   if (compact) {
     return (
       <DropdownMenu>
@@ -66,7 +69,7 @@ export function ShiftWeather({
           {/* web-design-ok: inside the dark shift hero */}
           {wind && <span className={wind.severe ? "text-red-300" : "text-amber-300"}> · {Math.round(c.wind_speed_10m)} mph</span>}
         </DropdownMenuTrigger>
-        {forecast}
+        <FiveDays data={data} />
       </DropdownMenu>
     );
   }
@@ -96,7 +99,40 @@ export function ShiftWeather({
           </div>
         )}
       </DropdownMenuTrigger>
-      {forecast}
+      <FiveDays data={data} />
+    </DropdownMenu>
+  );
+}
+
+/**
+ * The same, small, beside a heading on the page's own background (the roll call
+ * sheet, 31 Dec 2026): how it is now and the chance of rain, or the wind when
+ * it matters for aerial work. For a shift to come there's only the rain to say,
+ * and nothing at all past the end of the forecast.
+ */
+export function ShiftWeatherChip({ start, end, ahead }: { start: Date; end: Date; ahead: boolean }) {
+  const { data } = useStationWeather();
+  if (!data) return null;
+  const c = data.current;
+  const rain = rainChanceBetween(data, start, end);
+  if (ahead && rain === null) return null;
+  const Icon = ahead ? CloudRain : weatherIcon(c.weather_code, c.is_day !== 0);
+  const temp = Math.round(c.temperature_2m);
+  const mph = Math.round(c.wind_speed_10m);
+  const wind = ahead ? null : windWarning(c.wind_speed_10m);
+  const rainWords = rain === null ? "" : `rain ${rain}%`;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={ahead ? `Weather: ${rain}% chance of rain. Show the next five days.` : `Weather: ${temp} degrees, ${weatherLabel(c.weather_code)}${rain === null ? "" : `, ${rain}% chance of rain this shift`}, wind ${mph} miles an hour${wind ? `, ${wind.text}` : ""}. Show the next five days.`}
+        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        {ahead ? `Rain ${rain}%` : (
+          <span>{temp}°{wind ? <>, <span className={wind.severe ? "font-semibold text-destructive" : "font-semibold text-warning"}>{mph} mph</span></> : rainWords && `, ${rainWords}`}</span>
+        )}
+      </DropdownMenuTrigger>
+      <FiveDays data={data} />
     </DropdownMenu>
   );
 }

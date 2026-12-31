@@ -6,12 +6,29 @@ import type { UpdateTaskRequest, Task } from "./types";
 import { assertCanModifyTask } from "./permissions";
 import { tellAssignee } from "./assign_notify";
 import { vetAssignee } from "./assign_check";
-import { cleanChecklistLinks, stampChecklist, ticksOnly } from "../lib/routine";
+import { withCardList } from "../lib/cardList";
+import { autoStatusFor, cleanChecklistLinks, keepTicks, stampChecklist, ticksOnly } from "../lib/routine";
 import { onlyMeAfterChange, type TaskBefore } from "../lib/taskPrivacy";
 import type { ChecklistItem } from "./types";
 
 // Fields any watch member may change by working the shared board.
-const BOARD_MOVE_FIELDS = new Set(["status", "position", "checklist"]);
+const BOARD_MOVE_FIELDS = new Set(["status", "position", "checklist", "ticks"]);
+
+/** The list somebody's asking for, worked out from the card's own as it is now. */
+function linesAsked(now: ChecklistItem[], asked: UpdateTaskRequest, access: "full" | "board"): ChecklistItem[] {
+  if (asked.ticks) {
+    const pressed = new Set(asked.ticks.map((t) => t.label));
+    if (!now.some((line) => pressed.has(line.label))) {
+      throw APIError.failedPrecondition("Someone has changed that line since, so check the list and try again.");
+    }
+    return ticksOnly(now, asked.ticks);
+  }
+  const list = asked.checklist ?? [];
+  // Someone working the board may tick lines; only who may edit the card
+  // may add, remove or reword them.
+  if (access !== "full") return ticksOnly(now, list);
+  return asked.keep_ticks ? keepTicks(now, cleanChecklistLinks(list)) : cleanChecklistLinks(list);
+}
 
 interface UpdateTaskParams {
   id: number;
@@ -60,18 +77,6 @@ export const update = api(
         queryParams.push(onlyMe);
       }
     }
-    if (updates.status !== undefined) {
-      setClauses.push(`status = $${paramIndex++}`);
-      queryParams.push(updates.status);
-      if (updates.status === "Done") {
-        setClauses.push(`completed_at = NOW()`);
-        setClauses.push(`completed_by = $${paramIndex++}`);
-        queryParams.push(auth.userID);
-      } else {
-        setClauses.push(`completed_at = NULL`);
-        setClauses.push(`completed_by = NULL`);
-      }
-    }
     if (updates.priority !== undefined) {
       setClauses.push(`priority = $${paramIndex++}`);
       queryParams.push(updates.priority);
@@ -87,22 +92,6 @@ export const update = api(
     if (updates.tags !== undefined) {
       setClauses.push(`tags = $${paramIndex++}`);
       queryParams.push(updates.tags);
-    }
-    if (updates.checklist !== undefined) {
-      // Who ticked each item (and when) comes from the server's copy, so a
-      // station check shows who did each part.
-      const row = await db.rawQueryRow<{ checklist: unknown; name: string | null }>(
-        `SELECT t.checklist, (SELECT name FROM users WHERE id = $2) AS name FROM tasks t WHERE t.id = $1`,
-        id, auth.userID
-      );
-      const raw = typeof row?.checklist === "string" ? JSON.parse(row.checklist) : row?.checklist;
-      const before: ChecklistItem[] = Array.isArray(raw) ? raw : [];
-      // Someone working the board may tick lines; only who may edit the card
-      // may add, remove or reword them.
-      const wanted = access === "full" ? cleanChecklistLinks(updates.checklist) : ticksOnly(before, updates.checklist);
-      const stamped = stampChecklist(before, wanted, { id: auth.userID, name: row?.name ?? null });
-      setClauses.push(`checklist = $${paramIndex++}`);
-      queryParams.push(JSON.stringify(stamped));
     }
     if (updates.attachments !== undefined) {
       // A card's links: web addresses only, each optionally with a name on the line above.
@@ -131,21 +120,53 @@ export const update = api(
       queryParams.push(updates.watch_unit || null);
     }
 
-    if (setClauses.length === 0) {
-      throw APIError.invalidArgument("no updates provided");
-    }
+    const listChanges = updates.ticks !== undefined || updates.checklist !== undefined;
+    const me = listChanges
+      ? await db.rawQueryRow<{ name: string | null }>(`SELECT name FROM users WHERE id = $1`, auth.userID)
+      : null;
+    // Where the last tick takes the card is worked out here, by everyone's
+    // ticks: one screen may not have the others' yet.
+    const columns = updates.ticks !== undefined && updates.status === undefined
+      ? (await db.rawQueryAll<{ status_key: string }>(`SELECT status_key FROM task_columns`)).map((c) => c.status_key)
+      : [];
 
-    setClauses.push(`updated_at = NOW()`);
-    queryParams.push(id);
+    let status = updates.status;
+    const task = await withCardList(id, async (card, tx) => {
+      if (listChanges) {
+        // Who ticked each item (and when) comes from the server's copy, so a
+        // station check shows who did each part.
+        const lines = stampChecklist(card.lines, linesAsked(card.lines, updates, access), { id: auth.userID, name: me?.name ?? null });
+        setClauses.push(`checklist = $${paramIndex++}`);
+        queryParams.push(JSON.stringify(lines));
+        if (updates.ticks !== undefined && status === undefined) status = autoStatusFor(card.status, lines, columns) ?? undefined;
+      }
+      if (status !== undefined) {
+        setClauses.push(`status = $${paramIndex++}`);
+        queryParams.push(status);
+        if (status === "Done") {
+          setClauses.push(`completed_at = NOW()`);
+          setClauses.push(`completed_by = $${paramIndex++}`);
+          queryParams.push(auth.userID);
+        } else {
+          setClauses.push(`completed_at = NULL`);
+          setClauses.push(`completed_by = NULL`);
+        }
+      }
+      if (setClauses.length === 0) {
+        throw APIError.invalidArgument("no updates provided");
+      }
 
-    const query = `
-      UPDATE tasks
-      SET ${setClauses.join(", ")}
-      WHERE id = $${paramIndex}
-      RETURNING * /* tasks v104 — see list.ts */
-    `;
+      setClauses.push(`updated_at = NOW()`);
+      queryParams.push(id);
 
-    const task = await db.rawQueryRow<Task>(query, ...queryParams);
+      return tx.rawQueryRow<Task>(
+        `UPDATE tasks
+         SET ${setClauses.join(", ")}
+         WHERE id = $${paramIndex}
+         RETURNING * /* tasks v104 — see list.ts */`,
+        ...queryParams,
+      );
+    });
 
     if (!task) {
       throw APIError.notFound("task not found");
@@ -156,14 +177,14 @@ export const update = api(
     }
 
     // Cascade inspection completion when task moves to/from Done
-    if (updates.status !== undefined && task) {
+    if (status !== undefined) {
       const sourceInfo = await db.rawQueryRow<{ source_type: string | null; source_id: number | null }>(
         `SELECT source_type, source_id FROM tasks WHERE id = $1`,
         id
       );
 
       if (sourceInfo?.source_type && sourceInfo?.source_id) {
-        const isDone = updates.status === "Done";
+        const isDone = status === "Done";
 
         if (sourceInfo.source_type === "hfsv") {
           await db.rawQueryRow(
@@ -209,7 +230,7 @@ export const update = api(
       entity_type: "task",
       entity_id: id.toString(),
       // Admins read the log, so a private task's wording stays out of it.
-      details: was?.only_me || task.only_me ? { only_me: true } : updates,
+      details: was?.only_me || task.only_me ? { only_me: true } : { ...updates, ...(status !== undefined && { status }) },
     });
 
     return task;

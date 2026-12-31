@@ -113,7 +113,7 @@ for the picked tile. Cards never lift on hover: hover changes colour, not positi
 
 ## Navigation
 - **Computer:** `SidebarNav` (grouped, dark) and `TopBar` (search, shift, bell).
-- **Phone:** `MobileBottomNav`: Home, Calendar, Tasks, Shift, and **More** for every other page
+- **Phone:** `MobileBottomNav`: Home, Calendar, Tasks, Crewing, and **More** for every other page
   (John's choice, Nov 2026). The round "+" adds a card or an event; hidden on Admin.
 - Rows that go somewhere are links. An address with nothing at it says so; a page that isn't
   switched on yet says that; a page that gets no answer isn't "signed out".
@@ -148,7 +148,7 @@ Nothing may read as "none", "0" or "all done" because it didn't load, or hasn't 
 
 ## On paper
 
-The Shift page is what gets printed: the crewing board, the handover notes, the rotas.
+The Crewing page is what gets printed: the crewing board, the handover notes, the rotas.
 
 - Always light, whatever the screen is (`lightOnPaper` in `lib/theme.ts`), and paper-sized: `html`
   is 14 px in `@media print`, so words are 10.5 pt and the gaps shrink with them.
@@ -261,6 +261,35 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 31 Dec 2026 — On a phone, a WC's and CC's Home starts with the roll call sheet (John: "this will be
+  mainly used on the phone", "ideally a full list of the crewing (full names and positions), canteen,
+  detached"). It's read out loud, so there's one name to a line, 17 px, in the order they're called, and
+  everyone on the watch is on it once: riding, detached and where to, not placed, or off. Off is names
+  only. Why is a press away, since a phone gets left lying about. Under it come one press to the pages
+  they use most, then This shift, Crew's checks and Office, each ticked from Home. Whatever is only yours
+  (your calendar, your own jobs) is behind "Just you", off the part that's read out. A wider screen keeps
+  the shift panel.
+  The sheet says what time it's from and is asked for again every minute. The last one stays on the phone
+  for a bay with no signal, names and seats only, and goes when they sign out. Whatever didn't load says
+  so: it never says "Nobody".
+  Being on the board doesn't put you in. Somebody off sick, or booked off after they were given a seat,
+  stays on it, marked, and is counted out: on the board, the sheet and Home's panel alike. Two people in
+  one seat both show. Detaching somebody from a seat is one press and one detachment a day. Copying the
+  last crew brings the watch's own people only: whoever was covering, and whoever was detached, was for
+  that shift.
+  Ticks: on Home's own lines the box is on the right, and in a list that's opened it's on the left, as on
+  the cards, with an outline in the field colour (3 to 1) everywhere. Only the line pressed is sent, so two
+  people on one list both count, and each goes as it's pressed, so none is left on a phone that's locked
+  and put in a pocket. One that isn't saved comes off again and says why, with no signal too, where it used
+  to wait and look saved. A list closes on its last tick, because the message with Undo comes up where its
+  heading was. Undo puts a job back in the column it came from. Somebody else's tick is asked about first.
+  On an extra shift it's all the other watch's: their crew, lists and jobs, which open on that shift on
+  Tasks. Their handover can be read, and it says that only they can mark it.
+  Whose list a routine card is on, the crew's or the office's, is set on the card in Routines, never
+  guessed from its name.
+  The page called Shift is Crewing (John's word) and opens on the board. Its address and its shortcut are
+  the same, and searching "shift" or "handover" still finds it. With very large words a line's name goes
+  under its label, not beside it, and the phone's bottom bar keeps all five.
 - 30 Dec 2026 — "Weekly routine" is Routines, and the quarterly cards are in it, changed the same way
   as the rest and in a section of their own under the daily, weekly and monthly ones (John: "have the
   quarely section on its own"). He'd gone looking for where to change the report to the SC. There was

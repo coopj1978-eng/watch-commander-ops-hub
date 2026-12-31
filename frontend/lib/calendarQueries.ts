@@ -13,6 +13,7 @@ export const ROSTER_DAYS_KEY = "roster-days";
 export function refreshCalendar(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: [CALENDAR_EVENTS_KEY] });
   queryClient.invalidateQueries({ queryKey: [CALENDAR_STRENGTH_KEY] });
+  queryClient.invalidateQueries({ queryKey: ["schedule"] }); // what's on, on Home
 }
 
 /** Everything a booking shows on. Anything that books someone on or off a
@@ -21,7 +22,7 @@ export function refreshBookings(queryClient: QueryClient) {
   refreshCalendar(queryClient);
   for (const key of [
     "shift-adjustments", "shift-adjustments-mine", "shift-adjustments-for-profile", "shift-adjustments-inbound",
-    ROSTER_DAYS_KEY, "crewing-roster", "crewing-strength",
+    ROSTER_DAYS_KEY, "crewing-roster", "crewing-strength", "crew-sheet",
     "toil-balance", "toil-entries", "toil-pending", "toil-watch-balance",
   ]) {
     queryClient.invalidateQueries({ queryKey: [key] });

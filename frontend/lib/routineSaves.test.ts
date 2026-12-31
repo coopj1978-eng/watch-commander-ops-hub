@@ -4,10 +4,10 @@ import { cardsByPart, partOf, roundOf, routineSaver, withSaved, type PlanCard, t
 
 const template = (id: number, over: Partial<TaskTemplate> = {}): TaskTemplate => ({
   id, name: `Card ${id}`, title_template: `Card ${id}`, category: "Other", priority: "Med", rrule: "", per_shift: true, is_active: true,
-  checklist: [{ label: "Line one", done: false }, { label: "Line two", done: false, url: "https://example.test/two" }], card_links: [], routine_position: 0,
+  checklist: [{ label: "Line one", done: false }, { label: "Line two", done: false, url: "https://example.test/two" }], card_links: [], routine_position: 0, for_office: false,
   created_by: "u", created_at: new Date(0), updated_at: new Date(0), ...over,
 });
-const REPORT = template(41, { name: "Quarterly report to the SC", reference_no: 0, reference_cadence: "quarterly", per_shift: false });
+const REPORT = template(41, { name: "Quarterly report to the SC", reference_no: 0, reference_cadence: "quarterly", per_shift: false, for_office: true });
 const REF4 = template(36, { name: "Reference 4 · Quarterly", reference_no: 4, reference_cadence: "quarterly", per_shift: false });
 const REF4_MONTHLY = template(35, { reference_no: 4, reference_cadence: "monthly", per_shift: false });
 const MON = template(10, { name: "Monday weekly checks", routine_slot: "MO-day", routine_rule: "weekly" });
@@ -21,7 +21,7 @@ describe("which part of Routines a card is in", () => {
   it("has the quarterly ones together, in order, and the rest by their day", () => {
     const parts = cardsByPart(ALL);
     expect([...parts].map(([part, cards]) => [part, cards.map((c) => c.id)]).sort()).toEqual([["MO-day", [10, 11]], ["every", [8]], ["quarter", [41, 36, 15]]]);
-    expect(parts.get("quarter")!.map((c) => [c.refNo ?? null, c.who])).toEqual([[0, undefined], [4, undefined], [null, "TU-day"]]);
+    expect(parts.get("quarter")!.map((c) => [c.refNo ?? null, c.who, c.office])).toEqual([[0, undefined, true], [4, undefined, false], [null, "TU-day", false]]);
     expect(parts.get("MO-day")![0]).toMatchObject({ key: "10", items: ["Line one", "Line two"], links: { "line two": "https://example.test/two" } });
     expect(partOf(OTHER)).toBeNull();
     expect(partOf(REF4_MONTHLY)).toBeNull();
@@ -65,7 +65,7 @@ function desk() {
       const id = had?.id ?? nextId++;
       keys.push({ key: c.key, id });
       const checklist = c.items.map((label: string) => ({ label, done: false, url: c.links.find((l: any) => l.label === label)?.url }));
-      hub = [...hub.filter((t) => t !== had), template(id, { ...had, name: c.name, routine_slot: part === "quarter" ? c.who ?? null : part, routine_rule: c.rule, cover: c.cover, card_links: c.card_links, checklist, routine_position })];
+      hub = [...hub.filter((t) => t !== had), template(id, { ...had, name: c.name, routine_slot: part === "quarter" ? c.who ?? null : part, routine_rule: c.rule, cover: c.cover, card_links: c.card_links, for_office: c.for_office, checklist, routine_position })];
     });
     hub = hub.filter((t) => !body.removed.includes(t.id));
     return { cards: hub.filter((t) => partOf(t) === part), keys };
@@ -94,7 +94,7 @@ describe("saving as you go", () => {
     expect(part).toBe("quarter");
     expect(body.removed).toEqual([]);
     expect(body.cards).toEqual([
-      { key: "41", id: 41, name: "Report to the GC", rule: "weekly", cover: null, items: ["Line one", "Line two"], links: [{ label: "Line two", url: "https://example.test/two" }], card_links: [] },
+      { key: "41", id: 41, name: "Report to the GC", rule: "weekly", cover: null, items: ["Line one", "Line two"], links: [{ label: "Line two", url: "https://example.test/two" }], card_links: [], for_office: true },
       { key: "36", id: 36 }, { key: "15", id: 15 },
     ]);
     // Next time, that one's only there for its place as well.

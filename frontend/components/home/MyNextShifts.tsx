@@ -197,7 +197,7 @@ export function MyNextShifts() {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="mt-1 w-full rounded-lg py-2 text-center text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          className="tap-chip mt-1 w-full rounded-lg py-2 text-center text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
         >
           {all ? "Show fewer" : `Show all ${shifts.length} (next 3 weeks)`}
         </button>

@@ -224,27 +224,6 @@ export function canTickTask(
   return [user.watch_unit, on.dutyWatch].some((w) => !!w && watches.includes(w.toLowerCase()));
 }
 
-/**
- * What ticking does to a card's column. Ticking never starts a card for you
- * (John, 18 Nov 2026: a card stays where it is until someone moves it — In
- * Progress is set by hand). Only finishing counts: the last tick takes a To
- * Do or In Progress card to Done, and unticking a Done card puts it back in
- * To Do. Cards in custom columns stay where they are.
- * Returns the new column, or null to leave it.
- */
-export function autoStatusFor(
-  status: string,
-  checklist: { done: boolean }[],
-  columnKeys: string[],
-): string | null {
-  if (checklist.length === 0) return null;
-  const has = (k: string) => columnKeys.includes(k);
-  const all = checklist.every((i) => i.done);
-  if (all && (status === "NotStarted" || status === "InProgress") && has("Done")) return "Done";
-  if (!all && status === "Done" && has("NotStarted")) return "NotStarted";
-  return null;
-}
-
 /** "AR" from "Amy Reid" — for who-ticked tags. */
 export const initialsOf = (name?: string | null) =>
   (name ?? "").split(/\s+/).filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?";

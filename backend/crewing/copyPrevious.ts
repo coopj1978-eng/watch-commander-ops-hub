@@ -2,13 +2,27 @@ import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { requireRole } from "../auth/rbac";
 import db from "../db";
+import { allOrNothing } from "../lib/detach";
+import { onWatchHereSql } from "../lib/station";
 import { logActivity } from "../logging/logger";
+import { ENTRY_ORDER, ENTRY_SQL } from "./entries";
 import type { CopyPreviousRequest, ListCrewingResponse, CrewingEntry } from "./types";
+
+/**
+ * Who's worth copying: the watch's own people on the pumps, on one type of
+ * shift. Somebody in from another watch was covering that shift only, and a
+ * detachment was for that shift too: the rota says whose turn is next.
+ */
+const OURS = `shift_crewing p
+       JOIN users u ON u.id = p.user_id AND u.left_at IS NULL
+       LEFT JOIN firefighter_profiles fp ON fp.user_id = u.id
+       WHERE p.watch = $1 AND p.shift_type = $2 AND p.appliance <> 'detached' AND p.is_change_of_shift = FALSE
+         AND (LOWER(u.watch_unit) = LOWER($1) OR LOWER(fp.watch) = LOWER($1)) AND ${onWatchHereSql("fp")}`;
 
 // POST /crewing/copy-previous
 // Copies crewing from the most recent previous shift of the same type for this watch.
-// Change-of-shift (external) entries are NOT copied — they're specific to their shift.
-// Any existing crewing for the target date is replaced.
+// It takes the place of whoever is on the pumps for the target date. Anyone already
+// detached for it stays detached.
 export const copyPrevious = api<CopyPreviousRequest, ListCrewingResponse>(
   { auth: true, expose: true, method: "POST", path: "/crewing/copy-previous" },
   async (req) => {
@@ -18,10 +32,9 @@ export const copyPrevious = api<CopyPreviousRequest, ListCrewingResponse>(
 
     // Find the most recent shift_date before req.shift_date for this watch + shift_type
     const latestRow = await db.rawQueryRow<{ shift_date: string }>(
-      `SELECT shift_date::text
-       FROM shift_crewing
-       WHERE watch = $1 AND shift_type = $2 AND shift_date < $3::date
-       ORDER BY shift_date DESC
+      `SELECT p.shift_date::text AS shift_date
+       FROM ${OURS} AND p.shift_date < $3::date
+       ORDER BY p.shift_date DESC
        LIMIT 1`,
       req.watch, req.shift_type, req.shift_date
     );
@@ -30,51 +43,32 @@ export const copyPrevious = api<CopyPreviousRequest, ListCrewingResponse>(
       return { entries: [] };
     }
 
-    const prevEntries = await db.rawQueryAll<{
-      appliance: string;
-      user_id: string | null;
-      crew_role: string;
-    }>(
-      `SELECT appliance, user_id, crew_role
-       FROM shift_crewing
-       WHERE watch = $1 AND shift_type = $2 AND shift_date = $3::date
-         AND is_change_of_shift = FALSE
-         AND user_id IS NOT NULL`,
-      req.watch, req.shift_type, latestRow.shift_date
-    );
-
-    // Clear existing crewing for target date/shift
-    await db.rawQueryAll(
-      `DELETE FROM shift_crewing WHERE watch = $1 AND shift_date = $2::date AND shift_type = $3`,
-      req.watch, req.shift_date, req.shift_type
-    );
-
-    // Re-insert regular (non-CoS) entries for the new date
-    for (const entry of prevEntries) {
-      await db.rawQueryAll(
-        `INSERT INTO shift_crewing
-           (watch, shift_date, shift_type, appliance, user_id, crew_role,
-            is_change_of_shift, created_by)
-         VALUES ($1, $2::date, $3, $4, $5, $6, FALSE, $7)`,
-        req.watch, req.shift_date, req.shift_type,
-        entry.appliance, entry.user_id, entry.crew_role, auth.userID
+    const copied = await allOrNothing(async (tx) => {
+      await tx.rawExec(
+        `DELETE FROM shift_crewing
+         WHERE watch = $1 AND shift_date = $2::date AND shift_type = $3 AND appliance <> 'detached'`,
+        req.watch, req.shift_date, req.shift_type
       );
-    }
+      return tx.rawQueryAll<{ id: number }>(
+        `INSERT INTO shift_crewing
+           (watch, shift_date, shift_type, appliance, user_id, crew_role, is_change_of_shift, created_by)
+         SELECT p.watch, $3::date, p.shift_type, p.appliance, p.user_id, p.crew_role, FALSE, $5::text
+         FROM ${OURS} AND p.shift_date = $4::date
+           AND NOT EXISTS (
+             SELECT 1 FROM shift_crewing d
+             WHERE d.watch = $1 AND d.shift_type = $2 AND d.shift_date = $3::date AND d.user_id = p.user_id
+           )
+         ORDER BY p.created_at, p.id
+         RETURNING id`,
+        req.watch, req.shift_type, req.shift_date, latestRow.shift_date, auth.userID
+      );
+    });
 
     // Return full crewing for the target date
     const entries = await db.rawQueryAll<CrewingEntry>(
-      `SELECT
-         sc.id, sc.watch, sc.shift_date::text, sc.shift_type, sc.appliance,
-         sc.user_id, u.name AS user_name, u.role AS user_system_role, u.rank AS user_rank,
-         sc.external_name, sc.crew_role, sc.is_change_of_shift, sc.notes, sc.created_at::text
-       FROM shift_crewing sc
-       LEFT JOIN users u ON sc.user_id = u.id
+      `${ENTRY_SQL}
        WHERE sc.watch = $1 AND sc.shift_date = $2::date AND sc.shift_type = $3
-       ORDER BY sc.appliance,
-         CASE sc.crew_role
-           WHEN 'oic'    THEN 1 WHEN 'driver' THEN 2 WHEN 'ba'     THEN 3
-           WHEN 'baeco'  THEN 4 WHEN 'ff'     THEN 5 ELSE 6
-         END, sc.created_at`,
+       ${ENTRY_ORDER}`,
       req.watch, req.shift_date, req.shift_type
     );
 
@@ -88,7 +82,7 @@ export const copyPrevious = api<CopyPreviousRequest, ListCrewingResponse>(
         shift_type: req.shift_type,
         source_date: latestRow.shift_date,
         target_date: req.shift_date,
-        copied_count: prevEntries.length,
+        copied_count: copied.length,
       },
     });
 

@@ -17,6 +17,8 @@ export interface CrewingEntry {
   external_name?: string;
   crew_role: CrewRole;
   is_change_of_shift: boolean;
+  /** Where somebody detached has gone. */
+  to_station?: string;
   notes?: string;
   created_at: string;
 }
@@ -41,6 +43,27 @@ export interface AddCrewingRequest {
   crew_role: CrewRole;
   is_change_of_shift?: boolean;
   notes?: string;
+}
+
+/** Somebody sent to another station for a shift. */
+export interface DetachRequest {
+  watch: string;
+  shift_date: string;
+  shift_type: ShiftType;
+  /** Somebody in the hub… */
+  user_id?: string;
+  /** …or a name typed in, which goes on the board but not on the detachment rota. */
+  external_name?: string;
+  /** Needed for somebody in the hub. */
+  to_station?: string;
+  reason?: string;
+  notes?: string;
+}
+
+export interface DetachResponse {
+  entry: CrewingEntry;
+  /** Where they were on this board before, if they were on it. */
+  was?: Appliance;
 }
 
 export interface CopyPreviousRequest {

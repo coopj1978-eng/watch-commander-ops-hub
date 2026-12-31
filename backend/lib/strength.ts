@@ -19,7 +19,10 @@ import { NO_QUALS, type RiderQuals } from "./ridingSeats";
 export const RIDE_ONE = 5;
 export const RIDE_BOTH = 9;
 
-export type AwayWhy = "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "Detached";
+/** Why somebody isn't in for a shift. */
+export type OffWhy = "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL";
+/** The same, or they're in but at another station. */
+export type AwayWhy = OffWhy | "Detached";
 export type CoverWhy = ExtraWhy | "Overtime";
 
 export interface StrengthMember { id: string; name: string }
@@ -50,15 +53,18 @@ export interface StrengthAdjustment {
 export interface StrengthResult {
   total: number;
   available: number;
-  away: { id: string; name: string; why: AwayWhy }[];
+  /** `cover` is who's in for them, on an H4H or TOIL that says. */
+  away: { id: string; name: string; why: AwayWhy; cover?: string }[];
   covers: { id?: string; name: string; why: CoverWhy }[];
+  /** From another watch: they were coming in, and TOIL has taken them off it. */
+  notComing: { id: string; name: string; cover?: string }[];
 }
 
 const OUTBOUND: Record<string, AwayWhy> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
 const INBOUND: Record<string, CoverWhy> = { flexi_payback: "Flexi payback", orange_day: "Orange day", overtime: "Overtime" };
 
 /** Sickness runs until booked back fit; other leave runs its dates. */
-function absenceCovers(a: StrengthAbsence, date: string): boolean {
+export function absenceCovers(a: StrengthAbsence, date: string): boolean {
   if (a.start > date) return false;
   if (a.type === "sickness") return (a.end >= date || a.back === null) && (a.back === null || a.back > date);
   return a.end >= date;
@@ -114,8 +120,17 @@ export function shiftStrength(input: {
   }
 
   const names = new Map(roster.map((m) => [m.id, m.name]));
-  const away = [...why].map(([id, w]) => ({ id, name: names.get(id) ?? "", why: w }));
-  return { total: roster.length, available: roster.length - away.length + covers.length, away, covers };
+  const inFor = (id: string, type: string) =>
+    adjustments.find((a) => a.user_id === id && a.type === type && a.covering_name && offHere(a))?.covering_name ?? undefined;
+  const away = [...why].map(([id, w]) => {
+    const cover = w === "H4H" || w === "TOIL" ? inFor(id, w.toLowerCase()) : undefined;
+    return { id, name: names.get(id) ?? "", why: w, ...(cover ? { cover } : {}) };
+  });
+  const wereComing = [...notComing].filter((id) => !onWatch.has(id)).map((id) => {
+    const cover = inFor(id, "toil");
+    return { id, name: adjustments.find((a) => a.user_id === id)?.user_name ?? "", ...(cover ? { cover } : {}) };
+  });
+  return { total: roster.length, available: roster.length - away.length + covers.length, away, covers, notComing: wereComing };
 }
 
 /**

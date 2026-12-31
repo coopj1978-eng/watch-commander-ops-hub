@@ -2,8 +2,9 @@ import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db from "../db";
 import { logActivity } from "../logging/logger";
+import { withCardList } from "../lib/cardList";
 import { slotAt } from "../lib/shiftRota";
-import { statusAfterTick, tickJ4Lines, type TickItem } from "../lib/j4Tick";
+import { statusAfterTick, tickJ4Lines } from "../lib/j4Tick";
 import { foundLineIds, stillOutItems } from "../lib/j4Found";
 import { changedLines, linesToSwitch, switchedLine, type Problem } from "../lib/j4Problem";
 import type { StartCheckRequest, EquipmentCheck, EquipmentCheckItem } from "./types";
@@ -214,8 +215,8 @@ async function tickShiftCards(userId: string): Promise<string[]> {
   const who = await db.queryRow<{ name: string | null }>`SELECT name FROM users WHERE id = ${userId}`;
 
   // This shift's routine cards still open: due by the end of the shift.
-  const cards = await db.queryAll<{ id: number; status: string; checklist: unknown }>`
-    SELECT id, status, checklist FROM tasks
+  const cards = await db.queryAll<{ id: number }>`
+    SELECT id FROM tasks
     WHERE source_type = 'template'
       AND status NOT IN ('Done', 'Missed')
       AND due_at > NOW() AND due_at <= ${slot.end}
@@ -223,35 +224,35 @@ async function tickShiftCards(userId: string): Promise<string[]> {
   `;
 
   const ticked: string[] = [];
-  for (const card of cards) {
-    const raw = typeof card.checklist === "string" ? JSON.parse(card.checklist) : card.checklist;
-    if (!Array.isArray(raw)) continue;
-    const result = tickJ4Lines(raw as TickItem[], {
-      callSigns: appliances.map((a) => a.call_sign),
-      withKit: appliances.filter((a) => a.has_kit).map((a) => a.call_sign),
-      checked: appliances.filter((a) => a.checked).map((a) => a.call_sign),
-      who: { id: userId, name: who?.name ?? null },
-    });
-    if (result.ticked.length === 0) continue;
+  for (const { id } of cards) {
+    await withCardList(id, async (card, tx) => {
+      const result = tickJ4Lines(card.lines, {
+        callSigns: appliances.map((a) => a.call_sign),
+        withKit: appliances.filter((a) => a.has_kit).map((a) => a.call_sign),
+        checked: appliances.filter((a) => a.checked).map((a) => a.call_sign),
+        who: { id: userId, name: who?.name ?? null },
+      });
+      if (result.ticked.length === 0) return;
 
-    const next = statusAfterTick(card.status, result.checklist);
-    if (next === "Done") {
-      await db.rawQueryRow(
-        `UPDATE tasks SET checklist = $1, status = 'Done', completed_at = NOW(), completed_by = $2, updated_at = NOW() WHERE id = $3 RETURNING id`,
-        JSON.stringify(result.checklist), userId, card.id,
-      );
-    } else if (next === "InProgress") {
-      await db.rawQueryRow(
-        `UPDATE tasks SET checklist = $1, status = 'InProgress', updated_at = NOW() WHERE id = $2 RETURNING id`,
-        JSON.stringify(result.checklist), card.id,
-      );
-    } else {
-      await db.rawQueryRow(
-        `UPDATE tasks SET checklist = $1, updated_at = NOW() WHERE id = $2 RETURNING id`,
-        JSON.stringify(result.checklist), card.id,
-      );
-    }
-    ticked.push(...result.ticked);
+      const next = statusAfterTick(card.status, result.checklist);
+      if (next === "Done") {
+        await tx.rawExec(
+          `UPDATE tasks SET checklist = $1, status = 'Done', completed_at = NOW(), completed_by = $2, updated_at = NOW() WHERE id = $3`,
+          JSON.stringify(result.checklist), userId, id,
+        );
+      } else if (next === "InProgress") {
+        await tx.rawExec(
+          `UPDATE tasks SET checklist = $1, status = 'InProgress', updated_at = NOW() WHERE id = $2`,
+          JSON.stringify(result.checklist), id,
+        );
+      } else {
+        await tx.rawExec(
+          `UPDATE tasks SET checklist = $1, updated_at = NOW() WHERE id = $2`,
+          JSON.stringify(result.checklist), id,
+        );
+      }
+      ticked.push(...result.ticked);
+    });
   }
   return ticked;
 }

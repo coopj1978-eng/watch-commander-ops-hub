@@ -24,21 +24,34 @@ export interface Detachment {
   notes: string;
 }
 
+export interface CanGo {
+  id: string;
+  name: string;
+  /** The pump they'd come off. */
+  seat?: string;
+  /** Why they aren't in to go: "Off sick", "TOIL". */
+  off?: string;
+}
+
+const leavesSeat = (seat: string) => `This takes them off ${seat}.`;
+
 /** Someone away to another station for this shift: who, where and why. */
-export function DetachDialog({ open, who, people, shiftDate, busy, onSave, onClose }: {
+export function DetachDialog({ open, who, seat, people, shiftDate, busy, onSave, onClose }: {
   open: boolean;
   /** The name dropped on the list. Without one, the box asks. */
   who?: string;
+  /** The pump they were on, if they were. */
+  seat?: string;
   /** Who can be picked when it asks. */
-  people: { id: string; name: string }[];
+  people: CanGo[];
   shiftDate: string;
   busy: boolean;
   onSave: (d: Detachment) => void;
   onClose: () => void;
 }) {
   // Kept while the box closes, so the name doesn't vanish as it fades.
-  const [shown, setShown] = useState(who);
-  if (open && who !== shown) setShown(who);
+  const [shown, setShown] = useState({ who, seat });
+  if (open && (who !== shown.who || seat !== shown.seat)) setShown({ who, seat });
   const day = format(parseISO(shiftDate), "EEE d MMM yyyy");
 
   return (
@@ -46,9 +59,11 @@ export function DetachDialog({ open, who, people, shiftDate, busy, onSave, onClo
       <DialogContent pinned className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Record a detachment</DialogTitle>
-          <DialogDescription>{shown ? `${shown}, ${day}` : day}</DialogDescription>
+          <DialogDescription>
+            {shown.who ? `${shown.who}, ${day}` : day}{shown.seat && `. ${leavesSeat(shown.seat)}`}
+          </DialogDescription>
         </DialogHeader>
-        <DetachForm known={!!shown} people={people} busy={busy} onSave={onSave} onClose={onClose} />
+        <DetachForm known={!!shown.who} people={people} busy={busy} onSave={onSave} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );
@@ -56,7 +71,7 @@ export function DetachDialog({ open, who, people, shiftDate, busy, onSave, onClo
 
 function DetachForm({ known, people, busy, onSave, onClose }: {
   known: boolean;
-  people: { id: string; name: string }[];
+  people: CanGo[];
   busy: boolean;
   onSave: (d: Detachment) => void;
   onClose: () => void;
@@ -67,37 +82,43 @@ function DetachForm({ known, people, busy, onSave, onClose }: {
   const [reason, setReason] = useState(REASONS[0]);
   const [notes, setNotes] = useState("");
   const outsider = !known && person === OUTSIDER;
+  const seat = people.find((p) => p.id === person)?.seat;
   const valid = outsider ? !!name.trim() : (known || !!person) && !!toStation.trim();
   const save = () => onSave({
     userId: known || outsider ? undefined : person,
     name: outsider ? name.trim() : undefined,
-    toStation: toStation.trim(), reason, notes: notes.trim(),
+    toStation: toStation.trim(), reason: outsider ? "" : reason, notes: outsider ? "" : notes.trim(),
   });
 
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) save(); }}>
       <DialogBody>
         {!known && (
-          <Field label="Who">
+          <Field label="Who" hint={seat && leavesSeat(seat)}>
             <Select value={person} onValueChange={setPerson}>
               <SelectTrigger><SelectValue placeholder="Pick a person" /></SelectTrigger>
               <SelectContent>
-                {people.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                {people.map((p) => (
+                  <SelectItem key={p.id} value={p.id} disabled={!!p.off}>
+                    {[p.name, p.off || (p.seat && `on ${p.seat}`)].filter(Boolean).join(", ")}
+                  </SelectItem>
+                ))}
                 {people.length > 0 && <SelectSeparator />}
                 <SelectItem value={OUTSIDER}>Someone who isn't on the watch</SelectItem>
               </SelectContent>
             </Select>
           </Field>
         )}
-        {outsider ? (
-          <Field label="Their name" hint="Only the name goes on the board. The detachment rota counts the watch.">
-            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. FF Jones, Maryhill" autoComplete="off" />
+        {outsider && (
+          <Field label="Their name" hint="They go on the board, but the detachment rota only counts the watch.">
+            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. FF Jones" autoComplete="off" />
           </Field>
-        ) : (
+        )}
+        <Field label="Which station" optional={outsider}>
+          <Input value={toStation} onChange={(e) => setToStation(e.target.value)} placeholder="e.g. Maryhill" autoComplete="off" />
+        </Field>
+        {!outsider && (
           <>
-            <Field label="Which station">
-              <Input value={toStation} onChange={(e) => setToStation(e.target.value)} placeholder="e.g. Maryhill" autoComplete="off" />
-            </Field>
             <Field label="Reason">
               <Select value={reason} onValueChange={setReason}>
                 <SelectTrigger><SelectValue /></SelectTrigger>

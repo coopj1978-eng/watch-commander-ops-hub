@@ -53,18 +53,19 @@ const SELECT_DUTY = `
   FROM canteen_duties cd
   LEFT JOIN users u ON u.id = cd.user_id`;
 
+/** Who's on canteen for one shift, in the order they were picked. */
+export const canteenFor = (watch: string, date: string, shift: ShiftType) =>
+  db.rawQueryAll<CanteenDuty>(
+    `${SELECT_DUTY}
+     WHERE LOWER(cd.watch) = LOWER($1) AND cd.shift_date = $2::date AND cd.shift_type = $3
+     ORDER BY cd.created_at`,
+    watch, date, shift,
+  );
+
 // GET /canteen — who's on canteen for one shift
 export const listCanteen = api<CanteenShiftRequest, { duties: CanteenDuty[] }>(
   { auth: true, expose: true, method: "GET", path: "/canteen" },
-  async (req) => {
-    const duties = await db.rawQueryAll<CanteenDuty>(
-      `${SELECT_DUTY}
-       WHERE LOWER(cd.watch) = LOWER($1) AND cd.shift_date = $2::date AND cd.shift_type = $3
-       ORDER BY cd.created_at`,
-      req.watch, req.shift_date, req.shift_type,
-    );
-    return { duties };
-  },
+  async (req) => ({ duties: await canteenFor(req.watch, req.shift_date, req.shift_type) }),
 );
 
 // POST /canteen — put a firefighter on canteen for a shift (done by a WC/CC, at most two)

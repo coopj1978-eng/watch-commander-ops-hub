@@ -9,7 +9,7 @@
  * No Encore imports, so it can be unit-tested directly.
  */
 
-import type { ChecklistItem } from "../task/types";
+import type { ChecklistItem, ChecklistTick } from "../task/types";
 
 export const ROUTINE_DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 const DAY_NAMES: Record<string, string> = {
@@ -116,6 +116,12 @@ function rewordedFrom(before: ChecklistItem[], afterLabels: string[], idx: numbe
   return old;
 }
 
+/** The line this was before its list was changed: the same words, the same but for their capitals, or reworded where it stood. */
+const lineBefore = (before: ChecklistItem[], afterLabels: string[], idx: number): ChecklistItem | undefined =>
+  before.find((b) => b.label === afterLabels[idx])
+  ?? before.find((b) => norm(b.label) === norm(afterLabels[idx]))
+  ?? rewordedFrom(before, afterLabels, idx);
+
 /**
  * A template's new checklist applied to a card that's already on the board:
  * items keep their ticks (and who ticked them) by label, a reworded item
@@ -140,13 +146,47 @@ export function mergeChecklist(card: ChecklistItem[], template: ChecklistItem[])
 }
 
 /**
- * For someone who may tick a card but not change it: the card's own lines,
- * with only their ticks applied. Lines they added, removed or reworded are
- * ignored, so an out-of-date screen can't undo someone else's edit.
+ * The card's own lines with only these ticks put on them: the lines somebody
+ * pressed, or the whole list from someone who may tick a card but not change
+ * it. Lines they added, removed or reworded are ignored, so an out-of-date
+ * screen can't undo someone else's edit.
  */
-export function ticksOnly(before: ChecklistItem[], after: ChecklistItem[]): ChecklistItem[] {
-  const want = new Map(after.map((i) => [i.label, !!i.done]));
+export function ticksOnly(before: ChecklistItem[], ticks: (ChecklistTick | ChecklistItem)[]): ChecklistItem[] {
+  const want = new Map(ticks.map((i) => [i.label, !!i.done]));
   return before.map((i) => (want.has(i.label) ? { ...i, done: want.get(i.label)! } : i));
+}
+
+/**
+ * A list whose wording was changed on one screen: that screen's lines, each
+ * with the tick the server has for it. Somebody else's tick since the screen
+ * was opened isn't lost with the edit.
+ */
+export function keepTicks(before: ChecklistItem[], after: ChecklistItem[]): ChecklistItem[] {
+  const labels = after.map((i) => i.label);
+  return after.map((item, idx) => ({ ...item, done: !!lineBefore(before, labels, idx)?.done }));
+}
+
+/**
+ * What ticking does to a card's column. Ticking never starts a card for you
+ * (John, 18 Nov 2026: a card stays where it is until someone moves it — In
+ * Progress is set by hand). Only finishing counts: the last tick takes a To
+ * Do or In Progress card to Done, and unticking a Done card puts it back in
+ * To Do. Cards in custom columns stay where they are.
+ * Returns the new column, or null to leave it.
+ */
+export function autoStatusFor(status: string, checklist: { done: boolean }[], columnKeys: string[]): string | null {
+  if (checklist.length === 0) return null;
+  const has = (k: string) => columnKeys.includes(k);
+  const all = checklist.every((i) => i.done);
+  if (all && (status === "NotStarted" || status === "InProgress") && has("Done")) return "Done";
+  if (!all && status === "Done" && has("NotStarted")) return "NotStarted";
+  return null;
+}
+
+/** A card's list as it comes from the database, whichever way that gives it. */
+export function linesOf(stored: unknown): ChecklistItem[] {
+  const list = typeof stored === "string" ? JSON.parse(stored) : stored;
+  return Array.isArray(list) ? list : [];
 }
 
 /**
@@ -161,12 +201,11 @@ export function stampChecklist(
   who: { id: string; name: string | null },
   now: Date = new Date(),
 ): ChecklistItem[] {
-  const byLabel = new Map(before.map((i) => [i.label, i]));
   const labels = after.map((i) => i.label);
   return after.map((item, idx) => {
     const { done_by, done_by_name, done_at, ...plain } = item;
     if (!item.done) return { ...plain, done: false };
-    const old = byLabel.get(item.label) ?? rewordedFrom(before, labels, idx);
+    const old = lineBefore(before, labels, idx);
     if (old?.done && old.done_by) {
       return { ...plain, done: true, done_by: old.done_by, done_by_name: old.done_by_name, done_at: old.done_at };
     }

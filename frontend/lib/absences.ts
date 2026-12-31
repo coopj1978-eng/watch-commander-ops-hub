@@ -21,6 +21,7 @@ const ABSENCE_VIEW_KEYS = new Set([
   "profile",
   "wc-profiles",
   "my-profile",
+  "crew-sheet",
 ]);
 
 /** Call after any sickness/absence change so the dashboard, People, crewing board and profiles all refresh together. */

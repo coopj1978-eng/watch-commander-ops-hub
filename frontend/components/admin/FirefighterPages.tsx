@@ -22,7 +22,7 @@ const PHASES: { title: string; pages: Page[] }[] = [
     title: "Phase 1: first release",
     pages: [
       { key: "calendar", label: "Calendar", about: "Their own calendar first, then the watch's. They log TOIL and orange days here, and ask for a flexi or H4H.", icon: Calendar },
-      { key: "handover", label: "Shift", about: "The crewing board to look at, handover notes to read, and the detachment and canteen rotas.", icon: ClipboardList },
+      { key: "handover", label: "Crewing", about: "The crewing board to look at, handover notes to read, and the detachment and canteen rotas.", icon: ClipboardList },
       { key: "tasks", label: "Tasks", about: "Today's shift board: tick checks and add a job.", icon: CheckSquare },
       { key: "requests", label: "Flexi & H4H", about: "Their own flexi and H4H, kept as a record. They go straight on the calendar.", icon: FileCheck },
       // Targets moved up from Phase 3 (John, 9 Nov 2026): see this month's and
