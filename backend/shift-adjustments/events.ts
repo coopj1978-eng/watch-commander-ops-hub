@@ -1,5 +1,6 @@
 import { APIError } from "encore.dev/api";
-import db from "../db";
+import db, { type SQLPrimitive } from "../db";
+import type { Tx } from "../lib/detach";
 import { asBooking, extraShift, isWholeShift, sameWatch, toilLeftBehind, toilOffExtra, toilOffWith, toilTakes, type DayNight } from "../lib/extraShifts";
 import { bookingsFor } from "../lib/extraShiftsData";
 import { hoursTight } from "../lib/hoursMinutes";
@@ -195,6 +196,14 @@ export async function markTakenShifts(userId: string, from: string, to: string):
   }
 }
 
+/**
+ * Saves straight away or, with `tx`, as part of a bigger change. Encore won't
+ * build the hub if the database is handed about as a value (ENC0034), so each
+ * way is written out.
+ */
+const save = (sql: string, values: SQLPrimitive[], tx?: Tx): Promise<void> =>
+  tx ? tx.rawExec(sql, ...values) : db.rawExec(sql, ...values);
+
 async function insertEvent(e: {
   title: string;
   eventType: string;
@@ -206,16 +215,16 @@ async function insertEvent(e: {
   watch: string | null;
   createdBy: string;
   adjId: number;
+  tx?: Tx;
 }): Promise<void> {
-  await db.exec`
-    INSERT INTO calendar_events (
-      title, event_type, calendar_visibility, start_time, end_time,
-      all_day, user_id, is_watch_event, watch, created_by, shift_adjustment_id
-    ) VALUES (
-      ${e.title}, ${e.eventType}, ${e.visibility}, ${e.start}, ${e.end},
-      true, ${e.userId}, ${e.isWatchEvent}, ${e.watch}, ${e.createdBy}, ${e.adjId}
-    )
-  `;
+  await save(
+    `INSERT INTO calendar_events (
+       title, event_type, calendar_visibility, start_time, end_time,
+       all_day, user_id, is_watch_event, watch, created_by, shift_adjustment_id
+     ) VALUES ($1, $2, $3, $4, $5, true, $6, $7, $8, $9, $10)`,
+    [e.title, e.eventType, e.visibility, e.start, e.end, e.userId, e.isWatchEvent, e.watch, e.createdBy, e.adjId],
+    e.tx,
+  );
 }
 
 /**
@@ -225,7 +234,8 @@ async function insertEvent(e: {
  */
 export async function insertAdjustmentEvents(
   adj: AdjustmentRow,
-  owner: { name: string; watch_unit: string }
+  owner: { name: string; watch_unit: string },
+  tx?: Tx,
 ): Promise<void> {
   const startOnly = toDateOnly(adj.start_date);
   // Night shifts collapse to the start day — the "night of the 25th"
@@ -246,6 +256,7 @@ export async function insertAdjustmentEvents(
     end,
     createdBy: adj.created_by_user_id,
     adjId: adj.id,
+    tx,
   };
 
   if (adj.type === "flexi_payback") {
@@ -372,31 +383,47 @@ export async function insertAdjustmentEvents(
  * shift_adjustment_id, plus pre-migration-062 events matched by their old
  * midnight/end-of-day anchors.
  */
-export async function deleteAdjustmentEvents(adj: AdjustmentRow): Promise<void> {
-  await db.exec`DELETE FROM calendar_events WHERE shift_adjustment_id = ${adj.id}`;
+export async function deleteAdjustmentEvents(adj: AdjustmentRow, tx?: Tx): Promise<void> {
+  await save(`DELETE FROM calendar_events WHERE shift_adjustment_id = $1`, [adj.id], tx);
 
   const legacyStart = `${toDateOnly(adj.start_date)}T00:00:00.000Z`;
   const legacyEnd = `${toDateOnly(adj.end_date)}T23:59:59.999Z`;
 
-  await db.exec`
-    DELETE FROM calendar_events
-    WHERE shift_adjustment_id IS NULL
-      AND all_day = true
-      AND start_time = ${legacyStart}::timestamptz
-      AND end_time = ${legacyEnd}::timestamptz
-      AND (user_id = ${adj.user_id} OR created_by = ${adj.user_id})
-  `;
+  await save(
+    `DELETE FROM calendar_events
+     WHERE shift_adjustment_id IS NULL
+       AND all_day = true
+       AND start_time = $1::timestamptz
+       AND end_time = $2::timestamptz
+       AND (user_id = $3 OR created_by = $3)`,
+    [legacyStart, legacyEnd, adj.user_id], tx,
+  );
 
   if ((adj.type === "h4h" || adj.type === "toil") && adj.covering_user_id) {
-    await db.exec`
-      DELETE FROM calendar_events
-      WHERE shift_adjustment_id IS NULL
-        AND all_day = true
-        AND start_time = ${legacyStart}::timestamptz
-        AND end_time = ${legacyEnd}::timestamptz
-        AND user_id = ${adj.covering_user_id}
-    `;
+    await save(
+      `DELETE FROM calendar_events
+       WHERE shift_adjustment_id IS NULL
+         AND all_day = true
+         AND start_time = $1::timestamptz
+         AND end_time = $2::timestamptz
+         AND user_id = $3`,
+      [legacyStart, legacyEnd, adj.covering_user_id], tx,
+    );
   }
+}
+
+/**
+ * Writes a booking's calendar entries again from the booking as it is now, and
+ * gives it back. It's held until `tx` is saved, so two people changing it at
+ * the same moment can't each leave a set of their own. `was` is the booking
+ * before the change, whose dates its oldest entries go by.
+ */
+export async function rewriteAdjustmentEvents(tx: Tx, id: number, ownerName: string, was?: AdjustmentRow): Promise<AdjustmentRow | null> {
+  const now = await tx.rawQueryRow<Booked>(`${BOOKED} FOR UPDATE`, id);
+  if (!now) return null;
+  await deleteAdjustmentEvents(was ?? now, tx);
+  await insertAdjustmentEvents(now, { name: ownerName, watch_unit: now.watch_unit }, tx);
+  return now;
 }
 
 /**
@@ -457,10 +484,12 @@ export function canModifyAdjustment(
   );
 }
 
-export async function loadAdjustment(id: number): Promise<(AdjustmentRow & { watch_unit: string }) | null> {
-  return db.queryRow<AdjustmentRow & { watch_unit: string }>`
-    SELECT id, user_id, type, start_date, end_date, covering_user_id, covering_name,
-           covering_watch, shift_day_night, toil_hours, overtime_hours, created_by_user_id, watch_unit
-    FROM shift_adjustments WHERE id = ${id}
-  `;
+type Booked = AdjustmentRow & { watch_unit: string };
+
+const BOOKED = `SELECT id, user_id, type, start_date, end_date, covering_user_id, covering_name,
+         covering_watch, shift_day_night, toil_hours, overtime_hours, created_by_user_id, watch_unit
+  FROM shift_adjustments WHERE id = $1`;
+
+export async function loadAdjustment(id: number): Promise<Booked | null> {
+  return db.rawQueryRow<Booked>(BOOKED, id);
 }
