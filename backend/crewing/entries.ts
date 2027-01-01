@@ -10,8 +10,13 @@ export interface OneShift {
   shift_type: ShiftType;
 }
 
-/** What asks: the database, or a change that's being saved. */
-type Asks = Pick<Tx, "rawQueryAll">;
+/**
+ * Asks about one shift: as it's saved or, with `tx`, as it is in the middle of
+ * a change. Encore won't build the hub if the database is handed about as a
+ * value (ENC0034), so each way of asking is written out.
+ */
+const ask = <T extends object>(sql: string, { watch, shift_date, shift_type }: OneShift, tx?: Tx): Promise<T[]> =>
+  tx ? tx.rawQueryAll<T>(sql, watch, shift_date, shift_type) : db.rawQueryAll<T>(sql, watch, shift_date, shift_type);
 
 /** A person on the crewing board, as every request gives them back: "…FROM shift_crewing sc" with their name and role. */
 export const ENTRY_SQL = `SELECT
@@ -22,8 +27,8 @@ export const ENTRY_SQL = `SELECT
        LEFT JOIN users u ON sc.user_id = u.id`;
 
 /** One shift's board: the pumps in turn, each from the officer in charge down. */
-export const boardFor = ({ watch, shift_date, shift_type }: OneShift, asks: Asks = db) =>
-  asks.rawQueryAll<CrewingEntry>(
+export const boardFor = (shift: OneShift, tx?: Tx) =>
+  ask<CrewingEntry>(
     `${ENTRY_SQL}
      WHERE LOWER(sc.watch) = LOWER($1) AND sc.shift_date = $2::date AND sc.shift_type = $3
      ORDER BY sc.appliance,
@@ -31,7 +36,7 @@ export const boardFor = ({ watch, shift_date, shift_type }: OneShift, asks: Asks
            WHEN 'oic'    THEN 1 WHEN 'driver' THEN 2 WHEN 'ba'     THEN 3
            WHEN 'baeco'  THEN 4 WHEN 'ff'     THEN 5 ELSE 6
          END, sc.seat NULLS LAST, sc.created_at, sc.id`,
-    watch, shift_date, shift_type,
+    shift, tx,
   );
 
 export const DUTY_SQL = `SELECT cd.id, cd.watch, cd.shift_date::text AS shift_date, cd.shift_type, cd.user_id,
@@ -40,19 +45,19 @@ export const DUTY_SQL = `SELECT cd.id, cd.watch, cd.shift_date::text AS shift_da
   LEFT JOIN users u ON u.id = cd.user_id`;
 
 /** Who's on canteen for one shift, in the order they were picked. */
-export const canteenFor = ({ watch, shift_date, shift_type }: OneShift, asks: Asks = db) =>
-  asks.rawQueryAll<CanteenDuty>(
+export const canteenFor = (shift: OneShift, tx?: Tx) =>
+  ask<CanteenDuty>(
     `${DUTY_SQL}
      WHERE LOWER(cd.watch) = LOWER($1) AND cd.shift_date = $2::date AND cd.shift_type = $3
      ORDER BY cd.created_at, cd.id`,
-    watch, shift_date, shift_type,
+    shift, tx,
   );
 
 /** Who's been marked as not in for one shift. */
-export const notInFor = async ({ watch, shift_date, shift_type }: OneShift, asks: Asks = db): Promise<string[]> =>
-  (await asks.rawQueryAll<{ user_id: string }>(
+export const notInFor = async (shift: OneShift, tx?: Tx): Promise<string[]> =>
+  (await ask<{ user_id: string }>(
     `SELECT user_id FROM shift_not_in
      WHERE LOWER(watch) = LOWER($1) AND shift_date = $2::date AND shift_type = $3
      ORDER BY id`,
-    watch, shift_date, shift_type,
+    shift, tx,
   )).map((r) => r.user_id);
