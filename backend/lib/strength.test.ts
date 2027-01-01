@@ -38,7 +38,7 @@ describe("riding strength", () => {
     const r = run({ adjustments: [adj({ type: "h4h", covering_user_id: "x", covering_name: "X" })] });
     expect(r.available).toBe(4);
     expect(r.away[0].why).toBe("H4H");
-    expect(r.covers).toEqual([{ id: "x", name: "X", why: "H4H cover" }]);
+    expect(r.covers).toEqual([{ id: "x", name: "X", why: "H4H cover", inFor: "A" }]);
   });
 
   it("says who's in for somebody, when the booking does", () => {
@@ -65,8 +65,8 @@ describe("riding strength", () => {
       expect(run({ adjustments: [orange] }).available).toBe(5);
       expect(run({ adjustments: [orange, toil] })).toMatchObject({ total: 4, available: 4, away: [], covers: [] });
       expect(run({ adjustments: [toil, orange] })).toMatchObject({ available: 4, covers: [] });
-      expect(run({ adjustments: [orange, toil] }).notComing).toEqual([{ id: "y", name: "Y" }]);
-      expect(run({ adjustments: [orange, { ...toil, covering_name: "Z" }] }).notComing).toEqual([{ id: "y", name: "Y", cover: "Z" }]);
+      expect(run({ adjustments: [orange, toil] }).notComing).toEqual([{ id: "y", name: "Y", why: "TOIL" }]);
+      expect(run({ adjustments: [orange, { ...toil, covering_name: "Z" }] }).notComing).toEqual([{ id: "y", name: "Y", why: "TOIL", cover: "Z" }]);
       expect(run({ adjustments: [adj({ type: "toil" })] }).notComing).toEqual([]);
       // The night's another shift.
       expect(run({ adjustments: [{ ...orange, day_night: "Night" }, toil], dayNight: "Night" }).available).toBe(5);
@@ -74,7 +74,7 @@ describe("riding strength", () => {
 
     it("whoever covers that TOIL is coming instead", () => {
       const covered = { ...toil, covering_user_id: "z", covering_name: "Z" };
-      expect(run({ adjustments: [orange, covered] }).covers).toEqual([{ id: "z", name: "Z", why: "TOIL cover" }]);
+      expect(run({ adjustments: [orange, covered] }).covers).toEqual([{ id: "z", name: "Z", why: "TOIL cover", inFor: "Y" }]);
     });
 
     it("their own watch's count isn't touched, or its cover's", () => {
@@ -90,6 +90,24 @@ describe("riding strength", () => {
       const h4h = adj({ type: "h4h", covering_user_id: "y", covering_name: "Y" });
       expect(run({ adjustments: [h4h] }).available).toBe(4);
       expect(run({ adjustments: [h4h, toil] })).toMatchObject({ available: 3, covers: [], away: [{ id: "a", why: "H4H" }] });
+    });
+  });
+
+  describe("marked as not in at roll call", () => {
+    it("is off the count, unless something booked says why already", () => {
+      const r = run({ notInIds: new Set(["a", "b"]), adjustments: [adj({ type: "flexi" })] });
+      expect(r.away.map((x) => `${x.id}:${x.why}`)).toEqual(["a:Flexi", "b:Not in"]);
+      expect(r.available).toBe(2);
+    });
+    it("comes before being detached: they never got to either", () => {
+      expect(run({ notInIds: new Set(["a"]), detachedIds: new Set(["a"]) }).away).toEqual([{ id: "a", name: "A", why: "Not in" }]);
+    });
+    it("somebody coming in from another watch who didn't isn't cover", () => {
+      const h4h = adj({ type: "h4h", covering_user_id: "x", covering_name: "X" });
+      const r = run({ adjustments: [h4h], notInIds: new Set(["x"]) });
+      expect(r).toMatchObject({ available: 3, covers: [], notComing: [{ id: "x", name: "X", why: "Not in" }] });
+      // Nobody who was never coming is listed.
+      expect(run({ notInIds: new Set(["zz"]) })).toMatchObject({ available: 4, notComing: [] });
     });
   });
 

@@ -10,6 +10,7 @@ describe("whatHappened", () => {
     ["add_crewing", "shift_crewing", "Put on the crewing board"],
     ["remove_crewing", "shift_crewing", "Taken off the crewing board"],
     ["detach_crewing", "shift_crewing", "Detached to another station"],
+    ["change_crewing", "shift_crewing", "Changed the crewing board"],
     ["delete_task", "task", "Deleted a task"],
     ["create_shift_adjustment", "shift_adjustment", "Added a booking"],
     ["update_profile", "profile", "Changed a profile"],
@@ -38,6 +39,17 @@ describe("aboutWhat", () => {
     const details = { user_id: "u2", external_name: null, to_station: "Maryhill", came_off: "b10p1", shift_type: "1st Day", shift_date: "2026-12-23", watch: "Blue" };
     expect(aboutWhat({ action: "detach_crewing", entity_type: "shift_crewing", details }, nameOf)).toBe("Amy Reid, to Maryhill, 1st Day, 23 Dec 2026, Blue Watch");
     expect(aboutWhat({ action: "remove_crewing", entity_type: "shift_crewing", details: { user_id: "u2", appliance: "detached", to_station: null } }, nameOf)).toBe("Amy Reid, detached");
+  });
+  it("a change made from the roll call sheet, by what it did", () => {
+    const about = (details: object) => aboutWhat({ action: "change_crewing", entity_type: "shift_crewing", details: { shift_type: "2nd Day", ...details } }, nameOf);
+    expect(about({ user_id: "u2", to: "BA1 on B10P1", on_canteen: [], not_in: [] })).toBe("Amy Reid, to BA1 on B10P1, 2nd Day");
+    expect(about({ user_id: "u2", from: "BA1 on B10P1", to: "Maryhill" })).toBe("Amy Reid, to Maryhill, 2nd Day");
+    expect(about({ user_id: "u2", from: "BA1 on B10P1" })).toBe("Amy Reid, off BA1 on B10P1, 2nd Day");
+    expect(about({ external_name: "Kit Moss", to: "Driver on B10P1" })).toBe("Kit Moss, to Driver on B10P1, 2nd Day");
+    expect(about({ moves: [{ who: "u1", to: "OIC on B10P1" }, { who: "u2", to: "BA1 on B10P1" }] })).toBe("2 people, 2nd Day");
+    expect(about({ moves: [], on_canteen: ["u1", "u2"], off_canteen: ["u3"] })).toBe("Evan Shaw and Amy Reid on canteen, 2nd Day");
+    expect(about({ moves: [], not_in: ["u1"] })).toBe("Evan Shaw not in, 2nd Day");
+    expect(about({ moves: [], in_after_all: ["u1"] })).toBe("Evan Shaw in after all, 2nd Day");
   });
   it("a role change, on the account it was about", () => {
     expect(aboutWhat({ action: "change_role", entity_type: "user", entity_id: "u2", details: { old_role: "FF", new_role: "CC" } }, nameOf)).toBe("Amy Reid, FF to CC");
@@ -72,6 +84,10 @@ describe("details", () => {
       { name: "BA", value: "Yes" },
       { name: "Covering user id", value: "u9" },
     ]);
+  });
+  it("a whole crew, one person at a time", () => {
+    expect(everything({ moves: [{ who: "u1", to: "OIC on B10P1" }, { who: "u2", from: "BA1 on B10P1", to: "BA1 on B10P2" }] }, nameOf))
+      .toEqual([{ name: "Moves", value: "Evan Shaw, to OIC on B10P1; Amy Reid, from BA1 on B10P1, to BA1 on B10P2" }]);
   });
   it("TOIL hours in hours and minutes", () => {
     expect(everything({ hours: "4.33", type: "spent" }, nameOf)).toEqual([{ name: "Hours", value: "4 hours 20 minutes" }, { name: "Type", value: "spent" }]);

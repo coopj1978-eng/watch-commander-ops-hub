@@ -5,7 +5,7 @@ import { absenceViewer, seesEveryWatch } from "../lib/absenceAccess";
 import { addDaysIso, watchShiftOn } from "../lib/shiftRota";
 import { RIDE_BOTH, RIDE_ONE, ridersOf, shiftStrength, type AwayWhy, type CoverWhy } from "../lib/strength";
 import { describeShort, seatCheck } from "../lib/ridingSeats";
-import { loadStrengthData } from "../lib/strengthData";
+import { idsOn, loadStrengthData } from "../lib/strengthData";
 
 interface StrengthRequest {
   watch: Query<string>;
@@ -66,7 +66,7 @@ export const strength = api<StrengthRequest, StrengthResponse>(
     const viewer = await absenceViewer();
     const ownWatch = seesEveryWatch(viewer) || (!!viewer.watch && viewer.watch.toLowerCase() === req.watch.toLowerCase());
 
-    const { roster, absences, adjustments, detached, quals } = await loadStrengthData(req.watch, req.start_date, req.end_date);
+    const { roster, absences, adjustments, detached, notIn, quals } = await loadStrengthData(req.watch, req.start_date, req.end_date);
 
     const shifts: ShiftStrength[] = [];
     for (let date = req.start_date; date <= req.end_date; date = addDaysIso(date, 1)) {
@@ -79,7 +79,8 @@ export const strength = api<StrengthRequest, StrengthResponse>(
         roster,
         absences,
         adjustments,
-        detachedIds: new Set(detached.filter((d) => d.date === date && d.shift_type === label).map((d) => d.user_id)),
+        detachedIds: idsOn(detached, date, label),
+        notInIds: idsOn(notIn, date, label),
       });
       const riders = ridersOf(r, roster, quals);
       const seats = seatCheck(riders.quals);

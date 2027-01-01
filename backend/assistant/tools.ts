@@ -9,7 +9,7 @@ import { rotaFor } from "../lib/shiftRequests";
 import { shiftTimes } from "../lib/shiftHours";
 import { slotAt, watchForSlot } from "../lib/shiftRota";
 import { RIDE_BOTH, RIDE_ONE, shiftStrength } from "../lib/strength";
-import { loadStrengthData } from "../lib/strengthData";
+import { idsOn, loadStrengthData } from "../lib/strengthData";
 import { hoursWords, toMinutes } from "../lib/hoursMinutes";
 import { toilAvailable } from "../lib/toilData";
 import {
@@ -704,7 +704,8 @@ async function proposeToil(input: Record<string, unknown>, ctx: ToolContext): Pr
       user_id: person.id, user_name: person.name, type: "toil", start: date, end: date, day_night: dayNight, watch_unit: theirWatch,
       covering_watch: otherWatch?.watch ?? null, covering_user_id: cover?.id ?? null, covering_name: (p.payload.covering_name as string | undefined) ?? null,
     }],
-    detachedIds: new Set(data.detached.filter((d) => d.date === date && d.shift_type === rotaFor(watch, date).label).map((d) => d.user_id)),
+    detachedIds: idsOn(data.detached, date, rotaFor(watch, date).label),
+    notInIds: idsOn(data.notIn, date, rotaFor(watch, date).label),
   });
   const left = (toMinutes(available) - toMinutes(hours)) / 60;
   return saveProposal(ctx, p,

@@ -1538,6 +1538,10 @@
     min-height: calc(var(--spacing) * 64);
   }
 
+  .min-h-72 {
+    min-height: calc(var(--spacing) * 72);
+  }
+
   .min-h-\[3\.25rem\] {
     min-height: 3.25rem;
   }
@@ -2028,6 +2032,10 @@
 
   .flex-\[1_1_7rem\] {
     flex: 7rem;
+  }
+
+  .flex-\[1_1_9rem\] {
+    flex: 9rem;
   }
 
   .flex-\[1_1_10rem\] {

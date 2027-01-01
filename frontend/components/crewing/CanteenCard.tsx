@@ -5,7 +5,7 @@ import { ChefHat, Plus, X } from "lucide-react";
 import backend from "@/lib/backend";
 import type { crewing } from "@/client";
 import { didntLoad } from "@/lib/loads";
-import { CREW_SHEET_KEY } from "@/lib/useCrewSheet";
+import { refreshCrew } from "@/lib/useCrewSheet";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { DidntLoad } from "@/components/DidntLoad";
@@ -43,11 +43,7 @@ export function useCanteen(watch: string, shiftDate: string, shiftType: ShiftTyp
     queryFn: () => backend.crewing.canteenRota({ watch }),
     enabled: !!watch,
   });
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: key });
-    qc.invalidateQueries({ queryKey: ["canteen-rota", watch] });
-    qc.invalidateQueries({ queryKey: [CREW_SHEET_KEY] });
-  };
+  const refresh = () => refreshCrew(qc);
   const add = useMutation({
     mutationFn: (userId: string) => backend.crewing.addCanteen({ watch, shift_date: shiftDate, shift_type: shiftType, user_id: userId }),
     onSuccess: refresh,

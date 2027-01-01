@@ -1,26 +1,58 @@
 import db from "../db";
-import type { CrewingEntry, ShiftType } from "./types";
+import type { Tx } from "../lib/detach";
+import type { CanteenDuty, CrewingEntry, ShiftType } from "./types";
+
+/** One shift of a watch's. */
+export interface OneShift {
+  watch: string;
+  /** YYYY-MM-DD, the day it starts. */
+  shift_date: string;
+  shift_type: ShiftType;
+}
+
+/** What asks: the database, or a change that's being saved. */
+type Asks = Pick<Tx, "rawQueryAll">;
 
 /** A person on the crewing board, as every request gives them back: "…FROM shift_crewing sc" with their name and role. */
 export const ENTRY_SQL = `SELECT
          sc.id, sc.watch, sc.shift_date::text, sc.shift_type, sc.appliance,
          sc.user_id, u.name AS user_name, u.role AS user_system_role, u.rank AS user_rank,
-         sc.external_name, sc.crew_role, sc.is_change_of_shift, sc.to_station, sc.notes, sc.created_at::text
+         sc.external_name, sc.crew_role, sc.seat, sc.is_change_of_shift, sc.to_station, sc.notes, sc.created_at::text
        FROM shift_crewing sc
        LEFT JOIN users u ON sc.user_id = u.id`;
 
-/** The pumps in turn, each from the officer in charge down. A copied crew all have the one time, so it goes on to the order they were put in. */
-export const ENTRY_ORDER = `ORDER BY sc.appliance,
+/** One shift's board: the pumps in turn, each from the officer in charge down. */
+export const boardFor = ({ watch, shift_date, shift_type }: OneShift, asks: Asks = db) =>
+  asks.rawQueryAll<CrewingEntry>(
+    `${ENTRY_SQL}
+     WHERE LOWER(sc.watch) = LOWER($1) AND sc.shift_date = $2::date AND sc.shift_type = $3
+     ORDER BY sc.appliance,
          CASE sc.crew_role
            WHEN 'oic'    THEN 1 WHEN 'driver' THEN 2 WHEN 'ba'     THEN 3
            WHEN 'baeco'  THEN 4 WHEN 'ff'     THEN 5 ELSE 6
-         END, sc.created_at, sc.id`;
-
-/** One shift's board. */
-export const boardFor = (watch: string, date: string, shift: ShiftType) =>
-  db.rawQueryAll<CrewingEntry>(
-    `${ENTRY_SQL}
-     WHERE LOWER(sc.watch) = LOWER($1) AND sc.shift_date = $2::date AND sc.shift_type = $3
-     ${ENTRY_ORDER}`,
-    watch, date, shift,
+         END, sc.seat NULLS LAST, sc.created_at, sc.id`,
+    watch, shift_date, shift_type,
   );
+
+export const DUTY_SQL = `SELECT cd.id, cd.watch, cd.shift_date::text AS shift_date, cd.shift_type, cd.user_id,
+         u.name AS user_name, cd.created_at::text AS created_at
+  FROM canteen_duties cd
+  LEFT JOIN users u ON u.id = cd.user_id`;
+
+/** Who's on canteen for one shift, in the order they were picked. */
+export const canteenFor = ({ watch, shift_date, shift_type }: OneShift, asks: Asks = db) =>
+  asks.rawQueryAll<CanteenDuty>(
+    `${DUTY_SQL}
+     WHERE LOWER(cd.watch) = LOWER($1) AND cd.shift_date = $2::date AND cd.shift_type = $3
+     ORDER BY cd.created_at, cd.id`,
+    watch, shift_date, shift_type,
+  );
+
+/** Who's been marked as not in for one shift. */
+export const notInFor = async ({ watch, shift_date, shift_type }: OneShift, asks: Asks = db): Promise<string[]> =>
+  (await asks.rawQueryAll<{ user_id: string }>(
+    `SELECT user_id FROM shift_not_in
+     WHERE LOWER(watch) = LOWER($1) AND shift_date = $2::date AND shift_type = $3
+     ORDER BY id`,
+    watch, shift_date, shift_type,
+  )).map((r) => r.user_id);

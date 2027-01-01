@@ -6,31 +6,36 @@ import { useAuth } from "@/App";
 import backend from "@/lib/backend";
 import type { crewing, handover, task } from "@/client";
 import { DidntLoad } from "@/components/DidntLoad";
+import { LogSickDialog } from "@/components/LogSickDialog";
 import { ShiftHero } from "@/components/ShiftHero";
 import { CardLink, TickBox, cardPage } from "@/components/TaskCard";
 import { Lines, NoteBody, saysHowMany } from "@/components/handover/NoteBody";
 import { refreshHandovers, shiftWords } from "@/components/handover/HandoverDialog";
-import { CrewSheet, SHEET_FOOT } from "@/components/home/CrewSheet";
+import { CrewPanel, type CrewStep } from "@/components/home/CrewPanels";
+import { CrewSheet, SHEET_FOOT, type SheetChange } from "@/components/home/CrewSheet";
 import { useMyShifts } from "@/components/home/MyNextShifts";
+import { Body, Choice, Choices, LINE, PRESS, ROOM, Top } from "@/components/home/PanelParts";
 import { ShiftWeatherChip } from "@/components/home/ShiftWeather";
 import { LineLinkText } from "@/components/tasks/LineEditInput";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
+import { copyLast, fillCrew, howFilled, onDay } from "@/lib/crewPicks";
 import { keepSheet, keptSheet } from "@/lib/keptSheet";
 import { didntLoad } from "@/lib/loads";
 import { MANAGER_ACTIONS, useCanOpen } from "@/lib/navigation";
 import { useIsCrewCommander, useUserRole } from "@/lib/rbac";
 import {
-  boardLink, checkRows, dayLists, dayWords, emptyBoard, leftOn, notesForShift, offList, outOnBoard, sheetShifts, whyWords, type CheckRow, type SheetShift, type Timed,
+  boardLink, checkRows, dayLists, dayWords, leftOn, notesForShift, offList, outOnBoard, sheetShifts, whyWords, type CheckRow, type SheetShift, type Timed,
 } from "@/lib/rollCall";
 import { carriedOver, jobPlace } from "@/lib/shiftPlan";
 import { sameWatch, shiftWhen } from "@/lib/shiftStrip";
 import { shortName } from "@/lib/shiftToday";
 import { taskLinks } from "@/lib/taskLinks";
 import { canTickTask, tickTime, useIsPhone } from "@/lib/taskUi";
+import { useCrewChange, type CrewChanging } from "@/lib/useCrewChange";
 import { useCrewSheet } from "@/lib/useCrewSheet";
 import { useHandoverNews } from "@/lib/useHandoverNews";
 import { useKept } from "@/lib/useKept";
@@ -42,9 +47,9 @@ import { cn } from "@/lib/utils";
 type ShiftTask = task.ShiftTask;
 
 // A WC's and CC's Home on a phone (John, 31 Dec 2026), in the order a shift
-// starts: the crew sheet to read out at roll call, one press to the pages they
-// use most, the day's jobs and calendar, then the crew's checks and the
-// office's to work through and tick. Everything is ticked from here. Below it
+// starts: the crew sheet to set up and read out at roll call, one press to the
+// pages they use most, the day's jobs and calendar, then the crew's checks and
+// the office's to work through and tick. Everything is done from here. Below it
 // the rest of Home is as it was, and a wider screen keeps the shift panel.
 
 /** The top of a WC's and CC's Home. */
@@ -63,18 +68,22 @@ export function HomeTop() {
 }
 
 const FOLDED = "crew-sheet-folded";
+/** Somebody's pressed a name on this phone, so they know they can. */
+const PRESSED = "crew-sheet-pressed";
 /** The last answer is from a while back: the signal's gone, or the phone was in a pocket. */
 const OLD_AFTER = 3 * 60_000;
 
 type Panel =
   | { kind: "off" | "add" | "handover" | "mine" | "jobs" }
   | { kind: "finished"; list: "crew" | "office" }
-  | { kind: "card"; id: number };
+  | { kind: "card"; id: number }
+  /** Something on the crew sheet, as the sheet was when it was pressed. */
+  | { kind: "crew"; opened: number; first: CrewStep; shift: SheetShift; sheet: crewing.CrewSheet };
 
 function RollCall({ shifts, now }: { shifts: SheetShift[]; now: Date }) {
   const { user } = useAuth();
   const canOpen = useCanOpen();
-  const { dismiss } = useToast();
+  const { dismiss, toast } = useToast();
   /** This shift's sheet (0) or the one after it. */
   const [which, setWhich] = useState<0 | 1>(0);
   const shift = shifts[which] ?? shifts[0];
@@ -103,13 +112,42 @@ function RollCall({ shifts, now }: { shifts: SheetShift[]; now: Date }) {
   /** A finished card's list closes itself, unless something else has been opened while it was being saved. */
   const finished = (id: number) => setPanel((now) => (now?.kind === "card" && now.id === id ? null : now));
 
+  const board = canOpen("/handover");
+  const crew = useCrewChange(!!panel);
+  const opened = useRef(0);
+  const [pressed, setPressed] = useState(() => !!localStorage.getItem(PRESSED));
+  const [sick, setSick] = useState<{ id: string; name: string } | null>(null);
+  const sickPerson = useKept(sick);
+  const openCrew = (first: CrewStep) => {
+    if (!sheetQ.data) return;
+    if (first.at === "person" && !pressed) { localStorage.setItem(PRESSED, "yes"); setPressed(true); }
+    open({ kind: "crew", opened: ++opened.current, first, shift, sheet: sheetQ.data });
+  };
+  const filling = (["fill", "copy"] as const).find((how) => crew.saving.includes(`${how} ${shift.key}`));
+  const change: SheetChange | undefined = !board || !sheetQ.data?.picks ? undefined : {
+    open: openCrew,
+    filling,
+    hint: !pressed,
+    whole: (how) => {
+      if (filling) return;
+      const was = sheetQ.data;
+      const seats = how === "fill" ? fillCrew(was) : copyLast(was);
+      if (!seats) {
+        return void toast({ variant: "info", title: "Nobody could be placed", description: "Nobody who's in has the skills for a seat. Use the crewing board to do it by hand." });
+      }
+      void crew.save(shift, `${how} ${shift.key}`, seats, ({ undo, sheet: now }) => {
+        const { said, also } = howFilled(now);
+        return { undo, ...(how === "fill" ? { said, also } : { said: `Copied from ${onDay(was.picks!.last!.date, shift.date)}`, also: [said, also].filter(Boolean).join(". ") }) };
+      });
+    },
+  };
+
   const day = useDay(shift, now);
   const turn = (to: 0 | 1) => {
     setWhich(to);
     setFolded(to === 0 && localStorage.getItem(FOLDED) === shifts[0].key);
     window.scrollTo({ top: 0 });
   };
-  const board = canOpen("/handover");
 
   return (
     <div className="flex flex-col">
@@ -121,10 +159,11 @@ function RollCall({ shifts, now }: { shifts: SheetShift[]; now: Date }) {
         folded={folded}
         onFold={fold}
         onOff={sheetQ.data ? () => open({ kind: "off" }) : undefined}
+        change={change}
         readOnly={!board}
         foot={(
           <>
-            {board && !(sheet && emptyBoard(sheet)) && <Link to={boardLink(shift)} className={SHEET_FOOT}>{sheet ? "Change the crew" : "Crewing board"}</Link>}
+            {board && <Link to={boardLink(shift)} className={SHEET_FOOT}>Crewing board</Link>}
             {shifts.length > 1 && (
               <button type="button" onClick={() => turn(which === 0 ? 1 : 0)} className={SHEET_FOOT}>
                 {shiftWhen(shifts[0], now) === "ahead" ? (which === 0 ? "Shift after" : "Shift before") : which === 0 ? "Next shift" : "This shift"}
@@ -140,7 +179,20 @@ function RollCall({ shifts, now }: { shifts: SheetShift[]; now: Date }) {
 
       <QuickLinks />
       <DaySections shift={shift} now={now} ahead={ahead} day={day} open={open} />
-      <DayPanel panel={panel} close={() => setPanel(null)} open={setPanel} finished={finished} shift={shift} now={now} thisShift={which === 0} day={day} sheet={sheetQ.data} />
+      <DayPanel
+        panel={panel} close={() => setPanel(null)} open={setPanel} finished={finished} shift={shift} now={now} thisShift={which === 0} day={day}
+        sheet={sheetQ.data} onMarked={change && ((who) => openCrew({ at: "out", who }))}
+      >
+        {(shown) => (
+          <CrewPanel
+            key={shown.opened} first={shown.first} sheet={shown.sheet} shift={shown.shift} crew={crew} open={panel === shown}
+            // Not one that's been opened since.
+            close={() => setPanel((now) => (now?.kind === "crew" && now.opened === shown.opened ? null : now))}
+            onSick={(who) => { setPanel(null); setSick(who); }}
+          />
+        )}
+      </DayPanel>
+      <LogSickDialog open={!!sick} onOpenChange={(to) => { if (!to) setSick(null); }} person={sickPerson} />
     </div>
   );
 }
@@ -249,7 +301,6 @@ function QuickLinks() {
 
 const LABEL = "w-[5.25rem] shrink-0 text-sm text-muted-foreground";
 const ROW = "flex min-h-12 w-full items-center gap-2 px-4 py-1.5 text-left leading-snug";
-const PRESS = "outline-none transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 const SMALL = "block text-[13px] text-muted-foreground";
 
 const Heading = ({ children, more }: { children: ReactNode; more?: ReactNode }) => (
@@ -417,11 +468,7 @@ function CheckSection({ title, rows, list, open, children }: { title: string; ro
 
 // ── What opens over the page ────────────────────────────────────────────────
 
-const LINE = "flex min-h-[46px] items-center gap-3 py-1.5 text-left leading-snug";
-/** Room round the words for the press and the keyboard's outline, without moving them. */
-const ROOM = "-mx-2 w-[calc(100%+1rem)] rounded-lg px-2";
-
-function DayPanel({ panel, close, open, finished, shift, now, thisShift, day, sheet }: {
+function DayPanel({ panel, close, open, finished, shift, now, thisShift, day, sheet, onMarked, children }: {
   panel: Panel | null;
   close: () => void;
   open: (p: Panel) => void;
@@ -431,6 +478,10 @@ function DayPanel({ panel, close, open, finished, shift, now, thisShift, day, sh
   thisShift: boolean;
   day: Day;
   sheet?: crewing.CrewSheet;
+  /** Somebody who was only marked as not in, pressed on the list of who's off. */
+  onMarked?: (who: crewing.SheetPerson) => void;
+  /** What opens when the crew sheet's pressed. */
+  children: (shown: Extract<Panel, { kind: "crew" }>) => ReactNode;
 }) {
   const shown = useKept(panel);
   const card = shown?.kind === "card" ? day.cards.find((t) => t.id === shown.id) ?? null : null;
@@ -438,8 +489,10 @@ function DayPanel({ panel, close, open, finished, shift, now, thisShift, day, sh
   const keptCard = useKept(card);
   return (
     <Dialog open={!!panel} onOpenChange={(to) => { if (!to) close(); }}>
+      {/* web-design-ok: each panel brings its own title (Top, in PanelParts) */}
       <DialogContent pinned className="sm:max-w-md">
-        {shown?.kind === "off" && sheet && <OffPanel sheet={sheet} />}
+        {shown?.kind === "crew" && children(shown)}
+        {shown?.kind === "off" && sheet && <OffPanel sheet={sheet} onMarked={onMarked} />}
         {shown?.kind === "add" && <AddPanel shift={shift} thisShift={thisShift} />}
         {shown?.kind === "handover" && <HandoverPanel watch={shift.watch} notes={day.notes} standing={day.standing} unread={day.unread} />}
         {shown?.kind === "mine" && <MinePanel day={day} openCard={(id) => open({ kind: "card", id })} />}
@@ -453,30 +506,22 @@ function DayPanel({ panel, close, open, finished, shift, now, thisShift, day, sh
   );
 }
 
-const Top = ({ title, children }: { title: string; children?: ReactNode }) => (
-  <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription className={children ? undefined : "sr-only"}>{children ?? title}</DialogDescription></DialogHeader>
-);
-const Body = ({ children, className }: { children: ReactNode; className?: string }) => <DialogBody className={cn("space-y-0 py-1.5", className)}>{children}</DialogBody>;
-
-/** Something to choose, with a line under it. */
-const Choice = ({ to, icon, name, about }: { to?: string; icon?: ReactNode; name: string; about?: string }) => {
-  const inner = <>{icon}<span className="min-w-0 flex-1"><span className="block text-[1.0625rem] font-semibold [overflow-wrap:anywhere]">{name}</span>{about && <span className="block text-sm text-muted-foreground">{about}</span>}</span></>;
-  const look = "flex min-h-14 w-full items-center gap-3.5 rounded-lg py-2 leading-snug";
-  return <li>{to ? <Link to={to} className={cn(look, PRESS)}>{inner}<ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" /></Link> : <div className={look}>{inner}</div>}</li>;
-};
-
-function OffPanel({ sheet }: { sheet: crewing.CrewSheet }) {
+function OffPanel({ sheet, onMarked }: { sheet: crewing.CrewSheet; onMarked?: (who: crewing.SheetPerson) => void }) {
   const why = new Map(sheet.why.map((w) => [w.id, w]));
   const down = new Map(outOnBoard(sheet).map((o) => [o.id ?? o.name, `Still down for ${o.label} on ${o.pump.toUpperCase()}`]));
   return (
     <>
       <Top title="Off this shift">Only WCs and CCs see why</Top>
       <Body>
-        <ul className="divide-y divide-border">
-          {offList(sheet).map((p) => (
-            <Choice key={p.id ?? p.name} to={p.id && `/people/${encodeURIComponent(p.id)}`} name={p.name} about={[whyWords(why.get(p.id ?? "")), down.get(p.id ?? p.name)].filter(Boolean).join(". ")} />
-          ))}
-        </ul>
+        <Choices>
+          {offList(sheet).map((p) => {
+            const reason = why.get(p.id ?? "");
+            const about = [whyWords(reason), down.get(p.id ?? p.name)].filter(Boolean).join(". ");
+            // Marked from the sheet, so it's put right there. Everyone else is booked off, on their own page.
+            const marked = onMarked && reason?.why === "Not in";
+            return <Choice key={p.id ?? p.name} name={p.name} about={about} {...(marked ? { onClick: () => onMarked(p), more: true } : { to: p.id && `/people/${encodeURIComponent(p.id)}` })} />;
+          })}
+        </Choices>
       </Body>
     </>
   );
@@ -498,11 +543,11 @@ function AddPanel({ shift, thisShift }: { shift: SheetShift; thisShift: boolean 
     <>
       <Top title="Add" />
       <Body>
-        <ul className="divide-y divide-border">
+        <Choices>
           {add.map(({ name, hint, to, Icon, tint }) => (
             <Choice key={name} to={to} name={name} about={hint} icon={<span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", tint)}><Icon aria-hidden className="h-5 w-5" /></span>} />
           ))}
-        </ul>
+        </Choices>
       </Body>
     </>
   );

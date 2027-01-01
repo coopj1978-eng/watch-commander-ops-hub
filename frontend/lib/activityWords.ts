@@ -67,6 +67,7 @@ const WORDS: Record<string, string> = {
   remove_crewing: "Taken off the crewing board",
   detach_crewing: "Detached to another station",
   copy_previous_crewing: "Copied the last shift's crewing",
+  change_crewing: "Changed the crewing board",
   remove_detachment: "Took someone off the detachment rota",
   // J4 and kit
   complete_j4_check: "Finished a J4 check",
@@ -168,10 +169,17 @@ export function aboutWhat(log: { action: string; entity_type: string; entity_id?
     case "api": return [text(d.key_name), METHOD[String(d.method)] ?? text(d.method), text(d.path)].filter(Boolean).join(" ");
     case "shift_crewing": {
       const seat = text(d.appliance);
-      const station = text(d.to_station);
+      const to = text(d.to_station) ?? text(d.to);
+      const named = (ids: unknown, what: string) => {
+        const people = Array.isArray(ids) ? ids.flatMap((id) => nameOf(String(id)) ?? []) : [];
+        return people.length ? `${people.join(" and ")} ${what}` : null;
+      };
       parts.push(
         person ?? text(d.external_name),
-        station ? `to ${station}` : seat && (/^b\d/i.test(seat) ? seat.toUpperCase() : words(seat)),
+        Array.isArray(d.moves) && d.moves.length ? `${d.moves.length} people` : null,
+        to ? `to ${to}` : d.from ? `off ${d.from}` : seat && (/^b\d/i.test(seat) ? seat.toUpperCase() : words(seat)),
+        named(d.on_canteen, "on canteen") ?? named(d.off_canteen, "off canteen"),
+        named(d.not_in, "not in") ?? named(d.in_after_all, "in after all"),
         text(d.shift_type), day && ukDate(day), text(d.watch) && `${d.watch} Watch`,
       );
       break;
@@ -222,8 +230,8 @@ function say(v: unknown, nameOf: (id: string) => string | undefined): string {
     if (/^\d{4}-\d\d-\d\d$/.test(v)) return ukDate(v);
     return STATUS[v] ?? nameOf(v) ?? v;
   }
-  if (Array.isArray(v)) return v.map((x) => say(x, nameOf)).join(", ");
-  if (v && typeof v === "object") return Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")} ${say(x, nameOf)}`).join(", ");
+  if (Array.isArray(v)) return v.map((x) => say(x, nameOf)).join(v.some((x) => x && typeof x === "object") ? "; " : ", ");
+  if (v && typeof v === "object") return Object.entries(v).map(([k, x]) => (k === "who" ? say(x, nameOf) : `${k.replace(/_/g, " ")} ${say(x, nameOf)}`)).join(", ");
   return String(v);
 }
 

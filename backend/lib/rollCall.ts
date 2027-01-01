@@ -2,8 +2,8 @@
 // who's detached and who's off, as a WC or CC reads it out (John, Dec 2026).
 //
 // Everyone on the watch is on it once, so nobody's forgotten. Somebody who was
-// given a seat and then went sick, or was booked off, stays on that seat and is
-// marked: it's the seat that needs sorting.
+// given a seat and then went sick, was booked off or didn't turn up stays on
+// that seat and is marked: it's the seat that needs sorting.
 //
 // Why somebody's off is kept apart from the names (`why`). The sheet is read
 // out, and left lying about, so it only says who.
@@ -19,10 +19,14 @@ export interface SheetPerson {
   from?: string;
   /** They're down for this, but they aren't in. */
   out?: boolean;
+  /** Who they're covering, until they've been given a seat. */
+  in_for?: string;
 }
 
 export interface SheetSeat {
   role: SeatRole;
+  /** Which seat of that role: 2 for BA2, 1 for the rest. */
+  n: number;
   label: string;
   required: boolean;
   who?: SheetPerson;
@@ -73,6 +77,7 @@ export interface RollCall {
 export interface BoardLine {
   appliance: string;
   crew_role: string;
+  seat?: number | null;
   user_id?: string | null;
   user_name?: string | null;
   external_name?: string | null;
@@ -91,7 +96,7 @@ export function rollCall(i: {
   /** Why they aren't in: the watch's own, and anyone from another watch it touches. */
   away: Map<string, Omit<SheetReason, "id">>;
   /** Coming in from another watch, or from outside. */
-  covers: { id?: string; name: string }[];
+  covers: { id?: string; name: string; inFor?: string }[];
   /** The other watch somebody's from, by id. */
   fromWatch: Map<string, string>;
 }): RollCall {
@@ -114,8 +119,8 @@ export function rollCall(i: {
     const { seated, spare } = seatCrew(i.board.filter((e) => e.appliance === pump), SEATS[pump]);
     return {
       pump,
-      seats: SEATS[pump].map(({ role, short, required }, n) => ({
-        role, label: short, required, ...(seated[n] ? { who: onLine(seated[n]) } : {}),
+      seats: SEATS[pump].map(({ role, n, short, required }, i) => ({
+        role, n, label: short, required, ...(seated[i] ? { who: onLine(seated[i]) } : {}),
       })),
       extra: spare.map((e) => ({ ...onLine(e), label: labelOf(pump, e.crew_role) })),
     };
@@ -127,7 +132,8 @@ export function rollCall(i: {
   const placed = new Set(i.board.flatMap((e) => (e.user_id ? [e.user_id] : [])));
   const typed = i.board.flatMap((e) => (!e.user_id && e.external_name ? [e.external_name] : []));
   const coming = i.covers.filter((c) => (c.id ? !own.has(c.id) : true) && !typed.some((n) => same(n, c.name)));
-  const waiting = [...i.watch, ...coming].filter((p) => !p.id || !placed.has(p.id)).map((p) => person(p.id, p.name));
+  const waiting = [...i.watch, ...coming].filter((p) => !p.id || !placed.has(p.id))
+    .map((p): SheetPerson => ({ ...person(p.id, p.name), ...("inFor" in p && p.inFor ? { in_for: p.inFor } : {}) }));
 
   const seats = pumps.flatMap((p) => p.seats);
   const isIn = (s: SheetSeat) => !!s.who && !s.who.out;

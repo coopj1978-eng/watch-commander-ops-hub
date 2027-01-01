@@ -1877,6 +1877,13 @@ export namespace crewing {
         "user_id"?: string
         "external_name"?: string
         "crew_role": CrewRole
+        /**
+         * Which seat of that role: 2 for BA2. Left out, it's the first that's free.
+         */
+        seat?: number
+        /**
+         * Worked out now: anyone who isn't on the watch or booked to ride with it. A page open from before still sends it.
+         */
         "is_change_of_shift"?: boolean
         notes?: string
     }
@@ -1887,6 +1894,10 @@ export namespace crewing {
         watch: string
         "shift_date": string
         "shift_type": ShiftType
+        /**
+         * The page showed nobody on the pumps, so it's stopped if somebody's been put on them since.
+         */
+        "if_empty"?: boolean
     }
 
     export type CrewRole = "oic" | "driver" | "ba" | "baeco" | "ff" | "detached"
@@ -1903,6 +1914,10 @@ export namespace crewing {
         "user_rank"?: string
         "external_name"?: string
         "crew_role": CrewRole
+        /**
+         * Which seat of that role: 2 for BA2, 1 for the rest. None for somebody detached, or second in a seat for one.
+         */
+        seat?: number
         "is_change_of_shift": boolean
         /**
          * Where somebody detached has gone.
@@ -1951,6 +1966,10 @@ export namespace crewing {
 
     export interface ListCrewingResponse {
         entries: CrewingEntry[]
+        /**
+         * Marked as not in at roll call. For a WC or CC only.
+         */
+        "not_in"?: string[]
     }
 
     export interface RosterMember {
@@ -2008,7 +2027,7 @@ export namespace crewing {
         total: number
         available: number
         /** No name on leave for a watch that isn't the viewer's own. */
-        away: { name?: string, why: "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "Detached" }[]
+        away: { name?: string, why: "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "Not in" | "Detached" }[]
         covers: { name: string, why: "H4H cover" | "TOIL cover" | "Flexi payback" | "Orange day" | "Overtime" }[]
 
         /**
@@ -2086,10 +2105,14 @@ export namespace crewing {
         from?: string
         /** They're down for this, but they aren't in. */
         out?: boolean
+        /** Who they're covering, until they've been given a seat. */
+        "in_for"?: string
     }
 
     export interface SheetSeat {
         role: "oic" | "driver" | "ba" | "baeco"
+        /** Which seat of that role: 2 for BA2, 1 for the rest. */
+        n: number
         label: string
         required: boolean
         who?: SheetPerson
@@ -2114,7 +2137,7 @@ export namespace crewing {
     export interface SheetReason {
         id: string
         /** Not there when it's leave on a watch that isn't the reader's own. */
-        why?: "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL"
+        why?: "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "Not in"
         /** Who's in for them. */
         cover?: string
     }
@@ -2142,6 +2165,121 @@ export namespace crewing {
         /** The watch's own people, and how many of them are in and not detached. */
         total: number
         available: number
+        /** To fill it in from. Left off the copy a phone keeps. */
+        picks?: SheetPicks
+    }
+
+    /** Somebody who could be given a seat, and what they're qualified for. */
+    export interface Rider {
+        id: string
+        name: string
+        "system_role": string
+        rank?: string
+        ba: boolean
+        "driver_lgv": boolean
+        "driver_erd": boolean
+        oic: boolean
+    }
+
+    /** Somebody's place in line for canteen or a detachment. */
+    export interface Turn {
+        id: string
+        /** YYYY-MM-DD, the last time they did it. */
+        last?: string
+        /** Where they went. */
+        to?: string
+    }
+
+    /** One seat: BA2 is the second "ba", and every other is the only one of its name. */
+    export interface SeatPlace {
+        pump: "b10p1" | "b10p2"
+        role: "oic" | "driver" | "ba" | "baeco"
+        n: number
+    }
+
+    export interface LastSeat extends SeatPlace {
+        id: string
+    }
+
+    /** The watch's own people on the pumps, the last time it had this kind of shift. */
+    export interface LastCrew {
+        date: string
+        seats: LastSeat[]
+    }
+
+    /** What a WC or CC chooses from to fill a shift in. */
+    export interface SheetPicks {
+        /** The watch, and anyone in from another. */
+        riders: Rider[]
+        /** The watch's firefighters, whoever's waited longest first. */
+        canteen: Turn[]
+        detached: Turn[]
+        /** Everywhere the watch has sent somebody, the latest first, as it was typed in. */
+        stations: string[]
+        last?: LastCrew
+    }
+
+    /** Somebody in the hub, or a name typed in for somebody who isn't. */
+    export interface Who {
+        id?: string
+        name?: string
+    }
+
+    /** Who has a seat: as the page showed it, and as it should be. Left out means nobody. */
+    export interface SeatChange extends SeatPlace {
+        was?: Who
+        now?: Who
+    }
+
+    /** At another station for the shift. */
+    export interface Detached {
+        "to_station"?: string
+        reason?: string
+        notes?: string
+    }
+
+    /** Somebody going to another station or, with no `now`, back from it. */
+    export interface DetachedChange {
+        who: Who
+        was?: Detached
+        now?: Detached
+        /**
+         * Only in an undo: the rota had them down that day before this board did, so coming off the board leaves it saying this.
+         */
+        rota?: Detached
+    }
+
+    /** Everyone on canteen, by id. */
+    export interface CanteenChange {
+        was: string[]
+        now: string[]
+    }
+
+    /** Somebody who didn't turn up, or who's in after all. */
+    export interface NotInChange {
+        id: string
+        now: boolean
+    }
+
+    /** A change to one shift's crewing (backend lib/crewChange.ts). */
+    export interface CrewChange {
+        seats?: SeatChange[]
+        /** Going to another station takes them off their seat as well. */
+        detached?: DetachedChange[]
+        canteen?: CanteenChange
+        "not_in"?: NotInChange[]
+    }
+
+    export interface ChangeCrewRequest extends CrewChange {
+        watch: string
+        "shift_date": string
+        "shift_type": ShiftType
+    }
+
+    export interface ChangeCrewResponse {
+        sheet: CrewSheet
+        /** Sent back, it puts everything as it was. Empty when it was like this already. */
+        undo: CrewChange
     }
 
     export class ServiceClient {
@@ -2150,6 +2288,7 @@ export namespace crewing {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.add = this.add.bind(this)
+            this.change = this.change.bind(this)
             this.detach = this.detach.bind(this)
             this.copyPrevious = this.copyPrevious.bind(this)
             this.list = this.list.bind(this)
@@ -2184,6 +2323,16 @@ export namespace crewing {
             })
             const resp = await this.baseClient.callTypedAPI("GET", `/crewing/sheet`, undefined, {query})
             return await resp.json() as CrewSheet
+        }
+
+        /**
+         * POST /crewing/change — anything a WC or CC does to one shift from the sheet, or
+         * moves on the board. It's saved together or not at all: if somebody's in the way
+         * who wasn't on the page, it's refused and says who.
+         */
+        public async change(params: ChangeCrewRequest): Promise<ChangeCrewResponse> {
+            const resp = await this.baseClient.callTypedAPI("POST", `/crewing/change`, JSON.stringify(params))
+            return await resp.json() as ChangeCrewResponse
         }
 
         /** GET /canteen — who's on canteen for one shift */
@@ -2240,7 +2389,7 @@ export namespace crewing {
          * POST /crewing/copy-previous
          * Copies crewing from the most recent previous shift of the same type for this watch.
          * It takes the place of whoever is on the pumps for the target date. Anyone already
-         * detached for it stays detached.
+         * detached for it stays detached, and anyone who's off is left out.
          */
         public async copyPrevious(params: CopyPreviousRequest): Promise<ListCrewingResponse> {
             // Now make the actual call to the API
