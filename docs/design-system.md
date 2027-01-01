@@ -54,6 +54,8 @@ already had. The values are at the top of `index.css`; the `--cal-*` names point
   corner glows); `/50` is for icons only.
 - Colour is for problems: cards have no coloured tops, targets on pace are plain. Deliberate
   palettes (task labels, watches, event types, routine days) are marked `web-design-palette`.
+  The one page that differs is a WC's and CC's Home on a phone: each part of it starts with a pale
+  band in a cool colour of its own (`components/home/bands.ts`).
 
 Contrast (`contrast.cjs`, 23 Dec): every pair passes in both themes. Quiet text 5.0 to 6.1 in
 light and 5.4 to 7.3 in dark; field edges 3.0 to 3.3 and 3.8 to 4.1; red 5.1 or better on its own tint.
@@ -261,6 +263,13 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 1 Jan 2027 — On a phone, each part of the roll call page starts with a pale band in its own colour (John, after
+  using it for a shift: "perhaps a little colour to separate sections"). B10P1 is indigo, B10P2 teal, This shift
+  sky blue, Crew's checks purple and Office grey. The three lists had headings on the page above their cards;
+  now they're on the band, so all five start the same way. A thicker grey line comes before Canteen, which read
+  as one more seat on B10P2. All of the colours are cool and come from the calendar's and the people's, so a gap
+  (amber) and somebody who isn't in (red) are still the only warm things on it. Amber, red and the brand's blue
+  can't be read on a band (4.0 to 4.3 : 1 for amber), so the weather and "Add" sit on white chips.
 - 1 Jan 2027 — The roll call sheet sets the whole shift up, so a WC or CC needn't open the crewing board on a
   phone (John: "before the shift starts the CC/WC will set up the crewing, pick detached and canteen"). On a
   blank sheet "Fill the crew" gives everyone who's in a seat they can do, and "Copy last" puts the watch's own

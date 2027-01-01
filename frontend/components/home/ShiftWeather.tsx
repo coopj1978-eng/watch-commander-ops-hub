@@ -1,4 +1,5 @@
 import { CloudRain, Wind } from "lucide-react";
+import { ON_BAND } from "@/components/home/bands";
 import { cn } from "@/lib/utils";
 import {
   STATION_PLACE, rainChanceBetween, useStationWeather, weatherIcon, weatherLabel, windWarning, type StationWeather,
@@ -105,8 +106,8 @@ export function ShiftWeather({
 }
 
 /**
- * The same, small, beside a heading on the page's own background (the roll call
- * sheet, 31 Dec 2026): how it is now and the chance of rain, or the wind when
+ * The same, small, on the band "This shift" starts with (the roll call sheet,
+ * 31 Dec 2026): how it is now and the chance of rain, or the wind when
  * it matters for aerial work. For a shift to come there's only the rain to say,
  * and nothing at all past the end of the forecast.
  */
@@ -125,7 +126,7 @@ export function ShiftWeatherChip({ start, end, ahead }: { start: Date; end: Date
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={ahead ? `Weather: ${rain}% chance of rain. Show the next five days.` : `Weather: ${temp} degrees, ${weatherLabel(c.weather_code)}${rain === null ? "" : `, ${rain}% chance of rain this shift`}, wind ${mph} miles an hour${wind ? `, ${wind.text}` : ""}. Show the next five days.`}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(ON_BAND, "gap-1.5 text-[13px] text-muted-foreground hover:text-foreground")}
       >
         <Icon className="h-4 w-4 shrink-0" />
         {ahead ? `Rain ${rain}%` : (

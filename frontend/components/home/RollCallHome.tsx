@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, ExternalLink, Link2, ListChecks, MessageSquareText, Plus, SquareArrowOutUpRight, Target, Truck, type LucideIcon } from "lucide-react";
@@ -16,6 +16,7 @@ import { CrewSheet, SHEET_FOOT, type SheetChange } from "@/components/home/CrewS
 import { useMyShifts } from "@/components/home/MyNextShifts";
 import { Body, Choice, Choices, LINE, PRESS, ROOM, Top } from "@/components/home/PanelParts";
 import { ShiftWeatherChip } from "@/components/home/ShiftWeather";
+import { BAND, ON_BAND, type Band } from "@/components/home/bands";
 import { LineLinkText } from "@/components/tasks/LineEditInput";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
@@ -303,13 +304,19 @@ const LABEL = "w-[5.25rem] shrink-0 text-sm text-muted-foreground";
 const ROW = "flex min-h-12 w-full items-center gap-2 px-4 py-1.5 text-left leading-snug";
 const SMALL = "block text-[13px] text-muted-foreground";
 
-const Heading = ({ children, more }: { children: ReactNode; more?: ReactNode }) => (
-  <div className="mt-3.5 flex min-h-11 flex-wrap items-center gap-x-1">
-    <h2 className="mr-auto text-lg font-semibold">{children}</h2>
-    {more}
-  </div>
-);
-const Card = ({ children }: { children: ReactNode }) => <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-card">{children}</ul>;
+/** One part of the page: its name on a band of its own colour, and its lines under it. */
+function Part({ title, band, more, children }: { title: string; band: Band; more?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+      <div className={cn("flex min-h-11 flex-wrap items-center gap-x-2 pl-4 pr-2", BAND[band])}>
+        <h2 id={id} className="py-1 text-base font-semibold">{title}</h2>
+        {more && <div className="ml-auto flex min-h-11 items-center gap-2">{more}</div>}
+      </div>
+      <ul className="divide-y divide-border">{children}</ul>
+    </section>
+  );
+}
 
 /** A line that opens something, with how much is in it on the right. */
 function OpenRow({ label, children, right, onClick, to }: { label: ReactNode; children: ReactNode; right?: ReactNode; onClick?: () => void; to?: string }) {
@@ -398,19 +405,18 @@ function DaySections({ shift, now, ahead, day, open }: { shift: SheetShift; now:
 
   return (
     <>
-      <Heading
+      <Part
+        title={ahead ? dayWords(shift, now) : "This shift"}
+        band="shift"
         more={(
           <>
             <ShiftWeatherChip start={shift.start} end={shift.end} ahead={ahead} />
-            <button type="button" onClick={() => open({ kind: "add" })} className={cn("-mr-1 flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-[15px] font-semibold text-brand", PRESS)}>
+            <button type="button" onClick={() => open({ kind: "add" })} className={cn(ON_BAND, "gap-1 pr-2.5 text-[15px] font-semibold text-brand")}>
               <Plus aria-hidden className="h-[18px] w-[18px]" />Add
             </button>
           </>
         )}
       >
-        {ahead ? dayWords(shift, now) : "This shift"}
-      </Heading>
-      <Card>
         {timed.map((t) => <TimedRow key={t.key} line={t} can={!!t.card && canTick(t.card)} onDone={onDone} onList={(id) => open({ kind: "card", id })} />)}
         {folded > 0 && (
           <li>
@@ -435,7 +441,7 @@ function DaySections({ shift, now, ahead, day, open }: { shift: SheetShift; now:
         {before > 0 && <OpenRow label="Before" to={`/tasks?shift=${shift.key}`}>{before} still to do</OpenRow>}
         {mine && <OpenRow label="Just you" onClick={() => open({ kind: "mine" })}>{mine}</OpenRow>}
         {lists.done.length > 0 && <DoneRow n={lists.done.length} onClick={() => open({ kind: "jobs" })} />}
-      </Card>
+      </Part>
 
       <CheckSection title="Crew's checks" rows={day.crew} open={open} list="crew" />
       <CheckSection title="Office" rows={day.office} open={open} list="office">
@@ -451,18 +457,15 @@ function CheckSection({ title, rows, list, open, children }: { title: string; ro
   const done = rows.length - todo.length;
   if (rows.length === 0 && !children?.length) return null;
   return (
-    <>
-      <Heading>{title}</Heading>
-      <Card>
-        {todo.map((r) => (
-          <OpenRow key={r.card.id} label={r.often} right={hasLines(r.card) ? `${r.left} left` : "To do"} onClick={() => open({ kind: "card", id: r.card.id })}>
-            {r.name}{r.due && <span className={SMALL}>{r.due}</span>}
-          </OpenRow>
-        ))}
-        {children}
-        {done > 0 && <DoneRow n={done} onClick={() => open({ kind: "finished", list })} />}
-      </Card>
-    </>
+    <Part title={title} band={list}>
+      {todo.map((r) => (
+        <OpenRow key={r.card.id} label={r.often} right={hasLines(r.card) ? `${r.left} left` : "To do"} onClick={() => open({ kind: "card", id: r.card.id })}>
+          {r.name}{r.due && <span className={SMALL}>{r.due}</span>}
+        </OpenRow>
+      ))}
+      {children}
+      {done > 0 && <DoneRow n={done} onClick={() => open({ kind: "finished", list })} />}
+    </Part>
   );
 }
 
