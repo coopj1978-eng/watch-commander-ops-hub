@@ -130,7 +130,7 @@ export function ukLocal(date: string, time: string = "00:00"): Date {
   if (!m) throw new Error(`"${time}" isn't a time like 09:00.`);
   const [y, mo, d] = date.split("-").map(Number);
   const guess = Date.UTC(y, mo - 1, d, Number(m[1]), Number(m[2]));
-  if (new Date(Date.UTC(y, mo - 1, d)).getUTCDate() !== d) throw new Error(`"${date}" isn't a real date.`);
+  if (mo < 1 || mo > 12 || new Date(Date.UTC(y, mo - 1, d)).getUTCDate() !== d) throw new Error(`"${date}" isn't a real date.`);
   let at = guess - londonOffsetMinutes(new Date(guess)) * 60_000;
   at = guess - londonOffsetMinutes(new Date(at)) * 60_000;
   return new Date(at);
@@ -163,13 +163,13 @@ function within(date: string, now: Date, years = 2) {
 // the same endpoint the normal form uses, with their own login, so every rule
 // there still applies.
 
-export type ProposalKind = "calendar" | "h4h" | "flexi" | "toil" | "training" | "note" | "form";
+export type ProposalKind = "calendar" | "h4h" | "flexi" | "toil" | "toil_record" | "training" | "note" | "form";
 
 export interface CheckedProposal {
   kind: ProposalKind;
   /** One line, as shown on the card. */
   summary: string;
-  /** The body sent on Confirm (calendar.create, shift_adjustments.createRequest, or .create for TOIL, training.create; a note is saved by the assistant). */
+  /** The body sent on Confirm (calendar.create, shift_adjustments.createRequest, or .create for TOIL, training.create). A note, a form and a TOIL record are carried out by the assistant's own server. */
   payload: Record<string, unknown>;
 }
 
@@ -415,7 +415,7 @@ export function checkNoteProposal(input: Record<string, unknown>): CheckedPropos
 export function outcomeNote(rows: { id: number; summary: string; status: string; result?: string | null }[]): string | null {
   const done = rows.filter((r) => r.status !== "pending");
   if (!done.length) return null;
-  const word: Record<string, string> = { done: "Confirmed and added", skipped: "Skipped by the user", failed: "Confirmed but it failed" };
+  const word: Record<string, string> = { done: "Confirmed and done", skipped: "Skipped by the user", failed: "Confirmed but it failed" };
   return "[What happened to your earlier suggestions]\n" + done
     .map((r) => `- #${r.id} ${r.summary}: ${word[r.status] ?? r.status}${r.result ? ` — ${r.result}` : ""}`)
     .join("\n");

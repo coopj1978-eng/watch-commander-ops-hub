@@ -4,24 +4,29 @@ import { AlertTriangle, BookmarkPlus, CalendarPlus, Check, Clock, FilePen, Gradu
 import backend from "@/lib/backend";
 import type { assistant, shift_adjustments } from "@/client";
 import { useAuth } from "@/App";
-import { didntLoad, useRefusal } from "@/lib/loads";
+import { didntLoad, noAnswer, useRefusal } from "@/lib/loads";
 import { toilAfter } from "@/lib/toil";
 import { DidntLoad } from "@/components/DidntLoad";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
+import type { ToilRecordCard } from "~backend/lib/toilRecord";
 import { FORM_FILE_KEY, FormDetails, FormFileActions, type FormCardPayload } from "./FormCard";
+import { ToilRecordDetails } from "./ToilRecordDetails";
 
 // A card the Station Assistant made: what it would add. Nothing happens until
 // Confirm — then the card's request goes to the same place the normal form
 // sends it, with your own login, so the hub's usual rules and checks apply.
-// Notes and forms are confirmed by the assistant's own server: a note is
-// saved; a form is filled in, ready to download or email.
+// Notes, forms and TOIL records are confirmed by the assistant's own server: a
+// note is saved; a form is filled in, ready to download or email; a TOIL record
+// has everything on the card done to it, or nothing.
 
 const KIND: Record<string, { label: string; Icon: typeof CalendarPlus }> = {
   calendar: { label: "Calendar entry", Icon: CalendarPlus },
   h4h: { label: "Head for Head", Icon: Repeat2 },
   flexi: { label: "Flexi day", Icon: Sun },
   toil: { label: "TOIL", Icon: Clock },
+  toil_record: { label: "TOIL record", Icon: Clock },
   training: { label: "Training session", Icon: GraduationCap },
   note: { label: "Note", Icon: BookmarkPlus },
   form: { label: "Form to fill in", Icon: FilePen },
@@ -51,11 +56,18 @@ async function carryOut(p: assistant.ProposalView): Promise<string> {
   throw new Error("Unknown card.");
 }
 
+/** Confirmed by the assistant's own server, so there's nothing to send or report back. */
+const ITS_OWN = ["note", "form", "toil_record"];
+
 const errText = (e: unknown) => (e instanceof Error ? e.message : "It didn't work.").replace(/^.*?:\s(?=[A-Z])/, "");
 
 export function ProposalCard({ proposal, onChanged }: { proposal: assistant.ProposalView; onChanged: () => void }) {
   const qc = useQueryClient();
-  const [p, setP] = useState(proposal);
+  const { toast } = useToast();
+  const [here, setP] = useState(proposal);
+  // What the hub says it is, once it's done (the answer to Confirm can get lost
+  // on the way back) or a newer card has taken its place.
+  const p = proposal.status === "done" || (proposal.status === "skipped" && here.status !== "done") ? proposal : here;
   const [showNote, setShowNote] = useState(false);
   const meta = KIND[p.kind] ?? { label: "Suggestion", Icon: CalendarPlus };
   const isBooking = p.kind === "h4h" || p.kind === "flexi";
@@ -82,15 +94,23 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
     ? toilAfter(hours.data.balances.find((b) => b.user_id === toilFor)?.balance ?? 0, Number(toil.toil_hours ?? 0), toil.for_user_id ? "they" : "you")
     : null;
 
+  const record = p.kind === "toil_record" ? (p.payload as ToilRecordCard) : null;
+
   const warnings = [
     ...(no ? [{ key: "no", label: "The hub won't book this", detail: no.message }] : []),
     ...(preview.data?.checks ?? []).filter((c) => c.state === "warn" || c.state === "fail"),
     ...(after?.short ? [{ key: "toil_hours", label: "TOIL hours", detail: after.text }] : []),
+    ...(record?.warnings ?? []).map((detail) => ({ key: detail, label: "", detail })),
   ];
 
+  /** Asks again for whatever this may have changed. Not the chats (onChanged has this one's) or a filled-in form. */
+  const refresh = () => {
+    qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "assistant-chat" && q.queryKey[0] !== FORM_FILE_KEY });
+    onChanged();
+  };
   const confirm = useMutation({
     mutationFn: async () => {
-      if (p.kind === "note" || p.kind === "form") return backend.assistant.decideProposal(p.id, { action: "confirm" });
+      if (ITS_OWN.includes(p.kind)) return backend.assistant.decideProposal(p.id, { action: "confirm" });
       let result: string;
       try {
         result = await carryOut(p);
@@ -106,20 +126,22 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
         return { ...p, status: "done", result };
       }
     },
-    onSuccess: (next) => {
-      setP(next);
-      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "assistant-chat" && q.queryKey[0] !== FORM_FILE_KEY });
-      onChanged();
-    },
-    onError: (e) => {
-      setP((cur) => ({ ...cur, status: "failed", result: errText(e) }));
-      onChanged();
-    },
+    onSuccess: (next) => { setP(next); refresh(); },
+    // With no answer it may have gone through all the same.
+    onError: (e) => { setP((cur) => ({ ...cur, status: "failed", result: errText(e) })); refresh(); },
   });
   const skip = useMutation({
     mutationFn: () => backend.assistant.decideProposal(p.id, { action: "skip" }),
     onSuccess: (next) => { setP(next); onChanged(); },
+    onError: (e) => { toast({ title: "Couldn't skip it", description: errText(e), variant: "destructive" }); onChanged(); },
   });
+  // With no signal, or the hub in trouble, nobody knows if it went through. A
+  // record's changes are all made together and only once, so trying again is safe.
+  const unsure = !!record && confirm.isError && noAnswer(confirm.error);
+  const hubsFault = typeof (confirm.error as { status?: unknown } | null)?.status === "number";
+  const failed = unsure
+    ? `${hubsFault ? "The Station Hub had a problem. Try again in a minute." : p.result} If it did go through, it won't be done twice.`
+    : `Didn't work: ${p.result || "the hub said no."}`;
 
   const busy = confirm.isPending || skip.isPending;
   const note = p.kind === "note" ? (p.payload as { title?: string; body?: string; source?: string }) : null;
@@ -153,12 +175,13 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
             </div>
           )}
           {form && <FormDetails payload={form} folded={p.status === "done" || p.status === "skipped"} />}
-          {p.status === "pending" && warnings.length > 0 && (
+          {record && <ToilRecordDetails card={record} status={p.status} own={record.user_id === user?.id} />}
+          {(p.status === "pending" || (record && p.status === "failed")) && warnings.length > 0 && (
             <ul className="mt-2 space-y-1">
               {warnings.map((w) => (
                 <li key={w.key} className="flex items-start gap-1.5 text-xs text-warning">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span><span className="font-medium">{w.label}:</span> {w.detail}</span>
+                  <span className="min-w-0 break-words">{w.label && <span className="font-medium">{w.label}: </span>}{w.detail}</span>
                 </li>
               ))}
             </ul>
@@ -166,9 +189,9 @@ export function ProposalCard({ proposal, onChanged }: { proposal: assistant.Prop
           {p.status === "pending" && !no && didntLoad(preview, hours) && (
             <DidntLoad what={toil ? "The TOIL hours" : "The hub's checks on this"} so={toil ? "so check there are enough" : "so look it over before you confirm"} of={[preview, hours]} className="mt-1.5 text-xs" />
           )}
-          {p.status === "done" && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-success"><Check className="h-3.5 w-3.5" />{p.result || "Done"}</p>}
-          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{form ? "Skipped, so it wasn't filled in." : "Skipped, so it wasn't added."}</p>}
-          {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-destructive">Didn't work: {p.result || "the hub said no."}</p>}
+          {p.status === "done" && <p className="mt-1.5 flex items-start gap-1 text-xs font-medium text-success"><Check className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />{p.result || "Done"}</p>}
+          {p.status === "skipped" && <p className="mt-1.5 text-xs text-muted-foreground">{p.result || (form ? "Skipped, so it wasn't filled in." : record ? "Skipped, so nothing was changed." : "Skipped, so it wasn't added.")}</p>}
+          {p.status === "failed" && <p role="alert" className="mt-1.5 text-xs text-destructive">{failed}</p>}
         </div>
       </div>
       {form && p.status === "done" && <FormFileActions id={p.id} payload={form} />}

@@ -263,6 +263,16 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 1 Jan 2027 — The assistant can put someone's TOIL record right (John, after showing it a paper TOIL sheet: "can we
+  allow the assistant to do this change?"). It makes one card for one person: every line it would add, change,
+  approve or delete, in date order, then the hours they'd have to take before and after, and whether that's what
+  the sheet says. Nothing on it is folded away until it's confirmed, because that's what's being confirmed.
+  Anything odd (time off on a day they weren't in, hours that are on the record already, a balance below zero) is
+  a warning beside Confirm and not a refusal. A line that makes no difference to the hours, because it's waiting
+  for approval or was rejected, says so. Confirm does all of it or none of it, and it's refused if the record has
+  changed since the card was made, as its sums would be out. A newer card for the same person in the same chat
+  takes the older one's place, and the older one says so instead of keeping its buttons. The word is "delete", as
+  on the profile: "take off" reads as time off.
 - 1 Jan 2027 — On a phone, each part of the roll call page starts with a pale band in its own colour (John, after
   using it for a shift: "perhaps a little colour to separate sections"). B10P1 is indigo, B10P2 teal, This shift
   sky blue, Crew's checks purple and Office grey. The three lists had headings on the page above their cards;

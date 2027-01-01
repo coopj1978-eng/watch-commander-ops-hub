@@ -11,6 +11,7 @@ import { documentText, keepInDocuments, saveNote } from "./knowledge";
 import type { FormPayload } from "../lib/formProposal";
 import { contextLine } from "./prompt";
 import { offerShortcuts } from "./shortcuts";
+import { confirmToilRecord } from "./toilRecord";
 import { onDutyAt } from "./tools";
 import { assistantSwitchedOn, assistantTurns } from "./turn";
 import { chatItems, type ChatItem, type ProposalView } from "./view";
@@ -288,10 +289,11 @@ export const deleteChat = api<{ id: number }, { deleted: boolean }>(
 interface DecideRequest {
   id: number;
   /**
-   * "confirm" saves a note card, or makes the filled copy of a form card
-   * (checking it still fills). For other cards the page sends the card's
-   * request to the hub itself (as the person), then reports "done" or
-   * "failed" here; "skip" dismisses a card.
+   * "confirm" saves a note card, makes the filled copy of a form card
+   * (checking it still fills), or does everything on a card that puts a TOIL
+   * record right. For other cards the page sends the card's request to the
+   * hub itself (as the person), then reports "done" or "failed" here; "skip"
+   * dismisses a card.
    */
   action: "confirm" | "done" | "failed" | "skip";
   /** What happened, e.g. the hub's error message. */
@@ -307,8 +309,10 @@ export const decideProposal = api<DecideRequest, ProposalView>(
       `SELECT id::int AS id, kind, summary, status, result, payload, tool_use_id, user_id FROM assistant_proposals WHERE id = $1`, id
     );
     if (!p || p.user_id !== auth.userID) throw APIError.notFound("That card isn't there.");
+    // All of it or none of it, and pressing it again does nothing more.
+    if (action === "confirm" && p.kind === "toil_record") return confirmToilRecord(id, auth.userID);
     if (p.status !== "pending" && !(p.status === "failed" && (action === "done" || action === "failed" || action === "confirm"))) {
-      throw APIError.failedPrecondition(p.status === "done" ? "That's already been added." : "That card's been dealt with.");
+      throw APIError.failedPrecondition(p.status === "done" ? "That's been done already." : "That card's been dealt with.");
     }
 
     let status: string, note: string | null = (result ?? "").trim().slice(0, 500) || null;
@@ -325,22 +329,24 @@ export const decideProposal = api<DecideRequest, ProposalView>(
     } else if (action === "skip") {
       status = "skipped";
     } else if (action === "done" || action === "failed") {
-      if (p.kind === "note" || p.kind === "form") throw APIError.invalidArgument("Confirm this card instead.");
+      if (p.kind === "note" || p.kind === "form" || p.kind === "toil_record") throw APIError.invalidArgument("Confirm this card instead.");
       status = action;
     } else {
       throw APIError.invalidArgument("Unknown action.");
     }
 
+    // A Confirm can be on its way through while it's being skipped: what's been done isn't skipped.
     const row = await db.rawQueryRow<ProposalView>(
-      `UPDATE assistant_proposals SET status = $2, result = $3, decided_at = NOW(), reported = FALSE WHERE id = $1
+      `UPDATE assistant_proposals SET status = $2, result = $3, decided_at = NOW(), reported = FALSE WHERE id = $1 ${action === "skip" ? "AND status = 'pending'" : ""}
        RETURNING id::int AS id, kind, summary, status, result, payload, tool_use_id`,
       id, status, note
     );
+    if (!row) throw APIError.failedPrecondition("That card's been dealt with.");
     if (status === "done") {
       // One for their own calendar is only theirs in the log too (lib/logPrivacy.ts).
       const personal = p.kind === "calendar" && (p.payload as { calendar_visibility?: string }).calendar_visibility === "personal";
       await logActivity({ user_id: auth.userID, action: "assistant_card_confirmed", entity_type: "assistant_proposal", entity_id: String(id), details: { kind: p.kind, summary: p.summary, ...(personal && { personal }) } });
     }
-    return row!;
+    return row;
   }
 );

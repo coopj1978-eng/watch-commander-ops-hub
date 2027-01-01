@@ -115,6 +115,7 @@ const WORDS: Record<string, string> = {
   bulk_assign_task: "Gave a task to several people",
   create_inspection_event: "Added an inspection",
   assistant_card_confirmed: "Confirmed a card from the assistant",
+  change_toil_record: "Put a TOIL record right",
   update_absence_thresholds: "Changed the absence triggers",
   update_branding: "Changed the hub's colours",
   update_skills_certs: "Changed the skill and certificate names",

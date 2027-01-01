@@ -2078,6 +2078,10 @@
     flex-grow: 1;
   }
 
+  .basis-28 {
+    flex-basis: calc(var(--spacing) * 28);
+  }
+
   .basis-56 {
     flex-basis: calc(var(--spacing) * 56);
   }
@@ -2566,6 +2570,10 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(1px * var(--tw-space-y-reverse));
     margin-block-end: calc(1px * calc(1 - var(--tw-space-y-reverse)));
+  }
+
+  .gap-x-1 {
+    column-gap: calc(var(--spacing) * 1);
   }
 
   .gap-x-1\.5 {

@@ -72,6 +72,7 @@ export function activityLabel(name: string, input: Record<string, any> = {}): st
       : "Looked up people";
     case "calendar_entries": return `Checked the calendar ${input.from ?? ""} to ${input.to ?? ""}`.trim();
     case "shift_bookings": return `Checked bookings ${input.from ?? ""} to ${input.to ?? ""}`.trim();
+    case "toil_record": return input.person ? `Checked the TOIL record for “${clip(input.person, 30)}”` : "Checked your TOIL record";
     case "training_sessions": return "Checked training sessions";
     case "watch_on_duty": return `Checked the rota for ${input.date ?? ""} ${input.time ?? ""}`.trim();
     case "read_form": return `Opened form ${input.document_id ?? ""} to see its boxes`.replace("  ", " ");
