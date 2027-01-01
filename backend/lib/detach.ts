@@ -1,11 +1,10 @@
-// Somebody sent to another station for a shift. They go on the board's Detached
-// list once, coming off their seat if they had one, and the detachment rota
-// counts them once a day (John, Dec 2026: detaching someone already on a pump
-// was saved but said it hadn't been, so every try counted again).
+// Somebody sent to another station for a shift. The crewing board says where
+// they've gone, and the detachment rota counts them once a day (John, Dec 2026:
+// detaching someone already on a pump was saved but said it hadn't been, so
+// every try counted again).
 
 import { APIError } from "encore.dev/api";
 import db from "../db";
-import type { Appliance, ShiftType } from "../crewing/types";
 
 export type Tx = Awaited<ReturnType<typeof db.begin>>;
 
@@ -66,42 +65,14 @@ export async function recordDetachment(tx: Tx, d: {
 }
 
 /**
- * Puts somebody on a shift's Detached list: moved there from their seat, or
- * added if they weren't on the board. `was` says where they were.
+ * Takes that day off the record for somebody who isn't going after all, so the
+ * rota doesn't count it (John, Jan 2027). Take them off the board first: it
+ * stays if another shift's board that day still has them detached.
  */
-export async function detachOnBoard(tx: Tx, e: {
-  watch: string;
-  shift_date: string;
-  shift_type: ShiftType;
-  /** Somebody in the hub, or a name typed in. */
-  user_id?: string;
-  external_name?: string;
-  is_change_of_shift?: boolean;
-  to_station?: string;
-  notes?: string;
-  by: string;
-}): Promise<{ id: number; was?: Appliance }> {
-  const [column, who] = e.user_id ? ["user_id", e.user_id] : ["external_name", e.external_name];
-  const on = await tx.rawQueryRow<{ id: number; appliance: Appliance }>(
-    `SELECT id, appliance FROM shift_crewing
-     WHERE LOWER(watch) = LOWER($1) AND shift_date = $2::date AND shift_type = $3 AND ${column} = $4
-     ORDER BY id LIMIT 1 FOR UPDATE`,
-    e.watch, e.shift_date, e.shift_type, who ?? null,
+export const offTheRota = (tx: Tx, userId: string, date: string) =>
+  tx.rawExec(
+    `DELETE FROM detachments
+     WHERE firefighter_id = $1 AND detachment_date = $2::date
+       AND NOT EXISTS (SELECT 1 FROM shift_crewing WHERE user_id = $1 AND shift_date = $2::date AND appliance = 'detached')`,
+    userId, date,
   );
-  if (on) {
-    await tx.rawExec(
-      `UPDATE shift_crewing SET appliance = 'detached', crew_role = 'detached', to_station = $2, notes = $3, updated_at = NOW() WHERE id = $1`,
-      on.id, e.to_station ?? null, e.notes ?? null,
-    );
-    return { id: on.id, was: on.appliance };
-  }
-  const added = await tx.rawQueryRow<{ id: number }>(
-    `INSERT INTO shift_crewing
-       (watch, shift_date, shift_type, appliance, user_id, external_name, crew_role, is_change_of_shift, to_station, notes, created_by)
-     VALUES ($1, $2::date, $3, 'detached', $4, $5, 'detached', $6, $7, $8, $9)
-     RETURNING id`,
-    e.watch, e.shift_date, e.shift_type, e.user_id ?? null, e.user_id ? null : e.external_name ?? null,
-    e.is_change_of_shift ?? false, e.to_station ?? null, e.notes ?? null, e.by,
-  );
-  return { id: added!.id };
-}

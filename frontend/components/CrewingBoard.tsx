@@ -17,7 +17,7 @@
  */
 
 import {
-  useState, useMemo, useEffect, useRef, createContext, useContext,
+  useState, useMemo, useEffect, useCallback, createContext, useContext,
   type ReactNode,
 } from "react";
 import {
@@ -32,6 +32,7 @@ import {
   useDroppable,
   type DragEndEvent,
   type DragStartEvent,
+  type UseDraggableArguments,
   type CollisionDetection,
   rectIntersection,
   type Modifier,
@@ -41,10 +42,10 @@ import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/rea
 import { format, parseISO } from "date-fns";
 import backend from "@/lib/backend";
 import { useSickOn } from "@/lib/absences";
-import { CREW_SHEET_KEY } from "@/lib/useCrewSheet";
+import { refreshCrew } from "@/lib/useCrewSheet";
 import { getShiftsForDateRange, hasRotaConfig, crewingBoardShiftFor, crewingShiftFor, shiftOnNow } from "@/lib/shiftRota";
 import { shiftTimes } from "~backend/lib/shiftHours";
-import { canTakeCharge, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
+import { canTakeCharge, seatWarning, suggestCrew, type Seat, type SeatRole } from "@/lib/autoCrew";
 import { isDriver } from "@/lib/qualifications";
 import { DidntLoad } from "@/components/DidntLoad";
 import { didntLoad } from "@/lib/loads";
@@ -61,7 +62,7 @@ import { MySeatStrip } from "@/components/crewing/MySeatStrip";
 import { useMyShifts } from "@/components/home/MyNextShifts";
 import { mySeatLine, type BoardSeat } from "@/lib/mySeat";
 import { boardPeople, INBOUND_LABEL, type AwayType, type BoardPeople, type CoverKind } from "@/lib/boardPeople";
-import { PUMPS, SEATS, seatCrew, type PumpSeat } from "~backend/lib/seats";
+import { PUMPS, SEATS, seatCrew, type PumpSeat, type SeatPlace } from "~backend/lib/seats";
 import type { crewing } from "@/client";
 import { useAuth } from "@/App";
 import { useSearchParams } from "react-router-dom";
@@ -93,11 +94,20 @@ type ShiftType     = crewing.ShiftType;
 
 const WATCHES = ["Red", "White", "Green", "Blue", "Amber"] as const;
 
+/** Every seat on the pumps, by the id it has on the board. */
+const SLOTS = new Map<string, SeatPlace>(
+  PUMPS.flatMap(pump => SEATS[pump].map(({ role, n }, i) => [`slot-${pump}-${i}`, { pump, role, n }] as const)),
+);
+
 // Everyone who isn't in for the board's shift, and why ("Off sick", "On leave",
 // "TOIL"). Sickness is station-wide, so a Head for Head or cover from another
 // watch shows as sick here too. Read by the tiles and filled slots instead of
 // threading a prop through every layer.
 const OffContext = createContext<Map<string, string>>(new Map());
+/** Marked at roll call as not coming in, for this shift only (John, Jan 2027). */
+const NOT_IN = "Not in";
+/** Takes that mark off somebody. null on a firefighter's read-only board. */
+const InAfterAllContext = createContext<((userId: string) => void) | null>(null);
 const AWAY_NAME: Record<AwayType, string> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
 
 // Opens the quick qualifications dialog for someone on the board, so a WC or
@@ -210,14 +220,6 @@ function memberMeetsSlotRole(
   }
 }
 
-/** What's wrong with someone in a seat they don't hold the qualification for, or null. */
-function seatWarning(member: RosterMember, role: CrewRole): string | null {
-  if (role === "driver" && !isDriver(member)) return member.driver_lgv ? "Passed LGV but not ERD, so not a Driver yet" : "Not a Driver (hasn't passed ERD)";
-  if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
-  if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
-  return null;
-}
-
 /** Short human label for the qualification a slot role requires (or null). */
 function qualLabelForRole(role: CrewRole): string | null {
   switch (role) {
@@ -298,7 +300,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
   ) : adjustment ? (
     <span className={`text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`}>{ADJ_BADGE[adjustment].label}</span>
   ) : isAbsent ? (
-    <span className="text-[11px] font-medium text-destructive">{off ?? "Absent"}</span>
+    <span className="text-[11px] font-medium text-destructive">{off ?? "Absent"}<InAfterAll id={member.id} name={member.name} /></span>
   ) : null;
 
   return (
@@ -403,6 +405,13 @@ function coverMember(id: string, name: string, watchUnit?: string): RosterMember
 }
 
 /** Every other watch's roster, flattened (stable, for useQueries' combine). */
+/** Somebody to drag. Enter or Space on a button inside presses that button, and doesn't pick them up. */
+function useDragRow(row: UseDraggableArguments) {
+  const { setNodeRef: setRow, setActivatorNodeRef: setHandle, ...drag } = useDraggable(row);
+  const setNodeRef = useCallback((el: HTMLElement | null) => { setRow(el); setHandle(el); }, [setRow, setHandle]);
+  return { ...drag, setNodeRef };
+}
+
 const allMembers = (results: { data?: { members: RosterMember[] } }[]) =>
   results.flatMap(r => r.data?.members ?? []);
 
@@ -433,7 +442,7 @@ function DraggableTile({
 
   // The row stays put while it's dragged (the roster scrolls in its own
   // column); the ghost in the DragOverlay follows the pointer.
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDragRow({
     id: `tile-${member.id}`,
     data: { member },
     disabled,
@@ -497,7 +506,7 @@ function ExternalRosterTile({
   const usable = canEdit && !placedOn;
   // The tile stays put while it's dragged: the ghost in the DragOverlay
   // follows the finger, so it isn't lost below the pumps on a phone.
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDragRow({
     id: `external-${pending.tempId}`,
     data: { external: pending },
     disabled: !usable,
@@ -574,7 +583,7 @@ function CoverNameTile({
   onTap: () => void;
 }) {
   const usable = canEdit && !placed;
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDragRow({
     id: `external-cover-${name}`,
     data: { external: { tempId: coverTapId(name), name, isCoS: true } satisfies PendingExternal },
     disabled: !usable,
@@ -736,6 +745,26 @@ const REMOVE_BTN =
 // DraggableFilledSlot — a placed crew member that can be re-dragged to a new slot
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Anything else that keeps somebody off is booked, but this is only a mark, so it's put right here. */
+function InAfterAll({ id, name }: { id: string; name: string }) {
+  const marked = useContext(OffContext).get(id) === NOT_IN;
+  const putBack = useContext(InAfterAllContext);
+  return marked && putBack && (
+    <>
+      {" "}
+      <button
+        type="button"
+        onPointerDown={e => e.stopPropagation()} // a tap, not the start of a drag
+        onClick={() => putBack(id)}
+        aria-label={`${name} is in after all`}
+        className="tap whitespace-nowrap rounded underline underline-offset-2 hover:bg-red-500/10 print:hidden"
+      >
+        In after all
+      </button>
+    </>
+  );
+}
+
 /** Somebody on the board who can't be: sick, booked off after they were put on it, or in a seat that's taken. */
 function NotIn({ children }: { children: ReactNode }) {
   return (
@@ -771,7 +800,7 @@ function DraggableFilledSlot({
   const off = canEdit && entry.user_id ? offWhy.get(entry.user_id) : undefined;
   const editQuals = useContext(EditQualsContext);
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDragRow({
     id: `placed-${entry.id}`,
     data: { entry },
     disabled: !canEdit,
@@ -817,7 +846,7 @@ function DraggableFilledSlot({
         {entry.is_change_of_shift && (
           <span className="text-[11px] font-medium text-warning">External / CoS</span>
         )}
-        {off && <NotIn>{off}, needs replacing</NotIn>}
+        {off && <NotIn>{off}, needs replacing<InAfterAll id={entry.user_id!} name={name} /></NotIn>}
         {doubled && canEdit && <NotIn>This seat's taken, so move one of them</NotIn>}
         {/* Visible qualification warning — replaces the old tooltip-only
             AlertTriangle so the WC can't miss a misqualified placement.
@@ -972,7 +1001,7 @@ function ApplianceSlotsCard({
    *  an already-placed entry (re-move) or when no drag is active. */
   draggingMember: RosterMember | null;
   onActivateSlot: (slotId: string) => void;
-  onSlotAssign: (slotId: string, userId: string | undefined, extName: string | undefined, role: CrewRole) => void;
+  onSlotAssign: (slotId: string, who: InSeat) => void;
   onRemove: (id: number) => void;
 }) {
   const slots = SEATS[appliance];
@@ -1075,18 +1104,18 @@ function ApplianceSlotsCard({
               me={me}
               onQuickAssign={() => {
                 const m = planBySlot.get(slotId);
-                if (m) onSlotAssign(slotId, m.id, undefined, slot.role);
+                if (m) onSlotAssign(slotId, { user_id: m.id });
               }}
             />
           );
         })}
-        {/* Two people can each be put in the same seat. Both show, so one of
-            them can be moved. */}
+        {/* A seat could be given to two people until January 2027. Both show,
+            so one of them can be moved. */}
         {spare.map((e, i) => (
           <SlotRow
             key={e.id}
             slotId={`spare-${e.id}`}
-            slot={{ role: "ba", label: `Also ${slots.find(s => s.role === e.crew_role)?.label.replace(/\d| \(Optional\)/g, "") ?? "crew"}`, short: "", required: false }}
+            slot={{ role: "ba", n: 0, label: `Also ${slots.find(s => s.role === e.crew_role)?.label.replace(/\d| \(Optional\)/g, "") ?? "crew"}`, short: "", required: false }}
             entry={e}
             doubled
             isActive={false}
@@ -1114,7 +1143,7 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }: {
   canEdit: boolean;
   isDragActive: boolean;
   onAdd: () => void;
-  onRemove: (id: number) => void;
+  onRemove: (entry: CrewingEntry) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: "detached-zone",
@@ -1164,14 +1193,14 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }: {
                   {mine && <span className="shrink-0 rounded bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground print:hidden">You</span>}
                 </span>
                 {e.to_station && <span className="block break-words text-[13px] leading-snug text-muted-foreground">to {e.to_station}</span>}
-                {canEdit && e.user_id && off.has(e.user_id) && <NotIn>{off.get(e.user_id)}, needs replacing</NotIn>}
+                {canEdit && e.user_id && off.has(e.user_id) && <NotIn>{off.get(e.user_id)}, needs replacing<InAfterAll id={e.user_id} name={name} /></NotIn>}
               </span>
               {e.is_change_of_shift && (
                 <Badge variant="outline" className="text-[9px] py-0 px-1 border-amber-500/30 text-warning shrink-0">CoS</Badge>
               )}
               {canEdit && (
                 <button
-                  onClick={() => onRemove(e.id)}
+                  onClick={() => onRemove(e)}
                   className={REMOVE_BTN}
                   title="Remove"
                   aria-label={`Take ${name} off the detached list`}
@@ -1532,6 +1561,9 @@ function RosterPanel({
   );
 }
 
+/** Somebody in the hub, or a name typed in. */
+type InSeat = Pick<crewing.AddCrewingRequest, "user_id" | "external_name">;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CrewingBoard — main component
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1564,7 +1596,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const [activeSlotId,   setActiveSlotId]   = useState<string | null>(null);
   const [showExtDialog,  setShowExtDialog]  = useState(false);
   const [autoOpen,       setAutoOpen]       = useState(false);
-  const [autoBusy,       setAutoBusy]       = useState(false);
 
   // User IDs currently mid-mutation (optimistic disable to prevent double-assign)
   const [pendingAssignIds, setPendingAssignIds] = useState<Set<string>>(new Set());
@@ -1597,20 +1628,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   const [draggingMember, setDraggingMember] = useState<RosterMember | null>(null);
   const [draggingEntry,  setDraggingEntry]  = useState<CrewingEntry | null>(null);
   const [draggingExternal, setDraggingExternal] = useState<PendingExternal | null>(null);
-
-  // Map from slot ID → { appliance, slotIdx, role } for drop handling
-  const slotMetaRef = useRef<Map<string, { appliance: Appliance; role: CrewRole }>>(new Map());
-
-  // Build slot metadata whenever appliance slots change (they're static, but keep it readable)
-  useMemo(() => {
-    const map = new Map<string, { appliance: Appliance; role: CrewRole }>();
-    PUMPS.forEach(appl => {
-      SEATS[appl].forEach((slot, idx) => {
-        map.set(`slot-${appl}-${idx}`, { appliance: appl as Appliance, role: slot.role });
-      });
-    });
-    slotMetaRef.current = map;
-  }, []);
 
   const crewingKey = ["crewing", watch, shiftDate, shiftType];
 
@@ -1664,13 +1681,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // an extra they're in for — for the "your seat" line. Same cache as Home.
   const myShifts = useMyShifts(!canEdit);
 
-  // The board, plus Home's riding panel and the roll call sheet, which read
-  // the same crewing under their own keys.
-  const refreshBoard = () => {
-    qc.invalidateQueries({ queryKey: crewingKey });
-    qc.invalidateQueries({ queryKey: ["wc-shift-crewing"] });
-    qc.invalidateQueries({ queryKey: [CREW_SHEET_KEY] });
-  };
+  // The board, and everywhere else that shows the same crew.
+  const refreshBoard = () => refreshCrew(qc);
 
   // ── Mutations ─────────────────────────────────────────────────────────────
   const addMut = useMutation({
@@ -1717,17 +1729,16 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     onError: (e: Error) => toast({ title: "They're still on the board", description: e.message, variant: "destructive" }),
   });
 
-  // Move a placed entry to a different slot (remove old → add to new)
-  const moveMut = useMutation({
-    mutationFn: async ({ removeId, addReq }: { removeId: number; addReq: crewing.AddCrewingRequest }) => {
-      await backend.crewing.remove(removeId);
-      return backend.crewing.add(addReq);
-    },
+  // A move or a whole crew goes in together or not at all, so nobody's left
+  // off the board halfway. Somebody in the way stops it, and it says who.
+  const changeMut = useMutation({
+    networkMode: "always", // with no signal it says so now, and doesn't go in later
+    mutationFn: (change: crewing.CrewChange) =>
+      backend.crewing.change({ watch, shift_date: shiftDate, shift_type: shiftType, ...change }),
     onSuccess: () => refreshBoard(),
-    // It comes off one seat, then goes on the other, so it may have stopped half-way.
-    onError: () => {
+    onError: (e: Error) => {
       refreshBoard();
-      toast({ title: "The move didn't finish", description: "Check the board. They may need putting back on.", variant: "destructive" });
+      toast({ title: "It wasn't saved", description: e.message, variant: "destructive" });
     },
   });
 
@@ -1738,8 +1749,6 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       backend.crewing.detach({ watch, shift_date: shiftDate, shift_type: shiftType, ...who }),
     onSuccess: ({ entry, was }) => {
       refreshBoard();
-      qc.invalidateQueries({ queryKey: ["detachments-rota"] });
-      qc.invalidateQueries({ queryKey: ["detachments-history"] });
       setPendingDetach(null);
       const freed = was && was !== "detached" ? `Their seat on ${was.toUpperCase()} is empty now.` : "";
       toast({
@@ -1751,17 +1760,20 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   });
 
   const copyMut = useMutation({
-    mutationFn: () => backend.crewing.copyPrevious({ watch, shift_date: shiftDate, shift_type: shiftType }),
+    mutationFn: (if_empty: boolean) => backend.crewing.copyPrevious({ watch, shift_date: shiftDate, shift_type: shiftType, if_empty }),
     onSuccess: (data) => {
       refreshBoard();
-      if (!data.entries.length) {
-        toast({ variant: "info", title: "Nothing to copy", description: `There's no earlier ${shiftType} with a crew on it.` });
+      const n = data.entries.filter(e => e.appliance !== "detached").length;
+      if (n === 0) {
+        toast({ variant: "info", title: "Nobody to copy", description: `Nobody who's in was on an earlier ${shiftType}.` });
       } else {
-        const n = data.entries.filter(e => e.appliance !== "detached").length;
         toast({ title: "Crew copied", description: `${n} from the last ${shiftType}. Check who's left to place.` });
       }
     },
-    onError: (e: Error) => toast({ title: "It didn't copy", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => {
+      refreshBoard();
+      toast({ title: "It didn't copy", description: e.message, variant: "destructive" });
+    },
   });
 
   // ── Derived data ──────────────────────────────────────────────────────────
@@ -1822,14 +1834,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   }, [canEdit, me, boardIn, entries, myShifts.data, shiftDate, shiftType, watch, user?.watch_unit]);
 
   const sickIds = sickOnQ.data?.ids;
+  const notInIds = crewingQ.data?.not_in;
 
-  const absentIds = useMemo(() => {
-    const ids = new Set<string>(sickIds ?? []);
-    (absenceQ.data?.absences ?? []).forEach((a: any) => {
-      if (a.status === "approved") ids.add(a.firefighter_id ?? a.user_id ?? "");
-    });
-    return ids;
-  }, [absenceQ.data, sickIds]);
+  const bookedOff = useMemo(
+    () => new Set<string>((absenceQ.data?.absences ?? []).flatMap((a: any) => (a.status === "approved" ? [a.firefighter_id ?? a.user_id ?? ""] : []))),
+    [absenceQ.data],
+  );
+  const absentIds = useMemo(() => new Set<string>([...(sickIds ?? []), ...bookedOff, ...(notInIds ?? [])]), [bookedOff, sickIds, notInIds]);
 
   // Day vs Night for the currently-displayed shift. shiftType is one of
   // "1st Day" / "2nd Day" / "1st Night" / "2nd Night" — we only care
@@ -1848,9 +1859,13 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // can go sick, or be booked off, after they've been given a seat.
   const offWhy = useMemo(() => {
     const why = new Map<string, string>([...adjustmentByUserId].map(([id, type]) => [id, AWAY_NAME[type]]));
-    for (const id of absentIds) why.set(id, sickIds?.has(id) ? "Off sick" : "On leave");
+    for (const id of absentIds) {
+      if (sickIds?.has(id)) why.set(id, "Off sick");
+      else if (bookedOff.has(id)) why.set(id, "On leave");
+      else if (!why.has(id)) why.set(id, NOT_IN);
+    }
     return why;
-  }, [adjustmentByUserId, absentIds, sickIds]);
+  }, [adjustmentByUserId, absentIds, sickIds, bookedOff]);
 
   // ── People on this board who aren't on the watch's roster ───────────────
   // Someone added from another watch, an H4H / TOIL cover, extra cover.
@@ -1871,24 +1886,22 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   });
   const extras = useMemo(() => {
     const real = new Map(otherMembers.map(m => [m.id, m]));
-    const out = new Map<string, { member: RosterMember; from: string; isCoS: boolean }>();
-    const add = (id: string, name: string, from: string, isCoS: boolean, watchUnit?: string) => {
+    const out = new Map<string, { member: RosterMember; from: string }>();
+    const add = (id: string, name: string, from: string, watchUnit?: string) => {
       if (rosterIds.has(id) || out.has(id)) return;
-      out.set(id, { member: real.get(id) ?? coverMember(id, name, watchUnit), from, isCoS });
+      out.set(id, { member: real.get(id) ?? coverMember(id, name, watchUnit), from });
     };
     for (const p of pendingExternal) {
-      if (p.userId) add(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
+      if (p.userId) add(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.fromWatch);
     }
-    for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, `${c.kind} cover`, false);
-    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, false, c.watchUnit);
-    for (const t of takenOff) add(t.userId, t.name, t.was, false, t.watchUnit);
+    for (const c of h4hCovers) if (c.userId) add(c.userId, c.name, `${c.kind} cover`);
+    for (const c of inboundCovers) add(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, c.watchUnit);
+    for (const t of takenOff) add(t.userId, t.name, t.was, t.watchUnit);
     return out;
   }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers, takenOff]);
   const boardMembers = useMemo(() => [...roster, ...[...extras.values()].map(x => x.member)], [roster, extras]);
   const memberById   = useMemo(() => new Map(boardMembers.map(m => [m.id, m])), [boardMembers]);
   const extraNotes   = useMemo(() => new Map([...extras].map(([id, x]) => [id, x.from])), [extras]);
-  /** Riding as a Change of Shift (picked from another watch). */
-  const cosIds       = useMemo(() => new Set([...extras].filter(([, x]) => x.isCoS).map(([id]) => id)), [extras]);
 
   // ── Who can't be given a seat, and why — for the picker and auto-crew ────
   const unavailable = useMemo(() => {
@@ -1946,27 +1959,16 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     return { plan: p, planBySlot: bySlot };
   }, [known, boardMembers, memberById, unavailable, slotEntryMap]);
 
-  const applyAutoCrew = async () => {
-    setAutoBusy(true);
-    let ok = 0;
-    for (const { seat, member } of plan.picks) {
-      try {
-        await backend.crewing.add({
-          watch, shift_date: shiftDate, shift_type: shiftType,
-          appliance: seat.appliance, crew_role: seat.role,
-          user_id: member.id, is_change_of_shift: cosIds.has(member.id),
-        });
-        ok++;
-      } catch { /* someone else changed the board — reported below */ }
-    }
-    refreshBoard();
-    setAutoBusy(false);
-    setAutoOpen(false);
-    toast({
-      title: `Crewed ${ok} seat${ok === 1 ? "" : "s"}`,
-      description: ok < plan.picks.length ? `${plan.picks.length - ok} couldn't be added, so check the board.` : "Swap anyone by dragging them, or take them off with the X.",
-    });
-  };
+  const applyAutoCrew = () => changeMut.mutate(
+    { seats: plan.picks.map(({ seat, member }) => ({ ...SLOTS.get(seat.key)!, now: { id: member.id } })) },
+    {
+      onSuccess: () => {
+        setAutoOpen(false);
+        const n = plan.picks.length;
+        toast({ title: `Crewed ${n} seat${n === 1 ? "" : "s"}`, description: "Swap anyone by dragging them, or take them off with the X." });
+      },
+    },
+  );
 
   // ── DnD sensors ───────────────────────────────────────────────────────────
   const sensors = useSensors(
@@ -2013,8 +2015,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     // Don't drop on an occupied slot
     if (slotEntryMap.get(slotId)) return;
 
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
+    const seat = SLOTS.get(slotId);
+    if (!seat) return;
 
     // Case 2.5: dragging an External / CoS (or typed-name cover) tile → assign
     const ext = active.data.current?.external as PendingExternal | undefined;
@@ -2027,31 +2029,16 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     const member = active.data.current?.member as RosterMember | undefined;
     if (member) {
       // Prevent double-assign if the mutation is still in flight
-      if (allAssignedIds.has(member.id)) return;
-
-      warnIfUnqualified(member.id, meta.role);
-      addMut.mutate({
-        watch, shift_date: shiftDate, shift_type: shiftType,
-        appliance: meta.appliance, crew_role: meta.role,
-        user_id: member.id,
-        is_change_of_shift: false,
-      });
+      if (!allAssignedIds.has(member.id)) handleSlotAssign(slotId, { user_id: member.id });
       return;
     }
 
     // Case 2: dragging an already-placed entry → move to new slot
     const entry = active.data.current?.entry as CrewingEntry | undefined;
     if (entry) {
-      moveMut.mutate({
-        removeId: entry.id,
-        addReq: {
-          watch, shift_date: shiftDate, shift_type: shiftType,
-          appliance: meta.appliance, crew_role: meta.role,
-          user_id:       entry.user_id       ?? undefined,
-          external_name: entry.external_name ?? undefined,
-          is_change_of_shift: entry.is_change_of_shift,
-        },
-      });
+      const who = entry.user_id ? { id: entry.user_id } : { name: entry.external_name };
+      const from = [...SLOTS].find(([id]) => slotEntryMap.get(id)?.id === entry.id)?.[1];
+      changeMut.mutate({ seats: [{ ...seat, now: who }, ...(from ? [{ ...from, was: who }] : [])] });
     }
   };
 
@@ -2061,12 +2048,9 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // inline picker and drop them straight in — that's the whole point of the
   // tap flow.  Otherwise fall back to the original picker path.
   const handleSlotActivate = (slotId: string) => {
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
-
     if (tapSelectedId?.startsWith("cover:")) {
       // A cover typed in as a name: on the seat as a Change of Shift.
-      handleSlotAssign(slotId, undefined, tapSelectedId.slice("cover:".length), meta.role);
+      handleSlotAssign(slotId, { external_name: tapSelectedId.slice("cover:".length) });
       setTapSelectedId(null);
       return;
     }
@@ -2080,8 +2064,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     if (tapSelectedId) {
       // Direct assign using the tap-selected member (the watch, or a cover).
       const member = memberById.get(tapSelectedId);
-      if (!member) { setTapSelectedId(null); return; }
-      handleSlotAssign(slotId, member.id, undefined, meta.role);
+      if (member) handleSlotAssign(slotId, { user_id: member.id });
       setTapSelectedId(null);
       return;
     }
@@ -2090,20 +2073,14 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     setActiveSlotId(slotId);
   };
 
-  const handleSlotAssign = (
-    slotId: string,
-    userId: string | undefined,
-    extName: string | undefined,
-    role: CrewRole,
-  ) => {
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
-    if (userId) warnIfUnqualified(userId, role);
+  /** Puts somebody in an empty seat. */
+  const handleSlotAssign = (slotId: string, who: InSeat) => {
+    const seat = SLOTS.get(slotId);
+    if (!seat) return;
+    if (who.user_id) warnIfUnqualified(who.user_id, seat.role);
     addMut.mutate({
       watch, shift_date: shiftDate, shift_type: shiftType,
-      appliance: meta.appliance, crew_role: role,
-      user_id: userId, external_name: extName,
-      is_change_of_shift: !!extName || (!!userId && cosIds.has(userId)),
+      appliance: seat.pump, crew_role: seat.role, seat: seat.n, ...who,
     });
   };
 
@@ -2123,21 +2100,17 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
 
   /** Someone from the External / CoS list (or a typed-name cover) onto a seat. */
   const placeExternal = (slotId: string, ext: PendingExternal) => {
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
-    if (ext.userId) {
-      if (allAssignedIds.has(ext.userId)) return;
-      warnIfUnqualified(ext.userId, meta.role);
-    }
-    addMut.mutate({
-      watch, shift_date: shiftDate, shift_type: shiftType,
-      appliance: meta.appliance, crew_role: meta.role,
-      user_id: ext.userId,
-      external_name: ext.userId ? undefined : ext.name,
-      // A typed-in name is a one-off: not carried to the next shift.
-      is_change_of_shift: ext.isCoS || !ext.userId,
-    });
+    if (ext.userId && allAssignedIds.has(ext.userId)) return;
+    handleSlotAssign(slotId, ext.userId ? { user_id: ext.userId } : { external_name: ext.name });
   };
+
+  /** They aren't going after all. */
+  const undetach = (e: CrewingEntry) => removeMut.mutate(e.id, {
+    onSuccess: () => toast({
+      title: `${e.user_name ?? e.external_name ?? "Somebody"} isn't detached now`,
+      description: e.user_id && "That day's off the detachment rota too.",
+    }),
+  });
 
   const handleExternalAdd = (
     userId: string | undefined,
@@ -2208,6 +2181,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <OffContext.Provider value={offWhy}>
+    <InAfterAllContext.Provider value={canEdit ? id => changeMut.mutate({ not_in: [{ id, now: false }] }) : null}>
     <EditQualsContext.Provider value={canEdit ? setQualsFor : null}>
     <CanteenContext.Provider value={{ byUser: canteen.byUser, toggle: canteen.toggle, canEdit }}>
     <DndContext sensors={sensors} collisionDetection={dropUnderPointer} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -2255,7 +2229,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
           ready={boardIn}
           onCopy={async () => {
             const n = b10p1.length + b10p2.length;
-            if (n === 0 || (await confirm({ title: "Replace this board?", body: `This takes the ${n === 1 ? "1 person" : `${n} people`} off the pumps and puts in the watch's own crew from the last ${shiftType} shift. Anyone who was covering isn't copied.`, yes: "Replace it" }))) copyMut.mutate();
+            if (n === 0 || (await confirm({ title: "Replace this board?", body: `This takes the ${n === 1 ? "1 person" : `${n} people`} off the pumps and puts in the watch's own crew from the last ${shiftType} shift. Anyone who was covering then, or is off this time, isn't copied.`, yes: "Replace it" }))) copyMut.mutate(n === 0);
           }}
           copyPending={copyMut.isPending}
           onAutoCrew={() => setAutoOpen(true)}
@@ -2400,7 +2374,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
                 canEdit={canEdit}
                 isDragActive={isDragActive}
                 onAdd={() => { setPendingDetach({}); setActiveSlotId(null); }}
-                onRemove={id => removeMut.mutate(id)}
+                onRemove={undetach}
                 me={me}
               />
             </div>
@@ -2460,8 +2434,8 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
             unavailable={unavailable}
             suggestedId={planBySlot.get(activeSlotId)?.id}
             busy={addMut.isPending}
-            onPick={uid => handleSlotAssign(activeSlotId, uid, undefined, slot.role)}
-            onExternal={name => handleSlotAssign(activeSlotId, undefined, name, slot.role)}
+            onPick={id => handleSlotAssign(activeSlotId, { user_id: id })}
+            onExternal={name => handleSlotAssign(activeSlotId, { external_name: name })}
             onClose={() => setActiveSlotId(null)}
           />
         );
@@ -2471,7 +2445,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
       <AutoCrewDialog
         open={autoOpen}
         plan={plan}
-        busy={autoBusy}
+        busy={changeMut.isPending}
         onApply={applyAutoCrew}
         onClose={() => setAutoOpen(false)}
       />
@@ -2499,6 +2473,7 @@ export default function CrewingBoard({ onOpenCanteenRota }: { onOpenCanteenRota?
     </DndContext>
     </CanteenContext.Provider>
     </EditQualsContext.Provider>
+    </InAfterAllContext.Provider>
     </OffContext.Provider>
   );
 }

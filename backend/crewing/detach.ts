@@ -1,11 +1,10 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { requireRole } from "../auth/rbac";
-import db from "../db";
-import { allOrNothing, detachOnBoard, holdPerson, recordDetachment } from "../lib/detach";
+import { sendTo, type Who } from "../lib/crewChange";
 import { logActivity } from "../logging/logger";
-import { ENTRY_SQL } from "./entries";
-import type { CrewingEntry, DetachRequest, DetachResponse } from "./types";
+import { changeBoard, lineOf } from "./board";
+import type { Appliance, DetachRequest, DetachResponse } from "./types";
 
 // POST /crewing/detach — send somebody to another station for a shift: onto the
 // Detached list (off their seat, if they had one) and onto the detachment rota,
@@ -22,38 +21,27 @@ export const detach = api<DetachRequest, DetachResponse>(
     const station = req.to_station?.trim();
     if (!req.user_id && !typedName) throw APIError.invalidArgument("Say who's going.");
     if (req.user_id && !station) throw APIError.invalidArgument("Say which station they're going to.");
-    const reason = req.reason?.trim() || undefined;
-    const notes = req.notes?.trim() || undefined;
+    const who: Who = req.user_id ? { id: req.user_id } : { name: typedName };
 
-    const { id, was } = await allOrNothing(async (tx) => {
-      const person = req.user_id ? await holdPerson(tx, req.user_id) : null;
-      const entry = await detachOnBoard(tx, {
-        watch: req.watch, shift_date: req.shift_date, shift_type: req.shift_type,
-        user_id: req.user_id, external_name: typedName, is_change_of_shift: !person,
-        to_station: station, notes, by: auth.userID,
-      });
-      if (person) {
-        await recordDetachment(tx, {
-          firefighter_id: req.user_id!, firefighter_name: person.name, home_watch: req.watch,
-          to_station: station!, detachment_date: req.shift_date, reason, notes, by: auth.userID,
-        });
-      }
-      return entry;
+    let was: Appliance | undefined;
+    const { rows } = await changeBoard(req, auth.userID, (now) => {
+      was = lineOf(now.rows, who)?.appliance as Appliance | undefined;
+      // Asked again, it puts the first right: they've gone somewhere else.
+      return sendTo(now, who, { to_station: station, reason: req.reason?.trim() || undefined, notes: req.notes?.trim() || undefined });
     });
+    const entry = lineOf(rows, who)!;
 
     await logActivity({
       user_id: auth.userID,
       action: "detach_crewing",
       entity_type: "shift_crewing",
-      entity_id: String(id),
+      entity_id: String(entry.id),
       details: {
         watch: req.watch, shift_date: req.shift_date, shift_type: req.shift_type,
         user_id: req.user_id ?? null, external_name: typedName ?? null,
         to_station: station ?? null, came_off: was && was !== "detached" ? was : null,
       },
     });
-
-    const entry = await db.rawQueryRow<CrewingEntry>(`${ENTRY_SQL} WHERE sc.id = $1`, id);
-    return { entry: entry!, was };
+    return { entry, was };
   },
 );

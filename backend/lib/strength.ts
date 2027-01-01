@@ -4,7 +4,8 @@
 //
 //   away   — off sick (open until booked back fit), approved leave, an
 //            outbound shift adjustment (Flexi, Training, H4H, TOIL) for that
-//            day or night, or detached on the board;
+//            day or night, marked as not in at roll call, or detached on the
+//            board;
 //   covers — the named cover on an H4H/TOIL, and anyone booked onto this
 //            watch from another (Flexi payback, Orange day).
 //
@@ -19,8 +20,8 @@ import { NO_QUALS, type RiderQuals } from "./ridingSeats";
 export const RIDE_ONE = 5;
 export const RIDE_BOTH = 9;
 
-/** Why somebody isn't in for a shift. */
-export type OffWhy = "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL";
+/** Why somebody isn't in for a shift. "Not in": they didn't turn up, and nothing's booked that says why. */
+export type OffWhy = "Sick" | "Leave" | "Flexi" | "Training" | "H4H" | "TOIL" | "Not in";
 /** The same, or they're in but at another station. */
 export type AwayWhy = OffWhy | "Detached";
 export type CoverWhy = ExtraWhy | "Overtime";
@@ -55,9 +56,10 @@ export interface StrengthResult {
   available: number;
   /** `cover` is who's in for them, on an H4H or TOIL that says. */
   away: { id: string; name: string; why: AwayWhy; cover?: string }[];
-  covers: { id?: string; name: string; why: CoverWhy }[];
-  /** From another watch: they were coming in, and TOIL has taken them off it. */
-  notComing: { id: string; name: string; cover?: string }[];
+  /** `inFor` is who they're covering, on an H4H or TOIL. */
+  covers: { id?: string; name: string; why: CoverWhy; inFor?: string }[];
+  /** From another watch: they were coming in, and TOIL has taken them off it or they didn't turn up. */
+  notComing: { id: string; name: string; why: "TOIL" | "Not in"; cover?: string }[];
 }
 
 const OUTBOUND: Record<string, AwayWhy> = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
@@ -83,6 +85,8 @@ export function shiftStrength(input: {
   absences: StrengthAbsence[];
   adjustments: StrengthAdjustment[];
   detachedIds?: Set<string>;
+  /** Marked as not in for this shift. */
+  notInIds?: Set<string>;
 }): StrengthResult {
   const { watch, date, dayNight, roster } = input;
   const onWatch = new Set(roster.map((m) => m.id));
@@ -100,37 +104,40 @@ export function shiftStrength(input: {
     return other ? sameWatch(other, watch) : onWatch.has(a.user_id);
   };
   for (const a of adjustments) if (OUTBOUND[a.type] && offHere(a)) mark(a.user_id, OUTBOUND[a.type]);
+  for (const id of input.notInIds ?? []) mark(id, "Not in");
   for (const id of input.detachedIds ?? []) mark(id, "Detached");
-  const notComing = new Set(adjustments.filter((a) => a.type === "toil" && offHere(a)).map((a) => a.user_id));
+  const onToil = new Set(adjustments.filter((a) => a.type === "toil" && offHere(a)).map((a) => a.user_id));
 
   const covers: StrengthResult["covers"] = [];
+  const missing: StrengthResult["notComing"] = [];
   const seen = new Set<string>();
-  const addCover = (id: string | null, name: string | null, w: CoverWhy) => {
-    if (id && (onWatch.has(id) || notComing.has(id))) return; // already counted on the watch, or off it as TOIL
+  const addCover = (id: string | null, name: string | null, w: CoverWhy, inFor?: string) => {
+    if (id && (onWatch.has(id) || onToil.has(id))) return; // already counted on the watch, or off it as TOIL
     const key = id ?? (name ? `name:${name.toLowerCase()}` : "");
     if (!key || seen.has(key)) return;
     seen.add(key);
-    covers.push({ ...(id ? { id } : {}), name: name || "Cover", why: w });
+    if (id && input.notInIds?.has(id)) missing.push({ id, name: name || "Cover", why: "Not in" });
+    else covers.push({ ...(id ? { id } : {}), name: name || "Cover", why: w, ...(inFor ? { inFor } : {}) });
   };
   for (const a of adjustments) {
     if ((a.type === "h4h" || a.type === "toil") && offHere(a)) {
-      addCover(a.covering_user_id, a.covering_name, a.type === "h4h" ? "H4H cover" : "TOIL cover");
+      addCover(a.covering_user_id, a.covering_name, a.type === "h4h" ? "H4H cover" : "TOIL cover", a.user_name);
     }
     if (INBOUND[a.type] && sameWatch(a.covering_watch, watch)) addCover(a.user_id, a.user_name, INBOUND[a.type]);
   }
 
   const names = new Map(roster.map((m) => [m.id, m.name]));
-  const inFor = (id: string, type: string) =>
+  const coverFor = (id: string, type: string) =>
     adjustments.find((a) => a.user_id === id && a.type === type && a.covering_name && offHere(a))?.covering_name ?? undefined;
   const away = [...why].map(([id, w]) => {
-    const cover = w === "H4H" || w === "TOIL" ? inFor(id, w.toLowerCase()) : undefined;
+    const cover = w === "H4H" || w === "TOIL" ? coverFor(id, w.toLowerCase()) : undefined;
     return { id, name: names.get(id) ?? "", why: w, ...(cover ? { cover } : {}) };
   });
-  const wereComing = [...notComing].filter((id) => !onWatch.has(id)).map((id) => {
-    const cover = inFor(id, "toil");
-    return { id, name: adjustments.find((a) => a.user_id === id)?.user_name ?? "", ...(cover ? { cover } : {}) };
+  const tookToil = [...onToil].filter((id) => !onWatch.has(id)).map((id) => {
+    const cover = coverFor(id, "toil");
+    return { id, name: adjustments.find((a) => a.user_id === id)?.user_name ?? "", why: "TOIL" as const, ...(cover ? { cover } : {}) };
   });
-  return { total: roster.length, available: roster.length - away.length + covers.length, away, covers, notComing: wereComing };
+  return { total: roster.length, available: roster.length - away.length + covers.length, away, covers, notComing: [...tookToil, ...missing] };
 }
 
 /**

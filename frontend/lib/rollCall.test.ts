@@ -72,7 +72,7 @@ describe("the day, in words", () => {
 
 // ── The sheet ───────────────────────────────────────────────────────────────
 type P = crewing.SheetPerson;
-const seat = (role: crewing.SheetSeat["role"], label: string, who?: P, required = true): crewing.SheetSeat => ({ role, label, required, who });
+const seat = (role: crewing.SheetSeat["role"], label: string, who?: P, required = true): crewing.SheetSeat => ({ role, n: label === "BA2" ? 2 : 1, label, required, who });
 const evan: P = { id: "evan", name: "Evan Shaw" };
 const sheet = (o: Partial<crewing.CrewSheet> = {}): crewing.CrewSheet => ({
   watch: "Blue", shift_date: "2026-12-31", shift_type: "2nd Day", at: "2026-12-31T07:58:00Z",
@@ -134,6 +134,7 @@ describe("what's left to sort", () => {
   it("says why, and who's in for them", () => {
     expect(whyWords({ id: "a", why: "TOIL", cover: "Tom Weir" })).toBe("TOIL, covered by Tom Weir");
     expect(whyWords({ id: "a", why: "Sick" })).toBe("Off sick");
+    expect(whyWords({ id: "a", why: "Not in" })).toBe("Not in"); // marked at roll call, for that shift
     expect(whyWords({ id: "a" })).toBe("Off"); // leave on another watch: not ours to say
     expect(whyWords()).toBe("Off");
   });

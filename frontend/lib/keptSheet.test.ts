@@ -33,10 +33,12 @@ describe("the crew sheet kept on the phone", () => {
     expect(keptSheet("joe", today, now)).toBeNull();
   });
 
-  it("never keeps why somebody's off", () => {
-    keepSheet("evan", today, sheet(), now);
+  it("never keeps why somebody's off, or what people are qualified for", () => {
+    const tom = { id: "tom", name: "Tom Weir", system_role: "FF", ba: true, driver_lgv: true, driver_erd: true, oic: false };
+    keepSheet("evan", today, sheet({ picks: { riders: [tom], canteen: [{ id: "tom", last: "2026-12-01" }], detached: [], stations: ["Maryhill"] } }), now);
     expect(keptSheet("evan", today, now)!.off[0].name).toBe("Dan Kerr");
-    expect([...store.values()].join()).not.toContain("Sick");
+    expect([...store.values()].join()).not.toMatch(/Sick|driver|Maryhill/);
+    expect(keptSheet("evan", today, now)!.picks).toBeUndefined();
   });
 
   it("keeps the two soonest, and lets go of one that's over", () => {

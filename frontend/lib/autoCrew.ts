@@ -51,6 +51,14 @@ export function qualifiesFor(c: Candidate, role: SeatRole): boolean {
   return role === "oic" ? canTakeCharge(c) : role === "driver" ? isDriver(c) : c.ba;
 }
 
+/** What's wrong with somebody in a seat they don't hold the skill for, or null. Acting up happens, so it's said, not stopped. */
+export function seatWarning(c: Pick<Candidate, "system_role" | "rank" | "ba" | "driver_lgv" | "driver_erd" | "oic">, role: string): string | null {
+  if (role === "driver" && !isDriver(c)) return c.driver_lgv ? "Passed LGV but not ERD, so not a Driver yet" : "Not a Driver (hasn't passed ERD)";
+  if (role === "oic" && !canTakeCharge(c)) return "Not OIC qualified";
+  if ((role === "ba" || role === "baeco") && !c.ba) return "Not BA qualified";
+  return null;
+}
+
 const ROLE_ORDER: Record<SeatRole, number> = { oic: 0, driver: 1, ba: 2, baeco: 3 };
 
 /** Lower = better person for this seat. */

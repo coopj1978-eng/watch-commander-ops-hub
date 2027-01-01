@@ -1,7 +1,8 @@
 // The crew sheet kept on the phone, so roll call can still be read out in a
 // bay with no signal (31 Dec 2026). It keeps this shift's and the next one's,
 // for whoever is signed in, and says what time it's from. Names and seats
-// only: why somebody's off is never kept, and it goes when they sign out.
+// only: why somebody's off and what people are qualified for are never kept,
+// and it goes when they sign out.
 
 import type { crewing } from "@/client";
 
@@ -37,7 +38,8 @@ export function keepSheet(who: string, shift: KeptFor, sheet: crewing.CrewSheet,
   const kept = read();
   const key = keyOf(shift);
   const others = kept?.who === who ? running(kept.sheets, now).filter((s) => s.key !== key) : [];
-  const sheets = [...others, { key, start: shift.start.toISOString(), end: shift.end.toISOString(), sheet: { ...sheet, why: [] } }]
+  const { picks: _left, ...names } = sheet;
+  const sheets = [...others, { key, start: shift.start.toISOString(), end: shift.end.toISOString(), sheet: { ...names, why: [] } }]
     .sort((a, b) => a.start.localeCompare(b.start))
     .slice(0, MOST);
   try {

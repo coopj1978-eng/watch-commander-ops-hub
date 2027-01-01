@@ -103,7 +103,7 @@ export function awayCounts(s: Sheet): { sick: number; off: number; detached: num
 }
 
 const WHY: Record<string, string> = {
-  Sick: "Off sick", Leave: "On leave", TOIL: "TOIL", Flexi: "Flexi day", H4H: "Head for head", Training: "Training",
+  Sick: "Off sick", Leave: "On leave", TOIL: "TOIL", Flexi: "Flexi day", H4H: "Head for head", Training: "Training", "Not in": "Not in",
 };
 /** Why they're off, in a word or two. */
 export const awayWord = (r?: crewing.SheetReason) => WHY[r?.why ?? ""] ?? "Off";

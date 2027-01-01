@@ -3,6 +3,13 @@ import type { StrengthAbsence, StrengthAdjustment, StrengthMember } from "./stre
 import { riderQuals, type RiderQuals } from "./ridingSeats";
 import { onWatchHereSql } from "./station";
 
+/** Somebody marked on one shift of a watch's: detached, or not in. */
+interface OnShift { date: string; shift_type: string; user_id: string }
+
+/** Those of them on one shift. */
+export const idsOn = (marks: OnShift[], date: string, shiftType: string | null): Set<string> =>
+  new Set(marks.filter((m) => m.date === date && m.shift_type === shiftType).map((m) => m.user_id));
+
 /** Everything lib/strength needs for a watch over some dates. */
 export async function loadStrengthData(watch: string, start: string, end: string) {
   // Same membership as /crewing/roster.
@@ -19,7 +26,7 @@ export async function loadStrengthData(watch: string, start: string, end: string
   );
   const ids = roster.map((m) => m.id);
 
-  const [absences, adjustments, detached] = await Promise.all([
+  const [absences, adjustments, detached, notIn] = await Promise.all([
     db.rawQueryAll<StrengthAbsence>(
       `SELECT firefighter_id AS person, type, start_date::date::text AS start, end_date::date::text AS "end",
               returned_to_work_at::date::text AS back
@@ -41,11 +48,17 @@ export async function loadStrengthData(watch: string, start: string, end: string
          AND (sa.user_id = ANY($1::text[]) OR LOWER(sa.covering_watch) = LOWER($4))`,
       ids, start, end, watch
     ),
-    db.rawQueryAll<{ date: string; shift_type: string; user_id: string }>(
+    db.rawQueryAll<OnShift>(
       `SELECT shift_date::text AS date, shift_type, user_id
        FROM shift_crewing
        WHERE LOWER(watch) = LOWER($1) AND appliance = 'detached' AND user_id IS NOT NULL
          AND shift_date BETWEEN $2::date AND $3::date`,
+      watch, start, end
+    ),
+    db.rawQueryAll<OnShift>(
+      `SELECT shift_date::text AS date, shift_type, user_id
+       FROM shift_not_in
+       WHERE LOWER(watch) = LOWER($1) AND shift_date BETWEEN $2::date AND $3::date`,
       watch, start, end
     ),
   ]);
@@ -64,5 +77,5 @@ export async function loadStrengthData(watch: string, start: string, end: string
   );
   const quals = new Map<string, RiderQuals>(qualRows.map((q) => [q.id, riderQuals(q)]));
 
-  return { roster, absences, adjustments, detached, quals };
+  return { roster, absences, adjustments, detached, notIn, quals };
 }

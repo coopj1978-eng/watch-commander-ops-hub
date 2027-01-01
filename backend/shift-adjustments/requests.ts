@@ -10,7 +10,7 @@ import {
 } from "../lib/shiftRequests";
 import { RIDE_BOTH, RIDE_ONE, ridersOf, shiftStrength } from "../lib/strength";
 import { describeShort, seatCheck } from "../lib/ridingSeats";
-import { loadStrengthData } from "../lib/strengthData";
+import { idsOn, loadStrengthData } from "../lib/strengthData";
 import { extraShift, toilOffExtra, toilOffWith } from "../lib/extraShifts";
 import { bookingsFor } from "../lib/extraShiftsData";
 import { bookAdjustment } from "./book";
@@ -245,7 +245,8 @@ async function crewWithout(userId: string, watch: string, date: string, dayNight
   const s = shiftStrength({
     watch, date, dayNight,
     roster: data.roster, absences: data.absences, adjustments: data.adjustments,
-    detachedIds: new Set(data.detached.filter((d) => d.date === date && d.shift_type === label).map((d) => d.user_id)),
+    detachedIds: idsOn(data.detached, date, label),
+    notInIds: idsOn(data.notIn, date, label),
   });
   const away = new Set(s.away.map((a) => a.id));
   const counted = data.roster.some((m) => m.id === userId) && !away.has(userId);

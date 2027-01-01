@@ -1,12 +1,11 @@
 import { api } from "encore.dev/api";
 import db, { type SQLPrimitive } from "../db";
-import { onWatchHereSql } from "../lib/station";
+import { detachmentTurns } from "../lib/turns";
 import type {
   ListDetachmentsRequest,
   ListDetachmentsResponse,
   GetRotaRequest,
   GetRotaResponse,
-  RotaMember,
 } from "./types";
 
 // GET /detachments — list detachment history, optionally filtered by watch
@@ -67,52 +66,5 @@ export const list = api<ListDetachmentsRequest, ListDetachmentsResponse>(
 // GET /detachments/rota — fairness rota: the watch's firefighters sorted by last detachment (oldest first = next in line)
 export const getRota = api<GetRotaRequest, GetRotaResponse>(
   { auth: true, expose: true, method: "GET", path: "/detachments/rota" },
-  async (req) => {
-    const rows = db.rawQuery<{
-      firefighter_id: string;
-      firefighter_name: string;
-      watch_unit: string;
-      last_detachment_date: string | null;
-      last_to_station: string | null;
-      last_reason: string | null;
-      total_detachments: number;
-    }>(
-      `SELECT
-         u.id   AS firefighter_id,
-         u.name AS firefighter_name,
-         u.watch_unit,
-         d.last_detachment_date,
-         d.last_to_station,
-         d.last_reason,
-         COALESCE(d.total_detachments, 0)::int AS total_detachments
-       FROM users u
-       LEFT JOIN firefighter_profiles hp ON hp.user_id = u.id
-       LEFT JOIN LATERAL (
-         SELECT
-           detachment_date::text AS last_detachment_date,
-           to_station            AS last_to_station,
-           reason                AS last_reason,
-           (SELECT COUNT(*)::int FROM detachments WHERE firefighter_id = u.id) AS total_detachments
-         FROM detachments
-         WHERE firefighter_id = u.id
-         ORDER BY detachment_date DESC
-         LIMIT 1
-       ) d ON true
-       WHERE LOWER(u.watch_unit) = LOWER($1)
-         AND u.left_at IS NULL
-         AND ${onWatchHereSql("hp")}
-         -- Firefighters only (John, 17 Nov 2026): Watch and Crew Commanders
-         -- arrange their own detached duty, so they aren't in the running.
-         AND u.role = 'FF'
-       ORDER BY d.last_detachment_date ASC NULLS FIRST, u.name ASC`,
-      req.watch,
-    );
-
-    const members: RotaMember[] = [];
-    for await (const row of rows) {
-      members.push(row);
-    }
-
-    return { members };
-  },
+  async (req) => ({ members: await detachmentTurns(req.watch) }),
 );

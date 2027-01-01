@@ -606,15 +606,15 @@ function requireScheduler_production() {
     }
     function pop(heap) {
       if (0 === heap.length) return null;
-      var first = heap[0], last = heap.pop();
-      if (last !== first) {
-        heap[0] = last;
+      var first = heap[0], last2 = heap.pop();
+      if (last2 !== first) {
+        heap[0] = last2;
         a: for (var index2 = 0, length = heap.length, halfLength = length >>> 1; index2 < halfLength; ) {
           var leftIndex = 2 * (index2 + 1) - 1, left = heap[leftIndex], rightIndex = leftIndex + 1, right = heap[rightIndex];
-          if (0 > compare(left, last))
-            rightIndex < length && 0 > compare(right, left) ? (heap[index2] = right, heap[rightIndex] = last, index2 = rightIndex) : (heap[index2] = left, heap[leftIndex] = last, index2 = leftIndex);
-          else if (rightIndex < length && 0 > compare(right, last))
-            heap[index2] = right, heap[rightIndex] = last, index2 = rightIndex;
+          if (0 > compare(left, last2))
+            rightIndex < length && 0 > compare(right, left) ? (heap[index2] = right, heap[rightIndex] = last2, index2 = rightIndex) : (heap[index2] = left, heap[leftIndex] = last2, index2 = leftIndex);
+          else if (rightIndex < length && 0 > compare(right, last2))
+            heap[index2] = right, heap[rightIndex] = last2, index2 = rightIndex;
           else break a;
         }
       }
@@ -4511,13 +4511,13 @@ function requireReactDomClient_production() {
     null !== actionNode && (nextState = actionNode.next, nextState === actionNode ? actionQueue.pending = null : (nextState = nextState.next, actionNode.next = nextState, runActionStateAction(actionQueue, nextState)));
   }
   function onActionError(actionQueue, actionNode, error) {
-    var last = actionQueue.pending;
+    var last2 = actionQueue.pending;
     actionQueue.pending = null;
-    if (null !== last) {
-      last = last.next;
+    if (null !== last2) {
+      last2 = last2.next;
       do
         actionNode.status = "rejected", actionNode.reason = error, notifyActionListeners(actionNode), actionNode = actionNode.next;
-      while (actionNode !== last);
+      while (actionNode !== last2);
     }
     actionQueue.action = null;
   }
@@ -11665,10 +11665,10 @@ function requireReactDomClient_production() {
   function insertStylesheet(instance, precedence, root2) {
     for (var nodes = root2.querySelectorAll(
       'link[rel="stylesheet"][data-precedence],style[data-precedence]'
-    ), last = nodes.length ? nodes[nodes.length - 1] : null, prior = last, i = 0; i < nodes.length; i++) {
+    ), last2 = nodes.length ? nodes[nodes.length - 1] : null, prior = last2, i = 0; i < nodes.length; i++) {
       var node = nodes[i];
       if (node.dataset.precedence === precedence) prior = node;
-      else if (prior !== last) break;
+      else if (prior !== last2) break;
     }
     prior ? prior.parentNode.insertBefore(instance, prior.nextSibling) : (precedence = 9 === root2.nodeType ? root2.head : root2, precedence.insertBefore(instance, precedence.firstChild));
   }
@@ -11822,7 +11822,7 @@ function requireReactDomClient_production() {
   function insertStylesheetIntoRoot(root2, resource) {
     if (!(resource.state.loading & 4)) {
       var precedences = precedencesByRoot.get(root2);
-      if (precedences) var last = precedences.get(null);
+      if (precedences) var last2 = precedences.get(null);
       else {
         precedences = /* @__PURE__ */ new Map();
         precedencesByRoot.set(root2, precedences);
@@ -11831,19 +11831,19 @@ function requireReactDomClient_production() {
         ), i = 0; i < nodes.length; i++) {
           var node = nodes[i];
           if ("LINK" === node.nodeName || "not all" !== node.getAttribute("media"))
-            precedences.set(node.dataset.precedence, node), last = node;
+            precedences.set(node.dataset.precedence, node), last2 = node;
         }
-        last && precedences.set(null, last);
+        last2 && precedences.set(null, last2);
       }
       nodes = resource.instance;
       node = nodes.getAttribute("data-precedence");
-      i = precedences.get(node) || last;
-      i === last && precedences.set(null, nodes);
+      i = precedences.get(node) || last2;
+      i === last2 && precedences.set(null, nodes);
       precedences.set(node, nodes);
       this.count++;
-      last = onUnsuspend.bind(this);
-      nodes.addEventListener("load", last);
-      nodes.addEventListener("error", last);
+      last2 = onUnsuspend.bind(this);
+      nodes.addEventListener("load", last2);
+      nodes.addEventListener("error", last2);
       i ? i.parentNode.insertBefore(nodes, i.nextSibling) : (root2 = 9 === root2.nodeType ? root2.head : root2, root2.insertBefore(nodes, root2.firstChild));
       resource.state.loading |= 4;
     }
@@ -18072,11 +18072,24 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2t = [
+const __iconNode$2u = [
   ["path", { d: "M12 5v14", key: "s699le" }],
   ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$2t);
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2u);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2t = [
+  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+  ["path", { d: "M4 7h16", key: "6tx8e3" }],
+  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+  ["path", { d: "M20 17H4", key: "h6l3hr" }]
+];
+const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2t);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18084,12 +18097,10 @@ const ArrowDown = createLucideIcon("arrow-down", __iconNode$2t);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2s = [
-  ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
-  ["path", { d: "M4 7h16", key: "6tx8e3" }],
-  ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
-  ["path", { d: "M20 17H4", key: "h6l3hr" }]
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2s);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18097,10 +18108,10 @@ const ArrowLeftRight = createLucideIcon("arrow-left-right", __iconNode$2s);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2r = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2r);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$2r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18108,10 +18119,10 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2r);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2q = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
 ];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$2q);
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18119,10 +18130,10 @@ const ArrowRight = createLucideIcon("arrow-right", __iconNode$2q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2p = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2p);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$2p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18130,10 +18141,10 @@ const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$2p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2o = [
-  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
-  ["path", { d: "M12 19V5", key: "x0mq9r" }]
+  ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
+  ["path", { d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8", key: "7n84p3" }]
 ];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$2o);
+const AtSign = createLucideIcon("at-sign", __iconNode$2o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18141,17 +18152,6 @@ const ArrowUp = createLucideIcon("arrow-up", __iconNode$2o);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2n = [
-  ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
-  ["path", { d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8", key: "7n84p3" }]
-];
-const AtSign = createLucideIcon("at-sign", __iconNode$2n);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2m = [
   [
     "path",
     {
@@ -18161,7 +18161,18 @@ const __iconNode$2m = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$2m);
+const Award = createLucideIcon("award", __iconNode$2n);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2m = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
+];
+const Ban = createLucideIcon("ban", __iconNode$2m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18169,10 +18180,12 @@ const Award = createLucideIcon("award", __iconNode$2m);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2l = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
+  ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
+  ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
+  ["path", { d: "M12 4v6", key: "1dcgq2" }],
+  ["path", { d: "M2 18h20", key: "ajqnye" }]
 ];
-const Ban = createLucideIcon("ban", __iconNode$2l);
+const BedDouble = createLucideIcon("bed-double", __iconNode$2l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18180,19 +18193,6 @@ const Ban = createLucideIcon("ban", __iconNode$2l);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2k = [
-  ["path", { d: "M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", key: "1k78r4" }],
-  ["path", { d: "M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4", key: "fb3tl2" }],
-  ["path", { d: "M12 4v6", key: "1dcgq2" }],
-  ["path", { d: "M2 18h20", key: "ajqnye" }]
-];
-const BedDouble = createLucideIcon("bed-double", __iconNode$2k);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2j = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -18204,14 +18204,14 @@ const __iconNode$2j = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$2j);
+const BellRing = createLucideIcon("bell-ring", __iconNode$2k);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2i = [
+const __iconNode$2j = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -18221,14 +18221,14 @@ const __iconNode$2i = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$2i);
+const Bell = createLucideIcon("bell", __iconNode$2j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2h = [
+const __iconNode$2i = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -18238,7 +18238,19 @@ const __iconNode$2h = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$2h);
+const BookMarked = createLucideIcon("book-marked", __iconNode$2i);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2h = [
+  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
+  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
+  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
+];
+const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$2h);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18246,18 +18258,6 @@ const BookMarked = createLucideIcon("book-marked", __iconNode$2h);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2g = [
-  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
-  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
-  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
-];
-const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$2g);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2f = [
   ["path", { d: "M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z", key: "1b4qmf" }],
   ["path", { d: "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", key: "i71pzd" }],
   ["path", { d: "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", key: "10jefs" }],
@@ -18266,7 +18266,21 @@ const __iconNode$2f = [
   ["path", { d: "M10 14h4", key: "kelpxr" }],
   ["path", { d: "M10 18h4", key: "1ulq68" }]
 ];
-const Building2 = createLucideIcon("building-2", __iconNode$2f);
+const Building2 = createLucideIcon("building-2", __iconNode$2g);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$2f = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }],
+  ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
+];
+const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18274,20 +18288,6 @@ const Building2 = createLucideIcon("building-2", __iconNode$2f);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$2e = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }],
-  ["path", { d: "m9 16 2 2 4-4", key: "19s6y9" }]
-];
-const CalendarCheck = createLucideIcon("calendar-check", __iconNode$2e);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$2d = [
   ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }],
@@ -18295,14 +18295,14 @@ const __iconNode$2d = [
   ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
   ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
 ];
-const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2d);
+const CalendarClock = createLucideIcon("calendar-clock", __iconNode$2e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2c = [
+const __iconNode$2d = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
@@ -18314,14 +18314,14 @@ const __iconNode$2c = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M16 18h.01", key: "kzsmim" }]
 ];
-const CalendarDays = createLucideIcon("calendar-days", __iconNode$2c);
+const CalendarDays = createLucideIcon("calendar-days", __iconNode$2d);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2b = [
+const __iconNode$2c = [
   ["path", { d: "M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18", key: "16swn3" }],
   ["path", { d: "M21 15.5V6a2 2 0 0 0-2-2H9.5", key: "yhw86o" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
@@ -18329,14 +18329,14 @@ const __iconNode$2b = [
   ["path", { d: "M21 10h-5.5", key: "quycpq" }],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const CalendarOff = createLucideIcon("calendar-off", __iconNode$2b);
+const CalendarOff = createLucideIcon("calendar-off", __iconNode$2c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2a = [
+const __iconNode$2b = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8", key: "3spt84" }],
@@ -18344,14 +18344,14 @@ const __iconNode$2a = [
   ["path", { d: "M16 19h6", key: "xwg31i" }],
   ["path", { d: "M19 16v6", key: "tddt3s" }]
 ];
-const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$2a);
+const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$2b);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$29 = [
+const __iconNode$2a = [
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M3 10h18", key: "8toen8" }],
@@ -18361,7 +18361,20 @@ const __iconNode$29 = [
   ["path", { d: "M7 14h.01", key: "1qa3f1" }],
   ["path", { d: "M17 18h.01", key: "1bdyru" }]
 ];
-const CalendarRange = createLucideIcon("calendar-range", __iconNode$29);
+const CalendarRange = createLucideIcon("calendar-range", __iconNode$2a);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$29 = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }]
+];
+const Calendar = createLucideIcon("calendar", __iconNode$29);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18369,19 +18382,6 @@ const CalendarRange = createLucideIcon("calendar-range", __iconNode$29);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$28 = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }]
-];
-const Calendar = createLucideIcon("calendar", __iconNode$28);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$27 = [
   [
     "path",
     {
@@ -18391,7 +18391,20 @@ const __iconNode$27 = [
   ],
   ["circle", { cx: "12", cy: "13", r: "3", key: "1vg3eu" }]
 ];
-const Camera = createLucideIcon("camera", __iconNode$27);
+const Camera = createLucideIcon("camera", __iconNode$28);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$27 = [
+  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
+  ["path", { d: "M18 17V9", key: "2bz60n" }],
+  ["path", { d: "M13 17V5", key: "1frdt8" }],
+  ["path", { d: "M8 17v-3", key: "17ska0" }]
+];
+const ChartColumn = createLucideIcon("chart-column", __iconNode$27);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18399,12 +18412,11 @@ const Camera = createLucideIcon("camera", __iconNode$27);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$26 = [
-  ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
-  ["path", { d: "M18 17V9", key: "2bz60n" }],
-  ["path", { d: "M13 17V5", key: "1frdt8" }],
-  ["path", { d: "M8 17v-3", key: "17ska0" }]
+  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
+  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
+  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
 ];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$26);
+const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$26);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18412,11 +18424,10 @@ const ChartColumn = createLucideIcon("chart-column", __iconNode$26);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$25 = [
-  ["line", { x1: "18", x2: "18", y1: "20", y2: "10", key: "1xfpm4" }],
-  ["line", { x1: "12", x2: "12", y1: "20", y2: "4", key: "be30l9" }],
-  ["line", { x1: "6", x2: "6", y1: "20", y2: "14", key: "1r4le6" }]
+  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
+  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
 ];
-const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$25);
+const CheckCheck = createLucideIcon("check-check", __iconNode$25);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18424,17 +18435,6 @@ const ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", __iconNode$25
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$24 = [
-  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
-  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
-];
-const CheckCheck = createLucideIcon("check-check", __iconNode$24);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$23 = [
   [
     "path",
     {
@@ -18444,47 +18444,58 @@ const __iconNode$23 = [
   ],
   ["path", { d: "M6 17h12", key: "1jwigz" }]
 ];
-const ChefHat = createLucideIcon("chef-hat", __iconNode$23);
+const ChefHat = createLucideIcon("chef-hat", __iconNode$24);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$22 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check$1 = createLucideIcon("check", __iconNode$22);
+const __iconNode$23 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check$1 = createLucideIcon("check", __iconNode$23);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$21 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$21);
+const __iconNode$22 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$22);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$20 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-const ChevronLeft = createLucideIcon("chevron-left", __iconNode$20);
+const __iconNode$21 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+const ChevronLeft = createLucideIcon("chevron-left", __iconNode$21);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1$ = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$1$);
+const __iconNode$20 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$20);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1_ = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon("chevron-up", __iconNode$1_);
+const __iconNode$1$ = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon("chevron-up", __iconNode$1$);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1_ = [
+  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
+  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
+];
+const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1_);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18492,10 +18503,10 @@ const ChevronUp = createLucideIcon("chevron-up", __iconNode$1_);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1Z = [
-  ["path", { d: "m11 17-5-5 5-5", key: "13zhaf" }],
-  ["path", { d: "m18 17-5-5 5-5", key: "h8a8et" }]
+  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
+  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
 ];
-const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1Z);
+const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1Z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18503,10 +18514,10 @@ const ChevronsLeft = createLucideIcon("chevrons-left", __iconNode$1Z);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1Y = [
-  ["path", { d: "m6 17 5-5-5-5", key: "xnjwq" }],
-  ["path", { d: "m13 17 5-5-5-5", key: "17xmmf" }]
+  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
+  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
 ];
-const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1Y);
+const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1Y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18514,10 +18525,11 @@ const ChevronsRight = createLucideIcon("chevrons-right", __iconNode$1Y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1X = [
-  ["path", { d: "m7 15 5 5 5-5", key: "1hf1tw" }],
-  ["path", { d: "m7 9 5-5 5 5", key: "sgt6xg" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
 ];
-const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1X);
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$1X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18526,10 +18538,9 @@ const ChevronsUpDown = createLucideIcon("chevrons-up-down", __iconNode$1X);
  */
 const __iconNode$1W = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$1W);
+const CircleCheck = createLucideIcon("circle-check", __iconNode$1W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18537,17 +18548,6 @@ const CircleAlert = createLucideIcon("circle-alert", __iconNode$1W);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1V = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$1V);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1U = [
   ["path", { d: "M10.1 2.182a10 10 0 0 1 3.8 0", key: "5ilxe3" }],
   ["path", { d: "M13.9 21.818a10 10 0 0 1-3.8 0", key: "11zvb9" }],
   ["path", { d: "M17.609 3.721a10 10 0 0 1 2.69 2.7", key: "1iw5b2" }],
@@ -18557,7 +18557,19 @@ const __iconNode$1U = [
   ["path", { d: "M3.721 6.391a10 10 0 0 1 2.7-2.69", key: "1mcia2" }],
   ["path", { d: "M6.391 20.279a10 10 0 0 1-2.69-2.7", key: "1fvljs" }]
 ];
-const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1U);
+const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1V);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1U = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
+  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
+];
+const CircleUser = createLucideIcon("circle-user", __iconNode$1U);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18566,30 +18578,36 @@ const CircleDashed = createLucideIcon("circle-dashed", __iconNode$1U);
  */
 const __iconNode$1T = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }],
-  ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662", key: "154egf" }]
-];
-const CircleUser = createLucideIcon("circle-user", __iconNode$1T);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1S = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
   ["path", { d: "m9 9 6 6", key: "z0biqf" }]
 ];
-const CircleX = createLucideIcon("circle-x", __iconNode$1S);
+const CircleX = createLucideIcon("circle-x", __iconNode$1T);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1R = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon("circle", __iconNode$1R);
+const __iconNode$1S = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon("circle", __iconNode$1S);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1R = [
+  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
+  [
+    "path",
+    {
+      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+      key: "116196"
+    }
+  ],
+  ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
+];
+const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1R);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18605,9 +18623,12 @@ const __iconNode$1Q = [
       key: "116196"
     }
   ],
-  ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
+  ["path", { d: "M12 11h4", key: "1jrz19" }],
+  ["path", { d: "M12 16h4", key: "n85exb" }],
+  ["path", { d: "M8 11h.01", key: "1dfujw" }],
+  ["path", { d: "M8 16h.01", key: "18s6g9" }]
 ];
-const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$1Q);
+const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1Q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18623,12 +18644,10 @@ const __iconNode$1P = [
       key: "116196"
     }
   ],
-  ["path", { d: "M12 11h4", key: "1jrz19" }],
-  ["path", { d: "M12 16h4", key: "n85exb" }],
-  ["path", { d: "M8 11h.01", key: "1dfujw" }],
-  ["path", { d: "M8 16h.01", key: "18s6g9" }]
+  ["path", { d: "M9 14h6", key: "159ibu" }],
+  ["path", { d: "M12 17v-6", key: "1y8rbf" }]
 ];
-const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1P);
+const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1P);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18636,18 +18655,10 @@ const ClipboardList = createLucideIcon("clipboard-list", __iconNode$1P);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1O = [
-  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
-  [
-    "path",
-    {
-      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-      key: "116196"
-    }
-  ],
-  ["path", { d: "M9 14h6", key: "159ibu" }],
-  ["path", { d: "M12 17v-6", key: "1y8rbf" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
 ];
-const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1O);
+const Clock3 = createLucideIcon("clock-3", __iconNode$1O);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18656,9 +18667,9 @@ const ClipboardPlus = createLucideIcon("clipboard-plus", __iconNode$1O);
  */
 const __iconNode$1N = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16.5 12", key: "1aq6pp" }]
+  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
 ];
-const Clock3 = createLucideIcon("clock-3", __iconNode$1N);
+const Clock = createLucideIcon("clock", __iconNode$1N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18666,17 +18677,6 @@ const Clock3 = createLucideIcon("clock-3", __iconNode$1N);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1M = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
-];
-const Clock = createLucideIcon("clock", __iconNode$1M);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1L = [
   ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
   ["path", { d: "M8 19v1", key: "1dk2by" }],
   ["path", { d: "M8 14v1", key: "84yxot" }],
@@ -18685,7 +18685,19 @@ const __iconNode$1L = [
   ["path", { d: "M12 21v1", key: "q8vafk" }],
   ["path", { d: "M12 16v1", key: "1mx6rx" }]
 ];
-const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1L);
+const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1M);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1L = [
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 17H7", key: "pygtm1" }],
+  ["path", { d: "M17 21H9", key: "1u2q02" }]
+];
+const CloudFog = createLucideIcon("cloud-fog", __iconNode$1L);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18693,11 +18705,10 @@ const CloudDrizzle = createLucideIcon("cloud-drizzle", __iconNode$1L);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1K = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 17H7", key: "pygtm1" }],
-  ["path", { d: "M17 21H9", key: "1u2q02" }]
+  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
+  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
 ];
-const CloudFog = createLucideIcon("cloud-fog", __iconNode$1K);
+const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1K);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18705,10 +18716,10 @@ const CloudFog = createLucideIcon("cloud-fog", __iconNode$1K);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1J = [
-  ["path", { d: "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", key: "1cez44" }],
-  ["path", { d: "m13 12-3 5h4l-3 5", key: "1t22er" }]
+  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
+  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
 ];
-const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1J);
+const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1J);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18716,17 +18727,6 @@ const CloudLightning = createLucideIcon("cloud-lightning", __iconNode$1J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1I = [
-  ["path", { d: "M10.188 8.5A6 6 0 0 1 16 4a1 1 0 0 0 6 6 6 6 0 0 1-3 5.197", key: "erj67n" }],
-  ["path", { d: "M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", key: "p44pc9" }]
-];
-const CloudMoon = createLucideIcon("cloud-moon", __iconNode$1I);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1H = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   ["path", { d: "M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193", key: "yfwify" }],
   [
@@ -18734,7 +18734,20 @@ const __iconNode$1H = [
     { d: "M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07", key: "jlfiyv" }
   ]
 ];
-const CloudOff = createLucideIcon("cloud-off", __iconNode$1H);
+const CloudOff = createLucideIcon("cloud-off", __iconNode$1I);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1H = [
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "M16 14v6", key: "1j4efv" }],
+  ["path", { d: "M8 14v6", key: "17c4r9" }],
+  ["path", { d: "M12 16v6", key: "c8a4gj" }]
+];
+const CloudRain = createLucideIcon("cloud-rain", __iconNode$1H);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18742,19 +18755,6 @@ const CloudOff = createLucideIcon("cloud-off", __iconNode$1H);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1G = [
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "M16 14v6", key: "1j4efv" }],
-  ["path", { d: "M8 14v6", key: "17c4r9" }],
-  ["path", { d: "M12 16v6", key: "c8a4gj" }]
-];
-const CloudRain = createLucideIcon("cloud-rain", __iconNode$1G);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1F = [
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "m4.93 4.93 1.41 1.41", key: "149t6j" }],
   ["path", { d: "M20 12h2", key: "1q8mjw" }],
@@ -18762,7 +18762,17 @@ const __iconNode$1F = [
   ["path", { d: "M15.947 12.65a4 4 0 0 0-5.925-4.128", key: "dpwdj0" }],
   ["path", { d: "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z", key: "s09mg5" }]
 ];
-const CloudSun = createLucideIcon("cloud-sun", __iconNode$1F);
+const CloudSun = createLucideIcon("cloud-sun", __iconNode$1G);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1F = [
+  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+];
+const Cloud = createLucideIcon("cloud", __iconNode$1F);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18770,9 +18780,10 @@ const CloudSun = createLucideIcon("cloud-sun", __iconNode$1F);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1E = [
-  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const Cloud = createLucideIcon("cloud", __iconNode$1E);
+const Copy = createLucideIcon("copy", __iconNode$1E);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18780,10 +18791,10 @@ const Cloud = createLucideIcon("cloud", __iconNode$1E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1D = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
+  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
 ];
-const Copy = createLucideIcon("copy", __iconNode$1D);
+const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1D);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18791,10 +18802,11 @@ const Copy = createLucideIcon("copy", __iconNode$1D);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1C = [
-  ["polyline", { points: "9 10 4 15 9 20", key: "r3jprv" }],
-  ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }]
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
+  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
 ];
-const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1C);
+const Download = createLucideIcon("download", __iconNode$1C);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18802,18 +18814,6 @@ const CornerDownLeft = createLucideIcon("corner-down-left", __iconNode$1C);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1B = [
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
-  ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
-];
-const Download = createLucideIcon("download", __iconNode$1B);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1A = [
   [
     "path",
     {
@@ -18829,7 +18829,19 @@ const __iconNode$1A = [
     }
   ]
 ];
-const Droplets = createLucideIcon("droplets", __iconNode$1A);
+const Droplets = createLucideIcon("droplets", __iconNode$1B);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1A = [
+  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
+  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
+  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
+];
+const Ellipsis = createLucideIcon("ellipsis", __iconNode$1A);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18837,11 +18849,11 @@ const Droplets = createLucideIcon("droplets", __iconNode$1A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1z = [
-  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
-  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
-  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
+  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
 ];
-const Ellipsis = createLucideIcon("ellipsis", __iconNode$1z);
+const ExternalLink = createLucideIcon("external-link", __iconNode$1z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18849,18 +18861,6 @@ const Ellipsis = createLucideIcon("ellipsis", __iconNode$1z);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1y = [
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
-  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
-];
-const ExternalLink = createLucideIcon("external-link", __iconNode$1y);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1x = [
   [
     "path",
     {
@@ -18878,14 +18878,14 @@ const __iconNode$1x = [
   ],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const EyeOff = createLucideIcon("eye-off", __iconNode$1x);
+const EyeOff = createLucideIcon("eye-off", __iconNode$1y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1w = [
+const __iconNode$1x = [
   [
     "path",
     {
@@ -18895,7 +18895,19 @@ const __iconNode$1w = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon("eye", __iconNode$1w);
+const Eye = createLucideIcon("eye", __iconNode$1x);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1w = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
+];
+const FileCheck = createLucideIcon("file-check", __iconNode$1w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18903,18 +18915,6 @@ const Eye = createLucideIcon("eye", __iconNode$1w);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1v = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "m9 15 2 2 4-4", key: "1grp1n" }]
-];
-const FileCheck = createLucideIcon("file-check", __iconNode$1v);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1u = [
   ["path", { d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2", key: "17k7jt" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
@@ -18925,7 +18925,20 @@ const __iconNode$1u = [
     }
   ]
 ];
-const FileHeart = createLucideIcon("file-heart", __iconNode$1u);
+const FileHeart = createLucideIcon("file-heart", __iconNode$1v);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1u = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
+  ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
+];
+const FileImage = createLucideIcon("file-image", __iconNode$1u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18933,19 +18946,6 @@ const FileHeart = createLucideIcon("file-heart", __iconNode$1u);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1t = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["circle", { cx: "10", cy: "12", r: "2", key: "737tya" }],
-  ["path", { d: "m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", key: "wt3hpn" }]
-];
-const FileImage = createLucideIcon("file-image", __iconNode$1t);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1s = [
   ["path", { d: "M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5", key: "1couwa" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
@@ -18956,7 +18956,22 @@ const __iconNode$1s = [
     }
   ]
 ];
-const FilePen = createLucideIcon("file-pen", __iconNode$1s);
+const FilePen = createLucideIcon("file-pen", __iconNode$1t);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1s = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M8 13h2", key: "yr2amv" }],
+  ["path", { d: "M14 13h2", key: "un5t4a" }],
+  ["path", { d: "M8 17h2", key: "2yhykz" }],
+  ["path", { d: "M14 17h2", key: "10kma7" }]
+];
+const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18966,12 +18981,11 @@ const FilePen = createLucideIcon("file-pen", __iconNode$1s);
 const __iconNode$1r = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M8 13h2", key: "yr2amv" }],
-  ["path", { d: "M14 13h2", key: "un5t4a" }],
-  ["path", { d: "M8 17h2", key: "2yhykz" }],
-  ["path", { d: "M14 17h2", key: "10kma7" }]
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1r);
+const FileText = createLucideIcon("file-text", __iconNode$1r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18981,11 +18995,10 @@ const FileSpreadsheet = createLucideIcon("file-spreadsheet", __iconNode$1r);
 const __iconNode$1q = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+  ["path", { d: "M12 12v6", key: "3ahymv" }],
+  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
 ];
-const FileText = createLucideIcon("file-text", __iconNode$1q);
+const FileUp = createLucideIcon("file-up", __iconNode$1q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -18993,19 +19006,6 @@ const FileText = createLucideIcon("file-text", __iconNode$1q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1p = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M12 12v6", key: "3ahymv" }],
-  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
-];
-const FileUp = createLucideIcon("file-up", __iconNode$1p);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1o = [
   [
     "path",
     {
@@ -19014,14 +19014,14 @@ const __iconNode$1o = [
     }
   ]
 ];
-const Flame = createLucideIcon("flame", __iconNode$1o);
+const Flame = createLucideIcon("flame", __iconNode$1p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1n = [
+const __iconNode$1o = [
   ["path", { d: "M12 10v6", key: "1bos4e" }],
   ["path", { d: "M9 13h6", key: "1uhe8q" }],
   [
@@ -19032,7 +19032,23 @@ const __iconNode$1n = [
     }
   ]
 ];
-const FolderPlus = createLucideIcon("folder-plus", __iconNode$1n);
+const FolderPlus = createLucideIcon("folder-plus", __iconNode$1o);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1n = [
+  [
+    "path",
+    {
+      d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
+      key: "sc7q7i"
+    }
+  ]
+];
+const Funnel = createLucideIcon("funnel", __iconNode$1n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19043,22 +19059,6 @@ const __iconNode$1m = [
   [
     "path",
     {
-      d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
-      key: "sc7q7i"
-    }
-  ]
-];
-const Funnel = createLucideIcon("funnel", __iconNode$1m);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1l = [
-  [
-    "path",
-    {
       d: "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z",
       key: "j76jl0"
     }
@@ -19066,14 +19066,14 @@ const __iconNode$1l = [
   ["path", { d: "M22 10v6", key: "1lu8f3" }],
   ["path", { d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5", key: "1r8lef" }]
 ];
-const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1l);
+const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1k = [
+const __iconNode$1l = [
   ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
   ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
   ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
@@ -19081,14 +19081,14 @@ const __iconNode$1k = [
   ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
   ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
 ];
-const GripVertical = createLucideIcon("grip-vertical", __iconNode$1k);
+const GripVertical = createLucideIcon("grip-vertical", __iconNode$1l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1j = [
+const __iconNode$1k = [
   [
     "path",
     {
@@ -19098,7 +19098,19 @@ const __iconNode$1j = [
   ],
   ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27", key: "1uw2ng" }]
 ];
-const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1j);
+const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1k);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1j = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
+  ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
+];
+const History = createLucideIcon("history", __iconNode$1j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19106,18 +19118,6 @@ const HeartPulse = createLucideIcon("heart-pulse", __iconNode$1j);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1i = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
-  ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
-];
-const History = createLucideIcon("history", __iconNode$1i);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1h = [
   ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", key: "5wwlr5" }],
   [
     "path",
@@ -19127,7 +19127,21 @@ const __iconNode$1h = [
     }
   ]
 ];
-const House = createLucideIcon("house", __iconNode$1h);
+const House = createLucideIcon("house", __iconNode$1i);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1h = [
+  ["path", { d: "M16 5h6", key: "1vod17" }],
+  ["path", { d: "M19 2v6", key: "4bpg5p" }],
+  ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
+];
+const ImagePlus = createLucideIcon("image-plus", __iconNode$1h);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19135,13 +19149,11 @@ const House = createLucideIcon("house", __iconNode$1h);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1g = [
-  ["path", { d: "M16 5h6", key: "1vod17" }],
-  ["path", { d: "M19 2v6", key: "4bpg5p" }],
-  ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
 ];
-const ImagePlus = createLucideIcon("image-plus", __iconNode$1g);
+const Image$1 = createLucideIcon("image", __iconNode$1g);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19149,11 +19161,11 @@ const ImagePlus = createLucideIcon("image-plus", __iconNode$1g);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1f = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M12 16v-4", key: "1dtifu" }],
+  ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Image$1 = createLucideIcon("image", __iconNode$1f);
+const Info = createLucideIcon("info", __iconNode$1f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19161,18 +19173,6 @@ const Image$1 = createLucideIcon("image", __iconNode$1f);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1e = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 16v-4", key: "1dtifu" }],
-  ["path", { d: "M12 8h.01", key: "e9boi3" }]
-];
-const Info = createLucideIcon("info", __iconNode$1e);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1d = [
   [
     "path",
     {
@@ -19182,14 +19182,14 @@ const __iconNode$1d = [
   ],
   ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
 ];
-const KeyRound = createLucideIcon("key-round", __iconNode$1d);
+const KeyRound = createLucideIcon("key-round", __iconNode$1e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1c = [
+const __iconNode$1d = [
   ["path", { d: "M10 8h.01", key: "1r9ogq" }],
   ["path", { d: "M12 12h.01", key: "1mp3jc" }],
   ["path", { d: "M14 8h.01", key: "1primd" }],
@@ -19200,7 +19200,20 @@ const __iconNode$1c = [
   ["path", { d: "M8 12h.01", key: "czm47f" }],
   ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }]
 ];
-const Keyboard = createLucideIcon("keyboard", __iconNode$1c);
+const Keyboard = createLucideIcon("keyboard", __iconNode$1d);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1c = [
+  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
+  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+];
+const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19208,12 +19221,12 @@ const Keyboard = createLucideIcon("keyboard", __iconNode$1c);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1b = [
-  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
-  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
-  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
-  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+  ["path", { d: "m16 6 4 14", key: "ji33uf" }],
+  ["path", { d: "M12 6v14", key: "1n7gus" }],
+  ["path", { d: "M8 8v12", key: "1gg7y9" }],
+  ["path", { d: "M4 4v16", key: "6qkkli" }]
 ];
-const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1b);
+const Library = createLucideIcon("library", __iconNode$1b);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19221,12 +19234,11 @@ const LayoutGrid = createLucideIcon("layout-grid", __iconNode$1b);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1a = [
-  ["path", { d: "m16 6 4 14", key: "ji33uf" }],
-  ["path", { d: "M12 6v14", key: "1n7gus" }],
-  ["path", { d: "M8 8v12", key: "1gg7y9" }],
-  ["path", { d: "M4 4v16", key: "6qkkli" }]
+  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
+  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
+  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
 ];
-const Library = createLucideIcon("library", __iconNode$1a);
+const Link2 = createLucideIcon("link-2", __iconNode$1a);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19234,11 +19246,13 @@ const Library = createLucideIcon("library", __iconNode$1a);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$19 = [
-  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
-  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
-  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ];
-const Link2 = createLucideIcon("link-2", __iconNode$19);
+const ListChecks = createLucideIcon("list-checks", __iconNode$19);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19246,13 +19260,11 @@ const Link2 = createLucideIcon("link-2", __iconNode$19);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$18 = [
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M7 12h10", key: "b7w52i" }],
+  ["path", { d: "M10 18h4", key: "1ulq68" }]
 ];
-const ListChecks = createLucideIcon("list-checks", __iconNode$18);
+const ListFilter = createLucideIcon("list-filter", __iconNode$18);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19260,11 +19272,13 @@ const ListChecks = createLucideIcon("list-checks", __iconNode$18);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$17 = [
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M7 12h10", key: "b7w52i" }],
-  ["path", { d: "M10 18h4", key: "1ulq68" }]
+  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ];
-const ListFilter = createLucideIcon("list-filter", __iconNode$17);
+const ListTodo = createLucideIcon("list-todo", __iconNode$17);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19272,20 +19286,6 @@ const ListFilter = createLucideIcon("list-filter", __iconNode$17);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$16 = [
-  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
-];
-const ListTodo = createLucideIcon("list-todo", __iconNode$16);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$15 = [
   ["path", { d: "M3 12h.01", key: "nlz23k" }],
   ["path", { d: "M3 18h.01", key: "1tta3j" }],
   ["path", { d: "M3 6h.01", key: "1rqtza" }],
@@ -19293,15 +19293,26 @@ const __iconNode$15 = [
   ["path", { d: "M8 18h13", key: "1lx6n3" }],
   ["path", { d: "M8 6h13", key: "ik3vkj" }]
 ];
-const List = createLucideIcon("list", __iconNode$15);
+const List = createLucideIcon("list", __iconNode$16);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$14 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon("loader-circle", __iconNode$14);
+const __iconNode$15 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon("loader-circle", __iconNode$15);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$14 = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+];
+const Lock = createLucideIcon("lock", __iconNode$14);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19309,10 +19320,11 @@ const LoaderCircle = createLucideIcon("loader-circle", __iconNode$14);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$13 = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }],
+  ["polyline", { points: "16 17 21 12 16 7", key: "1gabdz" }],
+  ["line", { x1: "21", x2: "9", y1: "12", y2: "12", key: "1uyos4" }]
 ];
-const Lock = createLucideIcon("lock", __iconNode$13);
+const LogOut = createLucideIcon("log-out", __iconNode$13);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19320,11 +19332,10 @@ const Lock = createLucideIcon("lock", __iconNode$13);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$12 = [
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }],
-  ["polyline", { points: "16 17 21 12 16 7", key: "1gabdz" }],
-  ["line", { x1: "21", x2: "9", y1: "12", y2: "12", key: "1uyos4" }]
+  ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }],
+  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }]
 ];
-const LogOut = createLucideIcon("log-out", __iconNode$12);
+const Mail = createLucideIcon("mail", __iconNode$12);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19332,17 +19343,6 @@ const LogOut = createLucideIcon("log-out", __iconNode$12);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$11 = [
-  ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }],
-  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }]
-];
-const Mail = createLucideIcon("mail", __iconNode$11);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$10 = [
   ["path", { d: "M12.75 7.09a3 3 0 0 1 2.16 2.16", key: "1d4wjd" }],
   [
     "path",
@@ -19355,14 +19355,14 @@ const __iconNode$10 = [
   ["path", { d: "M8.475 2.818A8 8 0 0 1 20 10c0 1.183-.31 2.377-.81 3.533", key: "lhrkcz" }],
   ["path", { d: "M9.13 9.13a3 3 0 0 0 3.74 3.74", key: "13wojd" }]
 ];
-const MapPinOff = createLucideIcon("map-pin-off", __iconNode$10);
+const MapPinOff = createLucideIcon("map-pin-off", __iconNode$11);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$$ = [
+const __iconNode$10 = [
   [
     "path",
     {
@@ -19372,7 +19372,18 @@ const __iconNode$$ = [
   ],
   ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
 ];
-const MapPin = createLucideIcon("map-pin", __iconNode$$);
+const MapPin = createLucideIcon("map-pin", __iconNode$10);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$$ = [
+  ["path", { d: "m3 11 18-5v12L3 14v-3z", key: "n962bs" }],
+  ["path", { d: "M11.6 16.8a3 3 0 1 1-5.8-1.6", key: "1yl0tm" }]
+];
+const Megaphone = createLucideIcon("megaphone", __iconNode$$);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19380,10 +19391,11 @@ const MapPin = createLucideIcon("map-pin", __iconNode$$);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$_ = [
-  ["path", { d: "m3 11 18-5v12L3 14v-3z", key: "n962bs" }],
-  ["path", { d: "M11.6 16.8a3 3 0 1 1-5.8-1.6", key: "1yl0tm" }]
+  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
+  ["path", { d: "M13 8H7", key: "14i4kc" }],
+  ["path", { d: "M17 12H7", key: "16if0g" }]
 ];
-const Megaphone = createLucideIcon("megaphone", __iconNode$_);
+const MessageSquareText = createLucideIcon("message-square-text", __iconNode$_);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19391,29 +19403,27 @@ const Megaphone = createLucideIcon("megaphone", __iconNode$_);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$Z = [
-  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
-  ["path", { d: "M13 8H7", key: "14i4kc" }],
-  ["path", { d: "M17 12H7", key: "16if0g" }]
-];
-const MessageSquareText = createLucideIcon("message-square-text", __iconNode$Z);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Y = [
   ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
 ];
-const MessageSquare = createLucideIcon("message-square", __iconNode$Y);
+const MessageSquare = createLucideIcon("message-square", __iconNode$Z);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$X = [["path", { d: "M5 12h14", key: "1ays0h" }]];
-const Minus = createLucideIcon("minus", __iconNode$X);
+const __iconNode$Y = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+const Minus = createLucideIcon("minus", __iconNode$Y);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$X = [
+  ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
+];
+const Moon = createLucideIcon("moon", __iconNode$X);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19421,16 +19431,6 @@ const Minus = createLucideIcon("minus", __iconNode$X);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$W = [
-  ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
-];
-const Moon = createLucideIcon("moon", __iconNode$W);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$V = [
   ["path", { d: "M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4", key: "re6nr2" }],
   ["path", { d: "M2 6h4", key: "aawbzj" }],
   ["path", { d: "M2 10h4", key: "l0bgd4" }],
@@ -19444,14 +19444,14 @@ const __iconNode$V = [
     }
   ]
 ];
-const NotebookPen = createLucideIcon("notebook-pen", __iconNode$V);
+const NotebookPen = createLucideIcon("notebook-pen", __iconNode$W);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$U = [
+const __iconNode$V = [
   ["path", { d: "M12 22v-9", key: "x3hkom" }],
   [
     "path",
@@ -19475,14 +19475,14 @@ const __iconNode$U = [
     }
   ]
 ];
-const PackageOpen = createLucideIcon("package-open", __iconNode$U);
+const PackageOpen = createLucideIcon("package-open", __iconNode$V);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$T = [
+const __iconNode$U = [
   [
     "path",
     {
@@ -19494,14 +19494,14 @@ const __iconNode$T = [
   ["polyline", { points: "3.29 7 12 12 20.71 7", key: "ousv84" }],
   ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
 ];
-const Package = createLucideIcon("package", __iconNode$T);
+const Package = createLucideIcon("package", __iconNode$U);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$S = [
+const __iconNode$T = [
   ["circle", { cx: "13.5", cy: "6.5", r: ".5", fill: "currentColor", key: "1okk4w" }],
   ["circle", { cx: "17.5", cy: "10.5", r: ".5", fill: "currentColor", key: "f64h9f" }],
   ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }],
@@ -19514,7 +19514,19 @@ const __iconNode$S = [
     }
   ]
 ];
-const Palette = createLucideIcon("palette", __iconNode$S);
+const Palette = createLucideIcon("palette", __iconNode$T);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$S = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M9 3v18", key: "fh3hqa" }],
+  ["path", { d: "m16 15-3-3 3-3", key: "14y99z" }]
+];
+const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$S);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19524,9 +19536,9 @@ const Palette = createLucideIcon("palette", __iconNode$S);
 const __iconNode$R = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "m16 15-3-3 3-3", key: "14y99z" }]
+  ["path", { d: "m14 9 3 3-3 3", key: "8010ee" }]
 ];
-const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$R);
+const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$R);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19535,10 +19547,10 @@ const PanelLeftClose = createLucideIcon("panel-left-close", __iconNode$R);
  */
 const __iconNode$Q = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M9 3v18", key: "fh3hqa" }],
-  ["path", { d: "m14 9 3 3-3 3", key: "8010ee" }]
+  ["path", { d: "M15 3v18", key: "14nvp0" }],
+  ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
 ];
-const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$Q);
+const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$Q);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19548,9 +19560,9 @@ const PanelLeftOpen = createLucideIcon("panel-left-open", __iconNode$Q);
 const __iconNode$P = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M15 3v18", key: "14nvp0" }],
-  ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
+  ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
 ];
-const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$P);
+const PanelRightOpen = createLucideIcon("panel-right-open", __iconNode$P);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19558,18 +19570,6 @@ const PanelRightClose = createLucideIcon("panel-right-close", __iconNode$P);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$O = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M15 3v18", key: "14nvp0" }],
-  ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
-];
-const PanelRightOpen = createLucideIcon("panel-right-open", __iconNode$O);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$N = [
   ["path", { d: "M13.234 20.252 21 12.3", key: "1cbrk9" }],
   [
     "path",
@@ -19579,7 +19579,24 @@ const __iconNode$N = [
     }
   ]
 ];
-const Paperclip = createLucideIcon("paperclip", __iconNode$N);
+const Paperclip = createLucideIcon("paperclip", __iconNode$O);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$N = [
+  [
+    "path",
+    {
+      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      key: "1a8usu"
+    }
+  ],
+  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+];
+const Pencil = createLucideIcon("pencil", __iconNode$N);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19590,13 +19607,12 @@ const __iconNode$M = [
   [
     "path",
     {
-      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
-      key: "1a8usu"
+      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
+      key: "foiqr5"
     }
-  ],
-  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+  ]
 ];
-const Pencil = createLucideIcon("pencil", __iconNode$M);
+const Phone = createLucideIcon("phone", __iconNode$M);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19604,22 +19620,6 @@ const Pencil = createLucideIcon("pencil", __iconNode$M);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$L = [
-  [
-    "path",
-    {
-      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
-      key: "foiqr5"
-    }
-  ]
-];
-const Phone = createLucideIcon("phone", __iconNode$L);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$K = [
   ["path", { d: "M12 17v5", key: "bb1du9" }],
   [
     "path",
@@ -19629,15 +19629,26 @@ const __iconNode$K = [
     }
   ]
 ];
-const Pin = createLucideIcon("pin", __iconNode$K);
+const Pin = createLucideIcon("pin", __iconNode$L);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$J = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
-const Play = createLucideIcon("play", __iconNode$J);
+const __iconNode$K = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
+const Play = createLucideIcon("play", __iconNode$K);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$J = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+];
+const Plus = createLucideIcon("plus", __iconNode$J);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19645,17 +19656,6 @@ const Play = createLucideIcon("play", __iconNode$J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$I = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
-];
-const Plus = createLucideIcon("plus", __iconNode$I);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$H = [
   [
     "path",
     {
@@ -19666,7 +19666,20 @@ const __iconNode$H = [
   ["path", { d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6", key: "1itne7" }],
   ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
 ];
-const Printer = createLucideIcon("printer", __iconNode$H);
+const Printer = createLucideIcon("printer", __iconNode$I);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$H = [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+];
+const RefreshCw = createLucideIcon("refresh-cw", __iconNode$H);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19674,12 +19687,12 @@ const Printer = createLucideIcon("printer", __iconNode$H);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$G = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+  ["path", { d: "m2 9 3-3 3 3", key: "1ltn5i" }],
+  ["path", { d: "M13 18H7a2 2 0 0 1-2-2V6", key: "1r6tfw" }],
+  ["path", { d: "m22 15-3 3-3-3", key: "4rnwn2" }],
+  ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
 ];
-const RefreshCw = createLucideIcon("refresh-cw", __iconNode$G);
+const Repeat2 = createLucideIcon("repeat-2", __iconNode$G);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19687,12 +19700,12 @@ const RefreshCw = createLucideIcon("refresh-cw", __iconNode$G);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$F = [
-  ["path", { d: "m2 9 3-3 3 3", key: "1ltn5i" }],
-  ["path", { d: "M13 18H7a2 2 0 0 1-2-2V6", key: "1r6tfw" }],
-  ["path", { d: "m22 15-3 3-3-3", key: "4rnwn2" }],
-  ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
+  ["path", { d: "m17 2 4 4-4 4", key: "nntrym" }],
+  ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14", key: "84bu3i" }],
+  ["path", { d: "m7 22-4-4 4-4", key: "1wqhfi" }],
+  ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3", key: "1rx37r" }]
 ];
-const Repeat2 = createLucideIcon("repeat-2", __iconNode$F);
+const Repeat = createLucideIcon("repeat", __iconNode$F);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19700,12 +19713,10 @@ const Repeat2 = createLucideIcon("repeat-2", __iconNode$F);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$E = [
-  ["path", { d: "m17 2 4 4-4 4", key: "nntrym" }],
-  ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14", key: "84bu3i" }],
-  ["path", { d: "m7 22-4-4 4-4", key: "1wqhfi" }],
-  ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3", key: "1rx37r" }]
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ];
-const Repeat = createLucideIcon("repeat", __iconNode$E);
+const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$E);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19713,10 +19724,12 @@ const Repeat = createLucideIcon("repeat", __iconNode$E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$D = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+  ["path", { d: "m13.5 8.5-5 5", key: "1cs55j" }],
+  ["path", { d: "m8.5 8.5 5 5", key: "a8mexj" }],
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
+  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
 ];
-const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$D);
+const SearchX = createLucideIcon("search-x", __iconNode$D);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19724,12 +19737,10 @@ const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$D);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$C = [
-  ["path", { d: "m13.5 8.5-5 5", key: "1cs55j" }],
-  ["path", { d: "m8.5 8.5 5 5", key: "a8mexj" }],
   ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
   ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
 ];
-const SearchX = createLucideIcon("search-x", __iconNode$C);
+const Search = createLucideIcon("search", __iconNode$C);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19737,17 +19748,6 @@ const SearchX = createLucideIcon("search-x", __iconNode$C);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$B = [
-  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
-  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
-];
-const Search = createLucideIcon("search", __iconNode$B);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$A = [
   [
     "path",
     {
@@ -19757,7 +19757,20 @@ const __iconNode$A = [
   ],
   ["path", { d: "m21.854 2.147-10.94 10.939", key: "12cjpa" }]
 ];
-const Send = createLucideIcon("send", __iconNode$A);
+const Send = createLucideIcon("send", __iconNode$B);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$A = [
+  ["path", { d: "M20 7h-9", key: "3s1dr2" }],
+  ["path", { d: "M14 17H5", key: "gfn3mx" }],
+  ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
+  ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
+];
+const Settings2 = createLucideIcon("settings-2", __iconNode$A);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19765,19 +19778,6 @@ const Send = createLucideIcon("send", __iconNode$A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$z = [
-  ["path", { d: "M20 7h-9", key: "3s1dr2" }],
-  ["path", { d: "M14 17H5", key: "gfn3mx" }],
-  ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
-  ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
-];
-const Settings2 = createLucideIcon("settings-2", __iconNode$z);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$y = [
   [
     "path",
     {
@@ -19787,7 +19787,19 @@ const __iconNode$y = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Settings$1 = createLucideIcon("settings", __iconNode$y);
+const Settings$1 = createLucideIcon("settings", __iconNode$z);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$y = [
+  ["path", { d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", key: "1b2hhj" }],
+  ["polyline", { points: "16 6 12 2 8 6", key: "m901s6" }],
+  ["line", { x1: "12", x2: "12", y1: "2", y2: "15", key: "1p0rca" }]
+];
+const Share = createLucideIcon("share", __iconNode$y);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19795,11 +19807,17 @@ const Settings$1 = createLucideIcon("settings", __iconNode$y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$x = [
-  ["path", { d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", key: "1b2hhj" }],
-  ["polyline", { points: "16 6 12 2 8 6", key: "m901s6" }],
-  ["line", { x1: "12", x2: "12", y1: "2", y2: "15", key: "1p0rca" }]
+  [
+    "path",
+    {
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      key: "oel41y"
+    }
+  ],
+  ["path", { d: "M12 8v4", key: "1got3b" }],
+  ["path", { d: "M12 16h.01", key: "1drbdi" }]
 ];
-const Share = createLucideIcon("share", __iconNode$x);
+const ShieldAlert = createLucideIcon("shield-alert", __iconNode$x);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19814,10 +19832,9 @@ const __iconNode$w = [
       key: "oel41y"
     }
   ],
-  ["path", { d: "M12 8v4", key: "1got3b" }],
-  ["path", { d: "M12 16h.01", key: "1drbdi" }]
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const ShieldAlert = createLucideIcon("shield-alert", __iconNode$w);
+const ShieldCheck = createLucideIcon("shield-check", __iconNode$w);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19825,23 +19842,6 @@ const ShieldAlert = createLucideIcon("shield-alert", __iconNode$w);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$v = [
-  [
-    "path",
-    {
-      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-      key: "oel41y"
-    }
-  ],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-];
-const ShieldCheck = createLucideIcon("shield-check", __iconNode$v);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$u = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   [
     "path",
@@ -19858,14 +19858,14 @@ const __iconNode$u = [
     }
   ]
 ];
-const ShieldOff = createLucideIcon("shield-off", __iconNode$u);
+const ShieldOff = createLucideIcon("shield-off", __iconNode$v);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$t = [
+const __iconNode$u = [
   [
     "path",
     {
@@ -19874,14 +19874,14 @@ const __iconNode$t = [
     }
   ]
 ];
-const Shield = createLucideIcon("shield", __iconNode$t);
+const Shield = createLucideIcon("shield", __iconNode$u);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$s = [
+const __iconNode$t = [
   ["line", { x1: "21", x2: "14", y1: "4", y2: "4", key: "obuewd" }],
   ["line", { x1: "10", x2: "3", y1: "4", y2: "4", key: "1q6298" }],
   ["line", { x1: "21", x2: "12", y1: "12", y2: "12", key: "1iu8h1" }],
@@ -19892,7 +19892,18 @@ const __iconNode$s = [
   ["line", { x1: "8", x2: "8", y1: "10", y2: "14", key: "1i6ji0" }],
   ["line", { x1: "16", x2: "16", y1: "18", y2: "22", key: "1lctlv" }]
 ];
-const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$s);
+const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$t);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$s = [
+  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
+  ["path", { d: "M12 18h.01", key: "mhygvu" }]
+];
+const Smartphone = createLucideIcon("smartphone", __iconNode$s);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19900,17 +19911,6 @@ const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$s);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$r = [
-  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
-  ["path", { d: "M12 18h.01", key: "mhygvu" }]
-];
-const Smartphone = createLucideIcon("smartphone", __iconNode$r);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$q = [
   ["path", { d: "m10 20-1.25-2.5L6 18", key: "18frcb" }],
   ["path", { d: "M10 4 8.75 6.5 6 6", key: "7mghy3" }],
   ["path", { d: "m14 20 1.25-2.5L18 18", key: "1chtki" }],
@@ -19924,14 +19924,14 @@ const __iconNode$q = [
   ["path", { d: "m7 21 3-6-1.5-3", key: "j8hb9u" }],
   ["path", { d: "m7 3 3 6h4", key: "1otusx" }]
 ];
-const Snowflake = createLucideIcon("snowflake", __iconNode$q);
+const Snowflake = createLucideIcon("snowflake", __iconNode$r);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$p = [
+const __iconNode$q = [
   [
     "path",
     {
@@ -19944,7 +19944,19 @@ const __iconNode$p = [
   ["path", { d: "M4 17v2", key: "vumght" }],
   ["path", { d: "M5 18H3", key: "zchphs" }]
 ];
-const Sparkles = createLucideIcon("sparkles", __iconNode$p);
+const Sparkles = createLucideIcon("sparkles", __iconNode$q);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$p = [
+  ["path", { d: "M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6", key: "y09zxi" }],
+  ["path", { d: "m21 3-9 9", key: "mpx6sq" }],
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }]
+];
+const SquareArrowOutUpRight = createLucideIcon("square-arrow-out-up-right", __iconNode$p);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19952,11 +19964,10 @@ const Sparkles = createLucideIcon("sparkles", __iconNode$p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$o = [
-  ["path", { d: "M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6", key: "y09zxi" }],
-  ["path", { d: "m21 3-9 9", key: "mpx6sq" }],
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }]
+  ["path", { d: "M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5", key: "1uzm8b" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
 ];
-const SquareArrowOutUpRight = createLucideIcon("square-arrow-out-up-right", __iconNode$o);
+const SquareCheckBig = createLucideIcon("square-check-big", __iconNode$o);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19964,10 +19975,12 @@ const SquareArrowOutUpRight = createLucideIcon("square-arrow-out-up-right", __ic
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$n = [
-  ["path", { d: "M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5", key: "1uzm8b" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M8 7v7", key: "1x2jlm" }],
+  ["path", { d: "M12 7v4", key: "xawao1" }],
+  ["path", { d: "M16 7v9", key: "1hp2iy" }]
 ];
-const SquareCheckBig = createLucideIcon("square-check-big", __iconNode$n);
+const SquareKanban = createLucideIcon("square-kanban", __iconNode$n);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19975,12 +19988,13 @@ const SquareCheckBig = createLucideIcon("square-check-big", __iconNode$n);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$m = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
-  ["path", { d: "M8 7v7", key: "1x2jlm" }],
-  ["path", { d: "M12 7v4", key: "xawao1" }],
-  ["path", { d: "M16 7v9", key: "1hp2iy" }]
+  ["path", { d: "M11 2v2", key: "1539x4" }],
+  ["path", { d: "M5 2v2", key: "1yf1q8" }],
+  ["path", { d: "M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1", key: "rb5t3r" }],
+  ["path", { d: "M8 15a6 6 0 0 0 12 0v-3", key: "x18d4x" }],
+  ["circle", { cx: "20", cy: "10", r: "2", key: "ts1r5v" }]
 ];
-const SquareKanban = createLucideIcon("square-kanban", __iconNode$m);
+const Stethoscope = createLucideIcon("stethoscope", __iconNode$m);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -19988,13 +20002,10 @@ const SquareKanban = createLucideIcon("square-kanban", __iconNode$m);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$l = [
-  ["path", { d: "M11 2v2", key: "1539x4" }],
-  ["path", { d: "M5 2v2", key: "1yf1q8" }],
-  ["path", { d: "M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1", key: "rb5t3r" }],
-  ["path", { d: "M8 15a6 6 0 0 0 12 0v-3", key: "x18d4x" }],
-  ["circle", { cx: "20", cy: "10", r: "2", key: "ts1r5v" }]
+  ["path", { d: "M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z", key: "qazsjp" }],
+  ["path", { d: "M15 3v4a2 2 0 0 0 2 2h4", key: "40519r" }]
 ];
-const Stethoscope = createLucideIcon("stethoscope", __iconNode$l);
+const StickyNote = createLucideIcon("sticky-note", __iconNode$l);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20002,17 +20013,6 @@ const Stethoscope = createLucideIcon("stethoscope", __iconNode$l);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$k = [
-  ["path", { d: "M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z", key: "qazsjp" }],
-  ["path", { d: "M15 3v4a2 2 0 0 0 2 2h4", key: "40519r" }]
-];
-const StickyNote = createLucideIcon("sticky-note", __iconNode$k);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$j = [
   ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "M12 20v2", key: "1lh1kg" }],
@@ -20023,7 +20023,19 @@ const __iconNode$j = [
   ["path", { d: "m6.34 17.66-1.41 1.41", key: "1m8zz5" }],
   ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
 ];
-const Sun = createLucideIcon("sun", __iconNode$j);
+const Sun = createLucideIcon("sun", __iconNode$k);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$j = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+];
+const Target = createLucideIcon("target", __iconNode$j);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20031,11 +20043,9 @@ const Sun = createLucideIcon("sun", __iconNode$j);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$i = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
-  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+  ["path", { d: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z", key: "17jzev" }]
 ];
-const Target = createLucideIcon("target", __iconNode$i);
+const Thermometer = createLucideIcon("thermometer", __iconNode$i);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20043,9 +20053,11 @@ const Target = createLucideIcon("target", __iconNode$i);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$h = [
-  ["path", { d: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z", key: "17jzev" }]
+  ["line", { x1: "10", x2: "14", y1: "2", y2: "2", key: "14vaq8" }],
+  ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "17fdiu" }],
+  ["circle", { cx: "12", cy: "14", r: "8", key: "1e1u0o" }]
 ];
-const Thermometer = createLucideIcon("thermometer", __iconNode$h);
+const Timer = createLucideIcon("timer", __iconNode$h);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20053,11 +20065,13 @@ const Thermometer = createLucideIcon("thermometer", __iconNode$h);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$g = [
-  ["line", { x1: "10", x2: "14", y1: "2", y2: "2", key: "14vaq8" }],
-  ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "17fdiu" }],
-  ["circle", { cx: "12", cy: "14", r: "8", key: "1e1u0o" }]
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
+  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
+  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
+  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
 ];
-const Timer = createLucideIcon("timer", __iconNode$g);
+const Trash2 = createLucideIcon("trash-2", __iconNode$g);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20065,20 +20079,6 @@ const Timer = createLucideIcon("timer", __iconNode$g);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$f = [
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
-  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
-  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
-  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-];
-const Trash2 = createLucideIcon("trash-2", __iconNode$f);
-/**
- * @license lucide-react v0.484.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$e = [
   ["path", { d: "M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4", key: "foxbe7" }],
   [
     "path",
@@ -20093,14 +20093,14 @@ const __iconNode$e = [
   ],
   ["path", { d: "M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14", key: "ft0feo" }]
 ];
-const TreePalm = createLucideIcon("tree-palm", __iconNode$e);
+const TreePalm = createLucideIcon("tree-palm", __iconNode$f);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$d = [
+const __iconNode$e = [
   [
     "path",
     {
@@ -20111,14 +20111,14 @@ const __iconNode$d = [
   ["path", { d: "M12 9v4", key: "juzpu7" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
 ];
-const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$d);
+const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$e);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$c = [
+const __iconNode$d = [
   ["path", { d: "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2", key: "wrbu53" }],
   ["path", { d: "M15 18H9", key: "1lyqi6" }],
   [
@@ -20131,7 +20131,19 @@ const __iconNode$c = [
   ["circle", { cx: "17", cy: "18", r: "2", key: "332jqn" }],
   ["circle", { cx: "7", cy: "18", r: "2", key: "19iecd" }]
 ];
-const Truck = createLucideIcon("truck", __iconNode$c);
+const Truck = createLucideIcon("truck", __iconNode$d);
+/**
+ * @license lucide-react v0.484.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$c = [
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["polyline", { points: "17 8 12 3 7 8", key: "t8dd8p" }],
+  ["line", { x1: "12", x2: "12", y1: "3", y2: "15", key: "widbto" }]
+];
+const Upload = createLucideIcon("upload", __iconNode$c);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20139,11 +20151,11 @@ const Truck = createLucideIcon("truck", __iconNode$c);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$b = [
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["polyline", { points: "17 8 12 3 7 8", key: "t8dd8p" }],
-  ["line", { x1: "12", x2: "12", y1: "3", y2: "15", key: "widbto" }]
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
+  ["polyline", { points: "16 11 18 13 22 9", key: "1pwet4" }]
 ];
-const Upload = createLucideIcon("upload", __iconNode$b);
+const UserCheck = createLucideIcon("user-check", __iconNode$b);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -20153,9 +20165,9 @@ const Upload = createLucideIcon("upload", __iconNode$b);
 const __iconNode$a = [
   ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
   ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["polyline", { points: "16 11 18 13 22 9", key: "1pwet4" }]
+  ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
 ];
-const UserCheck = createLucideIcon("user-check", __iconNode$a);
+const UserMinus = createLucideIcon("user-minus", __iconNode$a);
 /**
  * @license lucide-react v0.484.0 - ISC
  *
@@ -25606,6 +25618,7 @@ var crewing;
     constructor(baseClient) {
       this.baseClient = baseClient;
       this.add = this.add.bind(this);
+      this.change = this.change.bind(this);
       this.detach = this.detach.bind(this);
       this.copyPrevious = this.copyPrevious.bind(this);
       this.list = this.list.bind(this);
@@ -25637,6 +25650,15 @@ var crewing;
         "shift_type": params["shift_type"]
       });
       const resp = await this.baseClient.callTypedAPI("GET", `/crewing/sheet`, void 0, { query });
+      return await resp.json();
+    }
+    /**
+     * POST /crewing/change — anything a WC or CC does to one shift from the sheet, or
+     * moves on the board. It's saved together or not at all: if somebody's in the way
+     * who wasn't on the page, it's refused and says who.
+     */
+    async change(params) {
+      const resp = await this.baseClient.callTypedAPI("POST", `/crewing/change`, JSON.stringify(params));
       return await resp.json();
     }
     /** GET /canteen — who's on canteen for one shift */
@@ -25685,7 +25707,7 @@ var crewing;
      * POST /crewing/copy-previous
      * Copies crewing from the most recent previous shift of the same type for this watch.
      * It takes the place of whoever is on the pumps for the target date. Anyone already
-     * detached for it stays detached.
+     * detached for it stays detached, and anyone who's off is left out.
      */
     async copyPrevious(params) {
       const resp = await this.baseClient.callTypedAPI("POST", `/crewing/copy-previous`, JSON.stringify(params));
@@ -27554,9 +27576,9 @@ function noAnswer(error) {
   return typeof status !== "number" || status >= 500 || status === 408 || status === 429;
 }
 function useRefusal(q) {
-  const [last, setLast] = reactExports.useState(null);
-  if (q.error && q.error !== last) setLast(q.error);
-  return last && didntLoad(q) && !noAnswer(last) ? last : null;
+  const [last2, setLast] = reactExports.useState(null);
+  if (q.error && q.error !== last2) setLast(q.error);
+  return last2 && didntLoad(q) && !noAnswer(last2) ? last2 : null;
 }
 const refused$1 = /* @__PURE__ */ new WeakSet();
 function unanswered(q) {
@@ -27932,17 +27954,17 @@ var FocusScope = reactExports.forwardRef((props, forwardedRef) => {
       const focusedElement = document.activeElement;
       if (isTabKey && focusedElement) {
         const container2 = event.currentTarget;
-        const [first, last] = getTabbableEdges(container2);
-        const hasTabbableElementsInside = first && last;
+        const [first, last2] = getTabbableEdges(container2);
+        const hasTabbableElementsInside = first && last2;
         if (!hasTabbableElementsInside) {
           if (focusedElement === container2) event.preventDefault();
         } else {
-          if (!event.shiftKey && focusedElement === last) {
+          if (!event.shiftKey && focusedElement === last2) {
             event.preventDefault();
             if (loop) focus(first, { select: true });
           } else if (event.shiftKey && focusedElement === first) {
             event.preventDefault();
-            if (loop) focus(last, { select: true });
+            if (loop) focus(last2, { select: true });
           }
         }
       }
@@ -27962,8 +27984,8 @@ function focusFirst$2(candidates, { select = false } = {}) {
 function getTabbableEdges(container) {
   const candidates = getTabbableCandidates(container);
   const first = findVisible(candidates, container);
-  const last = findVisible(candidates.reverse(), container);
-  return [first, last];
+  const last2 = findVisible(candidates.reverse(), container);
+  return [first, last2];
 }
 function getTabbableCandidates(container) {
   const nodes = [];
@@ -30634,10 +30656,10 @@ function useCallbackRef(initialValue, callback) {
           return ref.value;
         },
         set current(value) {
-          var last = ref.value;
-          if (last !== value) {
+          var last2 = ref.value;
+          if (last2 !== value) {
             ref.value = value;
-            ref.callback(value, last);
+            ref.callback(value, last2);
           }
         }
       }
@@ -32444,7 +32466,7 @@ function useNavBadges() {
     enabled: isManager,
     ...quiet
   });
-  const { data: skills } = useQuery({
+  const { data: skills2 } = useQuery({
     queryKey: ["wc-skills-expiring"],
     queryFn: () => backendClient.skill.listExpiring(),
     enabled: isManager,
@@ -32469,7 +32491,7 @@ function useNavBadges() {
   if (news > 0) badges.bulletins = { count: news, tone: "neutral", hint: `${news} unread` };
   if (isManager) {
     const interviews = (btw == null ? void 0 : btw.interviews.length) ?? 0;
-    const expired = (skills == null ? void 0 : skills.expired_count) ?? 0;
+    const expired = (skills2 == null ? void 0 : skills2.expired_count) ?? 0;
     const parts = [
       expired > 0 && `${expired} expired cert${expired === 1 ? "" : "s"}`,
       interviews > 0 && `${interviews} back-to-work due`
@@ -33339,11 +33361,18 @@ function leaveOpenerAloneOnTouch(e) {
   e.preventDefault();
 }
 const isLost = (at2, closing) => !at2 || at2 === document.body || closing instanceof Node && closing.contains(at2) || !!at2.closest('[role="dialog"][data-state="closed"],[role="alertdialog"][data-state="closed"]');
-function giveKeyboardBack(e, opener) {
+function openerStill(opener2) {
+  if (!opener2 || opener2.isConnected) return opener2;
+  const { opener: name } = opener2.dataset;
+  return name ? document.querySelector(`[data-opener="${CSS.escape(name)}"]`) : null;
+}
+function giveKeyboardBack(e, opener2) {
   leaveOpenerAloneOnTouch(e);
-  if (e.defaultPrevented || !(opener == null ? void 0 : opener.isConnected) || !isLost(document.activeElement, e.currentTarget)) return;
+  if (e.defaultPrevented || !isLost(document.activeElement, e.currentTarget)) return;
+  const to = openerStill(opener2);
+  if (!to) return;
   e.preventDefault();
-  opener.focus({ preventScroll: true });
+  to.focus({ preventScroll: true });
 }
 function Dialog({
   ...props
@@ -33371,9 +33400,9 @@ function DialogOverlay({
     }
   );
 }
-function NoteOpener({ in: opener }) {
+function NoteOpener({ in: opener2 }) {
   reactExports.useState(() => {
-    opener.current = openerNow();
+    opener2.current = openerNow();
   });
   return null;
 }
@@ -33389,7 +33418,7 @@ function DialogContent({
   onCloseAutoFocus,
   ...props
 }) {
-  const opener = reactExports.useRef(null);
+  const opener2 = reactExports.useRef(null);
   const handleOpenAutoFocus = (e) => {
     onOpenAutoFocus == null ? void 0 : onOpenAutoFocus(e);
     focusBoxOrPopupItself(e);
@@ -33405,7 +33434,7 @@ function DialogContent({
         onOpenAutoFocus: handleOpenAutoFocus,
         onCloseAutoFocus: (e) => {
           onCloseAutoFocus == null ? void 0 : onCloseAutoFocus(e);
-          giveKeyboardBack(e, opener.current);
+          giveKeyboardBack(e, opener2.current);
         },
         className: cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[calc(var(--vvt,0px)+var(--vvh,100dvh)/2)] left-[50%] z-50 grid max-h-[calc(var(--vvh,100dvh)-2rem-env(safe-area-inset-top))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
@@ -33421,7 +33450,7 @@ function DialogContent({
         ),
         ...props,
         children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(NoteOpener, { in: opener }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(NoteOpener, { in: opener2 }),
           children,
           showCloseButton && /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Close,
@@ -34334,6 +34363,33 @@ function useFingers() {
 function useIsNarrowForWeek() {
   return useMatches("(max-width: 1099px)");
 }
+const CALENDAR_EVENTS_KEY = "cal-events";
+const CALENDAR_STRENGTH_KEY = "cal-strength";
+const ROSTER_DAYS_KEY = "roster-days";
+function refreshCalendar(queryClient2) {
+  queryClient2.invalidateQueries({ queryKey: [CALENDAR_EVENTS_KEY] });
+  queryClient2.invalidateQueries({ queryKey: [CALENDAR_STRENGTH_KEY] });
+  queryClient2.invalidateQueries({ queryKey: ["schedule"] });
+}
+function refreshBookings(queryClient2) {
+  refreshCalendar(queryClient2);
+  for (const key2 of [
+    "shift-adjustments",
+    "shift-adjustments-mine",
+    "shift-adjustments-for-profile",
+    "shift-adjustments-inbound",
+    ROSTER_DAYS_KEY,
+    "crewing-roster",
+    "crewing-strength",
+    "crew-sheet",
+    "toil-balance",
+    "toil-entries",
+    "toil-pending",
+    "toil-watch-balance"
+  ]) {
+    queryClient2.invalidateQueries({ queryKey: [key2] });
+  }
+}
 function useBackend() {
   return backendClient;
 }
@@ -34471,11 +34527,11 @@ function referenceCardPeriod(cadence, dateIso) {
   return null;
 }
 function lastTourStart(watch, period) {
-  let last = null;
+  let last2 = null;
   for (let d = period.start; d < period.endDate; d = addDaysIso(d, 1)) {
-    if (watchShiftOn(watch, d) === "1st Day") last = d;
+    if (watchShiftOn(watch, d) === "1st Day") last2 = d;
   }
-  return last;
+  return last2;
 }
 function referenceCardPlans(ref, cadence, dateIso) {
   const period = referenceCardPeriod(cadence, dateIso);
@@ -34629,8 +34685,8 @@ function eventOnShift(e, s) {
   const end = new Date(e.end_time);
   if (e.all_day) {
     const first = ukParts(start).date;
-    const last = ukParts(new Date(Math.max(start.getTime(), end.getTime() - 1))).date;
-    return first <= s.date && s.date <= last;
+    const last2 = ukParts(new Date(Math.max(start.getTime(), end.getTime() - 1))).date;
+    return first <= s.date && s.date <= last2;
   }
   return start < s.end && end > s.start;
 }
@@ -34720,8 +34776,8 @@ function entryWhen(e, shift2) {
   const s = new Date(e.start_time);
   const end = new Date(e.end_time);
   if (e.all_day) {
-    const last = new Date(Math.max(s.getTime(), end.getTime() - 1));
-    return ukParts(s).date === ukParts(last).date ? "All day" : `${day$2(s)} – ${day$2(last)}`;
+    const last2 = new Date(Math.max(s.getTime(), end.getTime() - 1));
+    return ukParts(s).date === ukParts(last2).date ? "All day" : `${day$2(s)} – ${day$2(last2)}`;
   }
   const from = ukParts(s).date;
   const to = ukParts(end).date;
@@ -34922,7 +34978,8 @@ const WHY = {
   TOIL: "TOIL",
   Flexi: "Flexi day",
   H4H: "Head for head",
-  Training: "Training"
+  Training: "Training",
+  "Not in": "Not in"
 };
 const awayWord = (r2) => WHY[(r2 == null ? void 0 : r2.why) ?? ""] ?? "Off";
 const whyWords = (r2) => `${awayWord(r2)}${(r2 == null ? void 0 : r2.cover) ? `, covered by ${r2.cover}` : ""}`;
@@ -35014,10 +35071,28 @@ function notesForShift(shift2, notes, unread) {
   return notes.filter((n) => unread.includes(n.id) || n.shift_date.slice(0, 10) === from.date && n.shift_type === from.type);
 }
 const CREW_SHEET_KEY = "crew-sheet";
+const crewSheetKey = (s) => [CREW_SHEET_KEY, s == null ? void 0 : s.watch, s == null ? void 0 : s.date, s == null ? void 0 : s.label];
+const SHOWS_CREW = [
+  [CREW_SHEET_KEY],
+  ["crewing"],
+  ["wc-shift-crewing"],
+  ["crewing-strength"],
+  [CALENDAR_STRENGTH_KEY],
+  [CALENDAR_EVENTS_KEY, "my-shifts"],
+  ["canteen"],
+  ["canteen-rota"],
+  ["canteen-history"],
+  ["detachments-rota"],
+  ["detachments-history"]
+];
+function refreshCrew(client2, have) {
+  const got = have && hashKey(have);
+  for (const queryKey of SHOWS_CREW) void client2.invalidateQueries({ queryKey, predicate: (q) => q.queryHash !== got });
+}
 function useCrewSheet(shift2, extra = false) {
   const theirs = useIsCrewCommander();
   return useQuery({
-    queryKey: [CREW_SHEET_KEY, shift2 == null ? void 0 : shift2.watch, shift2 == null ? void 0 : shift2.date, shift2 == null ? void 0 : shift2.label],
+    queryKey: crewSheetKey(shift2),
     queryFn: () => backendClient.crewing.sheet({ watch: shift2.watch, shift_date: shift2.date, shift_type: shift2.label }),
     enabled: theirs && !!shift2,
     staleTime: 15e3,
@@ -35850,7 +35925,7 @@ function OfflineBar() {
 function useScrollingDown() {
   const [down, setDown] = reactExports.useState(false);
   reactExports.useEffect(() => {
-    let last = window.scrollY;
+    let last2 = window.scrollY;
     let queued = false;
     const onScroll = () => {
       if (queued) return;
@@ -35859,10 +35934,10 @@ function useScrollingDown() {
         queued = false;
         const y = window.scrollY;
         if (y < 40) setDown(false);
-        else if (y - last > 12) setDown(true);
-        else if (last - y > 12) setDown(false);
+        else if (y - last2 > 12) setDown(true);
+        else if (last2 - y > 12) setDown(false);
         else return;
-        last = y;
+        last2 = y;
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -36187,7 +36262,7 @@ function CommandPalette({ open, onOpenChange, onShowShortcuts }) {
   const [query, setQuery] = reactExports.useState("");
   const [active, setActive] = reactExports.useState(0);
   const listRef = reactExports.useRef(null);
-  const opener = reactExports.useRef(null);
+  const opener2 = reactExports.useRef(null);
   reactExports.useEffect(() => {
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -36318,9 +36393,9 @@ function CommandPalette({ open, onOpenChange, onShowShortcuts }) {
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.98]"
         ),
         onKeyDown,
-        onCloseAutoFocus: (e) => giveKeyboardBack(e, opener.current),
+        onCloseAutoFocus: (e) => giveKeyboardBack(e, opener2.current),
         children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(NoteOpener, { in: opener }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(NoteOpener, { in: opener2 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Title$1, { className: "sr-only", children: "Search" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Description, { className: "sr-only", children: "Search people, pages and actions" }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 border-b border-border/70 px-4", children: [
@@ -36610,6 +36685,410 @@ function Layout() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(ChangePasswordDialog, { open: changePasswordOpen, onOpenChange: setChangePasswordOpen }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(ShortcutsHelpModal, { open: showHelp, onClose: () => setShowHelp(false) })
   ] });
+}
+var CHECKBOX_NAME = "Checkbox";
+var [createCheckboxContext] = createContextScope$1(CHECKBOX_NAME);
+var [CheckboxProviderImpl, useCheckboxContext] = createCheckboxContext(CHECKBOX_NAME);
+function CheckboxProvider(props) {
+  const {
+    __scopeCheckbox,
+    checked: checkedProp,
+    children,
+    defaultChecked,
+    disabled,
+    form,
+    name,
+    onCheckedChange,
+    required,
+    value = "on",
+    // @ts-expect-error
+    internal_do_not_use_render
+  } = props;
+  const [checked, setChecked] = useControllableState({
+    prop: checkedProp,
+    defaultProp: defaultChecked ?? false,
+    onChange: onCheckedChange,
+    caller: CHECKBOX_NAME
+  });
+  const [control, setControl] = reactExports.useState(null);
+  const [bubbleInput, setBubbleInput] = reactExports.useState(null);
+  const hasConsumerStoppedPropagationRef = reactExports.useRef(false);
+  const isFormControl = control ? !!form || !!control.closest("form") : (
+    // We set this to true by default so that events bubble to forms without JS (SSR)
+    true
+  );
+  const context = {
+    checked,
+    disabled,
+    setChecked,
+    control,
+    setControl,
+    name,
+    form,
+    value,
+    hasConsumerStoppedPropagationRef,
+    required,
+    defaultChecked: isIndeterminate(defaultChecked) ? false : defaultChecked,
+    isFormControl,
+    bubbleInput,
+    setBubbleInput
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    CheckboxProviderImpl,
+    {
+      scope: __scopeCheckbox,
+      ...context,
+      children: isFunction(internal_do_not_use_render) ? internal_do_not_use_render(context) : children
+    }
+  );
+}
+var TRIGGER_NAME$2 = "CheckboxTrigger";
+var CheckboxTrigger = reactExports.forwardRef(
+  ({ __scopeCheckbox, onKeyDown, onClick, ...checkboxProps }, forwardedRef) => {
+    const {
+      control,
+      value,
+      disabled,
+      checked,
+      required,
+      setControl,
+      setChecked,
+      hasConsumerStoppedPropagationRef,
+      isFormControl,
+      bubbleInput
+    } = useCheckboxContext(TRIGGER_NAME$2, __scopeCheckbox);
+    const composedRefs = useComposedRefs(forwardedRef, setControl);
+    const initialCheckedStateRef = reactExports.useRef(checked);
+    reactExports.useEffect(() => {
+      const form = control == null ? void 0 : control.form;
+      if (form) {
+        const reset = () => setChecked(initialCheckedStateRef.current);
+        form.addEventListener("reset", reset);
+        return () => form.removeEventListener("reset", reset);
+      }
+    }, [control, setChecked]);
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      Primitive$1.button,
+      {
+        type: "button",
+        role: "checkbox",
+        "aria-checked": isIndeterminate(checked) ? "mixed" : checked,
+        "aria-required": required,
+        "data-state": getState(checked),
+        "data-disabled": disabled ? "" : void 0,
+        disabled,
+        value,
+        ...checkboxProps,
+        ref: composedRefs,
+        onKeyDown: composeEventHandlers(onKeyDown, (event) => {
+          if (event.key === "Enter") event.preventDefault();
+        }),
+        onClick: composeEventHandlers(onClick, (event) => {
+          setChecked((prevChecked) => isIndeterminate(prevChecked) ? true : !prevChecked);
+          if (bubbleInput && isFormControl) {
+            hasConsumerStoppedPropagationRef.current = event.isPropagationStopped();
+            if (!hasConsumerStoppedPropagationRef.current) event.stopPropagation();
+          }
+        })
+      }
+    );
+  }
+);
+CheckboxTrigger.displayName = TRIGGER_NAME$2;
+var Checkbox$1 = reactExports.forwardRef(
+  (props, forwardedRef) => {
+    const {
+      __scopeCheckbox,
+      name,
+      checked,
+      defaultChecked,
+      required,
+      disabled,
+      value,
+      onCheckedChange,
+      form,
+      ...checkboxProps
+    } = props;
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      CheckboxProvider,
+      {
+        __scopeCheckbox,
+        checked,
+        defaultChecked,
+        disabled,
+        required,
+        onCheckedChange,
+        name,
+        form,
+        value,
+        internal_do_not_use_render: ({ isFormControl }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            CheckboxTrigger,
+            {
+              ...checkboxProps,
+              ref: forwardedRef,
+              __scopeCheckbox
+            }
+          ),
+          isFormControl && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            CheckboxBubbleInput,
+            {
+              __scopeCheckbox
+            }
+          )
+        ] })
+      }
+    );
+  }
+);
+Checkbox$1.displayName = CHECKBOX_NAME;
+var INDICATOR_NAME$1 = "CheckboxIndicator";
+var CheckboxIndicator = reactExports.forwardRef(
+  (props, forwardedRef) => {
+    const { __scopeCheckbox, forceMount, ...indicatorProps } = props;
+    const context = useCheckboxContext(INDICATOR_NAME$1, __scopeCheckbox);
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      Presence,
+      {
+        present: forceMount || isIndeterminate(context.checked) || context.checked === true,
+        children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Primitive$1.span,
+          {
+            "data-state": getState(context.checked),
+            "data-disabled": context.disabled ? "" : void 0,
+            ...indicatorProps,
+            ref: forwardedRef,
+            style: { pointerEvents: "none", ...props.style }
+          }
+        )
+      }
+    );
+  }
+);
+CheckboxIndicator.displayName = INDICATOR_NAME$1;
+var BUBBLE_INPUT_NAME$1 = "CheckboxBubbleInput";
+var CheckboxBubbleInput = reactExports.forwardRef(
+  ({ __scopeCheckbox, ...props }, forwardedRef) => {
+    const {
+      control,
+      hasConsumerStoppedPropagationRef,
+      checked,
+      defaultChecked,
+      required,
+      disabled,
+      name,
+      value,
+      form,
+      bubbleInput,
+      setBubbleInput
+    } = useCheckboxContext(BUBBLE_INPUT_NAME$1, __scopeCheckbox);
+    const composedRefs = useComposedRefs(forwardedRef, setBubbleInput);
+    const prevChecked = usePrevious$1(checked);
+    const controlSize = useSize(control);
+    reactExports.useEffect(() => {
+      const input = bubbleInput;
+      if (!input) return;
+      const inputProto = window.HTMLInputElement.prototype;
+      const descriptor = Object.getOwnPropertyDescriptor(
+        inputProto,
+        "checked"
+      );
+      const setChecked = descriptor.set;
+      const bubbles = !hasConsumerStoppedPropagationRef.current;
+      if (prevChecked !== checked && setChecked) {
+        const event = new Event("click", { bubbles });
+        input.indeterminate = isIndeterminate(checked);
+        setChecked.call(input, isIndeterminate(checked) ? false : checked);
+        input.dispatchEvent(event);
+      }
+    }, [bubbleInput, prevChecked, checked, hasConsumerStoppedPropagationRef]);
+    const defaultCheckedRef = reactExports.useRef(isIndeterminate(checked) ? false : checked);
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      Primitive$1.input,
+      {
+        type: "checkbox",
+        "aria-hidden": true,
+        defaultChecked: defaultChecked ?? defaultCheckedRef.current,
+        required,
+        disabled,
+        name,
+        value,
+        form,
+        ...props,
+        tabIndex: -1,
+        ref: composedRefs,
+        style: {
+          ...props.style,
+          ...controlSize,
+          position: "absolute",
+          pointerEvents: "none",
+          opacity: 0,
+          margin: 0,
+          // We transform because the input is absolutely positioned but we have
+          // rendered it **after** the button. This pulls it back to sit on top
+          // of the button.
+          transform: "translateX(-100%)"
+        }
+      }
+    );
+  }
+);
+CheckboxBubbleInput.displayName = BUBBLE_INPUT_NAME$1;
+function isFunction(value) {
+  return typeof value === "function";
+}
+function isIndeterminate(checked) {
+  return checked === "indeterminate";
+}
+function getState(checked) {
+  return isIndeterminate(checked) ? "indeterminate" : checked ? "checked" : "unchecked";
+}
+function Checkbox({
+  className,
+  ...props
+}) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    Checkbox$1,
+    {
+      "data-slot": "checkbox",
+      className: cn(
+        "peer border-input dark:bg-white/[0.04] data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[5px] border shadow-xs transition-shadow outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+        className
+      ),
+      ...props,
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        CheckboxIndicator,
+        {
+          "data-slot": "checkbox-indicator",
+          className: "grid place-content-center text-current transition-none",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, { className: "size-3.5" })
+        }
+      )
+    }
+  );
+}
+function Textarea({ className, ...props }) {
+  const field = useFieldProps();
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "textarea",
+    {
+      ...field,
+      "data-slot": "textarea",
+      className: cn(
+        "border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-white/[0.04] flex field-sizing-content min-h-16 w-full rounded-md border bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        className
+      ),
+      ...props
+    }
+  );
+}
+function dateToIso(yyyy_mm_dd) {
+  const d = /* @__PURE__ */ new Date(yyyy_mm_dd + "T00:00:00.000Z");
+  return d.toISOString();
+}
+function LogSickDialog({ open, onOpenChange, person }) {
+  var _a3;
+  const queryClient2 = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const today = reactExports.useMemo(() => localTodayIso(), []);
+  const [startDate, setStartDate] = reactExports.useState(today);
+  const [endDate, setEndDate] = reactExports.useState(today);
+  const [reason, setReason] = reactExports.useState("");
+  const [eformConfirmed, setEformConfirmed] = reactExports.useState(false);
+  const mutation = useMutation({
+    mutationFn: async ({ userId }) => {
+      return await backendClient.absence.create({
+        user_id: userId,
+        type: "sickness",
+        start_date: dateToIso(startDate),
+        end_date: dateToIso(endDate),
+        reason: reason || "Sick booking logged via The Station Hub",
+        evidence_urls: []
+      });
+    },
+    onSuccess: () => {
+      invalidateAbsenceViews(queryClient2);
+      queryClient2.invalidateQueries({ queryKey: ["notifications"] });
+      toast2({
+        title: person ? `${person.name} is booked off sick` : "Booked off sick",
+        description: "The WC and CC on their watch have been notified."
+      });
+      onOpenChange(false);
+    },
+    onError: (err2) => {
+      console.error("LogSickDialog: backend.absence.create failed", err2);
+    }
+  });
+  reactExports.useEffect(() => {
+    if (!open) {
+      setStartDate(today);
+      setEndDate(today);
+      setReason("");
+      setEformConfirmed(false);
+      mutation.reset();
+    }
+  }, [open, today]);
+  reactExports.useEffect(() => {
+    if (endDate < startDate) setEndDate(startDate);
+  }, [startDate, endDate]);
+  const daysOff = reactExports.useMemo(() => {
+    if (!startDate || !endDate) return 0;
+    const a = (/* @__PURE__ */ new Date(startDate + "T00:00:00")).getTime();
+    const b = (/* @__PURE__ */ new Date(endDate + "T00:00:00")).getTime();
+    if (Number.isNaN(a) || Number.isNaN(b) || b < a) return 0;
+    return Math.round((b - a) / 864e5) + 1;
+  }, [startDate, endDate]);
+  const isBackdated = startDate !== today;
+  const formIsValid = !!person && !!startDate && !!endDate && eformConfirmed;
+  const why = (_a3 = mutation.error) == null ? void 0 : _a3.message;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-md", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { children: [
+        "Book ",
+        (person == null ? void 0 : person.name) ?? "someone",
+        " off sick"
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "They stay off sick until someone marks them fit." })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogBody, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "First day off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: startDate, max: today, onChange: (e) => setStartDate(e.target.value) }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Last day off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: endDate, min: startDate, max: today, onChange: (e) => setEndDate(e.target.value) }) })
+        ] }),
+        daysOff > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[13px] leading-snug text-muted-foreground", children: [
+          daysOff,
+          " ",
+          daysOff === 1 ? "day" : "days",
+          " so far",
+          isBackdated && ", backdated",
+          ". If they're still off, leave the last day as today."
+        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-[13px] leading-snug text-destructive", children: "Pick both dates." })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Notes", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 3, value: reason, onChange: (e) => setReason(e.target.value) }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3.5 has-[[data-state=checked]]:border-brand/50 has-[[data-state=checked]]:bg-brand-soft/50", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: eformConfirmed, onCheckedChange: (checked) => setEformConfirmed(!!checked), className: "mt-0.5" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-sm leading-snug", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: "The eForm has gone to central staffing" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-0.5 block text-[13px] text-muted-foreground", children: "Send the sickness eForm first, even for days gone by." })
+        ] })
+      ] }),
+      mutation.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "alert", className: "rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-destructive", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: "That didn't save." }),
+        " ",
+        why || "Please try again."
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: () => onOpenChange(false), children: "Cancel" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { disabled: !formIsValid || mutation.isPending, onClick: () => {
+        if (person) mutation.mutate({ userId: person.id });
+      }, children: [
+        mutation.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
+        mutation.isPending ? "Booking…" : "Book off sick"
+      ] })
+    ] })
+  ] }) });
 }
 function useNow(intervalMs = 3e4) {
   const [now, setNow] = reactExports.useState(() => /* @__PURE__ */ new Date());
@@ -36961,33 +37440,6 @@ function HeroToday({ watch, accent }) {
     shift2 && partial && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Some of this list", of: parts, onDark: true, className: "border-t border-white/[0.06] px-3.5 py-3" })
   ] });
 }
-const CALENDAR_EVENTS_KEY = "cal-events";
-const CALENDAR_STRENGTH_KEY = "cal-strength";
-const ROSTER_DAYS_KEY = "roster-days";
-function refreshCalendar(queryClient2) {
-  queryClient2.invalidateQueries({ queryKey: [CALENDAR_EVENTS_KEY] });
-  queryClient2.invalidateQueries({ queryKey: [CALENDAR_STRENGTH_KEY] });
-  queryClient2.invalidateQueries({ queryKey: ["schedule"] });
-}
-function refreshBookings(queryClient2) {
-  refreshCalendar(queryClient2);
-  for (const key2 of [
-    "shift-adjustments",
-    "shift-adjustments-mine",
-    "shift-adjustments-for-profile",
-    "shift-adjustments-inbound",
-    ROSTER_DAYS_KEY,
-    "crewing-roster",
-    "crewing-strength",
-    "crew-sheet",
-    "toil-balance",
-    "toil-entries",
-    "toil-pending",
-    "toil-watch-balance"
-  ]) {
-    queryClient2.invalidateQueries({ queryKey: [key2] });
-  }
-}
 function useMyShifts(enabled = true) {
   const { user: user2 } = useAuth();
   return useQuery({
@@ -37123,20 +37575,28 @@ function MyNextShifts() {
 }
 const PUMPS$1 = ["b10p1", "b10p2"];
 const four = [
-  { role: "oic", label: "OIC", short: "OIC", required: true },
-  { role: "driver", label: "Driver", short: "Driver", required: true },
-  { role: "ba", label: "BA1", short: "BA1", required: true },
-  { role: "ba", label: "BA2", short: "BA2", required: true }
+  { role: "oic", n: 1, label: "OIC", short: "OIC", required: true },
+  { role: "driver", n: 1, label: "Driver", short: "Driver", required: true },
+  { role: "ba", n: 1, label: "BA1", short: "BA1", required: true },
+  { role: "ba", n: 2, label: "BA2", short: "BA2", required: true }
 ];
 const SEATS = {
-  b10p1: [...four, { role: "baeco", label: "BA Entry Control", short: "BA ECO", required: true }],
-  b10p2: [...four, { role: "baeco", label: "BA Entry Control (Optional)", short: "BA ECO", required: false }]
+  b10p1: [...four, { role: "baeco", n: 1, label: "BA Entry Control", short: "BA ECO", required: true }],
+  b10p2: [...four, { role: "baeco", n: 1, label: "BA Entry Control (Optional)", short: "BA ECO", required: false }]
+};
+const seatName = ({ pump, role, n }) => {
+  var _a3;
+  return `${((_a3 = SEATS[pump].find((s) => s.role === role && s.n === n)) == null ? void 0 : _a3.short) ?? role} on ${pump.toUpperCase()}`;
 };
 function seatCrew(crew2, seats) {
   const spare = [...crew2];
-  const seated = seats.map(({ role }) => {
-    const i = spare.findIndex((e) => e.crew_role === role);
+  const take = (fits) => {
+    const i = spare.findIndex(fits);
     return i < 0 ? void 0 : spare.splice(i, 1)[0];
+  };
+  const seated = seats.map(({ role, n }) => take((e) => e.crew_role === role && e.seat === n));
+  seats.forEach(({ role }, i) => {
+    seated[i] ?? (seated[i] = take((e) => e.crew_role === role && !e.seat));
   });
   return { seated, spare };
 }
@@ -37742,8 +38202,8 @@ function tidyUrl(input) {
 }
 function parseTaskLink(stored) {
   const lines = stored.split("\n").map((l) => l.trim()).filter(Boolean);
-  const last = lines[lines.length - 1] ?? "";
-  const url = /^https?:\/\//i.test(last) ? tidyUrl(last) : null;
+  const last2 = lines[lines.length - 1] ?? "";
+  const url = /^https?:\/\//i.test(last2) ? tidyUrl(last2) : null;
   if (!url) return null;
   const name = lines.length > 1 ? lines.slice(0, -1).join(" ") : "";
   return { url, label: name || linkHost(url), named: !!name };
@@ -37807,7 +38267,7 @@ function LineEditInput({ value, onCommit, onCancel, ariaLabel = "Reword this lin
 }
 function LineLinkText({ label, url, done, className, style }) {
   const cut = label.lastIndexOf(" ") + 1;
-  const last = label.slice(cut);
+  const last2 = label.slice(cut);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "a",
     {
@@ -37830,8 +38290,8 @@ function LineLinkText({ label, url, done, className, style }) {
       },
       children: [
         label.slice(0, cut),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { whiteSpace: last.length <= 16 ? "nowrap" : void 0 }, children: [
-          last,
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { style: { whiteSpace: last2.length <= 16 ? "nowrap" : void 0 }, children: [
+          last2,
           /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { "aria-hidden": "true", size: 12, style: { display: "inline", marginLeft: 5, verticalAlign: "-1px", opacity: 0.75 } })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: " (opens in a new tab)" })
@@ -37872,9 +38332,9 @@ const stopsIn = (panel) => [...panel.querySelectorAll(STOPS)].filter((el) => el.
 function usePanelKeys(panel, open, onClose) {
   const close = reactExports.useRef(onClose);
   close.current = onClose;
-  const opener = reactExports.useRef(null);
+  const opener2 = reactExports.useRef(null);
   const wasOpen = reactExports.useRef(false);
-  if (open && !wasOpen.current) opener.current = openerNow();
+  if (open && !wasOpen.current) opener2.current = openerNow();
   wasOpen.current = open;
   reactExports.useEffect(() => {
     if (!open) return;
@@ -37896,17 +38356,17 @@ function usePanelKeys(panel, open, onClose) {
         return;
       }
       const first = stops[0];
-      const last = stops[stops.length - 1];
-      if (e.shiftKey ? lost || at2 === first || at2 === panel.current : lost || at2 === last) {
+      const last2 = stops[stops.length - 1];
+      if (e.shiftKey ? lost || at2 === first || at2 === panel.current : lost || at2 === last2) {
         e.preventDefault();
-        (e.shiftKey ? last : first).focus();
+        (e.shiftKey ? last2 : first).focus();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => {
       var _a3, _b3;
       document.removeEventListener("keydown", onKey);
-      if (!onTouchScreen()) (_b3 = (_a3 = opener.current) == null ? void 0 : _a3.focus) == null ? void 0 : _b3.call(_a3, { preventScroll: true });
+      if (!onTouchScreen()) (_b3 = (_a3 = opener2.current) == null ? void 0 : _a3.focus) == null ? void 0 : _b3.call(_a3, { preventScroll: true });
     };
   }, [open, panel]);
 }
@@ -40435,7 +40895,7 @@ var AlertDialog$1 = (props) => {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Root$3, { ...dialogScope, ...alertDialogProps, modal: true });
 };
 AlertDialog$1.displayName = ROOT_NAME;
-var TRIGGER_NAME$2 = "AlertDialogTrigger";
+var TRIGGER_NAME$1 = "AlertDialogTrigger";
 var AlertDialogTrigger = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeAlertDialog, ...triggerProps } = props;
@@ -40443,7 +40903,7 @@ var AlertDialogTrigger = reactExports.forwardRef(
     return /* @__PURE__ */ jsxRuntimeExports.jsx(Trigger$1, { ...dialogScope, ...triggerProps, ref: forwardedRef });
   }
 );
-AlertDialogTrigger.displayName = TRIGGER_NAME$2;
+AlertDialogTrigger.displayName = TRIGGER_NAME$1;
 var PORTAL_NAME$1 = "AlertDialogPortal";
 var AlertDialogPortal$1 = (props) => {
   const { __scopeAlertDialog, ...portalProps } = props;
@@ -40816,12 +41276,12 @@ var Select$1 = (props) => {
   ) });
 };
 Select$1.displayName = SELECT_NAME;
-var TRIGGER_NAME$1 = "SelectTrigger";
+var TRIGGER_NAME = "SelectTrigger";
 var SelectTrigger$1 = reactExports.forwardRef(
   (props, forwardedRef) => {
     const { __scopeSelect, disabled = false, ...triggerProps } = props;
     const popperScope = usePopperScope(__scopeSelect);
-    const context = useSelectContext(TRIGGER_NAME$1, __scopeSelect);
+    const context = useSelectContext(TRIGGER_NAME, __scopeSelect);
     const isDisabled = context.disabled || disabled;
     const composedRefs = useComposedRefs(forwardedRef, context.onTriggerChange);
     const getItems = useCollection(__scopeSelect);
@@ -40893,7 +41353,7 @@ var SelectTrigger$1 = reactExports.forwardRef(
     ) });
   }
 );
-SelectTrigger$1.displayName = TRIGGER_NAME$1;
+SelectTrigger$1.displayName = TRIGGER_NAME;
 var VALUE_NAME = "SelectValue";
 var SelectValue$1 = reactExports.forwardRef(
   (props, forwardedRef) => {
@@ -41757,7 +42217,7 @@ var SelectArrow = reactExports.forwardRef(
   }
 );
 SelectArrow.displayName = ARROW_NAME;
-var BUBBLE_INPUT_NAME$1 = "SelectBubbleInput";
+var BUBBLE_INPUT_NAME = "SelectBubbleInput";
 var SelectBubbleInput = reactExports.forwardRef(
   ({ __scopeSelect, value, ...props }, forwardedRef) => {
     const ref = reactExports.useRef(null);
@@ -41789,7 +42249,7 @@ var SelectBubbleInput = reactExports.forwardRef(
     );
   }
 );
-SelectBubbleInput.displayName = BUBBLE_INPUT_NAME$1;
+SelectBubbleInput.displayName = BUBBLE_INPUT_NAME;
 function shouldShowPlaceholder(value) {
   return value === "" || value === void 0;
 }
@@ -42046,21 +42506,6 @@ function WatchPerson({ label, watch, onWatch, person, onPerson, exclude, without
     ] }),
     failed && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: `${watch} Watch`, of: roster, className: "col-span-2 text-[13px]" })
   ] });
-}
-function Textarea({ className, ...props }) {
-  const field = useFieldProps();
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    "textarea",
-    {
-      ...field,
-      "data-slot": "textarea",
-      className: cn(
-        "border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-white/[0.04] flex field-sizing-content min-h-16 w-full rounded-md border bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        className
-      ),
-      ...props
-    }
-  );
 }
 function useKept(now) {
   const [kept, setKept] = reactExports.useState(now);
@@ -42359,18 +42804,737 @@ const Part$1 = ({ title, children }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("
   children
 ] });
 const Said$1 = ({ children }) => /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 whitespace-pre-wrap text-sm", children });
+function SearchField({ className, ...props }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("relative", className), children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground", "aria-hidden": "true" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "search", autoComplete: "off", className: "h-10 rounded-lg pl-10", ...props })
+  ] });
+}
+const PRESS$1 = "outline-none transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+const ROOM = "-mx-2 w-[calc(100%+1rem)] rounded-lg px-2";
+const LINE = "flex min-h-[46px] items-center gap-3 py-1.5 text-left leading-snug";
+const Top$1 = ({ title, children }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
+  /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: title }),
+  /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { className: children ? void 0 : "sr-only", children: children ?? title })
+] });
+const Body = ({ children, className }) => /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { className: cn("space-y-0 py-1.5", className), children });
+const Choices = ({ children }) => /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border", children });
+function Choice({ to, href, onClick, more = false, saving = false, icon, Icon: Icon2, name, about: about2, warn }) {
+  const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    icon,
+    Icon2 && /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { "aria-hidden": true, className: "h-5 w-5 shrink-0 text-muted-foreground" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[1.0625rem] font-semibold [overflow-wrap:anywhere]", children: name }),
+      (about2 || warn) && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex flex-wrap gap-x-2 text-sm", children: [
+        about2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-muted-foreground", children: about2 }),
+        warn && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-warning", children: warn })
+      ] })
+    ] }),
+    saving ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { "aria-hidden": true, className: "h-5 w-5 shrink-0 animate-spin text-muted-foreground" }) : (to || more) && /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": true, className: "h-4 w-4 shrink-0 text-muted-foreground" })
+  ] });
+  const look = "flex min-h-14 items-center gap-3.5 py-2 text-left leading-snug";
+  const pressed2 = cn(look, ROOM, PRESS$1);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: to ? /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, className: pressed2, children: inner }) : href ? /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href, className: pressed2, children: inner }) : onClick ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-busy": saving || void 0, onClick, className: pressed2, children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: look, children: inner }) });
+}
+const isDriver$1 = (c) => c.driver_lgv && !!c.driver_erd;
+function officerLevel(c) {
+  const r2 = `${c.system_role ?? ""} ${c.rank ?? ""}`.toLowerCase();
+  if (/\bwc\b|watch commander/.test(r2)) return 0;
+  if (/\bcc\b|crew commander/.test(r2)) return 1;
+  return 2;
+}
+function canTakeCharge(c) {
+  return c.oic || officerLevel(c) < 2;
+}
+function qualifiesFor(c, role) {
+  return role === "oic" ? canTakeCharge(c) : role === "driver" ? isDriver$1(c) : c.ba;
+}
+function seatWarning(c, role) {
+  if (role === "driver" && !isDriver$1(c)) return c.driver_lgv ? "Passed LGV but not ERD, so not a Driver yet" : "Not a Driver (hasn't passed ERD)";
+  if (role === "oic" && !canTakeCharge(c)) return "Not OIC qualified";
+  if ((role === "ba" || role === "baeco") && !c.ba) return "Not BA qualified";
+  return null;
+}
+const ROLE_ORDER = { oic: 0, driver: 1, ba: 2, baeco: 3 };
+function seatCost(c, seat) {
+  if (seat.role === "oic") {
+    const lvl = officerLevel(c);
+    const pref = seat.appliance === "b10p1" ? lvl : lvl === 1 ? 0 : lvl === 0 ? 1 : 2;
+    return pref * 10 + (isDriver$1(c) ? 1 : 0);
+  }
+  let cost = 0;
+  if (canTakeCharge(c)) cost += 4;
+  if (officerLevel(c) < 2) cost += 4;
+  if (seat.role !== "driver" && isDriver$1(c)) cost += 2;
+  if (seat.role === "driver" && !c.ba) cost -= 1;
+  return cost;
+}
+function suggestCrew(seats, candidates) {
+  const order2 = [...seats].sort(
+    (a, b) => Number(b.required) - Number(a.required) || ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.appliance.localeCompare(b.appliance)
+  );
+  const used = /* @__PURE__ */ new Set();
+  const picks = [];
+  const unfilled = [];
+  for (const seat of order2) {
+    const best = candidates.filter((c) => !used.has(c.id) && qualifiesFor(c, seat.role)).sort((a, b) => seatCost(a, seat) - seatCost(b, seat) || a.name.localeCompare(b.name))[0];
+    if (best) {
+      used.add(best.id);
+      picks.push({ seat, member: best });
+    } else {
+      unfilled.push(seat);
+    }
+  }
+  return { picks, unfilled };
+}
+PUMPS$1.flatMap((pump) => SEATS[pump].map(({ role, n }) => ({ pump, role, n })));
+const tidy = (s) => (s ?? "").trim().toLowerCase();
+const whoKey = (w2) => w2.id ? `#${w2.id}` : tidy(w2.name);
+const samePerson = (a, b) => a && b ? whoKey(a) === whoKey(b) : !a && !b;
+const HOME_STATION = "B10 Springburn";
+const ADMIN_RANK = "Admin";
+const STATION_OPTIONS = [
+  { value: "B01 Cowcaddens", label: "B01 Cowcaddens" },
+  { value: "B02 Calton", label: "B02 Calton" },
+  { value: "B03 Polmadie", label: "B03 Polmadie" },
+  { value: "B04 Castlemilk", label: "B04 Castlemilk" },
+  { value: "B05 Pollok", label: "B05 Pollok" },
+  { value: "B06 Govan", label: "B06 Govan" },
+  { value: "B07 Yorkhill", label: "B07 Yorkhill" },
+  { value: "B08 Knightswood", label: "B08 Knightswood" },
+  { value: "B09 Maryhill", label: "B09 Maryhill" },
+  { value: "B10 Springburn", label: "B10 Springburn" },
+  { value: "B11 Easterhouse", label: "B11 Easterhouse" },
+  { value: "E01 Kirkintilloch", label: "E01 Kirkintilloch" },
+  { value: "E02 Bishopbriggs", label: "E02 Bishopbriggs" },
+  { value: "E03 Milngavie", label: "E03 Milngavie" },
+  { value: "COG Training", label: "COG Training" },
+  { value: "NTC", label: "NTC" }
+];
+function inOne(first, then) {
+  const join = (a = [], b = [], keyOf2) => {
+    const found2 = new Map(a.map((x) => [keyOf2(x), x]));
+    const left = new Set(b.map(keyOf2));
+    return [...a.filter((x) => !left.has(keyOf2(x))), ...b.map((x) => ({ ...x, was: (found2.get(keyOf2(x)) ?? x).was }))];
+  };
+  return {
+    seats: join(first.seats, then.seats, seatKey).filter((x) => !samePerson(x.was, x.now)),
+    detached: join(first.detached, then.detached, (d) => whoKey(d.who)),
+    canteen: then.canteen ? { was: (first.canteen ?? then.canteen).was, now: then.canteen.now } : first.canteen,
+    not_in: [...new Map([...first.not_in ?? [], ...then.not_in ?? []].map((m) => [m.id, m])).values()]
+  };
+}
+const seatsOn = (s) => s.pumps.flatMap((p) => p.seats.map((x) => ({ ...x, pump: p.pump })));
+const seatKey = (s) => `${s.pump} ${s.role} ${s.n}`;
+const justSeat = ({ pump, role, n }) => ({ pump, role, n });
+const whoOf = (p) => p.id ? { id: p.id } : { name: p.name };
+const personKey = (p) => p.id ?? p.name;
+const same$2 = (a, b) => samePerson(whoOf(a), whoOf(b));
+const riderOf = (s, p) => {
+  var _a3;
+  return (_a3 = s.picks) == null ? void 0 : _a3.riders.find((r2) => r2.id === p.id);
+};
+const seatOf$1 = (s, p) => seatsOn(s).find((x) => x.who && same$2(x.who, p));
+const isIn = (x) => !!x.who && !x.who.out;
+const visiting = (p) => !p.id || !!p.from;
+const onlyMarked = (s, p) => s.why.some((w2) => w2.id === p.id && w2.why === "Not in");
+const outWord = (s, p) => s.detached.some((d) => same$2(d, p)) ? "Detached" : "Not in";
+const here = (s) => [
+  ...seatsOn(s).flatMap((x) => x.who && !x.who.out ? [x.who] : []),
+  ...s.pumps.flatMap((p) => p.extra.filter((x) => !x.out)),
+  ...s.not_placed
+];
+const upper = (words2) => words2.charAt(0).toUpperCase() + words2.slice(1);
+const list$1 = (...words2) => upper(words2.filter(Boolean).join(", "));
+const both = (people) => people.map((p) => p.name).join(" and ");
+const OFFICER = ["Watch Commander", "Crew Commander"];
+const holds = (r2, role) => role === "driver" ? "Driver" : role === "oic" ? OFFICER[officerLevel(r2)] ?? "OIC" : "BA";
+const NEEDS = { oic: "OIC qualified", driver: "a Driver", ba: "BA qualified", baeco: "BA qualified" };
+const skills = (r2) => list$1(OFFICER[officerLevel(r2)] ?? (r2.oic && "OIC"), isDriver$1(r2) && "Driver", r2.ba && "BA");
+function can(s, p, role) {
+  const r2 = riderOf(s, p);
+  return !r2 || qualifiesFor(r2, role);
+}
+const nextAway = (s, p) => {
+  var _a3;
+  return !!p.id && ((_a3 = detachedLine(s)[0]) == null ? void 0 : _a3.id) === p.id;
+};
+function aboutSpare(s, p, role) {
+  const r2 = riderOf(s, p);
+  const skill2 = r2 && (role && qualifiesFor(r2, role) ? holds(r2, role) : skills(r2));
+  if (!visiting(p)) return list$1(skill2, nextAway(s, p) && "next in line to be detached");
+  return list$1(p.from, p.in_for ? `covering ${p.in_for}` : skill2) || "From outside";
+}
+const unseated = (p) => `${p.name} ${visiting(p) ? "is off the board" : "isn't placed now"}`;
+function putIn(s, at2, was, now) {
+  const had = seatOf$1(s, now);
+  const from = had && seatKey(had) !== seatKey(at2) ? had : void 0;
+  const gone = s.detached.find((d) => same$2(d, now));
+  return {
+    change: {
+      seats: [{ ...justSeat(at2), was: was && whoOf(was), now: whoOf(now) }, ...from ? [{ ...justSeat(from), was: whoOf(now) }] : []],
+      ...gone && { detached: [{ who: whoOf(now), was: { to_station: gone.to } }] },
+      // They've turned up after all.
+      ...now.id && onlyMarked(s, now) && { not_in: [{ id: now.id, now: false }] }
+    },
+    said: gone ? `${now.name} is back, as ${seatName(at2)}` : `${now.name} is ${seatName(at2)}`,
+    also: [(from == null ? void 0 : from.required) && `${seatName(from)} is empty now`, was && !was.out && !same$2(was, now) && unseated(was)].filter(Boolean).join(". ") || void 0
+  };
+}
+const takeOff = (at2, who) => ({
+  change: { seats: [{ ...justSeat(at2), was: whoOf(who) }] },
+  said: `${seatName(at2)} is empty now`,
+  also: who.out ? void 0 : unseated(who)
+});
+const BA_SEATS = ["ba", "baeco"];
+function seatOffers(s, at2, was) {
+  var _a3, _b3, _c2, _d2;
+  const { role } = at2;
+  const offer = (p, about2) => {
+    const r2 = riderOf(s, p);
+    return { key: personKey(p), name: p.name, about: about2, warn: (r2 && seatWarning(r2, role)) ?? void 0, ...putIn(s, at2, was, p) };
+  };
+  const seat = { appliance: at2.pump, role };
+  const cost = (p) => {
+    const r2 = riderOf(s, p);
+    return r2 ? seatCost(r2, seat) : 0;
+  };
+  const turns = detachedLine(s).map((t) => t.id);
+  const lastHere = (_b3 = (_a3 = s.picks) == null ? void 0 : _a3.last) == null ? void 0 : _b3.seats.find((x) => seatKey(x) === seatKey(at2));
+  const theirs = (was == null ? void 0 : was.name) ?? ((_d2 = (_c2 = s.picks) == null ? void 0 : _c2.riders.find((r2) => r2.id === (lastHere == null ? void 0 : lastHere.id))) == null ? void 0 : _d2.name);
+  const free = s.not_placed.filter((p) => can(s, p, role));
+  const covers2 = free.filter(visiting).sort((a, b) => Number(b.in_for === theirs) - Number(a.in_for === theirs));
+  const own = free.filter((p) => !visiting(p)).sort((a, b) => cost(a) - cost(b) || turns.indexOf(b.id ?? "") - turns.indexOf(a.id ?? ""));
+  const riding = seatsOn(s).filter((x) => {
+    var _a4;
+    return ((_a4 = x.who) == null ? void 0 : _a4.id) && isIn(x) && seatKey(x) !== seatKey(at2) && can(s, x.who, role);
+  }).filter((x) => !x.required || !BA_SEATS.includes(role) && BA_SEATS.includes(x.role)).sort((a, b) => Number(a.required) - Number(b.required) || cost(a.who) - cost(b.who));
+  const away = free.length + riding.length ? [] : s.detached.filter((d) => d.id && !d.out && can(s, d, role));
+  const without = s.not_placed.filter((p) => !can(s, p, role));
+  const skill2 = (p) => {
+    const r2 = riderOf(s, p);
+    return r2 && holds(r2, role);
+  };
+  return [
+    ...covers2.map((p) => offer(p, aboutSpare(s, p, role))),
+    ...own.map((p) => offer(p, aboutSpare(s, p, role))),
+    ...riding.map((x) => offer(x.who, list$1(skill2(x.who), `now ${seatName(x)}`))),
+    ...away.map((d) => offer(d, list$1(skill2(d), d.to ? `detached to ${d.to}` : "detached"))),
+    ...without.map((p) => offer(p, aboutSpare(s, p)))
+  ];
+}
+function gapHints(s) {
+  const hints = /* @__PURE__ */ new Map();
+  const gaps = seatsOn(s).filter((x) => x.required && !isIn(x));
+  const hadSeat = (name) => {
+    var _a3, _b3;
+    return (_b3 = (_a3 = s.picks) == null ? void 0 : _a3.last) == null ? void 0 : _b3.seats.find((x) => {
+      var _a4;
+      return (_a4 = s.picks) == null ? void 0 : _a4.riders.some((r2) => r2.id === x.id && r2.name === name);
+    });
+  };
+  for (const p of s.not_placed) {
+    if (!p.in_for) continue;
+    const fits = gaps.filter((x) => !hints.has(seatKey(x)) && can(s, p, x.role) && (!x.who || x.who.name === p.in_for));
+    const last2 = hadSeat(p.in_for);
+    const gap = fits.find((x) => x.who) ?? fits.find((x) => last2 && seatKey(x) === seatKey(last2)) ?? fits[0];
+    if (gap) hints.set(seatKey(gap), gap.who ? `Not in, but ${p.name} is covering` : `${p.name} is covering ${p.in_for}`);
+  }
+  return hints;
+}
+const ableFirst = (offers) => [...offers].sort((a, b) => Number(!!a.warn) - Number(!!b.warn));
+function swapOffers(s, at2, me) {
+  const mine = riderOf(s, me);
+  return ableFirst(seatsOn(s).filter((x) => seatKey(x) !== seatKey(at2)).map((x) => {
+    var _a3;
+    const other = isIn(x) ? x.who : void 0;
+    const theirs = other && riderOf(s, other);
+    const warn = [
+      mine && seatWarning(mine, x.role) && `${shortName$1(me.name)} isn't ${NEEDS[x.role]}`,
+      theirs && seatWarning(theirs, at2.role) && `${shortName$1(theirs.name)} isn't ${NEEDS[at2.role]}`
+    ].filter(Boolean).join(", and ") || void 0;
+    if (!other) return { key: seatKey(x), name: ((_a3 = x.who) == null ? void 0 : _a3.name) ?? "Empty", about: `${seatName(x)}${x.who ? ", but not in" : ""}`, warn, ...putIn(s, x, x.who, me) };
+    return {
+      key: seatKey(x),
+      name: other.name,
+      about: seatName(x),
+      warn,
+      change: { seats: [{ ...justSeat(at2), was: whoOf(me), now: whoOf(other) }, { ...justSeat(x), was: whoOf(other), now: whoOf(me) }] },
+      said: `${me.name} and ${other.name} have swapped`
+    };
+  }));
+}
+function seatsFor(s, p) {
+  const r2 = riderOf(s, p);
+  const offer = (x) => ({
+    key: seatKey(x),
+    name: seatName(x),
+    about: !x.who ? x.required ? "Empty" : "Empty, and it can ride without" : x.who.out ? `${x.who.name} isn't in` : `${x.who.name} comes off it`,
+    warn: (r2 && seatWarning(r2, x.role)) ?? void 0,
+    ...putIn(s, x, x.who, p)
+  });
+  const seats = seatsOn(s);
+  return [seats.filter((x) => !isIn(x) && x.required), seats.filter((x) => !isIn(x) && !x.required), seats.filter(isIn)].flatMap((some) => ableFirst(some.map(offer)));
+}
+function fillCrew(s) {
+  const free = s.not_placed.flatMap((p) => riderOf(s, p) ?? []);
+  const empty = new Map(seatsOn(s).filter((x) => !x.who).map((x) => [seatKey(x), x]));
+  const seats = [...empty].map(([key2, x]) => ({ key: key2, appliance: x.pump, role: x.role, required: x.required, label: x.label }));
+  const { picks } = suggestCrew(seats, free);
+  if (picks.length === 0) return null;
+  return { seats: picks.map(({ seat, member }) => ({ ...justSeat(empty.get(seat.key)), now: { id: member.id } })) };
+}
+function copyLast(s) {
+  var _a3, _b3;
+  const free = new Set(s.not_placed.map((p) => p.id));
+  const empty = new Set(seatsOn(s).filter((x) => !x.who).map(seatKey));
+  const seats = (((_b3 = (_a3 = s.picks) == null ? void 0 : _a3.last) == null ? void 0 : _b3.seats) ?? []).filter((x) => free.has(x.id) && empty.has(seatKey(x)));
+  return seats.length ? { seats: seats.map((x) => ({ ...justSeat(x), now: { id: x.id } })) } : null;
+}
+function howFilled(s) {
+  const seats = seatsOn(s).filter((x) => x.required).length;
+  if (s.short) return { said: `${seats - s.short} of ${seats} filled`, also: "What's left is marked" };
+  return { said: `All ${seats} seats are filled`, also: s.canteen.length ? void 0 : "Canteen's still to pick" };
+}
+const markNotIn = (p, now = true) => ({
+  change: { not_in: [{ id: p.id, now }] },
+  said: now ? `${p.name} is marked as not in` : `${p.name} is in after all`
+});
+const DAY$3 = 24 * 60 * 60 * 1e3;
+function onDay(date2, shiftDate) {
+  const far = Math.abs(Date.parse(shiftDate) - Date.parse(date2)) > 300 * DAY$3;
+  return new Date(date2).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...far && { year: "numeric" }, timeZone: "UTC" });
+}
+const whenLast = (s, t, did, never, ahead) => !t.last ? never : t.last > s.shift_date ? `${ahead} ${onDay(t.last, s.shift_date)}` : `${did} ${onDay(t.last, s.shift_date)}`;
+const lastCanteen = (s, t) => whenLast(s, t, "last did it", "hasn't done it yet", "down for it");
+const lastAway = (s, t) => whenLast(s, t, "last went", "hasn't been yet", "going");
+const inTurn$1 = (turns, people) => turns.flatMap((t) => people.filter((p) => p.id === t.id).map((p) => ({ id: t.id, name: p.name, last: t.last })));
+function canteenLine(s) {
+  var _a3;
+  const people = here(s);
+  const own = inTurn$1(((_a3 = s.picks) == null ? void 0 : _a3.canteen) ?? [], people);
+  const others = people.filter((p) => {
+    var _a4;
+    return p.from && ((_a4 = riderOf(s, p)) == null ? void 0 : _a4.system_role) === "FF" && !own.some((t) => t.id === p.id);
+  });
+  return [...own, ...others.map((p) => ({ id: p.id, name: p.name, from: p.from }))];
+}
+const onCanteen = (now) => now.length === 0 ? "Nobody's on canteen now" : `${both(now)} ${now.length === 1 ? "is" : "are"} on canteen`;
+const canteenIs = (s, now) => ({
+  change: { canteen: { was: s.canteen.flatMap((c) => c.id ?? []), now: now.flatMap((p) => p.id ?? []) } },
+  said: onCanteen(now)
+});
+const REASON = "Operational cover";
+const detachedLine = (s) => {
+  var _a3;
+  return inTurn$1(((_a3 = s.picks) == null ? void 0 : _a3.detached) ?? [], here(s));
+};
+const officersWhoCouldGo = (s) => here(s).filter((p) => !p.from && officerLevel(riderOf(s, p) ?? {}) < 2);
+function detach(s, who, station) {
+  const from = seatOf$1(s, who);
+  return {
+    change: {
+      ...from && { seats: [{ ...justSeat(from), was: whoOf(who) }] },
+      detached: [{ who: whoOf(who), now: { to_station: station, reason: REASON } }]
+    },
+    said: `${who.name} is detached to ${station}`,
+    also: [(from == null ? void 0 : from.required) && `${seatName(from)} is empty now`, s.canteen.some((c) => same$2(c, who)) && "Canteen needs somebody else"].filter(Boolean).join(". ") || void 0
+  };
+}
+const bringBack = (s, who) => ({
+  change: { detached: [{ who: whoOf(who), was: { to_station: who.to } }] },
+  said: who.out ? `${who.name} isn't down to go now` : `${who.name} is back with ${visiting(who) ? "the crew" : `${s.watch} Watch`}`
+});
+function stationOf(typed) {
+  const words2 = typed.trim().replace(/\s+/g, " ");
+  const code = /\b([a-z])([0o]\d|1\d)\b/i.exec(words2);
+  if (!code) return words2;
+  const known = STATION_OPTIONS.find((o) => o.value.startsWith(`${code[1].toUpperCase()}${code[2].replace(/o/i, "0")} `));
+  if (known) return known.value.slice(4);
+  return words2.replace(code[0], "").replace(/^[\s,:–—-]+|[\s,:–—(-]+\)?$/g, "") || words2;
+}
+function stationsUsed(s) {
+  var _a3;
+  const used = /* @__PURE__ */ new Map();
+  for (const typed of ((_a3 = s.picks) == null ? void 0 : _a3.stations) ?? []) {
+    const name = stationOf(typed);
+    const had = used.get(name.toLowerCase());
+    if (had) had.times += 1;
+    else if (name) used.set(name.toLowerCase(), { name, times: 1 });
+  }
+  return [...used.values()].sort((a, b) => b.times - a.times).map((x) => x.name);
+}
+const STATIONS = STATION_OPTIONS.map((o) => o.value).filter((v) => v !== HOME_STATION).map(stationOf);
+const spareStep = (who) => ({ at: who.id ? "spare" : "seats", who });
+const SETTLE_MS = 300;
+function CrewPanel({ first, sheet: opened, shift: shift2, crew: crew2, open, close, onSick }) {
+  const [steps, setSteps] = reactExports.useState([first]);
+  const [sheet, setSheet] = reactExports.useState(opened);
+  const step = steps[steps.length - 1];
+  const mine = reactExports.useId();
+  const save = async (key2, change, words2) => {
+    const done = await crew2.save(shift2, `${mine} ${key2}`, change, words2);
+    if (done === "stopped") close();
+    return typeof done === "string" ? null : done;
+  };
+  const busy = crew2.saving.some((key2) => key2.startsWith(`${mine} `));
+  const answered = reactExports.useRef(false);
+  const doing = {
+    sheet,
+    shift: shift2,
+    onSick,
+    saving: (key2) => crew2.saving.includes(`${mine} ${key2}`),
+    go: (to) => setSteps((all) => [...all, to]),
+    press: async (key2, p, { before, next } = {}) => {
+      if (answered.current) return;
+      answered.current = true;
+      const done = await save(key2, p.change, ({ undo, sheet: now }) => ({
+        said: p.change.canteen ? onCanteen(now.canteen) : p.said,
+        // somebody else may have changed it too
+        also: [before == null ? void 0 : before.said, p.also].filter(Boolean).join(". ") || void 0,
+        undo: before ? inOne(undo, before.undo) : undo
+      }));
+      answered.current = false;
+      if (!done) return;
+      if (!next) return close();
+      setSheet(done.sheet);
+      setSteps([next(done.undo)]);
+    },
+    tick: async (key2, make) => {
+      const done = await save(key2, (now) => make(now ?? sheet).change);
+      if (!done) return;
+      setSheet(done.sheet);
+      setSteps((all) => all.slice(-1));
+    }
+  };
+  const settled = reactExports.useRef(0);
+  reactExports.useLayoutEffect(() => {
+    settled.current = performance.now() + SETTLE_MS;
+  }, [step]);
+  const steady = (e) => {
+    const keyboard = e.detail === 0;
+    if (open && (keyboard || performance.now() > settled.current)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const back = steps.length > 1 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", disabled: busy, onClick: () => setSteps((all) => all.slice(0, -1)), children: "Back" }) : null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "contents", onClickCapture: steady, children: /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Fragment, { children: step.at === "else" ? /* @__PURE__ */ jsxRuntimeExports.jsx(ElseStep, { ...doing, ...step, back }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Step, { step, ...doing }),
+    step.at === "ticks" && !back ? /* @__PURE__ */ jsxRuntimeExports.jsx(DialogFooter, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", onClick: close, children: "Done" }) }) : back && /* @__PURE__ */ jsxRuntimeExports.jsx(DialogFooter, { children: back })
+  ] }) }, step.at) });
+}
+function Step({ step, ...doing }) {
+  switch (step.at) {
+    case "seat":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(SeatStep, { ...doing, ...step });
+    case "person":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(PersonStep, { ...doing, ...step });
+    case "swap":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(SwapStep, { ...doing, ...step });
+    case "spares":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(SparesStep, { ...doing });
+    case "spare":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(SpareStep, { ...doing, ...step });
+    case "seats":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(Offers, { ...doing, title: `Where should ${step.who.name} sit?`, offers: seatsFor(doing.sheet, step.who) });
+    case "out":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(OutStep, { ...doing, ...step });
+    case "canteen":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenStep, { ...doing });
+    case "ticks":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(TicksStep, { ...doing });
+    case "away":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(AwayStep, { ...doing });
+    case "others":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(OthersStep, { ...doing });
+    case "station":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(StationStep, { ...doing, ...step, all: stationsUsed(doing.sheet).length === 0 });
+    case "stations":
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(StationStep, { ...doing, ...step, all: true });
+  }
+}
+function firstName(p) {
+  const [first] = p.name.trim().split(/\s+/);
+  return first.replace(/\W/g, "").length > 2 ? first : p.name;
+}
+const capital = (words2) => words2.charAt(0).toUpperCase() + words2.slice(1);
+const Nobody = ({ children }) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "py-3 text-base text-muted-foreground", children });
+function Offers({ title, children, offers, saving, press }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title, children }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Choices, { children: offers.map((o) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { name: o.name, about: o.about, warn: o.warn, saving: saving(o.key), onClick: () => press(o.key, o) }, o.key)) }) })
+  ] });
+}
+function Ring$1({ who }) {
+  var _a3, _b3;
+  const q = useQuery({ queryKey: ["profile", who.id], queryFn: () => backendClient.profile.getByUser(who.id), meta: { extra: true } });
+  const refused2 = useRefusal(q);
+  const phone = (_b3 = (_a3 = q.data) == null ? void 0 : _a3.phone) == null ? void 0 : _b3.trim();
+  const name = `Ring ${firstName(who)}`;
+  if (phone) return /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Phone, name, about: phone, href: `tel:${phone.replace(/[^\d+]/g, "")}` });
+  if (q.data || refused2) return /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Phone, name, about: "There's no number on their page yet", to: `/people/${encodeURIComponent(who.id)}` });
+  if (didntLoad(q)) return /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Phone, name, about: q.isFetching ? "Trying…" : "Their number didn't load. Press to try again.", onClick: () => void q.refetch() });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Phone, name, about: "Finding their number…" });
+}
+const hasPage = (p) => !!p.id;
+function SeatStep({ seat, was, before, sheet, saving, press, go }) {
+  const offers = seatOffers(sheet, seat, was);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Top$1, { title: seatName(seat), children: [
+      was && `${was.name} isn't in. `,
+      "Who should sit here?"
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Body, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+        offers.map((o) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserPlus, name: o.name, about: o.about, warn: o.warn, saving: saving(o.key), onClick: () => press(o.key, o, { before }) }, o.key)),
+        offers.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Nobody, { children: "Nobody who's in is free" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Search, name: "Someone else", about: "Another watch, or from outside", more: true, onClick: () => go({ at: "else", seat, was, before }) })
+      ] }),
+      was && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "border-t border-border pb-1 pt-4 text-[13px] font-medium text-muted-foreground", children: was.name }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+          hasPage(was) && onlyMarked(sheet, was) && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserCheck, name: "In after all", about: "Keeps the seat", saving: saving("in"), onClick: () => press("in", markNotIn(was, false)) }),
+          hasPage(was) && /* @__PURE__ */ jsxRuntimeExports.jsx(Ring$1, { who: was }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserMinus, name: "Take off the seat", about: "Leaves it empty for now", saving: saving("off"), onClick: () => press("off", takeOff(seat, was), { before }) })
+        ] })
+      ] })
+    ] })
+  ] });
+}
+function ElseStep({ seat, was, before, sheet, shift: shift2, saving, press, back }) {
+  var _a3;
+  const [how, setHow] = reactExports.useState("watch");
+  const [watch, setWatch] = reactExports.useState("");
+  const [person, setPerson] = reactExports.useState("");
+  const [name, setName] = reactExports.useState("");
+  const member = (_a3 = useWatchRoster(watch).data) == null ? void 0 : _a3.members.find((m) => m.id === person);
+  const who = how === "name" ? name.trim() ? { name: name.trim() } : void 0 : member && { id: member.id, name: member.name };
+  const warn = how === "watch" && member ? seatWarning(member, seat.role) : null;
+  const again = before && who && personKey(before.who) === personKey(who);
+  const add2 = () => {
+    if (who) press("else", putIn(sheet, seat, was, who), { before: again ? void 0 : before });
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: "flex min-h-0 flex-1 flex-col", onSubmit: (e) => {
+    e.preventDefault();
+    add2();
+  }, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: seatName(seat), children: "Who should sit here?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogBody, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Segmented, { label: "Where they're from", value: how, onChange: setHow, options: [{ value: "watch", label: "Another watch" }, { value: "name", label: "Type a name" }] }),
+      how === "watch" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Field$1, { label: "Who", group: true, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(WatchPerson, { label: "Who", watch, onWatch: setWatch, person, onPerson: setPerson, without: shift2.watch }),
+        warn && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "status", className: "text-sm text-warning", children: warn })
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Name", hint: "For another station or agency staff, who aren't in the hub.", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: name, onChange: (e) => setName(e.target.value), placeholder: "e.g. FF Jones, Maryhill", autoComplete: "off" }) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
+      back,
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "submit", disabled: !who || saving("else"), children: [
+        saving("else") && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
+        "Put them in"
+      ] })
+    ] })
+  ] });
+}
+function PersonStep({ seat, who, sheet, saving, press, go }) {
+  const at2 = seatName(seat);
+  const needed = seatsOn(sheet).some((s) => s.required && seatKey(s) === seatKey(seat));
+  const gone = {
+    ...hasPage(who) ? markNotIn(who) : { ...takeOff(seat, who), said: `${who.name} is off the board` },
+    also: needed ? `${at2} still needs somebody` : void 0
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: who.name, children: [at2, who.from].filter(Boolean).join(", ") }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+      hasPage(who) && /* @__PURE__ */ jsxRuntimeExports.jsx(Ring$1, { who }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Choice,
+        {
+          Icon: UserX,
+          name: "Not coming in",
+          about: `${hasPage(who) ? "Marks the seat" : "Empties the seat"}, then shows who can take it`,
+          saving: saving("out"),
+          onClick: () => press("out", gone, { next: (undo) => ({ at: "seat", seat, before: { who, said: gone.said, undo }, ...hasPage(who) && { was: { ...who, out: true } } }) })
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: ArrowLeftRight, name: "Swap seats", about: "With somebody else, or into an empty one", more: true, onClick: () => go({ at: "swap", seat, who }) }),
+      hasPage(who) && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserMinus, name: "Take off the seat", about: `Leaves ${at2} empty`, saving: saving("off"), onClick: () => press("off", takeOff(seat, who)) })
+    ] }) })
+  ] });
+}
+const SwapStep = ({ seat, who, ...doing }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(Offers, { ...doing, title: "Swap seats", offers: swapOffers(doing.sheet, seat, who), children: [
+  who.name,
+  " is ",
+  seatName(seat),
+  ". Who should they swap with?"
+] });
+function SparesStep({ sheet, go }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Not placed", children: "In, but not on a pump" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Choices, { children: sheet.not_placed.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { name: p.name, about: aboutSpare(sheet, p), more: true, onClick: () => go(spareStep(p)) }, personKey(p))) }) })
+  ] });
+}
+function SpareStep({ who, sheet, saving, press, go }) {
+  const turn = detachedLine(sheet).find((t) => t.id === who.id);
+  const couldGo = !!turn || officersWhoCouldGo(sheet).some((p) => p.id === who.id);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: who.name, children: ["Not placed yet", aboutSpare(sheet, who)].filter(Boolean).join(". ") }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserPlus, name: `Give ${firstName(who)} a seat`, about: "An empty one, or somebody else's", more: true, onClick: () => go({ at: "seats", who }) }),
+      couldGo && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: MapPin, name: `Detach ${firstName(who)}`, about: turn && capital(lastAway(sheet, turn)), more: true, onClick: () => go({ at: "station", who }) }),
+      hasPage(who) && /* @__PURE__ */ jsxRuntimeExports.jsx(Ring$1, { who }),
+      hasPage(who) && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserX, name: "Not coming in", about: "Takes them off the list", saving: saving("out"), onClick: () => press("out", markNotIn(who)) })
+    ] }) })
+  ] });
+}
+function OutStep({ who, sheet, shift: shift2, saving, press, onSick }) {
+  const seat = seatsOn(sheet).find((s) => {
+    var _a3;
+    return ((_a3 = s.who) == null ? void 0 : _a3.id) === who.id;
+  });
+  if (!hasPage(who)) return null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: who.name, children: "Marked as not in, for this shift only" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserCheck, name: "In after all", about: seat ? `Back as ${seatName(seat)}` : "They can be given a seat again", saving: saving("in"), onClick: () => press("in", markNotIn(who, false)) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Ring$1, { who }),
+      shift2.date <= localTodayIso() && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Thermometer, name: `Book ${firstName(who)} off sick`, about: "Puts it on their record", more: true, onClick: () => onSick(who) })
+    ] }) })
+  ] });
+}
+function CanteenStep({ sheet, saving, press, go }) {
+  const on = sheet.canteen.filter((p) => !p.out);
+  const line2 = canteenLine(sheet).filter((t) => !sheet.canteen.some((p) => p.id === t.id));
+  const [next, after] = line2;
+  const pair = next && after && on.length === 0 ? [next, after] : null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Canteen", children: "One or two, still riding" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+      next && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Check$1, name: next.name, about: `Next in line, ${lastCanteen(sheet, next)}`, saving: saving(next.id), onClick: () => press(next.id, canteenIs(sheet, [...on, next])) }),
+      pair && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Check$1, name: `${next.name} and ${after.name}`, about: "The next two in line", saving: saving("pair"), onClick: () => press("pair", canteenIs(sheet, pair)) }),
+      !next && /* @__PURE__ */ jsxRuntimeExports.jsx(Nobody, { children: "Nobody who's in can do it yet" }),
+      after && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Search, name: "Someone else", about: "Everyone who's in, longest wait first", more: true, onClick: () => go({ at: "ticks" }) })
+    ] }) })
+  ] });
+}
+function TicksStep({ sheet, saving, tick }) {
+  const on = sheet.canteen;
+  const [order2] = reactExports.useState(() => [...on, ...canteenLine(sheet).filter((t) => !on.some((p) => p.id === t.id))]);
+  const turns = new Map(canteenLine(sheet).map((t) => [t.id, t]));
+  const isOn = (p, now) => now.canteen.some((x) => x.id === p.id);
+  const willBeOn = order2.filter((p) => isOn(p, sheet) !== saving(personKey(p)));
+  const press = (p, off) => {
+    if (saving(personKey(p))) return;
+    tick(personKey(p), (now) => canteenIs(now, [...now.canteen.filter((x) => x.id !== p.id), ...off ? [] : [p]]));
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Canteen", children: "One or two, still riding" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Choices, { children: order2.map((p) => {
+      var _a3;
+      const ticked = isOn(p, sheet);
+      const turn = turns.get(p.id ?? "");
+      const full = willBeOn.length >= 2 && !willBeOn.includes(p) && !ticked;
+      const about2 = ((_a3 = on.find((x) => x.id === p.id)) == null ? void 0 : _a3.out) ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive", children: outWord(sheet, p) }) : ticked ? "On canteen this shift" : turn && (turn.from ?? capital(lastCanteen(sheet, turn)));
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          role: "checkbox",
+          "aria-checked": ticked,
+          "aria-busy": saving(personKey(p)) || void 0,
+          disabled: full,
+          onClick: () => press(p, ticked),
+          className: cn(LINE, "min-h-14", ROOM, PRESS$1, full && "opacity-60"),
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: ticked, shut: full, size: 26 }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[1.0625rem] font-semibold [overflow-wrap:anywhere]", children: p.name }),
+              about2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-sm text-muted-foreground", children: about2 })
+            ] }),
+            saving(personKey(p)) && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { "aria-hidden": true, className: "h-5 w-5 shrink-0 animate-spin text-muted-foreground" })
+          ]
+        }
+      ) }, personKey(p));
+    }) }) })
+  ] });
+}
+function AwayStep({ sheet, saving, press, go }) {
+  const [next, ...rest] = detachedLine(sheet);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Detached", children: sheet.detached.length ? "Bring somebody back, or send another" : "Who's going?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+      sheet.detached.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Choice,
+        {
+          Icon: UserCheck,
+          name: p.out ? `Take ${p.name} off` : `Bring ${p.name} back`,
+          about: p.to ? `Detached to ${p.to}` : "Detached",
+          saving: saving(personKey(p)),
+          onClick: () => press(personKey(p), bringBack(sheet, p))
+        },
+        personKey(p)
+      )),
+      next && /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: UserPlus, name: next.name, about: `Next in line, ${lastAway(sheet, next)}`, more: true, onClick: () => go({ at: "station", who: next }) }),
+      rest.length + officersWhoCouldGo(sheet).length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Search, name: "Someone else", about: "Longest wait first", more: true, onClick: () => go({ at: "others" }) }) : !next && /* @__PURE__ */ jsxRuntimeExports.jsx(Nobody, { children: "Nobody who's in can go" })
+    ] }) })
+  ] });
+}
+function OthersStep({ sheet, go }) {
+  const rest = detachedLine(sheet).slice(1);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Detached", children: "Who's going?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+      rest.map((t) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { name: t.name, about: capital(lastAway(sheet, t)), more: true, onClick: () => go({ at: "station", who: t }) }, t.id)),
+      officersWhoCouldGo(sheet).map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { name: p.name, about: `${aboutSpare(sheet, p, "oic")}, not on the rota`, more: true, onClick: () => go({ at: "station", who: p }) }, personKey(p)))
+    ] }) })
+  ] });
+}
+function StationStep({ who, all, sheet, saving, press, go }) {
+  const [typed, setTyped] = reactExports.useState("");
+  const words2 = typed.trim();
+  const from = seatsOn(sheet).find((s) => s.who && personKey(s.who) === personKey(who));
+  const cooking = sheet.canteen.some((p) => personKey(p) === personKey(who));
+  const found2 = STATIONS.filter((s) => s.toLowerCase().includes(words2.toLowerCase()));
+  const other = words2 && !found2.some((s) => s.toLowerCase() === words2.toLowerCase()) ? words2 : null;
+  const send = (to) => press(to, detach(sheet, who, to));
+  const row = (s, about2) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: MapPin, name: s, about: about2, saving: saving(s), onClick: () => send(s) }, s);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: `Where is ${who.name} going?`, children: [from && `This takes them off ${seatName(from)}`, cooking && "They're on canteen too"].filter(Boolean).join(". ") }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Body, { className: all ? "min-h-72" : void 0, children: [
+      all && /* @__PURE__ */ jsxRuntimeExports.jsx("form", { className: "py-2", onSubmit: (e) => {
+        e.preventDefault();
+        const only = [...found2, ...other ? [other] : []];
+        if (words2 && only.length === 1) send(only[0]);
+      }, children: /* @__PURE__ */ jsxRuntimeExports.jsx(SearchField, { "aria-label": "Station", placeholder: "Search or type a station", value: typed, onChange: (e) => setTyped(e.target.value) }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(Choices, { children: [
+        (all ? found2 : stationsUsed(sheet).slice(0, 6)).map((s) => row(s)),
+        all ? other && row(other, "As you've typed it") : /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { Icon: Search, name: "Another station", more: true, onClick: () => go({ at: "stations", who }) })
+      ] })
+    ] })
+  ] });
+}
 const PUMP = { b10p1: "B10P1", b10p2: "B10P2" };
 const LABEL$1 = "w-[5.25rem] shrink-0 text-sm text-muted-foreground";
 const WHO$1 = "min-w-0 flex-[1_1_5rem]";
 const SMALL$1 = "text-[13px] leading-snug";
+const PRESS = "outline-none transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 const PICK = "ml-auto grid h-10 min-w-[4.5rem] shrink-0 place-items-center rounded-lg border bg-card px-3.5 text-[15px] font-semibold text-foreground";
-function Line$2({ label, children, className }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: cn("flex min-h-10 flex-wrap items-center gap-x-2 px-4 py-1", className), children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: LABEL$1, children: label }),
-    children
+const opener = (label, where = "") => `${label} ${where}`;
+function Line$2({ label, where, children, onClick, more }) {
+  const look = "flex min-h-10 w-full flex-wrap items-center gap-x-2 px-4 py-1 text-left";
+  const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: LABEL$1, children: [
+      label,
+      where && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "sr-only", children: [
+        " ",
+        where
+      ] })
+    ] }),
+    children,
+    more && /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": true, className: "h-4 w-4 shrink-0 text-muted-foreground" })
   ] });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: onClick ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "data-opener": opener(label, where), onClick, className: cn(look, PRESS), children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: look, children: inner }) });
 }
-function Gap({ label, where, name, say: say2, press, to, bad = false }) {
+function Gap({ label, where, name, say: say2, press, onClick, to, bad = false }) {
   const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: LABEL$1, children: [
       label,
@@ -42383,64 +43547,117 @@ function Gap({ label, where, name, say: say2, press, to, bad = false }) {
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[1.0625rem] font-semibold leading-snug [overflow-wrap:anywhere]", children: name }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("block", SMALL$1, bad ? "text-destructive" : "text-warning"), children: say2 })
     ] }),
-    to && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(PICK, bad ? "border-destructive/40" : "border-amber-600/50"), children: press })
+    (to || onClick) && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(PICK, bad ? "border-destructive/40" : "border-amber-600/50"), children: press })
   ] });
-  const box = cn("flex min-h-[3.25rem] flex-wrap items-center gap-2 rounded-xl px-2 py-1", bad ? "bg-red-500/10" : "bg-amber-500/10");
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "mx-2 my-1 border-0", children: to ? /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, "data-gap": true, className: cn(box, "outline-none focus-visible:ring-2 focus-visible:ring-ring"), children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: box, children: inner }) });
+  const box = cn("flex min-h-[3.25rem] w-full flex-wrap items-center gap-2 rounded-xl px-2 py-1 text-left", bad ? "bg-red-500/10" : "bg-amber-500/10");
+  const pressed2 = cn(box, "outline-none focus-visible:ring-2 focus-visible:ring-ring");
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "mx-2 my-1 border-0", children: onClick ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "data-gap": true, "data-opener": opener(label, where), onClick, className: pressed2, children: inner }) : to ? /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, "data-gap": true, className: pressed2, children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: box, children: inner }) });
 }
 const seatOf = (label) => label.replace(/\d$/, "");
-function PumpLines({ pump, to }) {
+function PumpLines({ pump, to, change, hints }) {
   const where = `on ${PUMP[pump.pump]}`;
   const seats = pump.seats.filter((s) => s.required || s.who);
   const under2 = (x) => {
     const at2 = seats.map((s) => seatOf(s.label)).lastIndexOf(seatOf(x.label));
     return at2 < 0 ? seats.length - 1 : at2;
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "py-0.5", children: seats.map((s, n) => /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
-    !s.who ? /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: s.label, where, name: "Empty", say: "Pick who's riding", press: "Fill", to }) : s.who.out ? /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: s.label, where, name: s.who.name, say: "Not in, needs replacing", press: "Fill", to, bad: true }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: s.label, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("flex flex-wrap items-center justify-between gap-x-2 leading-snug", WHO$1), children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 text-[1.0625rem] font-semibold [overflow-wrap:anywhere]", children: s.who.name }),
-      s.who.from && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(SMALL$1, "text-muted-foreground"), children: s.who.from })
-    ] }) }),
-    pump.extra.filter((x) => under2(x) === n).map((x, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: `Also ${x.label}`, where, name: x.name, say: x.out ? "Not in, and the seat's taken" : "This seat's taken, so move one of them", press: "Move", to, bad: true }, `${x.id ?? x.name}-${i}`))
-  ] }, s.label)) });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "py-0.5", children: seats.map((s, n) => {
+    const { who } = s;
+    const seat = { pump: pump.pump, role: s.role, n: s.n };
+    const hint = hints == null ? void 0 : hints.get(seatKey(seat));
+    const fill = change && (() => change.open({ at: "seat", seat, was: who }));
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
+      !who ? /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: s.label, where, name: "Empty", say: hint ?? "Pick who's riding", press: "Fill", onClick: fill, to }) : who.out ? /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: s.label, where, name: who.name, say: hint ?? "Not in, needs replacing", press: "Fill", onClick: fill, to, bad: true }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: s.label, where, onClick: change && (() => change.open({ at: "person", seat, who })), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("flex flex-wrap items-center justify-between gap-x-2 leading-snug", WHO$1), children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 text-[1.0625rem] font-semibold [overflow-wrap:anywhere]", children: who.name }),
+        who.from && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(SMALL$1, "text-muted-foreground"), children: who.from })
+      ] }) }),
+      pump.extra.filter((x) => under2(x) === n).map((x, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: `Also ${x.label}`, where, name: x.name, say: x.out ? "Not in, and the seat's taken" : "This seat's taken, so move one of them", press: "Move", to, bad: true }, `${x.id ?? x.name}-${i}`))
+    ] }, s.label);
+  }) });
 }
 const Names = ({ children }) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("py-1 text-[1.0625rem] leading-snug [overflow-wrap:anywhere]", WHO$1), children });
 const Quiet = ({ children }) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("text-base text-muted-foreground", WHO$1), children });
-function RestLines({ sheet, to, onOff }) {
+const nameLines = (people) => /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: people.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block font-semibold", children: p.name }, p.id ?? i)) });
+function RestLines({ sheet, to, change, onOff }) {
   const canteenOut = sheet.canteen.filter((c) => c.out);
   const canteenIn = sheet.canteen.filter((c) => !c.out);
   const off = offList(sheet);
-  const offNames = off.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block font-semibold", children: p.name }, p.id ?? i));
-  const pressable = "flex min-h-10 w-full flex-wrap items-center gap-x-2 px-4 py-1 text-left outline-none transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  const nextUp = change && canteenLine(sheet)[0];
+  const nextAway2 = change && detachedLine(sheet)[0];
+  const spares = emptyBoard(sheet) ? [] : sheet.not_placed;
+  const open = (step) => change && (() => change.open(step));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "divide-y divide-border border-t border-border", children: [
-    canteenIn.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Canteen", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: canteenIn.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block font-semibold", children: p.name }, p.id ?? i)) }) }),
-    canteenOut.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: "Canteen", name: p.name, say: "Not in, pick someone else", press: "Pick", to, bad: true }, p.id ?? i)),
-    sheet.canteen.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: "Canteen", name: "Not picked", say: "One or two, still riding", press: "Pick", to }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Detached", children: sheet.detached.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Quiet, { children: "Nobody" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: sheet.detached.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block", children: [
+    canteenIn.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Canteen", onClick: open({ at: "ticks" }), more: !!change, children: nameLines(canteenIn) }),
+    canteenOut.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: "Canteen", name: p.name, say: `${outWord(sheet, p)}, pick someone else`, press: "Pick", onClick: open({ at: "canteen" }), to, bad: true }, p.id ?? i)),
+    sheet.canteen.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Gap, { label: "Canteen", name: "Not picked", say: nextUp ? `Next: ${nextUp.name}` : "One or two, still riding", press: "Pick", onClick: open({ at: "canteen" }), to }),
+    sheet.detached.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Detached", onClick: open({ at: "away" }), more: !!change, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: sheet.detached.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: p.name }),
       p.to && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[15px] text-muted-foreground", children: [
         " to ",
         p.to
       ] }),
       p.out && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("block", SMALL$1, "text-destructive"), children: "Not in" })
-    ] }, p.id ?? i)) }) }),
-    sheet.not_placed.length > 0 && !emptyBoard(sheet) && /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Not placed", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: sheet.not_placed.map((p, i) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block font-semibold", children: p.name }, p.id ?? i)) }) }),
-    off.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Quiet, { children: "Nobody" }) }) : !onOff ? /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: offNames }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: onOff, className: pressable, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: LABEL$1, children: "Off" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Names, { children: offNames }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: ", see why" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": true, className: "h-4 w-4 shrink-0 text-muted-foreground" })
-    ] }) })
+    ] }, p.id ?? i)) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(Line$2, { label: "Detached", onClick: open({ at: "away" }), children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: WHO$1, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-base text-muted-foreground", children: "Nobody" }),
+        nextAway2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cn("block", SMALL$1, "text-muted-foreground"), children: [
+          "Next in line: ",
+          nextAway2.name
+        ] })
+      ] }),
+      change && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: PICK, children: "Add" })
+    ] }),
+    spares.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Not placed", onClick: open(spares.length === 1 ? spareStep(spares[0]) : { at: "spares" }), more: !!change, children: nameLines(spares) }),
+    off.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Line$2, { label: "Off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Quiet, { children: "Nobody" }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(Line$2, { label: "Off", onClick: onOff, more: !!onOff, children: [
+      nameLines(off),
+      onOff && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sr-only", children: ", see why" })
+    ] })
+  ] });
+}
+function Blank({ sheet, shift: shift2, to, change }) {
+  const button = (how, words2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    Button,
+    {
+      type: "button",
+      size: "lg",
+      variant: how === "fill" ? "default" : "outline",
+      "data-gap": how === "fill" || void 0,
+      "aria-busy": change.filling === how || void 0,
+      onClick: () => change.whole(how),
+      className: "h-auto min-h-11 flex-[1_1_9rem] whitespace-normal rounded-xl px-3 text-[15px] font-semibold",
+      children: [
+        change.filling === how && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
+        words2
+      ]
+    }
+  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-4 py-4", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[1.0625rem] font-semibold", children: "Nobody's on the board yet" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-base text-muted-foreground", children: [
+      sheet.short,
+      " seats to fill"
+    ] }),
+    change ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 flex flex-wrap gap-2", children: [
+      button("fill", "Fill the crew"),
+      copyLast(sheet) && button("copy", `Copy last ${shift2.label}`)
+    ] }) : to && /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, "data-gap": true, className: "mt-3 grid min-h-11 place-items-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", children: "Set the crewing" })
   ] });
 }
 const PILL$1 = "rounded-full px-[11px] py-1 text-sm font-semibold leading-snug whitespace-nowrap";
-function CrewSheet({ shift: shift2, now, sheet, old = false, folded = false, onFold, onOff, readOnly = false, heading: Heading2 = "h1", foot, children }) {
+function CrewSheet({ shift: shift2, now, sheet, old = false, folded = false, onFold, onOff, change, readOnly = false, heading: Heading2 = "h1", foot, children }) {
   const box = reactExports.useRef(null);
   const PumpHeading = Heading2 === "h1" ? "h2" : "h3";
   const ahead = shiftWhen(shift2, now) === "ahead";
   const to = readOnly ? void 0 : boardLink(shift2);
   const blank2 = !!sheet && emptyBoard(sheet);
   const state = sheet && sheetState(sheet, ahead);
+  const hints = sheet && change ? gapHints(sheet) : void 0;
+  const wasBlank = reactExports.useRef(blank2);
+  reactExports.useEffect(() => {
+    var _a3;
+    if (wasBlank.current && !blank2 && change && document.activeElement === document.body) (_a3 = box.current) == null ? void 0 : _a3.focus({ preventScroll: true });
+    wasBlank.current = blank2;
+  }, [blank2, change]);
   const toFirstGap = () => {
     if (folded) onFold == null ? void 0 : onFold(false);
     requestAnimationFrame(() => {
@@ -42451,60 +43668,57 @@ function CrewSheet({ shift: shift2, now, sheet, old = false, folded = false, onF
     });
   };
   const small = !sheet || blank2 && !old ? null : old ? `From ${tickTime(sheet.at)}` : ahead ? null : (state == null ? void 0 : state.gap) ? `${sheet.riding} riding` : `as of ${tickTime(sheet.at)}`;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: box, "aria-labelledby": "crew-sheet-title", className: "overflow-hidden rounded-2xl border border-border bg-card shadow-card", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 bg-chrome py-2 pl-4 pr-0.5 text-white", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-[1_1_7rem] py-0.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(Heading2, { id: "crew-sheet-title", className: "text-lg font-semibold leading-tight text-white", children: [
-            shift2.watch,
-            " Watch, ",
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: shift2.label })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-white/75", children: [
-            dayWords$1(shift2, now),
-            ", ",
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: shiftTimes(shift2.date, shift2.type) })
-          ] })
-        ] }),
-        state && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("ml-auto flex shrink-0 flex-col items-end gap-0.5", !onFold && "pr-3.5"), children: [
-          !state.gap ? ahead ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(PILL$1, "bg-emerald-200 text-emerald-950"), children: state.words }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[15px] font-semibold leading-snug", children: state.words }) : readOnly ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(PILL$1, "bg-amber-200 text-amber-950"), children: state.words }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: toFirstGap, className: cn("tap", PILL$1, "bg-amber-200 text-amber-950 outline-none focus-visible:ring-2 focus-visible:ring-white"), children: [
-            state.words,
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "sr-only", children: [
+  return (
+    // web-design-ok: it's only somewhere for the keyboard to carry on from, and a ring round all of it would look as if it had been picked
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: box, tabIndex: -1, "aria-labelledby": "crew-sheet-title", className: "overflow-hidden rounded-2xl border border-border bg-card shadow-card outline-none", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 bg-chrome py-2 pl-4 pr-0.5 text-white", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-[1_1_7rem] py-0.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Heading2, { id: "crew-sheet-title", className: "text-lg font-semibold leading-tight text-white", children: [
+              shift2.watch,
+              " Watch, ",
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: shift2.label })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-white/75", children: [
+              dayWords$1(shift2, now),
               ", ",
-              blank2 ? "go to set it" : "go to the first one"
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: shiftTimes(shift2.date, shift2.type) })
             ] })
           ] }),
-          small && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[13px] leading-snug text-white/75", children: small })
-        ] })
-      ] }),
-      onFold && /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "button",
-        {
-          type: "button",
-          onClick: () => onFold(!folded),
-          "aria-expanded": !folded,
-          "aria-label": folded ? "Show the pumps" : "Fold the pumps away",
-          className: "grid h-11 w-11 shrink-0 place-items-center rounded-lg text-white/75 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
-          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { "aria-hidden": true, className: cn("h-5 w-5 transition-transform", !folded && "rotate-180") })
-        }
-      )
-    ] }),
-    !sheet ? children : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      !folded && (blank2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-4 py-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[1.0625rem] font-semibold", children: "Nobody's on the board yet" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-base text-muted-foreground", children: [
-          sheet.short,
-          " seats to fill"
+          state && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("ml-auto flex shrink-0 flex-col items-end gap-0.5", !onFold && "pr-3.5"), children: [
+            !state.gap ? ahead ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(PILL$1, "bg-emerald-200 text-emerald-950"), children: state.words }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[15px] font-semibold leading-snug", children: state.words }) : readOnly ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn(PILL$1, "bg-amber-200 text-amber-950"), children: state.words }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: toFirstGap, className: cn("tap", PILL$1, "bg-amber-200 text-amber-950 outline-none focus-visible:ring-2 focus-visible:ring-white"), children: [
+              state.words,
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "sr-only", children: [
+                ", ",
+                blank2 ? "go to set it" : "go to the first one"
+              ] })
+            ] }),
+            small && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[13px] leading-snug text-white/75", children: small })
+          ] })
         ] }),
-        to && /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, "data-gap": true, className: "mt-3 grid min-h-11 place-items-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", children: "Set the crewing" })
-      ] }) : sheet.pumps.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(PumpHeading, { className: "bg-accent px-4 py-1 text-base font-semibold", children: PUMP[p.pump] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(PumpLines, { pump: p, to })
-      ] }, p.pump))),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(RestLines, { sheet, to, onOff })
-    ] }),
-    foot && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex divide-x divide-border border-t border-border", children: foot })
-  ] });
+        onFold && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => onFold(!folded),
+            "aria-expanded": !folded,
+            "aria-label": folded ? "Show the pumps" : "Fold the pumps away",
+            className: "grid h-11 w-11 shrink-0 place-items-center rounded-lg text-white/75 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { "aria-hidden": true, className: cn("h-5 w-5 transition-transform", !folded && "rotate-180") })
+          }
+        )
+      ] }),
+      !sheet ? children : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        !folded && (blank2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(Blank, { sheet, shift: shift2, to, change }) : sheet.pumps.map((p) => /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(PumpHeading, { className: "bg-accent px-4 py-1 text-base font-semibold", children: PUMP[p.pump] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(PumpLines, { pump: p, to, change, hints })
+        ] }, p.pump))),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(RestLines, { sheet, to, change, onOff }),
+        (change == null ? void 0 : change.hint) && !blank2 && !folded && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "border-t border-border px-4 py-2 text-center text-[13px] text-muted-foreground", children: "Press a name to change it" })
+      ] }),
+      foot && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex divide-x divide-border border-t border-border", children: foot })
+    ] })
+  );
 }
 const SHEET_FOOT = "grid min-h-[46px] flex-1 place-items-center px-2 text-center text-[15px] font-semibold text-brand outline-none transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 function Skeleton({ className, ...props }) {
@@ -42533,7 +43747,8 @@ function keepSheet(who, shift2, sheet, now) {
   const kept = read();
   const key2 = keyOf(shift2);
   const others = (kept == null ? void 0 : kept.who) === who ? running(kept.sheets, now).filter((s) => s.key !== key2) : [];
-  const sheets = [...others, { key: key2, start: shift2.start.toISOString(), end: shift2.end.toISOString(), sheet: { ...sheet, why: [] } }].sort((a, b) => a.start.localeCompare(b.start)).slice(0, MOST$1);
+  const { picks: _left, ...names } = sheet;
+  const sheets = [...others, { key: key2, start: shift2.start.toISOString(), end: shift2.end.toISOString(), sheet: { ...names, why: [] } }].sort((a, b) => a.start.localeCompare(b.start)).slice(0, MOST$1);
   try {
     localStorage.setItem(KEPT, JSON.stringify({ who, sheets }));
   } catch {
@@ -42557,6 +43772,115 @@ function forgetSheets(unlessTheyAre) {
   } catch {
   }
 }
+const UNDO = "undo";
+const READ_MS = 5e3;
+const panelOf = (key2) => key2.split(" ")[0];
+let last = Promise.resolve();
+function useCrewChange(panelOpen) {
+  const client2 = useQueryClient();
+  const { toast: toast2 } = useToast();
+  const [saving, setSaving] = reactExports.useState([]);
+  const waiting = reactExports.useRef(null);
+  const open = reactExports.useRef(panelOpen);
+  const missed = reactExports.useRef(null);
+  const unread = (key2) => {
+    const it = missed.current;
+    missed.current = null;
+    return it && panelOf(it.key) !== panelOf(key2) && performance.now() - it.at < READ_MS ? it : null;
+  };
+  const send = async ({ shift: shift2, key: key2, change }) => {
+    const sheetKey = crewSheetKey(shift2);
+    setSaving((keys) => [...keys, key2]);
+    const mine = last.then(async () => {
+      const what = typeof change === "function" ? change(client2.getQueryData(sheetKey)) : change;
+      const done = await backendClient.crewing.change({ watch: shift2.watch, shift_date: shift2.date, shift_type: shift2.label, ...what });
+      await client2.cancelQueries({ queryKey: sheetKey });
+      client2.setQueryData(sheetKey, done.sheet);
+      refreshCrew(client2, sheetKey);
+      return done;
+    });
+    last = mine.catch(() => {
+    });
+    try {
+      return await mine;
+    } finally {
+      setSaving((keys) => keys.filter((k) => k !== key2));
+    }
+  };
+  const failed = (e, ask) => {
+    const undoing = ask.key === UNDO;
+    const lost = noAnswer(e);
+    if (!lost) refreshCrew(client2);
+    const before = unread(ask.key);
+    const it = { key: ask.key, what: undoing ? "undone" : "saved", why: e.message || "Check your connection and try again.", at: performance.now() };
+    missed.current = it;
+    toast2({
+      title: `It wasn't ${it.what}`,
+      description: [it.why, before && `The change before it wasn't ${before.what} either.`].filter(Boolean).join(" "),
+      variant: "destructive",
+      // The message with Undo on it has gone by now.
+      ...undoing && lost && { duration: 1e4, action: /* @__PURE__ */ jsxRuntimeExports.jsx(ToastAction, { altText: "Try again", onClick: () => undo(ask), children: "Try again" }) }
+    });
+  };
+  const undo = (ask) => {
+    send(ask).then(
+      () => {
+        missed.current = null;
+        if (!open.current) toast2({ title: "Put back as it was" });
+      },
+      (e) => failed(e, ask)
+    );
+  };
+  const sayNow = ({ shift: shift2, said, also, undo: change, missed: before }) => {
+    const canUndo = Object.keys(change).length > 0;
+    toast2({
+      title: said,
+      description: [also, before && `The change before it wasn't ${before.what}. ${before.why}`].filter(Boolean).join(". ") || void 0,
+      variant: before ? "warning" : void 0,
+      duration: 1e4,
+      // long enough to reach Undo
+      action: canUndo ? /* @__PURE__ */ jsxRuntimeExports.jsx(ToastAction, { altText: "Undo", onClick: () => undo({ shift: shift2, key: UNDO, change }), children: "Undo" }) : void 0
+    });
+  };
+  const say2 = (done) => {
+    if (open.current) waiting.current = done;
+    else sayNow(done);
+  };
+  reactExports.useEffect(() => {
+    open.current = panelOpen;
+    return () => {
+      open.current = false;
+      if (waiting.current) sayNow(waiting.current);
+      waiting.current = null;
+    };
+  }, [panelOpen]);
+  return {
+    /** The keys of whatever's being saved, or waiting its turn to be. */
+    saving,
+    /**
+     * The sheet after the change, and how to undo it. What's to be said about it, if anything, is worked out once it's saved.
+     * If it wasn't, that's been said by then: "stopped" is the hub saying no, "unsaved" is nothing coming back.
+     */
+    save: async (shift2, key2, change, words2) => {
+      const ask = { shift: shift2, key: key2, change };
+      const held = waiting.current;
+      if (words2) waiting.current = null;
+      let done;
+      try {
+        done = await send(ask);
+      } catch (e) {
+        failed(e, ask);
+        if (!noAnswer(e)) return "stopped";
+        if (words2 && open.current) waiting.current ?? (waiting.current = held);
+        return "unsaved";
+      }
+      const before = unread(key2);
+      if (words2) say2({ shift: shift2, ...words2(done), missed: before ?? (held == null ? void 0 : held.missed) });
+      else missed.current = before;
+      return done;
+    }
+  };
+}
 const SHIFT_PLAN_KEY = ["tasks", "shift-plan"];
 function useShiftPlan(shift2) {
   const queryClient2 = useQueryClient();
@@ -42575,17 +43899,17 @@ function useShiftPlan(shift2) {
 }
 const sent = /* @__PURE__ */ new Map();
 function inTurn(id, line2, send) {
-  let last = sent.get(id);
-  if (!last) sent.set(id, last = { card: Promise.resolve(), lines: /* @__PURE__ */ new Map() });
-  const before = line2 === void 0 ? Promise.all([last.card, ...last.lines.values()]) : last.lines.get(line2) ?? last.card;
+  let last2 = sent.get(id);
+  if (!last2) sent.set(id, last2 = { card: Promise.resolve(), lines: /* @__PURE__ */ new Map() });
+  const before = line2 === void 0 ? Promise.all([last2.card, ...last2.lines.values()]) : last2.lines.get(line2) ?? last2.card;
   const mine = before.then(send);
   const over = mine.catch(() => {
   });
   if (line2 === void 0) {
-    last.card = over;
-    last.lines.clear();
+    last2.card = over;
+    last2.lines.clear();
   } else {
-    last.lines.set(line2, over);
+    last2.lines.set(line2, over);
   }
   return mine;
 }
@@ -42709,11 +44033,13 @@ function HomeTop() {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(RollCall, { shifts, now }, shifts[0].key);
 }
 const FOLDED = "crew-sheet-folded";
+const PRESSED = "crew-sheet-pressed";
 const OLD_AFTER = 3 * 6e4;
 function RollCall({ shifts, now }) {
+  var _a3;
   const { user: user2 } = useAuth();
   const canOpen = useCanOpen();
-  const { dismiss } = useToast();
+  const { dismiss, toast: toast2 } = useToast();
   const [which, setWhich] = reactExports.useState(0);
   const shift2 = shifts[which] ?? shifts[0];
   const ahead = shiftWhen(shift2, now) === "ahead";
@@ -42738,13 +44064,44 @@ function RollCall({ shifts, now }) {
     setPanel(p);
   };
   const finished = (id) => setPanel((now2) => (now2 == null ? void 0 : now2.kind) === "card" && now2.id === id ? null : now2);
+  const board = canOpen("/handover");
+  const crew2 = useCrewChange(!!panel);
+  const opened = reactExports.useRef(0);
+  const [pressed2, setPressed] = reactExports.useState(() => !!localStorage.getItem(PRESSED));
+  const [sick, setSick] = reactExports.useState(null);
+  const sickPerson = useKept(sick);
+  const openCrew = (first) => {
+    if (!sheetQ.data) return;
+    if (first.at === "person" && !pressed2) {
+      localStorage.setItem(PRESSED, "yes");
+      setPressed(true);
+    }
+    open({ kind: "crew", opened: ++opened.current, first, shift: shift2, sheet: sheetQ.data });
+  };
+  const filling = ["fill", "copy"].find((how) => crew2.saving.includes(`${how} ${shift2.key}`));
+  const change = !board || !((_a3 = sheetQ.data) == null ? void 0 : _a3.picks) ? void 0 : {
+    open: openCrew,
+    filling,
+    hint: !pressed2,
+    whole: (how) => {
+      if (filling) return;
+      const was = sheetQ.data;
+      const seats = how === "fill" ? fillCrew(was) : copyLast(was);
+      if (!seats) {
+        return void toast2({ variant: "info", title: "Nobody could be placed", description: "Nobody who's in has the skills for a seat. Use the crewing board to do it by hand." });
+      }
+      void crew2.save(shift2, `${how} ${shift2.key}`, seats, ({ undo, sheet: now2 }) => {
+        const { said, also } = howFilled(now2);
+        return { undo, ...how === "fill" ? { said, also } : { said: `Copied from ${onDay(was.picks.last.date, shift2.date)}`, also: [said, also].filter(Boolean).join(". ") } };
+      });
+    }
+  };
   const day2 = useDay(shift2, now);
   const turn = (to) => {
     setWhich(to);
     setFolded(to === 0 && localStorage.getItem(FOLDED) === shifts[0].key);
     window.scrollTo({ top: 0 });
   };
-  const board = canOpen("/handover");
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       CrewSheet,
@@ -42756,9 +44113,10 @@ function RollCall({ shifts, now }) {
         folded,
         onFold: fold2,
         onOff: sheetQ.data ? () => open({ kind: "off" }) : void 0,
+        change,
         readOnly: !board,
         foot: /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          board && !(sheet && emptyBoard(sheet)) && /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: boardLink(shift2), className: SHEET_FOOT, children: sheet ? "Change the crew" : "Crewing board" }),
+          board && /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to: boardLink(shift2), className: SHEET_FOOT, children: "Crewing board" }),
           shifts.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => turn(which === 0 ? 1 : 0), className: SHEET_FOOT, children: shiftWhen(shifts[0], now) === "ahead" ? which === 0 ? "Shift after" : "Shift before" : which === 0 ? "Next shift" : "This shift" })
         ] }),
         children: didntLoad(sheetQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The crew", of: sheetQ, className: "px-4 py-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3 px-4 py-4", children: [0, 1, 2, 3, 4].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-7 w-full" }, i)) })
@@ -42766,7 +44124,40 @@ function RollCall({ shifts, now }) {
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(QuickLinks, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(DaySections, { shift: shift2, now, ahead, day: day2, open }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(DayPanel, { panel, close: () => setPanel(null), open: setPanel, finished, shift: shift2, now, thisShift: which === 0, day: day2, sheet: sheetQ.data })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      DayPanel,
+      {
+        panel,
+        close: () => setPanel(null),
+        open: setPanel,
+        finished,
+        shift: shift2,
+        now,
+        thisShift: which === 0,
+        day: day2,
+        sheet: sheetQ.data,
+        onMarked: change && ((who) => openCrew({ at: "out", who })),
+        children: (shown) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          CrewPanel,
+          {
+            first: shown.first,
+            sheet: shown.sheet,
+            shift: shown.shift,
+            crew: crew2,
+            open: panel === shown,
+            close: () => setPanel((now2) => (now2 == null ? void 0 : now2.kind) === "crew" && now2.opened === shown.opened ? null : now2),
+            onSick: (who) => {
+              setPanel(null);
+              setSick(who);
+            }
+          },
+          shown.opened
+        )
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(LogSickDialog, { open: !!sick, onOpenChange: (to) => {
+      if (!to) setSick(null);
+    }, person: sickPerson })
   ] });
 }
 function useDay(shift2, now) {
@@ -42863,7 +44254,6 @@ function QuickLinks() {
 }
 const LABEL = "w-[5.25rem] shrink-0 text-sm text-muted-foreground";
 const ROW = "flex min-h-12 w-full items-center gap-2 px-4 py-1.5 text-left leading-snug";
-const PRESS = "outline-none transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 const SMALL = "block text-[13px] text-muted-foreground";
 const Heading = ({ children, more }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3.5 flex min-h-11 flex-wrap items-center gap-x-1", children: [
   /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mr-auto text-lg font-semibold", children }),
@@ -42877,11 +44267,11 @@ function OpenRow({ label, children, right, onClick, to }) {
     right && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[15px] font-semibold", children: right }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": true, className: "h-4 w-4 shrink-0 text-muted-foreground" })
   ] });
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: to ? /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, className: cn(ROW, PRESS), children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick, className: cn(ROW, PRESS), children: inner }) });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: to ? /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { to, className: cn(ROW, PRESS$1), children: inner }) : /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick, className: cn(ROW, PRESS$1), children: inner }) });
 }
-function TickRow({ label, children, to, card, can, onDone }) {
+function TickRow({ label, children, to, card, can: can2, onDone }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex min-h-12 items-stretch", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to, className: cn("flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-4 leading-snug", PRESS), children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to, className: cn("flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-4 leading-snug", PRESS$1), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: LABEL, children: label }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 [overflow-wrap:anywhere]", children })
     ] }),
@@ -42892,10 +44282,10 @@ function TickRow({ label, children, to, card, can, onDone }) {
         role: "checkbox",
         "aria-checked": false,
         "aria-label": `Done: ${card.title}`,
-        disabled: !can,
+        disabled: !can2,
         onClick: () => onDone(card),
-        className: cn("flex shrink-0 items-center pl-3 pr-4", PRESS),
-        children: /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { size: 26, shut: !can })
+        className: cn("flex shrink-0 items-center pl-3 pr-4", PRESS$1),
+        children: /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { size: 26, shut: !can2 })
       }
     )
   ] });
@@ -42905,7 +44295,7 @@ const hasLines = (t) => {
   return !!((_a3 = t.checklist) == null ? void 0 : _a3.length);
 };
 const whoFor = (t, me) => !t.assigned_to_user_id ? "For anyone" : t.assigned_to_user_id === me ? "For you" : `For ${t.assigned_to_name ?? "somebody"}`;
-function JobRow({ card, to, shift: shift2, now, can, onDone, onList }) {
+function JobRow({ card, to, shift: shift2, now, can: can2, onDone, onList }) {
   const { user: user2 } = useAuth();
   const late = carriedOver(card.due_at, shift2.start, now);
   const about2 = [
@@ -42918,15 +44308,15 @@ function JobRow({ card, to, shift: shift2, now, can, onDone, onList }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: SMALL, children: about2 })
   ] });
   if (hasLines(card)) return /* @__PURE__ */ jsxRuntimeExports.jsx(OpenRow, { label: "Job", right: `${leftOn(card)} left`, onClick: onList, children: words2 });
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(TickRow, { label: "Job", to, card, can, onDone, children: words2 });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(TickRow, { label: "Job", to, card, can: can2, onDone, children: words2 });
 }
-function TimedRow({ line: line2, can, onDone, onList }) {
+function TimedRow({ line: line2, can: can2, onDone, onList }) {
   var _a3;
   const label = line2.time ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[15px] font-medium", children: line2.time }) : "All day";
   const card = ((_a3 = line2.card) == null ? void 0 : _a3.status) === "Done" ? void 0 : line2.card;
   if (card && hasLines(card)) return /* @__PURE__ */ jsxRuntimeExports.jsx(OpenRow, { label, right: `${leftOn(card)} left`, onClick: () => onList(card.id), children: line2.what });
   if (!card) return /* @__PURE__ */ jsxRuntimeExports.jsx(OpenRow, { label, to: line2.to, children: line2.what });
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(TickRow, { label, to: line2.to, card, can, onDone, children: line2.what });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(TickRow, { label, to: line2.to, card, can: can2, onDone, children: line2.what });
 }
 const many = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const EVENTS_SHOWN = 6;
@@ -42953,7 +44343,7 @@ function DaySections({ shift: shift2, now, ahead, day: day2, open }) {
       {
         more: /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(ShiftWeatherChip, { start: shift2.start, end: shift2.end, ahead }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => open({ kind: "add" }), className: cn("-mr-1 flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-[15px] font-semibold text-brand", PRESS), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => open({ kind: "add" }), className: cn("-mr-1 flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-[15px] font-semibold text-brand", PRESS$1), children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { "aria-hidden": true, className: "h-[18px] w-[18px]" }),
             "Add"
           ] })
@@ -42963,7 +44353,7 @@ function DaySections({ shift: shift2, now, ahead, day: day2, open }) {
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(Card$1, { children: [
       timed.map((t) => /* @__PURE__ */ jsxRuntimeExports.jsx(TimedRow, { line: t, can: !!t.card && canTick(t.card), onDone, onList: (id) => open({ kind: "card", id }) }, t.key)),
-      folded > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", "aria-expanded": false, onClick: () => setUnfolded(shift2.key), className: cn(ROW, PRESS, "font-semibold text-brand"), children: [
+      folded > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", "aria-expanded": false, onClick: () => setUnfolded(shift2.key), className: cn(ROW, PRESS$1, "font-semibold text-brand"), children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: LABEL }),
         folded,
         " more in the calendar"
@@ -43000,16 +44390,15 @@ function CheckSection({ title, rows, list: list2, open, children }) {
     ] })
   ] });
 }
-const LINE = "flex min-h-[46px] items-center gap-3 py-1.5 text-left leading-snug";
-const ROOM = "-mx-2 w-[calc(100%+1rem)] rounded-lg px-2";
-function DayPanel({ panel, close, open, finished, shift: shift2, now, thisShift, day: day2, sheet }) {
+function DayPanel({ panel, close, open, finished, shift: shift2, now, thisShift, day: day2, sheet, onMarked, children }) {
   const shown = useKept(panel);
   const card = (shown == null ? void 0 : shown.kind) === "card" ? day2.cards.find((t) => t.id === shown.id) ?? null : null;
   const keptCard = useKept(card);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open: !!panel, onOpenChange: (to) => {
     if (!to) close();
   }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-md", children: [
-    (shown == null ? void 0 : shown.kind) === "off" && sheet && /* @__PURE__ */ jsxRuntimeExports.jsx(OffPanel, { sheet }),
+    (shown == null ? void 0 : shown.kind) === "crew" && children(shown),
+    (shown == null ? void 0 : shown.kind) === "off" && sheet && /* @__PURE__ */ jsxRuntimeExports.jsx(OffPanel, { sheet, onMarked }),
     (shown == null ? void 0 : shown.kind) === "add" && /* @__PURE__ */ jsxRuntimeExports.jsx(AddPanel, { shift: shift2, thisShift }),
     (shown == null ? void 0 : shown.kind) === "handover" && /* @__PURE__ */ jsxRuntimeExports.jsx(HandoverPanel, { watch: shift2.watch, notes: day2.notes, standing: day2.standing, unread: day2.unread }),
     (shown == null ? void 0 : shown.kind) === "mine" && /* @__PURE__ */ jsxRuntimeExports.jsx(MinePanel, { day: day2, openCard: (id) => open({ kind: "card", id }) }),
@@ -43018,31 +44407,17 @@ function DayPanel({ panel, close, open, finished, shift: shift2, now, thisShift,
     (shown == null ? void 0 : shown.kind) === "card" && keptCard && /* @__PURE__ */ jsxRuntimeExports.jsx(CardPanel, { card: keptCard, row: [...day2.crew, ...day2.office].find((r2) => r2.card.id === keptCard.id), can: day2.canTick(keptCard), to: day2.onTasks(keptCard), onFinished: () => finished(keptCard.id) }, keptCard.id)
   ] }) });
 }
-const Top$1 = ({ title, children }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
-  /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: title }),
-  /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { className: children ? void 0 : "sr-only", children: children ?? title })
-] });
-const Body = ({ children, className }) => /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { className: cn("space-y-0 py-1.5", className), children });
-const Choice = ({ to, icon, name, about: about2 }) => {
-  const inner = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-    icon,
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[1.0625rem] font-semibold [overflow-wrap:anywhere]", children: name }),
-      about2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-sm text-muted-foreground", children: about2 })
-    ] })
-  ] });
-  const look = "flex min-h-14 w-full items-center gap-3.5 rounded-lg py-2 leading-snug";
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: to ? /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to, className: cn(look, PRESS), children: [
-    inner,
-    /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { "aria-hidden": true, className: "h-4 w-4 shrink-0 text-muted-foreground" })
-  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: look, children: inner }) });
-};
-function OffPanel({ sheet }) {
+function OffPanel({ sheet, onMarked }) {
   const why = new Map(sheet.why.map((w2) => [w2.id, w2]));
   const down = new Map(outOnBoard(sheet).map((o) => [o.id ?? o.name, `Still down for ${o.label} on ${o.pump.toUpperCase()}`]));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Off this shift", children: "Only WCs and CCs see why" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border", children: offList(sheet).map((p) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { to: p.id && `/people/${encodeURIComponent(p.id)}`, name: p.name, about: [whyWords(why.get(p.id ?? "")), down.get(p.id ?? p.name)].filter(Boolean).join(". ") }, p.id ?? p.name)) }) })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Choices, { children: offList(sheet).map((p) => {
+      const reason = why.get(p.id ?? "");
+      const about2 = [whyWords(reason), down.get(p.id ?? p.name)].filter(Boolean).join(". ");
+      const marked = onMarked && (reason == null ? void 0 : reason.why) === "Not in";
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { name: p.name, about: about2, ...marked ? { onClick: () => onMarked(p), more: true } : { to: p.id && `/people/${encodeURIComponent(p.id)}` } }, p.id ?? p.name);
+    }) }) })
   ] });
 }
 function AddPanel({ shift: shift2, thisShift }) {
@@ -43057,7 +44432,7 @@ function AddPanel({ shift: shift2, thisShift }) {
   ].filter((a) => canOpen(a.to));
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Top$1, { title: "Add" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border", children: add2.map(({ name, hint, to, Icon: Icon2, tint }) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { to, name, about: hint, icon: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", tint), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { "aria-hidden": true, className: "h-5 w-5" }) }) }, name)) }) })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Choices, { children: add2.map(({ name, hint, to, Icon: Icon2, tint }) => /* @__PURE__ */ jsxRuntimeExports.jsx(Choice, { to, name, about: hint, icon: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", tint), children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { "aria-hidden": true, className: "h-5 w-5" }) }) }, name)) }) })
   ] });
 }
 function HandoverPanel({ watch, notes, standing, unread }) {
@@ -43121,10 +44496,10 @@ function useWhen() {
   const { user: user2 } = useAuth();
   return (id, name, at2) => [id && id === (user2 == null ? void 0 : user2.id) ? "You" : name && shortName$1(name), at2 && tickTime(at2)].filter(Boolean).join(", ");
 }
-function DoneCard({ card, can, className = ROOM }) {
+function DoneCard({ card, can: can2, className = ROOM }) {
   const { tickCard } = useTicks();
   const when2 = useWhen();
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "checkbox", "aria-checked": true, disabled: !can, onClick: () => void tickCard(card, false), className: cn(LINE, PRESS, className), children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "checkbox", "aria-checked": true, disabled: !can2, onClick: () => void tickCard(card, false), className: cn(LINE, PRESS$1, className), children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: true, size: 26 }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 [overflow-wrap:anywhere]", children: card.title }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-w-[45%] shrink-0 text-right text-[13px] text-muted-foreground", children: when2(card.completed_by, card.completed_by_name, card.completed_at) })
@@ -43138,7 +44513,7 @@ function JobsDonePanel({ cards, canTick, openCard }) {
 }
 function FinishedRow({ card, name, about: about2, openCard, className = ROOM }) {
   const when2 = useWhen();
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => openCard(card.id), className: cn(LINE, PRESS, className), children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", onClick: () => openCard(card.id), className: cn(LINE, PRESS$1, className), children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: true, size: 26 }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1 [overflow-wrap:anywhere]", children: [
       name,
@@ -43154,7 +44529,7 @@ function FinishedPanel({ rows, openCard }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx(Body, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border", children: rows.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx(FinishedRow, { card: r2.card, name: r2.name, about: r2.often, openCard }, r2.card.id)) }) })
   ] });
 }
-function CardPanel({ card, row, can, to, onFinished }) {
+function CardPanel({ card, row, can: can2, to, onFinished }) {
   const { user: user2 } = useAuth();
   const { tickLine, tickCard } = useTicks();
   const finish = useFinish();
@@ -43182,8 +44557,8 @@ function CardPanel({ card, row, can, to, onFinished }) {
         links.map((l) => /* @__PURE__ */ jsxRuntimeExports.jsx(CardLink, { href: l.url, icon: Link2, full: true, children: l.label }, l.index))
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "divide-y divide-border", children: [
-        lines.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "checkbox", "aria-checked": !left, disabled: !can, onClick: () => left ? void finish(card).then((ok) => ok && onFinished()) : void tickCard(card, false), className: cn(LINE, ROOM, PRESS), children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: !left, shut: !can, size: 26 }),
+        lines.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "checkbox", "aria-checked": !left, disabled: !can2, onClick: () => left ? void finish(card).then((ok) => ok && onFinished()) : void tickCard(card, false), className: cn(LINE, ROOM, PRESS$1), children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: !left, shut: !can2, size: 26 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1", children: "Done" }),
           !left && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-[13px] text-muted-foreground", children: when2(card.completed_by, card.completed_by_name, card.completed_at) })
         ] }) }),
@@ -43194,15 +44569,15 @@ function CardPanel({ card, row, can, to, onFinished }) {
             void tick(l.label, !l.done);
           };
           const by = l.done ? when2(l.done_by, l.done_by_name, l.done_at) : "";
-          const box = /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: !!l.done, shut: !can, size: 26 });
+          const box = /* @__PURE__ */ jsxRuntimeExports.jsx(TickBox, { done: !!l.done, shut: !can2, size: 26 });
           const who = by && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-w-[45%] shrink-0 text-right text-[13px] text-muted-foreground", children: by });
-          const pressable = { type: "button", role: "checkbox", "aria-checked": !!l.done, disabled: !can, onClick: press };
+          const pressable = { type: "button", role: "checkbox", "aria-checked": !!l.done, disabled: !can2, onClick: press };
           return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { children: [
             l.url ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-[46px] items-center", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { ...pressable, "aria-label": by ? `${l.label}, ${by}` : l.label, className: cn("-ml-2 flex min-h-[46px] w-[50px] shrink-0 items-center rounded-lg pl-2", PRESS), children: box }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { ...pressable, "aria-label": by ? `${l.label}, ${by}` : l.label, className: cn("-ml-2 flex min-h-[46px] w-[50px] shrink-0 items-center rounded-lg pl-2", PRESS$1), children: box }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(LineLinkText, { label: l.label, url: l.url, className: "py-2", style: { marginLeft: -4 } }),
               who && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": true, className: "ml-2 contents", children: who })
-            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { ...pressable, className: cn(LINE, ROOM, PRESS), children: [
+            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { ...pressable, className: cn(LINE, ROOM, PRESS$1), children: [
               box,
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "min-w-0 flex-1 [overflow-wrap:anywhere]", children: l.label }),
               who
@@ -43221,7 +44596,7 @@ function CardPanel({ card, row, can, to, onFinished }) {
           ] }, `${i}-${l.label}`);
         })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to, className: cn("mt-1 flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-brand", PRESS), children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { to, className: cn("mt-1 flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-brand", PRESS$1), children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(SquareArrowOutUpRight, { "aria-hidden": true, className: "h-4 w-4" }),
         "Open on Tasks"
       ] })
@@ -43991,10 +45366,10 @@ function nextReferenceCard(ref, cadence, today = /* @__PURE__ */ new Date()) {
   for (let i = 0; i < 2; i++) {
     const { main, secondary } = referenceHolders(ref, start.getFullYear());
     for (const watch of [main, secondary]) {
-      let last = null;
-      for (let d = start; d < end; d = addDays$2(d, 1)) if (((_a3 = getShiftForDate(watch, d)) == null ? void 0 : _a3.shiftType) === "1st Day") last = d;
-      if (!last) continue;
-      if (addDays$2(last, 3) >= day2) return { watch, date: last };
+      let last2 = null;
+      for (let d = start; d < end; d = addDays$2(d, 1)) if (((_a3 = getShiftForDate(watch, d)) == null ? void 0 : _a3.shiftType) === "1st Day") last2 = d;
+      if (!last2) continue;
+      if (addDays$2(last2, 3) >= day2) return { watch, date: last2 };
       break;
     }
     [start, end] = cardPeriod(cadence, end);
@@ -44649,12 +46024,6 @@ function boardAge(date2, now = /* @__PURE__ */ new Date()) {
 }
 function boardSummary(groups) {
   return groups.filter((g) => g.lines.length > 0).map((g) => `${g.lines.length} on ${g.heading === "Station" ? "the station" : g.heading}`).join(", ");
-}
-function SearchField({ className, ...props }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("relative", className), children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground", "aria-hidden": "true" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "search", autoComplete: "off", className: "h-10 rounded-lg pl-10", ...props })
-  ] });
 }
 function KitItemDialog({ open, onClose, applianceId, title, about: about2, like, onBoard, blockOnBoard = false, action, busy = false, onPick }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange: (o) => !o && onClose(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-md", children: [
@@ -45604,395 +46973,6 @@ const TONE$2 = {
 function PersonAvatar({ name, size: size2 = "md", tone = "person", className }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", className: cn("grid shrink-0 select-none place-items-center rounded-full font-semibold", SIZE[size2], TONE$2[tone], className), children: initialsOf$1(name) });
 }
-var CHECKBOX_NAME = "Checkbox";
-var [createCheckboxContext] = createContextScope$1(CHECKBOX_NAME);
-var [CheckboxProviderImpl, useCheckboxContext] = createCheckboxContext(CHECKBOX_NAME);
-function CheckboxProvider(props) {
-  const {
-    __scopeCheckbox,
-    checked: checkedProp,
-    children,
-    defaultChecked,
-    disabled,
-    form,
-    name,
-    onCheckedChange,
-    required,
-    value = "on",
-    // @ts-expect-error
-    internal_do_not_use_render
-  } = props;
-  const [checked, setChecked] = useControllableState({
-    prop: checkedProp,
-    defaultProp: defaultChecked ?? false,
-    onChange: onCheckedChange,
-    caller: CHECKBOX_NAME
-  });
-  const [control, setControl] = reactExports.useState(null);
-  const [bubbleInput, setBubbleInput] = reactExports.useState(null);
-  const hasConsumerStoppedPropagationRef = reactExports.useRef(false);
-  const isFormControl = control ? !!form || !!control.closest("form") : (
-    // We set this to true by default so that events bubble to forms without JS (SSR)
-    true
-  );
-  const context = {
-    checked,
-    disabled,
-    setChecked,
-    control,
-    setControl,
-    name,
-    form,
-    value,
-    hasConsumerStoppedPropagationRef,
-    required,
-    defaultChecked: isIndeterminate(defaultChecked) ? false : defaultChecked,
-    isFormControl,
-    bubbleInput,
-    setBubbleInput
-  };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    CheckboxProviderImpl,
-    {
-      scope: __scopeCheckbox,
-      ...context,
-      children: isFunction(internal_do_not_use_render) ? internal_do_not_use_render(context) : children
-    }
-  );
-}
-var TRIGGER_NAME = "CheckboxTrigger";
-var CheckboxTrigger = reactExports.forwardRef(
-  ({ __scopeCheckbox, onKeyDown, onClick, ...checkboxProps }, forwardedRef) => {
-    const {
-      control,
-      value,
-      disabled,
-      checked,
-      required,
-      setControl,
-      setChecked,
-      hasConsumerStoppedPropagationRef,
-      isFormControl,
-      bubbleInput
-    } = useCheckboxContext(TRIGGER_NAME, __scopeCheckbox);
-    const composedRefs = useComposedRefs(forwardedRef, setControl);
-    const initialCheckedStateRef = reactExports.useRef(checked);
-    reactExports.useEffect(() => {
-      const form = control == null ? void 0 : control.form;
-      if (form) {
-        const reset = () => setChecked(initialCheckedStateRef.current);
-        form.addEventListener("reset", reset);
-        return () => form.removeEventListener("reset", reset);
-      }
-    }, [control, setChecked]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(
-      Primitive$1.button,
-      {
-        type: "button",
-        role: "checkbox",
-        "aria-checked": isIndeterminate(checked) ? "mixed" : checked,
-        "aria-required": required,
-        "data-state": getState(checked),
-        "data-disabled": disabled ? "" : void 0,
-        disabled,
-        value,
-        ...checkboxProps,
-        ref: composedRefs,
-        onKeyDown: composeEventHandlers(onKeyDown, (event) => {
-          if (event.key === "Enter") event.preventDefault();
-        }),
-        onClick: composeEventHandlers(onClick, (event) => {
-          setChecked((prevChecked) => isIndeterminate(prevChecked) ? true : !prevChecked);
-          if (bubbleInput && isFormControl) {
-            hasConsumerStoppedPropagationRef.current = event.isPropagationStopped();
-            if (!hasConsumerStoppedPropagationRef.current) event.stopPropagation();
-          }
-        })
-      }
-    );
-  }
-);
-CheckboxTrigger.displayName = TRIGGER_NAME;
-var Checkbox$1 = reactExports.forwardRef(
-  (props, forwardedRef) => {
-    const {
-      __scopeCheckbox,
-      name,
-      checked,
-      defaultChecked,
-      required,
-      disabled,
-      value,
-      onCheckedChange,
-      form,
-      ...checkboxProps
-    } = props;
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(
-      CheckboxProvider,
-      {
-        __scopeCheckbox,
-        checked,
-        defaultChecked,
-        disabled,
-        required,
-        onCheckedChange,
-        name,
-        form,
-        value,
-        internal_do_not_use_render: ({ isFormControl }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            CheckboxTrigger,
-            {
-              ...checkboxProps,
-              ref: forwardedRef,
-              __scopeCheckbox
-            }
-          ),
-          isFormControl && /* @__PURE__ */ jsxRuntimeExports.jsx(
-            CheckboxBubbleInput,
-            {
-              __scopeCheckbox
-            }
-          )
-        ] })
-      }
-    );
-  }
-);
-Checkbox$1.displayName = CHECKBOX_NAME;
-var INDICATOR_NAME$1 = "CheckboxIndicator";
-var CheckboxIndicator = reactExports.forwardRef(
-  (props, forwardedRef) => {
-    const { __scopeCheckbox, forceMount, ...indicatorProps } = props;
-    const context = useCheckboxContext(INDICATOR_NAME$1, __scopeCheckbox);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(
-      Presence,
-      {
-        present: forceMount || isIndeterminate(context.checked) || context.checked === true,
-        children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-          Primitive$1.span,
-          {
-            "data-state": getState(context.checked),
-            "data-disabled": context.disabled ? "" : void 0,
-            ...indicatorProps,
-            ref: forwardedRef,
-            style: { pointerEvents: "none", ...props.style }
-          }
-        )
-      }
-    );
-  }
-);
-CheckboxIndicator.displayName = INDICATOR_NAME$1;
-var BUBBLE_INPUT_NAME = "CheckboxBubbleInput";
-var CheckboxBubbleInput = reactExports.forwardRef(
-  ({ __scopeCheckbox, ...props }, forwardedRef) => {
-    const {
-      control,
-      hasConsumerStoppedPropagationRef,
-      checked,
-      defaultChecked,
-      required,
-      disabled,
-      name,
-      value,
-      form,
-      bubbleInput,
-      setBubbleInput
-    } = useCheckboxContext(BUBBLE_INPUT_NAME, __scopeCheckbox);
-    const composedRefs = useComposedRefs(forwardedRef, setBubbleInput);
-    const prevChecked = usePrevious$1(checked);
-    const controlSize = useSize(control);
-    reactExports.useEffect(() => {
-      const input = bubbleInput;
-      if (!input) return;
-      const inputProto = window.HTMLInputElement.prototype;
-      const descriptor = Object.getOwnPropertyDescriptor(
-        inputProto,
-        "checked"
-      );
-      const setChecked = descriptor.set;
-      const bubbles = !hasConsumerStoppedPropagationRef.current;
-      if (prevChecked !== checked && setChecked) {
-        const event = new Event("click", { bubbles });
-        input.indeterminate = isIndeterminate(checked);
-        setChecked.call(input, isIndeterminate(checked) ? false : checked);
-        input.dispatchEvent(event);
-      }
-    }, [bubbleInput, prevChecked, checked, hasConsumerStoppedPropagationRef]);
-    const defaultCheckedRef = reactExports.useRef(isIndeterminate(checked) ? false : checked);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(
-      Primitive$1.input,
-      {
-        type: "checkbox",
-        "aria-hidden": true,
-        defaultChecked: defaultChecked ?? defaultCheckedRef.current,
-        required,
-        disabled,
-        name,
-        value,
-        form,
-        ...props,
-        tabIndex: -1,
-        ref: composedRefs,
-        style: {
-          ...props.style,
-          ...controlSize,
-          position: "absolute",
-          pointerEvents: "none",
-          opacity: 0,
-          margin: 0,
-          // We transform because the input is absolutely positioned but we have
-          // rendered it **after** the button. This pulls it back to sit on top
-          // of the button.
-          transform: "translateX(-100%)"
-        }
-      }
-    );
-  }
-);
-CheckboxBubbleInput.displayName = BUBBLE_INPUT_NAME;
-function isFunction(value) {
-  return typeof value === "function";
-}
-function isIndeterminate(checked) {
-  return checked === "indeterminate";
-}
-function getState(checked) {
-  return isIndeterminate(checked) ? "indeterminate" : checked ? "checked" : "unchecked";
-}
-function Checkbox({
-  className,
-  ...props
-}) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    Checkbox$1,
-    {
-      "data-slot": "checkbox",
-      className: cn(
-        "peer border-input dark:bg-white/[0.04] data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[5px] border shadow-xs transition-shadow outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
-        className
-      ),
-      ...props,
-      children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-        CheckboxIndicator,
-        {
-          "data-slot": "checkbox-indicator",
-          className: "grid place-content-center text-current transition-none",
-          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check$1, { className: "size-3.5" })
-        }
-      )
-    }
-  );
-}
-function dateToIso(yyyy_mm_dd) {
-  const d = /* @__PURE__ */ new Date(yyyy_mm_dd + "T00:00:00.000Z");
-  return d.toISOString();
-}
-function LogSickDialog({ open, onOpenChange, person }) {
-  var _a3;
-  const queryClient2 = useQueryClient();
-  const { toast: toast2 } = useToast();
-  const today = reactExports.useMemo(() => localTodayIso(), []);
-  const [startDate, setStartDate] = reactExports.useState(today);
-  const [endDate, setEndDate] = reactExports.useState(today);
-  const [reason, setReason] = reactExports.useState("");
-  const [eformConfirmed, setEformConfirmed] = reactExports.useState(false);
-  const mutation = useMutation({
-    mutationFn: async ({ userId }) => {
-      return await backendClient.absence.create({
-        user_id: userId,
-        type: "sickness",
-        start_date: dateToIso(startDate),
-        end_date: dateToIso(endDate),
-        reason: reason || "Sick booking logged via The Station Hub",
-        evidence_urls: []
-      });
-    },
-    onSuccess: () => {
-      invalidateAbsenceViews(queryClient2);
-      queryClient2.invalidateQueries({ queryKey: ["notifications"] });
-      toast2({
-        title: person ? `${person.name} is booked off sick` : "Booked off sick",
-        description: "The WC and CC on their watch have been notified."
-      });
-      onOpenChange(false);
-    },
-    onError: (err2) => {
-      console.error("LogSickDialog: backend.absence.create failed", err2);
-    }
-  });
-  reactExports.useEffect(() => {
-    if (!open) {
-      setStartDate(today);
-      setEndDate(today);
-      setReason("");
-      setEformConfirmed(false);
-      mutation.reset();
-    }
-  }, [open, today]);
-  reactExports.useEffect(() => {
-    if (endDate < startDate) setEndDate(startDate);
-  }, [startDate, endDate]);
-  const daysOff = reactExports.useMemo(() => {
-    if (!startDate || !endDate) return 0;
-    const a = (/* @__PURE__ */ new Date(startDate + "T00:00:00")).getTime();
-    const b = (/* @__PURE__ */ new Date(endDate + "T00:00:00")).getTime();
-    if (Number.isNaN(a) || Number.isNaN(b) || b < a) return 0;
-    return Math.round((b - a) / 864e5) + 1;
-  }, [startDate, endDate]);
-  const isBackdated = startDate !== today;
-  const formIsValid = !!person && !!startDate && !!endDate && eformConfirmed;
-  const why = (_a3 = mutation.error) == null ? void 0 : _a3.message;
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(Dialog, { open, onOpenChange, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-md", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogTitle, { children: [
-        "Book ",
-        (person == null ? void 0 : person.name) ?? "someone",
-        " off sick"
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: "They stay off sick until someone marks them fit." })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogBody, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "First day off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: startDate, max: today, onChange: (e) => setStartDate(e.target.value) }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Last day off", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: endDate, min: startDate, max: today, onChange: (e) => setEndDate(e.target.value) }) })
-        ] }),
-        daysOff > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[13px] leading-snug text-muted-foreground", children: [
-          daysOff,
-          " ",
-          daysOff === 1 ? "day" : "days",
-          " so far",
-          isBackdated && ", backdated",
-          ". If they're still off, leave the last day as today."
-        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-[13px] leading-snug text-destructive", children: "Pick both dates." })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Notes", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 3, value: reason, onChange: (e) => setReason(e.target.value) }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3.5 has-[[data-state=checked]]:border-brand/50 has-[[data-state=checked]]:bg-brand-soft/50", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Checkbox, { checked: eformConfirmed, onCheckedChange: (checked) => setEformConfirmed(!!checked), className: "mt-0.5" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-sm leading-snug", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: "The eForm has gone to central staffing" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-0.5 block text-[13px] text-muted-foreground", children: "Send the sickness eForm first, even for days gone by." })
-        ] })
-      ] }),
-      mutation.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "alert", className: "rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-destructive", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: "That didn't save." }),
-        " ",
-        why || "Please try again."
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", onClick: () => onOpenChange(false), children: "Cancel" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { disabled: !formIsValid || mutation.isPending, onClick: () => {
-        if (person) mutation.mutate({ userId: person.id });
-      }, children: [
-        mutation.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
-        mutation.isPending ? "Booking…" : "Book off sick"
-      ] })
-    ] })
-  ] }) });
-}
 const TONE$1 = { stage3: "danger", sick: "warning", away: "info", on_duty: "success" };
 const StatusBadge = ({ status }) => /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: TONE$1[status.kind], children: status.label });
 function rankOf(m) {
@@ -46078,7 +47058,7 @@ function CrewOnWatchTable() {
   });
   const onDutyCount = rows.filter((r2) => r2.status.kind === "on_duty").length;
   const off = rows.filter((r2) => r2.status.kind !== "on_duty");
-  const here = rows.filter((r2) => r2.status.kind === "on_duty");
+  const here2 = rows.filter((r2) => r2.status.kind === "on_duty");
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { "aria-label": "Crew", className: "rounded-2xl border border-border/70 bg-card shadow-card p-4", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "text-sm font-semibold", children: [
@@ -46128,7 +47108,7 @@ function CrewOnWatchTable() {
           }
         )
       ] }, r2.id)) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 flex flex-wrap gap-1.5", children: here.map((r2) => {
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 flex flex-wrap gap-1.5", children: here2.map((r2) => {
         var _a4;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           Link,
@@ -46147,12 +47127,12 @@ function CrewOnWatchTable() {
           r2.id
         );
       }) }),
-      canLogSick && here.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
+      canLogSick && here2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(DropdownMenu, { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", variant: "outline", className: "mt-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Stethoscope, {}),
           " Log sick…"
         ] }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuContent, { align: "start", className: "max-h-[50vh] overflow-y-auto", children: here.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuItem, { onSelect: () => openLogSickFor(r2.id, r2.name), children: r2.name }, r2.id)) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuContent, { align: "start", className: "max-h-[50vh] overflow-y-auto", children: here2.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsx(DropdownMenuItem, { onSelect: () => openLogSickFor(r2.id, r2.name), children: r2.name }, r2.id)) })
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(LogSickDialog, { open: logSickOpen, onOpenChange: setLogSickOpen, person: logSickPerson })
@@ -46185,7 +47165,7 @@ function WCSkillsExpiryWidget() {
       ] })
     ] });
   }
-  const skills = (data == null ? void 0 : data.skills) ?? [];
+  const skills2 = (data == null ? void 0 : data.skills) ?? [];
   const expiredCount = (data == null ? void 0 : data.expired_count) ?? 0;
   const warningCount = (data == null ? void 0 : data.warning_count) ?? 0;
   const total = expiredCount + warningCount;
@@ -46225,7 +47205,7 @@ function WCSkillsExpiryWidget() {
         /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 text-left font-medium", children: "Status" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "w-8" })
       ] }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { className: "divide-y divide-border", children: skills.map((entry) => {
+      /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { className: "divide-y divide-border", children: skills2.map((entry) => {
         const isExpired = entry.status === "expired";
         const daysAbs = Math.abs(entry.days_until_expiry ?? 0);
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -46699,8 +47679,8 @@ function HoursMinutesInput({ value, onChange, min: min2, max: max2, buttons = tr
   const fresh = reactExports.useRef(false);
   const [kept, setKept] = reactExports.useState(null);
   const typed = kept && typedHours(kept) === value ? kept : null;
-  const last = reactExports.useRef(value);
-  if (!typed && value >= min2 && value <= max2) last.current = value;
+  const last2 = reactExports.useRef(value);
+  if (!typed && value >= min2 && value <= max2) last2.current = value;
   const total = Math.max(0, toMinutes(value));
   const shown = typed ?? { h: String(Math.floor(total / 60)), m: String(total % 60).padStart(2, "0") };
   const digits = String(Math.floor(max2)).length;
@@ -46709,7 +47689,7 @@ function HoursMinutesInput({ value, onChange, min: min2, max: max2, buttons = tr
     onChange(fromMinutes(Math.min(toMinutes(max2), Math.max(toMinutes(min2), minutes))));
   };
   const settle = () => {
-    if (typed) set(typedMinutes(typed) || toMinutes(last.current));
+    if (typed) set(typedMinutes(typed) || toMinutes(last2.current));
   };
   const move = (by, step) => set(by > 0 ? Math.floor(total / step) * step + step : Math.ceil(total / step) * step - step);
   const change = (box) => (e) => {
@@ -47268,16 +48248,16 @@ function fromAccount(settings2, name, read2) {
     return null;
   }
 }
-function newest(here, account) {
-  if (!here || !account) return here ?? account;
-  return account.at > here.at ? account : here;
+function newest(here2, account) {
+  if (!here2 || !account) return here2 ?? account;
+  return account.at > here2.at ? account : here2;
 }
 function changedNow(value, before, now) {
   const at2 = now.toISOString();
   return { value, at: before && before.at > at2 ? before.at : at2, unsent: true };
 }
-function afterSending(here, sent2, at2) {
-  if ((here == null ? void 0 : here.unsent) && JSON.stringify(here.value) !== sent2) return { ...here, at: here.at > at2 ? here.at : at2 };
+function afterSending(here2, sent2, at2) {
+  if ((here2 == null ? void 0 : here2.unsent) && JSON.stringify(here2.value) !== sent2) return { ...here2, at: here2.at > at2 ? here2.at : at2 };
   return { value: JSON.parse(sent2), at: at2 };
 }
 const jobs = /* @__PURE__ */ new Map();
@@ -47320,7 +48300,7 @@ function usePageSettings(name, read2, link = null) {
   const backend = useBackend();
   const { user: user2 } = useAuth();
   const key2 = settingsKey(name, user2 == null ? void 0 : user2.id);
-  const here = reactExports.useCallback(() => {
+  const here2 = reactExports.useCallback(() => {
     try {
       return readCopy(localStorage.getItem(key2), read2);
     } catch {
@@ -47335,7 +48315,7 @@ function usePageSettings(name, read2, link = null) {
   }, [key2]);
   const [asked] = reactExports.useState(() => {
     var _a3;
-    return link && JSON.stringify(link) !== JSON.stringify((_a3 = here()) == null ? void 0 : _a3.value) ? link : null;
+    return link && JSON.stringify(link) !== JSON.stringify((_a3 = here2()) == null ? void 0 : _a3.value) ? link : null;
   });
   const [changed2, setChanged] = reactExports.useState(null);
   const account = useQuery({
@@ -47351,15 +48331,15 @@ function usePageSettings(name, read2, link = null) {
     var _a3;
     return fromAccount((_a3 = account.data) == null ? void 0 : _a3.settings, name, read2);
   }, [account.data, name, read2]);
-  const opening = reactExports.useMemo(() => newest(here(), theirs), [here, theirs]);
+  const opening = reactExports.useMemo(() => newest(here2(), theirs), [here2, theirs]);
   const send = reactExports.useCallback((value2) => {
     sendSoon(
       key2,
       JSON.stringify(value2),
       async (going) => (await backend.user.keepPageSetting({ name, value: going })).at,
-      (sent2, at2) => store(afterSending(here(), sent2, at2))
+      (sent2, at2) => store(afterSending(here2(), sent2, at2))
     );
-  }, [backend, here, key2, name, store]);
+  }, [backend, here2, key2, name, store]);
   reactExports.useEffect(() => {
     if (!opening || changed2 !== null) return;
     if (opening === theirs) store(opening);
@@ -47367,9 +48347,9 @@ function usePageSettings(name, read2, link = null) {
   }, [opening, theirs, changed2, send, store]);
   const keep = reactExports.useCallback((value2) => {
     setChanged(value2);
-    store(changedNow(value2, here(), /* @__PURE__ */ new Date()));
+    store(changedNow(value2, here2(), /* @__PURE__ */ new Date()));
     send(value2);
-  }, [here, send, store]);
+  }, [here2, send, store]);
   const value = changed2 ?? asked ?? (opening == null ? void 0 : opening.value) ?? null;
   const [waited, setWaited] = reactExports.useState(false);
   const ready = value !== null || account.isFetched || waited;
@@ -47387,26 +48367,6 @@ function useKeptSearch(name, fresh = false) {
   reactExports.useEffect(() => keepUntilClosed(key2, search), [key2, search]);
   return [search, setSearch];
 }
-const HOME_STATION = "B10 Springburn";
-const ADMIN_RANK = "Admin";
-const STATION_OPTIONS = [
-  { value: "B01 Cowcaddens", label: "B01 Cowcaddens" },
-  { value: "B02 Calton", label: "B02 Calton" },
-  { value: "B03 Polmadie", label: "B03 Polmadie" },
-  { value: "B04 Castlemilk", label: "B04 Castlemilk" },
-  { value: "B05 Pollok", label: "B05 Pollok" },
-  { value: "B06 Govan", label: "B06 Govan" },
-  { value: "B07 Yorkhill", label: "B07 Yorkhill" },
-  { value: "B08 Knightswood", label: "B08 Knightswood" },
-  { value: "B09 Maryhill", label: "B09 Maryhill" },
-  { value: "B10 Springburn", label: "B10 Springburn" },
-  { value: "B11 Easterhouse", label: "B11 Easterhouse" },
-  { value: "E01 Kirkintilloch", label: "E01 Kirkintilloch" },
-  { value: "E02 Bishopbriggs", label: "E02 Bishopbriggs" },
-  { value: "E03 Milngavie", label: "E03 Milngavie" },
-  { value: "COG Training", label: "COG Training" },
-  { value: "NTC", label: "NTC" }
-];
 function Chip({
   on,
   className,
@@ -47876,9 +48836,9 @@ function drivingSkill(skillName) {
   const n = skillName.trim().toLowerCase();
   return LGV_NAMES.includes(n) ? "lgv" : ERD_NAMES.includes(n) ? "erd" : null;
 }
-const isDriver$1 = (p) => !!p.driver_lgv && !!p.driver_erd;
+const isDriver = (p) => !!p.driver_lgv && !!p.driver_erd;
 function drivingShort(p) {
-  return isDriver$1(p) ? "Driver" : null;
+  return isDriver(p) ? "Driver" : null;
 }
 const stillOn = (pathname) => window.location.pathname === pathname;
 const WATCH_OPTIONS = ["Green", "Red", "White", "Blue", "Amber"];
@@ -48367,7 +49327,7 @@ function People() {
           var _a4;
           const { user: user2, profile: profile2 } = person;
           const isSick = !!(sickToday == null ? void 0 : sickToday.has(user2.id));
-          const skills = (profile2 == null ? void 0 : profile2.skills) ?? [];
+          const skills2 = (profile2 == null ? void 0 : profile2.skills) ?? [];
           const sickDays = (profile2 == null ? void 0 : profile2.rolling_sick_days) || 0;
           const sickEpisodes = (profile2 == null ? void 0 : profile2.rolling_sick_episodes) || 0;
           const pathway = profile2 == null ? void 0 : profile2.driverPathway;
@@ -48413,15 +49373,15 @@ function People() {
                 visibleColumns.rank && !rankInName && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: (profile2 == null ? void 0 : profile2.rank) || /* @__PURE__ */ jsxRuntimeExports.jsx(NoValue, {}) }),
                 visibleColumns.staffNumber && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { className: "font-mono text-xs tabular-nums text-muted-foreground", children: (profile2 == null ? void 0 : profile2.service_number) || "—" }),
                 visibleColumns.niNumber && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: ((_a4 = profile2 == null ? void 0 : profile2.customFields) == null ? void 0 : _a4.niNumber) || /* @__PURE__ */ jsxRuntimeExports.jsx(NoValue, {}) }),
-                visibleColumns.skills && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: skills.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", title: skills.join(", "), children: [
-                  skills.slice(0, 2).map((skill2, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "max-w-[9rem] font-normal", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: skill2 }) }, `${skill2}-${idx}`)),
-                  skills.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "whitespace-nowrap text-xs text-muted-foreground", children: [
+                visibleColumns.skills && /* @__PURE__ */ jsxRuntimeExports.jsx(TableCell, { children: skills2.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", title: skills2.join(", "), children: [
+                  skills2.slice(0, 2).map((skill2, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "max-w-[9rem] font-normal", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: skill2 }) }, `${skill2}-${idx}`)),
+                  skills2.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "whitespace-nowrap text-xs text-muted-foreground", children: [
                     "+",
-                    skills.length - 2,
+                    skills2.length - 2,
                     " more",
                     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "sr-only", children: [
                       ": ",
-                      skills.slice(2).join(", ")
+                      skills2.slice(2).join(", ")
                     ] })
                   ] })
                 ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(NoValue, {}) }),
@@ -48806,11 +49766,7 @@ function useCanteen(watch, shiftDate, shiftType) {
     queryFn: () => backendClient.crewing.canteenRota({ watch }),
     enabled: !!watch
   });
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: key2 });
-    qc.invalidateQueries({ queryKey: ["canteen-rota", watch] });
-    qc.invalidateQueries({ queryKey: [CREW_SHEET_KEY] });
-  };
+  const refresh = () => refreshCrew(qc);
   const add2 = useMutation({
     mutationFn: (userId) => backendClient.crewing.addCanteen({ watch, shift_date: shiftDate, shift_type: shiftType, user_id: userId }),
     onSuccess: refresh,
@@ -48942,7 +49898,7 @@ function CanteenCard({
         didntLoad(rotaQ) && /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The watch", of: rotaQ, variant: "plain" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: rota.map((m) => {
           const reason = canteen.byUser.has(m.user_id) ? "On canteen" : offDuty.get(m.user_id);
-          const last = lastOf.get(m.user_id);
+          const last2 = lastOf.get(m.user_id);
           const words2 = /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(PersonAvatar, { name: m.name, tone: reason ? "away" : "person" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "min-w-0 flex-1", children: [
@@ -48951,7 +49907,7 @@ function CanteenCard({
                 m.user_id === (next == null ? void 0 : next.user_id) && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "success", children: "Next" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "block text-[13px] text-muted-foreground", children: [
-                last ? `Last canteen ${sinceLabel(last)}` : "Not done canteen yet",
+                last2 ? `Last canteen ${sinceLabel(last2)}` : "Not done canteen yet",
                 m.recent_count > 0 && `, ${m.recent_count} in the last 90 days`
               ] })
             ] }),
@@ -49005,10 +49961,10 @@ function datesLine(s) {
   ].filter(Boolean).join(", ");
   return line2 && line2[0].toUpperCase() + line2.slice(1);
 }
-function summary$1(skills) {
-  const out = skills.filter((s) => s.status === "expired").length;
-  const soon = skills.filter((s) => s.status === "warning").length;
-  return [`${skills.length} on record`, out && `${out} out of date`, soon && `${soon} running out`, !out && !soon && "all in date"].filter(Boolean).join(", ");
+function summary$1(skills2) {
+  const out = skills2.filter((s) => s.status === "expired").length;
+  const soon = skills2.filter((s) => s.status === "warning").length;
+  return [`${skills2.length} on record`, out && `${out} out of date`, soon && `${soon} running out`, !out && !soon && "all in date"].filter(Boolean).join(", ");
 }
 function SkillsTab({ profileId, whose }) {
   var _a3;
@@ -49034,7 +49990,7 @@ function SkillsTab({ profileId, whose }) {
   });
   const skillChoices = ((skillNames == null ? void 0 : skillNames.items) || []).filter((s) => !drivingSkill(s.value));
   const certChoices = (certNames == null ? void 0 : certNames.items) || [];
-  const skills = ((_a3 = skillsQ.data) == null ? void 0 : _a3.skills) || [];
+  const skills2 = ((_a3 = skillsQ.data) == null ? void 0 : _a3.skills) || [];
   const invalidateSkills = () => {
     queryClient2.invalidateQueries({ queryKey: ["skill-renewals", profileId] });
     queryClient2.invalidateQueries({ queryKey: ["profile"] });
@@ -49110,17 +50066,17 @@ function SkillsTab({ profileId, whose }) {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "Skills and certifications" }),
-          skills.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-muted-foreground", children: summary$1(skills) })
+          skills2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-muted-foreground", children: summary$1(skills2) })
         ] }),
         canEdit && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { size: "sm", onClick: startNew, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, {}),
           "Add a skill"
         ] })
       ] }),
-      didntLoad(skillsQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The skills", of: skillsQ, className: "border-t border-border/60 px-4 py-8 text-center" }) : !skillsQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2 border-t border-border/60 p-4 lg:grid-cols-2", "aria-label": "Loading skills", children: Array.from({ length: 6 }, (_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-10" }, i)) }) : skills.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { variant: "plain", icon: Award, title: "No skills recorded", className: "border-t border-border/60" }) : (
+      didntLoad(skillsQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The skills", of: skillsQ, className: "border-t border-border/60 px-4 py-8 text-center" }) : !skillsQ.data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2 border-t border-border/60 p-4 lg:grid-cols-2", "aria-label": "Loading skills", children: Array.from({ length: 6 }, (_, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-10" }, i)) }) : skills2.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { variant: "plain", icon: Award, title: "No skills recorded", className: "border-t border-border/60" }) : (
         // Two columns on a computer. The 1px gaps over the border colour are the lines between them.
         /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "grid gap-px border-t border-border/60 bg-border/60 lg:grid-cols-2", children: [
-          skills.map((s) => {
+          skills2.map((s) => {
             const driving = drivingSkill(s.skill_name);
             const dates = datesLine(s);
             return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex min-h-14 items-center gap-3 bg-card py-2.5 pl-4 pr-2 sm:pl-5 sm:pr-3", children: [
@@ -49149,7 +50105,7 @@ function SkillsTab({ profileId, whose }) {
               ] })
             ] }, s.id);
           }),
-          skills.length % 2 === 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { "aria-hidden": "true", className: "hidden bg-card lg:block" })
+          skills2.length % 2 === 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("li", { "aria-hidden": "true", className: "hidden bg-card lg:block" })
         ] })
       )
     ] }),
@@ -49171,7 +50127,7 @@ function SkillsTab({ profileId, whose }) {
   ] });
 }
 const nameOf$1 = (d) => (d.pick === "custom" ? d.name : d.pick).trim();
-function SkillForm({ start, editing, skills, certs, whose, busy, onSave, onClose }) {
+function SkillForm({ start, editing, skills: skills2, certs, whose, busy, onSave, onClose }) {
   const [draft, setDraft] = reactExports.useState(start);
   const set = (part) => setDraft((d) => ({ ...d, ...part }));
   const nameFixed = !!editing && !!drivingSkill(editing.skill_name);
@@ -49189,15 +50145,15 @@ function SkillForm({ start, editing, skills, certs, whose, busy, onSave, onClose
       !nameFixed && /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Skill or certification", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Select, { value: draft.pick, onValueChange: (pick) => set({ pick }), children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(SelectTrigger, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(SelectValue, { placeholder: "Pick one" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectContent, { children: [
-          skills.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectGroup, { children: [
+          skills2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectGroup, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectLabel, { children: "Skills" }),
-            skills.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: s, children: s }, `skill-${s}`))
+            skills2.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: s, children: s }, `skill-${s}`))
           ] }),
           certs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(SelectGroup, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(SelectLabel, { children: "Certifications" }),
             certs.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: c, children: c }, `cert-${c}`))
           ] }),
-          (skills.length > 0 || certs.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectSeparator, {}),
+          (skills2.length > 0 || certs.length > 0) && /* @__PURE__ */ jsxRuntimeExports.jsx(SelectSeparator, {}),
           /* @__PURE__ */ jsxRuntimeExports.jsx(SelectItem, { value: "custom", children: "Something else" })
         ] })
       ] }) }),
@@ -49564,14 +50520,14 @@ const toHalf = (n) => Math.round(n / STEP$1) * STEP$1;
 function HoursInput({ value, onChange, min: min2, max: max2, className, ...props }) {
   const field = useFieldProps();
   const [typed, setTyped] = reactExports.useState(null);
-  const last = reactExports.useRef(value);
-  if (value >= min2 && value <= max2) last.current = value;
+  const last2 = reactExports.useRef(value);
+  if (value >= min2 && value <= max2) last2.current = value;
   const within = (n) => Math.min(max2, Math.max(min2, n));
   const settle = () => {
     if (typed === null) return;
     const n = Number(typed);
     setTyped(null);
-    onChange(typed.trim() && Number.isFinite(n) ? within(toHalf(n)) : last.current);
+    onChange(typed.trim() && Number.isFinite(n) ? within(toHalf(n)) : last2.current);
   };
   const move = (by) => {
     setTyped(null);
@@ -49679,8 +50635,8 @@ function monthShift(month, by) {
 }
 function monthRange(month) {
   const [y, m] = month.split("-").map(Number);
-  const last = new Date(y, m, 0).getDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
+  const last2 = new Date(y, m, 0).getDate();
+  return { from: `${month}-01`, to: `${month}-${String(last2).padStart(2, "0")}` };
 }
 const cell = (v) => {
   const s = String(v ?? "");
@@ -50339,11 +51295,11 @@ function ShiftAdjustmentModal({ open, onClose, defaultDate, editAdjustment }) {
     queryKey: ["shift-adjustments", "overtime-month", subjectId, overtimeMonth],
     queryFn: () => {
       const [y, m] = overtimeMonth.split("-").map(Number);
-      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const last2 = new Date(Date.UTC(y, m, 0)).getUTCDate();
       return backendClient.shift_adjustments.list({
         user_id: subjectId,
         start_date: `${overtimeMonth}-01`,
-        end_date: `${overtimeMonth}-${String(last).padStart(2, "0")}`
+        end_date: `${overtimeMonth}-${String(last2).padStart(2, "0")}`
       });
     },
     enabled: open && type === "overtime" && !!subjectId
@@ -50837,8 +51793,8 @@ function rollingSickness(rows, todayIso = ukTodayIso(), isDutyDay, months = 6) {
   }).filter((i) => i.start <= today && i.end >= windowStart).sort((a, b) => a.start - b.start);
   const merged = [];
   for (const i of intervals) {
-    const last = merged[merged.length - 1];
-    if (last && i.start <= last.end) last.end = Math.max(last.end, i.end);
+    const last2 = merged[merged.length - 1];
+    if (last2 && i.start <= last2.end) last2.end = Math.max(last2.end, i.end);
     else merged.push({ ...i });
   }
   let days = 0;
@@ -51390,16 +52346,16 @@ function expiryNote(s) {
 function QualificationsPanel({
   held,
   driving,
-  skills,
+  skills: skills2,
   asked,
   editing,
   onToggle,
   onOpenSkills
 }) {
-  const skillFor = (key2) => skills.find((s) => qualificationForSkill(s.skill_name) === key2);
-  const others = skills.filter((s) => !qualificationForSkill(s.skill_name) && !drivingSkill(s.skill_name)).sort((a, b) => a.skill_name.localeCompare(b.skill_name));
+  const skillFor = (key2) => skills2.find((s) => qualificationForSkill(s.skill_name) === key2);
+  const others = skills2.filter((s) => !qualificationForSkill(s.skill_name) && !drivingSkill(s.skill_name)).sort((a, b) => a.skill_name.localeCompare(b.skill_name));
   const driver = driving.lgv && driving.erd;
-  const erdNote = driver ? expiryNote(skills.find((s) => drivingSkill(s.skill_name) === "erd")) : null;
+  const erdNote = driver ? expiryNote(skills2.find((s) => drivingSkill(s.skill_name) === "erd")) : null;
   const tiles = [...QUALIFICATIONS.slice(0, 2), null, ...QUALIFICATIONS.slice(2)];
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "@container flex flex-col gap-4", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 @[42.5rem]:grid-cols-6", children: tiles.map((q) => {
@@ -51537,9 +52493,9 @@ function DriverPathway({
     /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: cn("grid grid-cols-7 gap-1", editing && "max-sm:grid-cols-1 max-sm:gap-0"), "aria-label": "Driver pathway", children: DRIVER_STEPS.map((s, i) => {
       const done = at2 >= 0 && i < at2;
       const current = i === at2;
-      const Step = editing ? "button" : "div";
+      const Step2 = editing ? "button" : "div";
       return /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "min-w-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        Step,
+        Step2,
         {
           ...editing ? { type: "button", onClick: () => onPick(s.value), "aria-pressed": current } : {},
           "aria-current": current ? "step" : void 0,
@@ -51654,8 +52610,8 @@ function RecordHistory({ profileId }) {
   const days = [];
   for (const e of entries) {
     const k = dayKey$1(e.at);
-    const last = days[days.length - 1];
-    if (last && last[0] === k) last[1].push(e);
+    const last2 = days[days.length - 1];
+    if (last2 && last2[0] === k) last2[1].push(e);
     else days.push([k, [e]]);
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "rounded-2xl border border-border/70 bg-card shadow-card px-4 py-4 sm:px-5", children: [
@@ -51808,7 +52764,7 @@ const draftOf = (n) => ({ title: n.title ?? "", text: n.note_text, followUp: n.n
 const same$1 = (a, b) => a.title === b.title && a.text === b.text && a.followUp === b.followUp && a.onCalendar === b.onCalendar && a.files.length === b.files.length;
 const onCalendar = (d) => d.onCalendar && !!d.followUp;
 const halfWritten = /* @__PURE__ */ new Map();
-function ProfileNotes({ profileId, firstName, notes, asked, canWrite }) {
+function ProfileNotes({ profileId, firstName: firstName2, notes, asked, canWrite }) {
   const { refresh, attach, fits } = useNoteHelpers(profileId);
   const [writing, setWriting] = reactExports.useState(null);
   const [attachingTo, setAttachingTo] = reactExports.useState(null);
@@ -51828,7 +52784,7 @@ function ProfileNotes({ profileId, firstName, notes, asked, canWrite }) {
   };
   const newestFirst = [...notes ?? []].sort((a, b) => parseISO(b.created_at).getTime() - parseISO(a.created_at).getTime());
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cn("grid grid-cols-1 items-start gap-4", canWrite && "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"), children: [
-    canWrite && /* @__PURE__ */ jsxRuntimeExports.jsx(Composer, { profileId, firstName }),
+    canWrite && /* @__PURE__ */ jsxRuntimeExports.jsx(Composer, { profileId, firstName: firstName2 }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 px-4 py-3.5 sm:px-5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
@@ -51854,7 +52810,7 @@ function ProfileNotes({ profileId, firstName, notes, asked, canWrite }) {
           }
         },
         n.id
-      )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { variant: "plain", icon: StickyNote, title: "No notes yet", description: canWrite ? `What you write about ${firstName} is kept here.` : void 0 }) : didntLoad(asked) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Your notes", of: asked, className: "px-4 py-4 sm:px-5" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "aria-busy": "true", className: "space-y-2.5 px-4 py-4 sm:px-5", children: [
+      )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { variant: "plain", icon: StickyNote, title: "No notes yet", description: canWrite ? `What you write about ${firstName2} is kept here.` : void 0 }) : didntLoad(asked) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Your notes", of: asked, className: "px-4 py-4 sm:px-5" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "aria-busy": "true", className: "space-y-2.5 px-4 py-4 sm:px-5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-1/3" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-3 w-3/4" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-3 w-1/2" })
@@ -51864,7 +52820,7 @@ function ProfileNotes({ profileId, firstName, notes, asked, canWrite }) {
       void addFiles(e.target.files);
       e.target.value = "";
     } }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(NoteDialog$1, { writing, profileId, firstName, onClose: () => setWriting(null) })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(NoteDialog$1, { writing, profileId, firstName: firstName2, onClose: () => setWriting(null) })
   ] });
 }
 function useNoteHelpers(profileId) {
@@ -51935,7 +52891,7 @@ function useSaveNote(profileId, note2, onSaved) {
     onError: (e) => toast2({ title: note2 ? "The note wasn't saved" : "The note wasn't added", description: e.message || "Check your connection and try again.", variant: "destructive" })
   });
 }
-function Composer({ profileId, firstName }) {
+function Composer({ profileId, firstName: firstName2 }) {
   const { user: user2 } = useAuth();
   const key2 = `${user2 == null ? void 0 : user2.id}:${profileId}`;
   const [draft, setDraft] = reactExports.useState(() => halfWritten.get(key2) ?? BLANK$2);
@@ -51953,7 +52909,7 @@ function Composer({ profileId, firstName }) {
     /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-sm font-semibold", children: "New note or 1:1" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-[13px] text-muted-foreground", children: "Only you can see your notes." }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: "mt-4 space-y-4", onSubmit: submit, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(NoteBoxes, { draft, onChange: change, firstName, withFiles: true, profileId }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(NoteBoxes, { draft, onChange: change, firstName: firstName2, withFiles: true, profileId }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "submit", className: "w-full", disabled: !draft.text.trim() || save.isPending, children: [
         save.isPending && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "animate-spin" }),
         save.isPending ? "Saving…" : "Add note"
@@ -51961,7 +52917,7 @@ function Composer({ profileId, firstName }) {
     ] })
   ] });
 }
-function NoteDialog$1({ writing, profileId, firstName, onClose }) {
+function NoteDialog$1({ writing, profileId, firstName: firstName2, onClose }) {
   const confirm = useConfirm();
   const shown = useKept(writing);
   const [written, setWritten] = reactExports.useState(false);
@@ -51974,12 +52930,12 @@ function NoteDialog$1({ writing, profileId, firstName, onClose }) {
   }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogContent, { pinned: true, className: "sm:max-w-lg", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogHeader, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(DialogTitle, { children: note2 ? "Change this note" : "New note or 1:1" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: note2 ? "Only you can see it." : `About ${firstName}. Only you can see it.` })
+      /* @__PURE__ */ jsxRuntimeExports.jsx(DialogDescription, { children: note2 ? "Only you can see it." : `About ${firstName2}. Only you can see it.` })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogForm, { note: note2, profileId, firstName, onWritten: setWritten, onLeave: leave, onSaved: onClose })
+    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogForm, { note: note2, profileId, firstName: firstName2, onWritten: setWritten, onLeave: leave, onSaved: onClose })
   ] }) });
 }
-function DialogForm({ note: note2, profileId, firstName, onWritten, onLeave, onSaved }) {
+function DialogForm({ note: note2, profileId, firstName: firstName2, onWritten, onLeave, onSaved }) {
   const [start] = reactExports.useState(() => note2 ? draftOf(note2) : BLANK$2);
   const [draft, setDraft] = reactExports.useState(start);
   const written = !same$1(draft, start);
@@ -51990,7 +52946,7 @@ function DialogForm({ note: note2, profileId, firstName, onWritten, onLeave, onS
     if (draft.text.trim() && !save.isPending) save.mutate(draft);
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: "flex min-h-0 flex-1 flex-col", onSubmit: submit, children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(NoteBoxes, { draft, onChange: setDraft, firstName, withFiles: !note2, profileId }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(NoteBoxes, { draft, onChange: setDraft, firstName: firstName2, withFiles: !note2, profileId }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { type: "button", variant: "outline", onClick: onLeave, children: "Cancel" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { type: "submit", disabled: !draft.text.trim() || save.isPending, children: [
@@ -52000,7 +52956,7 @@ function DialogForm({ note: note2, profileId, firstName, onWritten, onLeave, onS
     ] })
   ] });
 }
-function NoteBoxes({ draft, onChange, firstName, withFiles, profileId }) {
+function NoteBoxes({ draft, onChange, firstName: firstName2, withFiles, profileId }) {
   const { fits } = useNoteHelpers(profileId);
   const set = (patch) => onChange({ ...draft, ...patch });
   const pick = (picked) => {
@@ -52009,7 +52965,7 @@ function NoteBoxes({ draft, onChange, firstName, withFiles, profileId }) {
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "What it was about", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { value: draft.title, onChange: (e) => set({ title: e.target.value }), maxLength: 120, placeholder: "e.g. Driving course" }) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Note", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 5, className: "min-h-28", value: draft.text, onChange: (e) => set({ text: e.target.value }), placeholder: `What you and ${firstName} talked about` }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Note", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Textarea, { rows: 5, className: "min-h-28", value: draft.text, onChange: (e) => set({ text: e.target.value }), placeholder: `What you and ${firstName2} talked about` }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Field$1, { label: "Follow up on", optional: true, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Input, { type: "date", value: draft.followUp, onChange: (e) => set({ followUp: e.target.value }) }) }),
     draft.followUp && /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-center justify-between gap-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-sm", children: [
@@ -52067,7 +53023,7 @@ function NoteRow$2({ note: note2, profileId, attaching, onChange, onAttach }) {
     },
     onError: (e) => toast2({ title: "The note wasn't deleted", description: e.message || "Check your connection and try again.", variant: "destructive" })
   });
-  const takeOff = useMutation({
+  const takeOff2 = useMutation({
     mutationFn: (key2) => backend.note.removeFile(note2.id, { key: key2 }),
     onSuccess: () => {
       refresh(false);
@@ -52080,7 +53036,7 @@ function NoteRow$2({ note: note2, profileId, attaching, onChange, onAttach }) {
     if (await confirm({ title: "Delete this note?", body: `${note2.title ? `"${note2.title}" from` : "Your note from"} ${when2} goes for good${goes ? `, with ${goes}` : ""}.`, yes: "Delete" })) remove.mutate();
   };
   const askTakeOff = async (f) => {
-    if (await confirm({ title: "Remove this file?", body: `${f.name} is deleted for good. The note stays.`, yes: "Remove" })) takeOff.mutate(f.key);
+    if (await confirm({ title: "Remove this file?", body: `${f.name} is deleted for good. The note stays.`, yes: "Remove" })) takeOff2.mutate(f.key);
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: cn("px-4 py-4 sm:px-5", remove.isPending && "opacity-50"), children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2", children: [
@@ -52122,7 +53078,7 @@ function NoteRow$2({ note: note2, profileId, attaching, onChange, onAttach }) {
       followUpWords(note2.next_follow_up_date),
       note2.reminder_enabled && ", on your calendar"
     ] }),
-    files.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Files, { files: files.map((a) => ({ key: a.key, name: a.filename, size: a.fileSize, url: a.url })), onRemove: askTakeOff, removing: takeOff.isPending ? takeOff.variables : void 0 }) }),
+    files.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Files, { files: files.map((a) => ({ key: a.key, name: a.filename, size: a.fileSize, url: a.url })), onRemove: askTakeOff, removing: takeOff2.isPending ? takeOff2.variables : void 0 }) }),
     attaching && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { role: "status", className: "mt-2.5 flex items-center gap-1.5 text-[13px] text-muted-foreground", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin", "aria-hidden": "true" }),
       "Attaching…"
@@ -52301,7 +53257,7 @@ function ProfileDetail() {
     queryFn: async () => backend.skill.list({ profile_id: profile2.id }),
     enabled: !!(profile2 == null ? void 0 : profile2.id)
   });
-  const skills = ((_b3 = skillsQ.data) == null ? void 0 : _b3.skills) ?? [];
+  const skills2 = ((_b3 = skillsQ.data) == null ? void 0 : _b3.skills) ?? [];
   const year = (/* @__PURE__ */ new Date()).getFullYear();
   const toilQ = useQuery({
     queryKey: ["toil-balance", userId, year],
@@ -52412,7 +53368,7 @@ function ProfileDetail() {
   };
   const tabs = [
     { key: "overview", label: "Overview" },
-    { key: "skills", label: "Skills", count: skills.length || void 0 },
+    { key: "skills", label: "Skills", count: skills2.length || void 0 },
     ...isManager ? [{ key: "notes", label: "Notes & 1:1s", count: notes.length || void 0 }] : [],
     ...canSeeSickness ? [{ key: "absences", label: "Absences" }] : [],
     { key: "hours", label: "Hours" },
@@ -52465,8 +53421,8 @@ function ProfileDetail() {
   const driving = { lgv: !!((_d2 = profile2 == null ? void 0 : profile2.driver) == null ? void 0 : _d2.lgv), erd: !!((_e2 = profile2 == null ? void 0 : profile2.driver) == null ? void 0 : _e2.erd) };
   const drivingName = drivingShort({ driver_lgv: driving.lgv, driver_erd: driving.erd });
   const heldNames = [...QUALIFICATIONS.filter((q) => held[q.key]).map((q) => q.short), ...drivingName ? [drivingName] : []];
-  const expired = skills.filter((s) => s.status === "expired").length;
-  const dueSoon = skills.filter((s) => s.status === "warning").length;
+  const expired = skills2.filter((s) => s.status === "expired").length;
+  const dueSoon = skills2.filter((s) => s.status === "warning").length;
   const toil2 = (_g2 = (_f2 = toilQ.data) == null ? void 0 : _f2.balances) == null ? void 0 : _g2[0];
   const owedToThem = ((_i2 = (_h2 = h4hQ.data) == null ? void 0 : _h2.owed_to_me) == null ? void 0 : _i2.length) ?? 0;
   const theyOwe = ((_k2 = (_j2 = h4hQ.data) == null ? void 0 : _j2.i_owe) == null ? void 0 : _k2.length) ?? 0;
@@ -52486,8 +53442,8 @@ function ProfileDetail() {
     {
       key: "skills",
       label: "Skills",
-      value: expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills.length),
-      sub: expired || dueSoon ? `of ${skills.length} skills` : skills.length ? "all in date" : "none recorded",
+      value: expired ? `${expired} expired` : dueSoon ? `${dueSoon} due soon` : String(skills2.length),
+      sub: expired || dueSoon ? `of ${skills2.length} skills` : skills2.length ? "all in date" : "none recorded",
       tone: expired ? "critical" : dueSoon ? "warning" : "neutral",
       ...notYet(skillsQ),
       onClick: () => openTab("skills")
@@ -52726,7 +53682,7 @@ function ProfileDetail() {
         own: isViewingOwnProfile
       }
     ),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(PageTabs, { label: `${(user2 == null ? void 0 : user2.name) ?? "Profile"}'s record`, value: tab, onChange: openTab, tabs, ready: `${skills.length}-${notes.length}` }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(PageTabs, { label: `${(user2 == null ? void 0 : user2.name) ?? "Profile"}'s record`, value: tab, onChange: openTab, tabs, ready: `${skills2.length}-${notes.length}` }),
     tab === "overview" && profile2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid items-start gap-4 lg:grid-cols-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-col gap-4 lg:col-span-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -52740,7 +53696,7 @@ function ProfileDetail() {
               {
                 held,
                 driving,
-                skills,
+                skills: skills2,
                 asked: skillsQ,
                 editing: editing === "quals",
                 onToggle: (key2) => set({ [key2]: !held[key2] }),
@@ -53223,32 +54179,32 @@ function getWeekDays(date2) {
 function getMonthGridDays(date2) {
   const first = new Date(date2.getFullYear(), date2.getMonth(), 1);
   const gridStart = addDays(first, -((first.getDay() + 6) % 7));
-  const last = new Date(date2.getFullYear(), date2.getMonth() + 1, 0);
-  const gridEnd = addDays(last, 6 - (last.getDay() + 6) % 7);
+  const last2 = new Date(date2.getFullYear(), date2.getMonth() + 1, 0);
+  const gridEnd = addDays(last2, 6 - (last2.getDay() + 6) % 7);
   const n = Math.round((startOfDay$2(gridEnd).getTime() - gridStart.getTime()) / 864e5) + 1;
   return Array.from({ length: n }, (_, i) => addDays(gridStart, i));
 }
 function viewRange(view, date2) {
-  let start, last;
+  let start, last2;
   if (view === "month") {
     const days = getMonthGridDays(date2);
     start = days[0];
-    last = days[days.length - 1];
+    last2 = days[days.length - 1];
   } else if (view === "year") {
     start = new Date(date2.getFullYear(), 0, 1);
-    last = new Date(date2.getFullYear(), 11, 31);
+    last2 = new Date(date2.getFullYear(), 11, 31);
   } else if (view === "week") {
     const days = getWeekDays(date2);
     start = days[0];
-    last = days[6];
+    last2 = days[6];
   } else if (view === "agenda") {
     start = startOfDay$2(date2);
-    last = addDays(start, AGENDA_DAYS - 1);
+    last2 = addDays(start, AGENDA_DAYS - 1);
   } else {
     start = startOfDay$2(date2);
-    last = start;
+    last2 = start;
   }
-  const end = new Date(last);
+  const end = new Date(last2);
   end.setHours(23, 59, 59, 999);
   return { start, end };
 }
@@ -53712,10 +54668,10 @@ function AllDayLane({
   onEventClick
 }) {
   const first = startOfDay$2(days[0]).getTime();
-  const last = startOfDay$2(days[days.length - 1]).getTime();
+  const last2 = startOfDay$2(days[days.length - 1]).getTime();
   const idx = (d) => Math.round((startOfDay$2(d).getTime() - first) / 864e5);
   const rows = [];
-  const placed = items.filter((it) => inTopLane(it) && startOfDay$2(it.startTime).getTime() <= last && startOfDay$2(it.endTime).getTime() >= first).sort((a, b) => a.startTime.getTime() - b.startTime.getTime()).map((it) => {
+  const placed = items.filter((it) => inTopLane(it) && startOfDay$2(it.startTime).getTime() <= last2 && startOfDay$2(it.endTime).getTime() >= first).sort((a, b) => a.startTime.getTime() - b.startTime.getTime()).map((it) => {
     const c0 = Math.max(0, idx(it.startTime));
     const c1 = Math.min(days.length - 1, idx(it.endTime));
     let lane = rows.findIndex((cols) => cols.every((c) => c < c0 || c > c1));
@@ -55947,7 +56903,7 @@ function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
   });
   const busy = confirm.isPending || remove.isPending;
   const meaning = day2 ? kindMeaning(day2.kind, day2.confirmed, day2.toil_off) : "";
-  const takeOff = async () => {
+  const takeOff2 = async () => {
     const yes = await ask({
       title: `Take this ${KIND_LABEL[day2.kind].toLowerCase()} off the calendar?`,
       body: "It only comes back if the schedule is loaded again.",
@@ -55985,7 +56941,7 @@ function RosterDayDialog({ open, onOpenChange, day: day2, meId }) {
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1.5 block text-[13px] text-muted-foreground", children: day2.toil_off ? own ? "To put it back, open the TOIL on the calendar and delete it." : `To put it back, delete the TOIL on ${day2.user_name}'s profile, under Hours.` : `If you change it, ${own ? "your WC and CC are told" : `${day2.user_name} is told`}.` })
     ] }),
     !day2.toil_off && /* @__PURE__ */ jsxRuntimeExports.jsxs(DialogFooter, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "destructive-ghost", className: "sm:mr-auto", disabled: busy, onClick: takeOff, children: "Take off the calendar" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "destructive-ghost", className: "sm:mr-auto", disabled: busy, onClick: takeOff2, children: "Take off the calendar" }),
       day2.kind === "orange" && (day2.confirmed ? /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => confirm.mutate(false), children: "Not confirmed after all" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { disabled: busy, onClick: () => confirm.mutate(true), children: own ? "Confirm I'm in" : "Confirm they're in" }))
     ] })
   ] }) }) });
@@ -62059,7 +63015,7 @@ async function loadImageFile(file) {
   if (!img.naturalWidth || !img.naturalHeight) throw new Error(unreadablePictureMessage(file));
   return { img, dataUrl };
 }
-function LineMenu({ label, url, first = true, last = true, size: size2 = 40, onReword, onLink, onMove, onRemove, removeWord = "Remove" }) {
+function LineMenu({ label, url, first = true, last: last2 = true, size: size2 = 40, onReword, onLink, onMove, onRemove, removeWord = "Remove" }) {
   const toBox2 = reactExports.useRef(false);
   const item = (onSelect, opensBox = false) => () => {
     toBox2.current = opensBox;
@@ -62100,12 +63056,12 @@ function LineMenu({ label, url, first = true, last = true, size: size2 = 40, onR
             /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "h-3.5 w-3.5", "aria-hidden": "true" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: url ? `Change link · ${linkHost(url)}` : "Add a link" })
           ] }),
-          onMove && !(first && last) && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          onMove && !(first && last2) && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs(Item2, { className: "cal-menu-item", disabled: first, onSelect: item(() => onMove("up")), children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-3.5 w-3.5", "aria-hidden": "true" }),
               " Move up"
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(Item2, { className: "cal-menu-item", disabled: last, onSelect: item(() => onMove("down")), children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(Item2, { className: "cal-menu-item", disabled: last2, onSelect: item(() => onMove("down")), children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-3.5 w-3.5", "aria-hidden": "true" }),
               " Move down"
             ] })
@@ -64406,10 +65362,10 @@ function quarterlyWords(card, today, myWatch) {
   const mine = everyWatch ? WATCH_NAMES.find((w2) => w2.toLowerCase() === (myWatch ?? "").trim().toLowerCase()) : void 0;
   const next = nextTour(mine ? { ...tour, only: mine } : tour, today);
   const when2 = next && (next.date <= today ? `this tour, from ${dayWords(next.date)}` : `next on ${dayWords(next.date)}`);
-  const last = "on its last tour of the quarter";
+  const last2 = "on its last tour of the quarter";
   return {
     // A reference's is the watch holding it.
-    who: `${everyWatch ? "Every watch" : `${tour.only ?? (next == null ? void 0 : next.watch)} Watch`}, ${last}`,
+    who: `${everyWatch ? "Every watch" : `${tour.only ?? (next == null ? void 0 : next.watch)} Watch`}, ${last2}`,
     next: when2 && (everyWatch ? `${next.watch} Watch: ${when2}` : when2.charAt(0).toUpperCase() + when2.slice(1))
   };
 }
@@ -65532,12 +66488,12 @@ function CardLinkForm({ initialUrl = "", initialName = "", onSave, onRemove, onC
   const [name, setName] = reactExports.useState(initialName);
   const [problem, setProblem] = reactExports.useState(null);
   const submit = () => {
-    const tidy = tidyUrl(url);
-    if (!tidy) {
+    const tidy2 = tidyUrl(url);
+    if (!tidy2) {
       setProblem("That isn't a web address. Paste the full address, like https://…");
       return;
     }
-    onSave(tidy, name.replace(/\s+/g, " ").trim());
+    onSave(tidy2, name.replace(/\s+/g, " ").trim());
   };
   const keys = (e) => {
     if (e.key === "Enter") {
@@ -67741,7 +68697,7 @@ function ActivityDrawer({ type, watch, financial_year, quarter, open, onClose, c
   const needed = Math.max(type === "hfsv" ? HFSV_TARGET_Q : COMMUNITY_TARGET_Q, items.length);
   const period = `${watch} Watch, Q${quarter} ${fyLabel(financial_year)}`;
   const [editing, setEditing] = reactExports.useState(null);
-  const [last, setLast] = reactExports.useState(null);
+  const [last2, setLast] = reactExports.useState(null);
   const back = () => {
     setLast(editing && editing !== "new" ? editing.id : null);
     setEditing(null);
@@ -67771,7 +68727,7 @@ function ActivityDrawer({ type, watch, financial_year, quarter, open, onClose, c
     /* @__PURE__ */ jsxRuntimeExports.jsx(DialogBody, { className: "p-0", children: didntLoad(listQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: type === "hfsv" ? "The visits" : "The engagements", of: listQ, variant: "plain" }) : !data ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "divide-y divide-border/60", "aria-busy": "true", children: [...Array(6)].map((_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 px-5 py-3.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 w-4" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-4 flex-1" })
-    ] }, i)) }) : type === "hfsv" ? items.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: items.map((v) => /* @__PURE__ */ jsxRuntimeExports.jsx(Visit, { visit: v, canEdit: mayEdit }, v.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(NoVisits, { canEdit: mayEdit, period: { watch, financial_year, quarter } }) : items.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: items.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsx(Engagement, { item: e, canEdit: mayEdit, focus: e.id === last, onOpen: () => setEditing(e) }, e.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-5 py-10 text-center text-sm text-muted-foreground", children: "Nothing added for this quarter yet." }) }),
+    ] }, i)) }) : type === "hfsv" ? items.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: items.map((v) => /* @__PURE__ */ jsxRuntimeExports.jsx(Visit, { visit: v, canEdit: mayEdit }, v.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(NoVisits, { canEdit: mayEdit, period: { watch, financial_year, quarter } }) : items.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "divide-y divide-border/60", children: items.map((e) => /* @__PURE__ */ jsxRuntimeExports.jsx(Engagement, { item: e, canEdit: mayEdit, focus: e.id === last2, onOpen: () => setEditing(e) }, e.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-5 py-10 text-center text-sm text-muted-foreground", children: "Nothing added for this quarter yet." }) }),
     type === "community" && mayEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(DialogFooter, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { onClick: () => setEditing("new"), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, {}),
       "Add an engagement"
@@ -70360,19 +71316,19 @@ const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
 const INLINE = /\*\*(.+?)\*\*|\[([^\]\n]+)\]\(([^)\s]+)\)|((?:https?:\/\/|mailto:)[^\s<>()]+[^\s<>().,;:!?'"])/g;
 function parseInline(text2) {
   const out = [];
-  let last = 0;
+  let last2 = 0;
   for (const m of text2.matchAll(INLINE)) {
     const at2 = m.index ?? 0;
-    if (at2 > last) out.push({ kind: "text", text: text2.slice(last, at2) });
+    if (at2 > last2) out.push({ kind: "text", text: text2.slice(last2, at2) });
     if (m[1] !== void 0) out.push({ kind: "bold", text: m[1] });
     else if (m[2] !== void 0) {
       out.push(SAFE_HREF.test(m[3]) ? { kind: "link", text: m[2], href: m[3] } : { kind: "text", text: m[2] });
     } else if (m[4] !== void 0) {
       out.push({ kind: "link", text: m[4].replace(/^mailto:/i, ""), href: m[4] });
     }
-    last = at2 + m[0].length;
+    last2 = at2 + m[0].length;
   }
-  if (last < text2.length) out.push({ kind: "text", text: text2.slice(last) });
+  if (last2 < text2.length) out.push({ kind: "text", text: text2.slice(last2) });
   return out;
 }
 const STEP = /^\s*(?:\d+[.)]\s+|[-*]\s+\[[ xX]?\]\s*)(.*)$/;
@@ -72032,7 +72988,7 @@ function Decision({ d, act, busy }) {
   const [endorsed, setEndorsed] = reactExports.useState(false);
   const [problem, setProblem] = reactExports.useState("");
   const overLimit = ((_a3 = d.checks.find((c) => c.key === "balance")) == null ? void 0 : _a3.state) === "fail";
-  const skills = (_b3 = d.checks.find((c) => c.key === "skills_match")) == null ? void 0 : _b3.state;
+  const skills2 = (_b3 = d.checks.find((c) => c.key === "skills_match")) == null ? void 0 : _b3.state;
   const flagged = d.checks.filter((c) => c.state === "fail" && c.key !== "balance");
   const send = (decision) => {
     const note2 = comments.trim();
@@ -72093,8 +73049,8 @@ function Decision({ d, act, busy }) {
     problem && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "text-sm font-medium text-destructive", children: problem }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap justify-end gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", disabled: busy, onClick: () => send("declined"), children: "Decline" }),
-      r2.type === "h4h" && skills !== "ok" && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: rec === "referred" ? "default" : "outline", disabled: busy, onClick: () => send("referred"), children: "Refer" }),
-      (r2.type === "flexi" || skills !== "warn") && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: rec === "declined" ? "outline" : "default", disabled: busy, onClick: () => send("authorised"), children: "Authorise" })
+      r2.type === "h4h" && skills2 !== "ok" && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: rec === "referred" ? "default" : "outline", disabled: busy, onClick: () => send("referred"), children: "Refer" }),
+      (r2.type === "flexi" || skills2 !== "warn") && /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: rec === "declined" ? "outline" : "default", disabled: busy, onClick: () => send("authorised"), children: "Authorise" })
     ] })
   ] });
 }
@@ -73482,6 +74438,7 @@ const WORDS = {
   remove_crewing: "Taken off the crewing board",
   detach_crewing: "Detached to another station",
   copy_previous_crewing: "Copied the last shift's crewing",
+  change_crewing: "Changed the crewing board",
   remove_detachment: "Took someone off the detachment rota",
   // J4 and kit
   complete_j4_check: "Finished a J4 check",
@@ -73589,10 +74546,17 @@ function aboutWhat(log, nameOf2) {
       return [text(d.key_name), METHOD[String(d.method)] ?? text(d.method), text(d.path)].filter(Boolean).join(" ");
     case "shift_crewing": {
       const seat = text(d.appliance);
-      const station = text(d.to_station);
+      const to = text(d.to_station) ?? text(d.to);
+      const named2 = (ids2, what) => {
+        const people = Array.isArray(ids2) ? ids2.flatMap((id) => nameOf2(String(id)) ?? []) : [];
+        return people.length ? `${people.join(" and ")} ${what}` : null;
+      };
       parts.push(
         person ?? text(d.external_name),
-        station ? `to ${station}` : seat && (/^b\d/i.test(seat) ? seat.toUpperCase() : words(seat)),
+        Array.isArray(d.moves) && d.moves.length ? `${d.moves.length} people` : null,
+        to ? `to ${to}` : d.from ? `off ${d.from}` : seat && (/^b\d/i.test(seat) ? seat.toUpperCase() : words(seat)),
+        named2(d.on_canteen, "on canteen") ?? named2(d.off_canteen, "off canteen"),
+        named2(d.not_in, "not in") ?? named2(d.in_after_all, "in after all"),
         text(d.shift_type),
         day2 && ukDate(day2),
         text(d.watch) && `${d.watch} Watch`
@@ -73652,8 +74616,8 @@ function say(v, nameOf2) {
     if (/^\d{4}-\d\d-\d\d$/.test(v)) return ukDate(v);
     return STATUS[v] ?? nameOf2(v) ?? v;
   }
-  if (Array.isArray(v)) return v.map((x) => say(x, nameOf2)).join(", ");
-  if (v && typeof v === "object") return Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")} ${say(x, nameOf2)}`).join(", ");
+  if (Array.isArray(v)) return v.map((x) => say(x, nameOf2)).join(v.some((x) => x && typeof x === "object") ? "; " : ", ");
+  if (v && typeof v === "object") return Object.entries(v).map(([k, x]) => k === "who" ? say(x, nameOf2) : `${k.replace(/_/g, " ")} ${say(x, nameOf2)}`).join(", ");
   return String(v);
 }
 function dayHeading(iso2) {
@@ -73702,7 +74666,7 @@ function ActivityLog() {
   });
   const total = ((_a3 = logQ.data) == null ? void 0 : _a3.total) ?? 0;
   const logs = ((_b3 = logQ.data) == null ? void 0 : _b3.logs) ?? [];
-  const last = Math.min((page + 1) * PAGE_SIZE$2, total);
+  const last2 = Math.min((page + 1) * PAGE_SIZE$2, total);
   const days = [];
   for (const log of logs) {
     const heading = dayHeading(log.timestamp);
@@ -73806,13 +74770,13 @@ function ActivityLog() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tabular-nums", children: [
         (page * PAGE_SIZE$2 + 1).toLocaleString("en-GB"),
         " to ",
-        last.toLocaleString("en-GB"),
+        last2.toLocaleString("en-GB"),
         " of ",
         total.toLocaleString("en-GB")
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: page === 0 || logQ.isFetching, onClick: () => setPage((p) => p - 1), children: "Newer" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: last >= total || logQ.isFetching, onClick: () => setPage((p) => p + 1), children: "Older" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "outline", size: "sm", disabled: last2 >= total || logQ.isFetching, onClick: () => setPage((p) => p + 1), children: "Older" })
       ] })
     ] })
   ] });
@@ -77116,51 +78080,6 @@ function CrewCommanderHome() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(QuickAssignTasks, {})
   ] });
 }
-const isDriver = (c) => c.driver_lgv && !!c.driver_erd;
-function officerLevel(c) {
-  const r2 = `${c.system_role ?? ""} ${c.rank ?? ""}`.toLowerCase();
-  if (/\bwc\b|watch commander/.test(r2)) return 0;
-  if (/\bcc\b|crew commander/.test(r2)) return 1;
-  return 2;
-}
-function canTakeCharge(c) {
-  return c.oic || officerLevel(c) < 2;
-}
-function qualifiesFor(c, role) {
-  return role === "oic" ? canTakeCharge(c) : role === "driver" ? isDriver(c) : c.ba;
-}
-const ROLE_ORDER = { oic: 0, driver: 1, ba: 2, baeco: 3 };
-function seatCost(c, seat) {
-  if (seat.role === "oic") {
-    const lvl = officerLevel(c);
-    const pref = seat.appliance === "b10p1" ? lvl : lvl === 1 ? 0 : lvl === 0 ? 1 : 2;
-    return pref * 10 + (isDriver(c) ? 1 : 0);
-  }
-  let cost = 0;
-  if (canTakeCharge(c)) cost += 4;
-  if (officerLevel(c) < 2) cost += 4;
-  if (seat.role !== "driver" && isDriver(c)) cost += 2;
-  if (seat.role === "driver" && !c.ba) cost -= 1;
-  return cost;
-}
-function suggestCrew(seats, candidates) {
-  const order2 = [...seats].sort(
-    (a, b) => Number(b.required) - Number(a.required) || ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.appliance.localeCompare(b.appliance)
-  );
-  const used = /* @__PURE__ */ new Set();
-  const picks = [];
-  const unfilled = [];
-  for (const seat of order2) {
-    const best = candidates.filter((c) => !used.has(c.id) && qualifiesFor(c, seat.role)).sort((a, b) => seatCost(a, seat) - seatCost(b, seat) || a.name.localeCompare(b.name))[0];
-    if (best) {
-      used.add(best.id);
-      picks.push({ seat, member: best });
-    } else {
-      unfilled.push(seat);
-    }
-  }
-  return { picks, unfilled };
-}
 const SEAT = {
   oic: { needs: "Needs someone OIC qualified, or a WC or CC.", without: "Not OIC qualified" },
   driver: { needs: "Needs a Driver, who has passed ERD.", without: "Not a Driver (hasn't passed ERD)" },
@@ -77803,7 +78722,12 @@ function boardPeople(watch, dayNight, bookings) {
   };
 }
 const WATCHES$2 = ["Red", "White", "Green", "Blue", "Amber"];
+const SLOTS = new Map(
+  PUMPS$1.flatMap((pump) => SEATS[pump].map(({ role, n }, i) => [`slot-${pump}-${i}`, { pump, role, n }]))
+);
 const OffContext = reactExports.createContext(/* @__PURE__ */ new Map());
+const NOT_IN = "Not in";
+const InAfterAllContext = reactExports.createContext(null);
 const AWAY_NAME = { flexi: "Flexi", training: "Training", h4h: "H4H", toil: "TOIL" };
 const EditQualsContext = reactExports.createContext(null);
 const SHIFT_TYPES = [
@@ -77854,7 +78778,7 @@ function shortRank(m) {
 function memberMeetsSlotRole(member, role) {
   switch (role) {
     case "driver":
-      return isDriver$1(member);
+      return isDriver(member);
     // passed ERD
     case "oic":
       return canTakeCharge(member);
@@ -77868,12 +78792,6 @@ function memberMeetsSlotRole(member, role) {
     case "detached":
       return null;
   }
-}
-function seatWarning(member, role) {
-  if (role === "driver" && !isDriver$1(member)) return member.driver_lgv ? "Passed LGV but not ERD, so not a Driver yet" : "Not a Driver (hasn't passed ERD)";
-  if (role === "oic" && !canTakeCharge(member)) return "Not OIC qualified";
-  if ((role === "ba" || role === "baeco") && !member.ba) return "Not BA qualified";
-  return null;
 }
 function qualLabelForRole(role) {
   switch (role) {
@@ -77890,15 +78808,15 @@ function qualLabelForRole(role) {
   }
 }
 function SkillBadges({ member, size: size2 = "normal" }) {
-  const skills = [
+  const skills2 = [
     member.ba && { label: "BA", cls: "bg-muted text-muted-foreground" },
     member.prps && { label: "PRPS", cls: "bg-muted text-muted-foreground" },
-    isDriver$1(member) && { label: "Driver", cls: "bg-brand-soft text-brand-strong" },
+    isDriver(member) && { label: "Driver", cls: "bg-brand-soft text-brand-strong" },
     member.hooklift_operator && { label: "Hooklift", cls: "bg-amber-500/10 text-foreground" }
   ].filter(Boolean);
-  if (!skills.length) return null;
+  if (!skills2.length) return null;
   const textCls = size2 === "small" ? "text-[10px]" : "text-[11px]";
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex min-w-0 flex-wrap gap-1", children: skills.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${textCls} rounded-full px-1.5 py-px font-medium leading-tight ${s.cls}`, children: s.label }, s.label)) });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex min-w-0 flex-wrap gap-1", children: skills2.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${textCls} rounded-full px-1.5 py-px font-medium leading-tight ${s.cls}`, children: s.label }, s.label)) });
 }
 const ADJ_BADGE = {
   flexi: { label: "Flexi", cls: "text-warning" },
@@ -77909,13 +78827,16 @@ const ADJ_BADGE = {
 function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isOverlay, tag }) {
   var _a3;
   const off = reactExports.useContext(OffContext).get(member.id);
-  const onCanteen = !!((_a3 = reactExports.useContext(CanteenContext)) == null ? void 0 : _a3.byUser.has(member.id));
+  const onCanteen2 = !!((_a3 = reactExports.useContext(CanteenContext)) == null ? void 0 : _a3.byUser.has(member.id));
   const isAssigned = !!assignedEntry;
   const free = !isAssigned && !isAbsent && !adjustment;
   const where = assignedEntry ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: PLACE_TAG, children: assignedEntry.appliance === "detached" ? "Detached" : assignedEntry.appliance.toUpperCase() }),
     off && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-medium text-destructive", children: off })
-  ] }) : adjustment ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`, children: ADJ_BADGE[adjustment].label }) : isAbsent ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-medium text-destructive", children: off ?? "Absent" }) : null;
+  ] }) : adjustment ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `text-[11px] font-medium ${ADJ_BADGE[adjustment].cls}`, children: ADJ_BADGE[adjustment].label }) : isAbsent ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[11px] font-medium text-destructive", children: [
+    off ?? "Absent",
+    /* @__PURE__ */ jsxRuntimeExports.jsx(InAfterAll, { id: member.id, name: member.name })
+  ] }) : null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "div",
     {
@@ -77938,7 +78859,7 @@ function TileCard({ member, assignedEntry, isAbsent, adjustment, isDragging, isO
           tag && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `mt-1 block truncate text-[11px] font-medium leading-tight ${tag.cls}`, children: tag.label })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1 empty:hidden", children: [
-          onCanteen && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-5 w-5 place-items-center rounded-sm bg-amber-500/10 text-warning", title: "On canteen", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-3 w-3" }) }),
+          onCanteen2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grid h-5 w-5 place-items-center rounded-sm bg-amber-500/10 text-warning", title: "On canteen", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChefHat, { className: "h-3 w-3" }) }),
           free && !isOverlay ? /* @__PURE__ */ jsxRuntimeExports.jsx(GripVertical, { className: "h-3.5 w-3.5 text-muted-foreground/40 print:hidden", "aria-hidden": true }) : null
         ] })
       ]
@@ -77983,6 +78904,14 @@ function coverMember(id, name, watchUnit) {
     hooklift_operator: false
   };
 }
+function useDragRow(row) {
+  const { setNodeRef: setRow, setActivatorNodeRef: setHandle, ...drag } = useDraggable(row);
+  const setNodeRef = reactExports.useCallback((el) => {
+    setRow(el);
+    setHandle(el);
+  }, [setRow, setHandle]);
+  return { ...drag, setNodeRef };
+}
 const allMembers = (results) => results.flatMap((r2) => {
   var _a3;
   return ((_a3 = r2.data) == null ? void 0 : _a3.members) ?? [];
@@ -77998,7 +78927,7 @@ function DraggableTile({
   tag
 }) {
   const disabled = !!assignedEntry || isAbsent || !!adjustment || !!isPending;
-  const { attributes, listeners: listeners2, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners: listeners2, setNodeRef, isDragging } = useDragRow({
     id: `tile-${member.id}`,
     data: { member },
     disabled
@@ -78039,7 +78968,7 @@ function ExternalRosterTile({
   onDismiss
 }) {
   const usable = canEdit && !placedOn;
-  const { attributes, listeners: listeners2, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners: listeners2, setNodeRef, isDragging } = useDragRow({
     id: `external-${pending.tempId}`,
     data: { external: pending },
     disabled: !usable
@@ -78098,7 +79027,7 @@ function CoverNameTile({
   onTap
 }) {
   const usable = canEdit && !placed;
-  const { attributes, listeners: listeners2, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners: listeners2, setNodeRef, isDragging } = useDragRow({
     id: `external-cover-${name}`,
     data: { external: { tempId: coverTapId(name), name, isCoS: true } },
     disabled: !usable
@@ -78187,6 +79116,24 @@ const REMOVE_BTN = (
   // To a finger it's 44px tall without making the row any taller.
   "h-7 w-7 pointer-coarse:-my-2 pointer-coarse:h-11 pointer-coarse:w-10 rounded-md flex items-center justify-center shrink-0 text-muted-foreground/70 hover:text-destructive hover:bg-red-500/10 transition-colors print:hidden"
 );
+function InAfterAll({ id, name }) {
+  const marked = reactExports.useContext(OffContext).get(id) === NOT_IN;
+  const putBack = reactExports.useContext(InAfterAllContext);
+  return marked && putBack && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    " ",
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        type: "button",
+        onPointerDown: (e) => e.stopPropagation(),
+        onClick: () => putBack(id),
+        "aria-label": `${name} is in after all`,
+        className: "tap whitespace-nowrap rounded underline underline-offset-2 hover:bg-red-500/10 print:hidden",
+        children: "In after all"
+      }
+    )
+  ] });
+}
 function NotIn({ children }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-2.5 w-2.5 shrink-0" }),
@@ -78206,7 +79153,7 @@ function DraggableFilledSlot({
   const offWhy = reactExports.useContext(OffContext);
   const off = canEdit && entry.user_id ? offWhy.get(entry.user_id) : void 0;
   const editQuals = reactExports.useContext(EditQualsContext);
-  const { attributes, listeners: listeners2, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners: listeners2, setNodeRef, transform, isDragging } = useDragRow({
     id: `placed-${entry.id}`,
     data: { entry },
     disabled: !canEdit
@@ -78247,7 +79194,8 @@ function DraggableFilledSlot({
           entry.is_change_of_shift && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-medium text-warning", children: "External / CoS" }),
           off && /* @__PURE__ */ jsxRuntimeExports.jsxs(NotIn, { children: [
             off,
-            ", needs replacing"
+            ", needs replacing",
+            /* @__PURE__ */ jsxRuntimeExports.jsx(InAfterAll, { id: entry.user_id, name })
           ] }),
           doubled && canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(NotIn, { children: "This seat's taken, so move one of them" }),
           qualWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 flex items-start gap-1 text-[11px] font-medium leading-tight text-destructive", children: [
@@ -78430,7 +79378,7 @@ function ApplianceSlotsCard({
             me,
             onQuickAssign: () => {
               const m = planBySlot.get(slotId);
-              if (m) onSlotAssign(slotId, m.id, void 0, slot.role);
+              if (m) onSlotAssign(slotId, { user_id: m.id });
             }
           },
           slotId
@@ -78442,7 +79390,7 @@ function ApplianceSlotsCard({
           SlotRow,
           {
             slotId: `spare-${e.id}`,
-            slot: { role: "ba", label: `Also ${((_a3 = slots.find((s) => s.role === e.crew_role)) == null ? void 0 : _a3.label.replace(/\d| \(Optional\)/g, "")) ?? "crew"}`, short: "", required: false },
+            slot: { role: "ba", n: 0, label: `Also ${((_a3 = slots.find((s) => s.role === e.crew_role)) == null ? void 0 : _a3.label.replace(/\d| \(Optional\)/g, "")) ?? "crew"}`, short: "", required: false },
             entry: e,
             doubled: true,
             isActive: false,
@@ -78496,14 +79444,15 @@ function DetachedCard({ entries, canEdit, isDragActive, onAdd, onRemove, me }) {
             ] }),
             canEdit && e.user_id && off.has(e.user_id) && /* @__PURE__ */ jsxRuntimeExports.jsxs(NotIn, { children: [
               off.get(e.user_id),
-              ", needs replacing"
+              ", needs replacing",
+              /* @__PURE__ */ jsxRuntimeExports.jsx(InAfterAll, { id: e.user_id, name })
             ] })
           ] }),
           e.is_change_of_shift && /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: "outline", className: "text-[9px] py-0 px-1 border-amber-500/30 text-warning shrink-0", children: "CoS" }),
           canEdit && /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
-              onClick: () => onRemove(e.id),
+              onClick: () => onRemove(e),
               className: REMOVE_BTN,
               title: "Remove",
               "aria-label": `Take ${name} off the detached list`,
@@ -78757,7 +79706,7 @@ function RosterPanel({
   ] });
 }
 function CrewingBoard({ onOpenCanteenRota } = {}) {
-  var _a3, _b3, _c2, _d2, _e2;
+  var _a3, _b3, _c2, _d2, _e2, _f2;
   const { user: user2 } = useAuth();
   const { toast: toast2 } = useToast();
   const qc = useQueryClient();
@@ -78778,7 +79727,6 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   const [activeSlotId, setActiveSlotId] = reactExports.useState(null);
   const [showExtDialog, setShowExtDialog] = reactExports.useState(false);
   const [autoOpen, setAutoOpen] = reactExports.useState(false);
-  const [autoBusy, setAutoBusy] = reactExports.useState(false);
   const [pendingAssignIds, setPendingAssignIds] = reactExports.useState(/* @__PURE__ */ new Set());
   const [tapSelectedId, setTapSelectedId] = reactExports.useState(null);
   const [pendingDetach, setPendingDetach] = reactExports.useState(null);
@@ -78797,16 +79745,6 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   const [draggingMember, setDraggingMember] = reactExports.useState(null);
   const [draggingEntry, setDraggingEntry] = reactExports.useState(null);
   const [draggingExternal, setDraggingExternal] = reactExports.useState(null);
-  const slotMetaRef = reactExports.useRef(/* @__PURE__ */ new Map());
-  reactExports.useMemo(() => {
-    const map = /* @__PURE__ */ new Map();
-    PUMPS$1.forEach((appl) => {
-      SEATS[appl].forEach((slot, idx) => {
-        map.set(`slot-${appl}-${idx}`, { appliance: appl, role: slot.role });
-      });
-    });
-    slotMetaRef.current = map;
-  }, []);
   const crewingKey = ["crewing", watch, shiftDate, shiftType];
   const crewingQ = useQuery({
     queryKey: crewingKey,
@@ -78841,11 +79779,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   const crewLoading = [rosterQ, ...offs].some((q) => q.isLoading && !didntLoad(q));
   const crewProblem = didntLoad(rosterQ) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: `${watch} Watch`, of: rosterQ }) : didntLoad(...offs) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "Who's off", so: "so someone here may not be free", of: offs }) : null;
   const myShifts = useMyShifts(!canEdit);
-  const refreshBoard = () => {
-    qc.invalidateQueries({ queryKey: crewingKey });
-    qc.invalidateQueries({ queryKey: ["wc-shift-crewing"] });
-    qc.invalidateQueries({ queryKey: [CREW_SHEET_KEY] });
-  };
+  const refreshBoard = () => refreshCrew(qc);
   const addMut = useMutation({
     mutationFn: (req) => backendClient.crewing.add(req),
     onMutate: (req) => {
@@ -78885,24 +79819,20 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     onSuccess: () => refreshBoard(),
     onError: (e) => toast2({ title: "They're still on the board", description: e.message, variant: "destructive" })
   });
-  const moveMut = useMutation({
-    mutationFn: async ({ removeId, addReq }) => {
-      await backendClient.crewing.remove(removeId);
-      return backendClient.crewing.add(addReq);
-    },
+  const changeMut = useMutation({
+    networkMode: "always",
+    // with no signal it says so now, and doesn't go in later
+    mutationFn: (change) => backendClient.crewing.change({ watch, shift_date: shiftDate, shift_type: shiftType, ...change }),
     onSuccess: () => refreshBoard(),
-    // It comes off one seat, then goes on the other, so it may have stopped half-way.
-    onError: () => {
+    onError: (e) => {
       refreshBoard();
-      toast2({ title: "The move didn't finish", description: "Check the board. They may need putting back on.", variant: "destructive" });
+      toast2({ title: "It wasn't saved", description: e.message, variant: "destructive" });
     }
   });
   const detachMut = useMutation({
     mutationFn: (who) => backendClient.crewing.detach({ watch, shift_date: shiftDate, shift_type: shiftType, ...who }),
     onSuccess: ({ entry, was }) => {
       refreshBoard();
-      qc.invalidateQueries({ queryKey: ["detachments-rota"] });
-      qc.invalidateQueries({ queryKey: ["detachments-history"] });
       setPendingDetach(null);
       const freed = was && was !== "detached" ? `Their seat on ${was.toUpperCase()} is empty now.` : "";
       toast2({
@@ -78913,17 +79843,20 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     onError: (e) => toast2({ title: "They weren't detached", description: e.message, variant: "destructive" })
   });
   const copyMut = useMutation({
-    mutationFn: () => backendClient.crewing.copyPrevious({ watch, shift_date: shiftDate, shift_type: shiftType }),
+    mutationFn: (if_empty) => backendClient.crewing.copyPrevious({ watch, shift_date: shiftDate, shift_type: shiftType, if_empty }),
     onSuccess: (data) => {
       refreshBoard();
-      if (!data.entries.length) {
-        toast2({ variant: "info", title: "Nothing to copy", description: `There's no earlier ${shiftType} with a crew on it.` });
+      const n = data.entries.filter((e) => e.appliance !== "detached").length;
+      if (n === 0) {
+        toast2({ variant: "info", title: "Nobody to copy", description: `Nobody who's in was on an earlier ${shiftType}.` });
       } else {
-        const n = data.entries.filter((e) => e.appliance !== "detached").length;
         toast2({ title: "Crew copied", description: `${n} from the last ${shiftType}. Check who's left to place.` });
       }
     },
-    onError: (e) => toast2({ title: "It didn't copy", description: e.message, variant: "destructive" })
+    onError: (e) => {
+      refreshBoard();
+      toast2({ title: "It didn't copy", description: e.message, variant: "destructive" });
+    }
   });
   const entries = ((_b3 = crewingQ.data) == null ? void 0 : _b3.entries) ?? [];
   const roster = ((_c2 = rosterQ.data) == null ? void 0 : _c2.members) ?? [];
@@ -78977,14 +79910,15 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     });
   }, [canEdit, me, boardIn, entries, myShifts.data, shiftDate, shiftType, watch, user2 == null ? void 0 : user2.watch_unit]);
   const sickIds = (_d2 = sickOnQ.data) == null ? void 0 : _d2.ids;
-  const absentIds = reactExports.useMemo(() => {
-    var _a4;
-    const ids2 = new Set(sickIds ?? []);
-    (((_a4 = absenceQ.data) == null ? void 0 : _a4.absences) ?? []).forEach((a) => {
-      if (a.status === "approved") ids2.add(a.firefighter_id ?? a.user_id ?? "");
-    });
-    return ids2;
-  }, [absenceQ.data, sickIds]);
+  const notInIds = (_e2 = crewingQ.data) == null ? void 0 : _e2.not_in;
+  const bookedOff = reactExports.useMemo(
+    () => {
+      var _a4;
+      return new Set((((_a4 = absenceQ.data) == null ? void 0 : _a4.absences) ?? []).flatMap((a) => a.status === "approved" ? [a.firefighter_id ?? a.user_id ?? ""] : []));
+    },
+    [absenceQ.data]
+  );
+  const absentIds = reactExports.useMemo(() => /* @__PURE__ */ new Set([...sickIds ?? [], ...bookedOff, ...notInIds ?? []]), [bookedOff, sickIds, notInIds]);
   const currentShiftDN = shiftType.includes("Night") ? "Night" : "Day";
   const { away: adjustmentByUserId, covers: h4hCovers, inbound: inboundCovers, takenOff } = reactExports.useMemo(
     () => {
@@ -78995,9 +79929,13 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   );
   const offWhy = reactExports.useMemo(() => {
     const why = new Map([...adjustmentByUserId].map(([id, type]) => [id, AWAY_NAME[type]]));
-    for (const id of absentIds) why.set(id, (sickIds == null ? void 0 : sickIds.has(id)) ? "Off sick" : "On leave");
+    for (const id of absentIds) {
+      if (sickIds == null ? void 0 : sickIds.has(id)) why.set(id, "Off sick");
+      else if (bookedOff.has(id)) why.set(id, "On leave");
+      else if (!why.has(id)) why.set(id, NOT_IN);
+    }
     return why;
-  }, [adjustmentByUserId, absentIds, sickIds]);
+  }, [adjustmentByUserId, absentIds, sickIds, bookedOff]);
   const rosterIds = reactExports.useMemo(() => new Set(roster.map((m) => m.id)), [roster]);
   const needOtherRosters = canEdit && (pendingExternal.some((p) => p.userId) || h4hCovers.some((c) => c.userId) || inboundCovers.length > 0 || takenOff.length > 0);
   const otherMembers = useQueries({
@@ -79012,22 +79950,21 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   const extras = reactExports.useMemo(() => {
     const real = new Map(otherMembers.map((m) => [m.id, m]));
     const out = /* @__PURE__ */ new Map();
-    const add2 = (id, name, from, isCoS, watchUnit) => {
+    const add2 = (id, name, from, watchUnit) => {
       if (rosterIds.has(id) || out.has(id)) return;
-      out.set(id, { member: real.get(id) ?? coverMember(id, name, watchUnit), from, isCoS });
+      out.set(id, { member: real.get(id) ?? coverMember(id, name, watchUnit), from });
     };
     for (const p of pendingExternal) {
-      if (p.userId) add2(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.isCoS, p.fromWatch);
+      if (p.userId) add2(p.userId, p.name, p.fromWatch ? `${p.fromWatch} Watch` : "Another watch", p.fromWatch);
     }
-    for (const c of h4hCovers) if (c.userId) add2(c.userId, c.name, `${c.kind} cover`, false);
-    for (const c of inboundCovers) add2(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, false, c.watchUnit);
-    for (const t of takenOff) add2(t.userId, t.name, t.was, false, t.watchUnit);
+    for (const c of h4hCovers) if (c.userId) add2(c.userId, c.name, `${c.kind} cover`);
+    for (const c of inboundCovers) add2(c.userId, c.name, `${INBOUND_LABEL[c.type]}, ${c.watchUnit}`, c.watchUnit);
+    for (const t of takenOff) add2(t.userId, t.name, t.was, t.watchUnit);
     return out;
   }, [otherMembers, rosterIds, pendingExternal, h4hCovers, inboundCovers, takenOff]);
   const boardMembers = reactExports.useMemo(() => [...roster, ...[...extras.values()].map((x) => x.member)], [roster, extras]);
   const memberById = reactExports.useMemo(() => new Map(boardMembers.map((m) => [m.id, m])), [boardMembers]);
   const extraNotes = reactExports.useMemo(() => new Map([...extras].map(([id, x]) => [id, x.from])), [extras]);
-  const cosIds = reactExports.useMemo(() => new Set([...extras].filter(([, x]) => x.isCoS).map(([id]) => id)), [extras]);
   const unavailable = reactExports.useMemo(() => {
     const map = /* @__PURE__ */ new Map();
     for (const m of boardMembers) {
@@ -79077,32 +80014,16 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     });
     return { plan: p, planBySlot: bySlot };
   }, [known, boardMembers, memberById, unavailable, slotEntryMap]);
-  const applyAutoCrew = async () => {
-    setAutoBusy(true);
-    let ok = 0;
-    for (const { seat, member } of plan.picks) {
-      try {
-        await backendClient.crewing.add({
-          watch,
-          shift_date: shiftDate,
-          shift_type: shiftType,
-          appliance: seat.appliance,
-          crew_role: seat.role,
-          user_id: member.id,
-          is_change_of_shift: cosIds.has(member.id)
-        });
-        ok++;
-      } catch {
+  const applyAutoCrew = () => changeMut.mutate(
+    { seats: plan.picks.map(({ seat, member }) => ({ ...SLOTS.get(seat.key), now: { id: member.id } })) },
+    {
+      onSuccess: () => {
+        setAutoOpen(false);
+        const n = plan.picks.length;
+        toast2({ title: `Crewed ${n} seat${n === 1 ? "" : "s"}`, description: "Swap anyone by dragging them, or take them off with the X." });
       }
     }
-    refreshBoard();
-    setAutoBusy(false);
-    setAutoOpen(false);
-    toast2({
-      title: `Crewed ${ok} seat${ok === 1 ? "" : "s"}`,
-      description: ok < plan.picks.length ? `${plan.picks.length - ok} couldn't be added, so check the board.` : "Swap anyone by dragging them, or take them off with the X."
-    });
-  };
+  );
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
@@ -79120,7 +80041,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     setActiveSlotId(null);
   };
   const handleDragEnd = (event) => {
-    var _a4, _b4, _c3, _d3, _e3, _f2, _g2;
+    var _a4, _b4, _c3, _d3, _e3, _f3, _g2, _h2;
     setDraggingMember(null);
     setDraggingEntry(null);
     setDraggingExternal(null);
@@ -79138,50 +80059,31 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     const slotId = (_d3 = over.data.current) == null ? void 0 : _d3.slotId;
     if (!slotId) return;
     if (slotEntryMap.get(slotId)) return;
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
+    const seat = SLOTS.get(slotId);
+    if (!seat) return;
     const ext = (_e3 = active.data.current) == null ? void 0 : _e3.external;
     if (ext) {
       placeExternal(slotId, ext);
       return;
     }
-    const member = (_f2 = active.data.current) == null ? void 0 : _f2.member;
+    const member = (_f3 = active.data.current) == null ? void 0 : _f3.member;
     if (member) {
-      if (allAssignedIds.has(member.id)) return;
-      warnIfUnqualified(member.id, meta.role);
-      addMut.mutate({
-        watch,
-        shift_date: shiftDate,
-        shift_type: shiftType,
-        appliance: meta.appliance,
-        crew_role: meta.role,
-        user_id: member.id,
-        is_change_of_shift: false
-      });
+      if (!allAssignedIds.has(member.id)) handleSlotAssign(slotId, { user_id: member.id });
       return;
     }
     const entry = (_g2 = active.data.current) == null ? void 0 : _g2.entry;
     if (entry) {
-      moveMut.mutate({
-        removeId: entry.id,
-        addReq: {
-          watch,
-          shift_date: shiftDate,
-          shift_type: shiftType,
-          appliance: meta.appliance,
-          crew_role: meta.role,
-          user_id: entry.user_id ?? void 0,
-          external_name: entry.external_name ?? void 0,
-          is_change_of_shift: entry.is_change_of_shift
-        }
-      });
+      const who = entry.user_id ? { id: entry.user_id } : { name: entry.external_name };
+      const from = (_h2 = [...SLOTS].find(([id]) => {
+        var _a5;
+        return ((_a5 = slotEntryMap.get(id)) == null ? void 0 : _a5.id) === entry.id;
+      })) == null ? void 0 : _h2[1];
+      changeMut.mutate({ seats: [{ ...seat, now: who }, ...from ? [{ ...from, was: who }] : []] });
     }
   };
   const handleSlotActivate = (slotId) => {
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
     if (tapSelectedId == null ? void 0 : tapSelectedId.startsWith("cover:")) {
-      handleSlotAssign(slotId, void 0, tapSelectedId.slice("cover:".length), meta.role);
+      handleSlotAssign(slotId, { external_name: tapSelectedId.slice("cover:".length) });
       setTapSelectedId(null);
       return;
     }
@@ -79193,29 +80095,24 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     }
     if (tapSelectedId) {
       const member = memberById.get(tapSelectedId);
-      if (!member) {
-        setTapSelectedId(null);
-        return;
-      }
-      handleSlotAssign(slotId, member.id, void 0, meta.role);
+      if (member) handleSlotAssign(slotId, { user_id: member.id });
       setTapSelectedId(null);
       return;
     }
     setActiveSlotId(slotId);
   };
-  const handleSlotAssign = (slotId, userId, extName, role) => {
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
-    if (userId) warnIfUnqualified(userId, role);
+  const handleSlotAssign = (slotId, who) => {
+    const seat = SLOTS.get(slotId);
+    if (!seat) return;
+    if (who.user_id) warnIfUnqualified(who.user_id, seat.role);
     addMut.mutate({
       watch,
       shift_date: shiftDate,
       shift_type: shiftType,
-      appliance: meta.appliance,
-      crew_role: role,
-      user_id: userId,
-      external_name: extName,
-      is_change_of_shift: !!extName || !!userId && cosIds.has(userId)
+      appliance: seat.pump,
+      crew_role: seat.role,
+      seat: seat.n,
+      ...who
     });
   };
   const warnIfUnqualified = (userId, role) => {
@@ -79232,24 +80129,15 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
     }
   };
   const placeExternal = (slotId, ext) => {
-    const meta = slotMetaRef.current.get(slotId);
-    if (!meta) return;
-    if (ext.userId) {
-      if (allAssignedIds.has(ext.userId)) return;
-      warnIfUnqualified(ext.userId, meta.role);
-    }
-    addMut.mutate({
-      watch,
-      shift_date: shiftDate,
-      shift_type: shiftType,
-      appliance: meta.appliance,
-      crew_role: meta.role,
-      user_id: ext.userId,
-      external_name: ext.userId ? void 0 : ext.name,
-      // A typed-in name is a one-off: not carried to the next shift.
-      is_change_of_shift: ext.isCoS || !ext.userId
-    });
+    if (ext.userId && allAssignedIds.has(ext.userId)) return;
+    handleSlotAssign(slotId, ext.userId ? { user_id: ext.userId } : { external_name: ext.name });
   };
+  const undetach = (e) => removeMut.mutate(e.id, {
+    onSuccess: () => toast2({
+      title: `${e.user_name ?? e.external_name ?? "Somebody"} isn't detached now`,
+      description: e.user_id && "That day's off the detachment rota too."
+    })
+  });
   const handleExternalAdd = (userId, name, isCoS, fromWatch) => {
     setShowExtDialog(false);
     const already = userId && pendingExternal.find((p) => p.userId === userId);
@@ -79302,7 +80190,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
   }, [pendingExternal, assignedByUserId, entries, pendingAssignIds]);
   const dragMember = draggingMember ?? ((draggingExternal == null ? void 0 : draggingExternal.userId) ? memberById.get(draggingExternal.userId) ?? null : null);
   const isDragActive = !!draggingMember || !!draggingEntry || !!draggingExternal;
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(OffContext.Provider, { value: offWhy, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, collisionDetection: dropUnderPointer, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(OffContext.Provider, { value: offWhy, children: /* @__PURE__ */ jsxRuntimeExports.jsx(InAfterAllContext.Provider, { value: canEdit ? (id) => changeMut.mutate({ not_in: [{ id, now: false }] }) : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditQualsContext.Provider, { value: canEdit ? setQualsFor : null, children: /* @__PURE__ */ jsxRuntimeExports.jsx(CanteenContext.Provider, { value: { byUser: canteen.byUser, toggle: canteen.toggle, canEdit }, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(DndContext, { sensors, collisionDetection: dropUnderPointer, onDragStart: handleDragStart, onDragEnd: handleDragEnd, children: [
     canEdit && tapSelectedMember && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sticky top-[calc(var(--topbar)+0.5rem)] z-20 mx-auto mb-3 max-w-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 rounded-full bg-brand text-brand-foreground shadow-lg px-4 py-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold shrink-0", children: initialsOf$1(tapSelectedMember.name) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
@@ -79355,7 +80243,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
           ready: boardIn,
           onCopy: async () => {
             const n = b10p1.length + b10p2.length;
-            if (n === 0 || await confirm({ title: "Replace this board?", body: `This takes the ${n === 1 ? "1 person" : `${n} people`} off the pumps and puts in the watch's own crew from the last ${shiftType} shift. Anyone who was covering isn't copied.`, yes: "Replace it" })) copyMut.mutate();
+            if (n === 0 || await confirm({ title: "Replace this board?", body: `This takes the ${n === 1 ? "1 person" : `${n} people`} off the pumps and puts in the watch's own crew from the last ${shiftType} shift. Anyone who was covering then, or is off this time, isn't copied.`, yes: "Replace it" })) copyMut.mutate(n === 0);
           },
           copyPending: copyMut.isPending,
           onAutoCrew: () => setAutoOpen(true),
@@ -79504,7 +80392,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
                   setPendingDetach({});
                   setActiveSlotId(null);
                 },
-                onRemove: (id) => removeMut.mutate(id),
+                onRemove: undetach,
                 me
               }
             )
@@ -79561,8 +80449,8 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
           unavailable,
           suggestedId: (_b4 = planBySlot.get(activeSlotId)) == null ? void 0 : _b4.id,
           busy: addMut.isPending,
-          onPick: (uid) => handleSlotAssign(activeSlotId, uid, void 0, slot.role),
-          onExternal: (name) => handleSlotAssign(activeSlotId, void 0, name, slot.role),
+          onPick: (id) => handleSlotAssign(activeSlotId, { user_id: id }),
+          onExternal: (name) => handleSlotAssign(activeSlotId, { external_name: name }),
           onClose: () => setActiveSlotId(null)
         }
       );
@@ -79572,7 +80460,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       {
         open: autoOpen,
         plan,
-        busy: autoBusy,
+        busy: changeMut.isPending,
         onApply: applyAutoCrew,
         onClose: () => setAutoOpen(false)
       }
@@ -79590,7 +80478,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       DetachDialog,
       {
         open: !!pendingDetach,
-        who: ((_e2 = pendingDetach == null ? void 0 : pendingDetach.member) == null ? void 0 : _e2.name) ?? ((pendingDetach == null ? void 0 : pendingDetach.entry) && (pendingDetach.entry.user_name ?? pendingDetach.entry.external_name ?? "Unknown")),
+        who: ((_f2 = pendingDetach == null ? void 0 : pendingDetach.member) == null ? void 0 : _f2.name) ?? ((pendingDetach == null ? void 0 : pendingDetach.entry) && (pendingDetach.entry.user_name ?? pendingDetach.entry.external_name ?? "Unknown")),
         seat: (pendingDetach == null ? void 0 : pendingDetach.entry) && pendingDetach.entry.appliance.toUpperCase(),
         people: detachable,
         shiftDate,
@@ -79600,7 +80488,7 @@ function CrewingBoard({ onOpenCanteenRota } = {}) {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(QuickQualsDialog, { target: qualsFor, onClose: () => setQualsFor(null) })
-  ] }) }) }) });
+  ] }) }) }) }) });
 }
 const PAGE_SIZE$1 = 20;
 function HandoverNotes({ canWrite, onWrite }) {
@@ -79852,8 +80740,8 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
     const out = [];
     for (const d of ((_a4 = canteenHistQuery.data) == null ? void 0 : _a4.duties) ?? []) {
       const key2 = `${d.shift_date}|${d.shift_type}`;
-      const last = out[out.length - 1];
-      if (last && last.key === key2) last.names.push(d.user_name ?? "Unknown");
+      const last2 = out[out.length - 1];
+      if (last2 && last2.key === key2) last2.names.push(d.user_name ?? "Unknown");
       else out.push({ key: key2, date: d.shift_date, type: d.shift_type, names: [d.user_name ?? "Unknown"] });
     }
     return out;
@@ -79869,8 +80757,8 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
     subTab === "rota" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-muted-foreground", children: "Whoever has waited longest is at the top. Firefighters only: Watch and Crew Commanders arrange their own." }),
       didntLoad(rotaQuery) ? /* @__PURE__ */ jsxRuntimeExports.jsx(DidntLoad, { what: "The detachment rota", of: rotaQuery, variant: "card" }) : rotaQuery.isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(Skeleton, { className: "h-96 w-full rounded-2xl" }) : members.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { icon: Users, title: `Nobody on ${watch} Watch yet` }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: ROTA_LIST, children: members.map((m, idx) => {
-        const last = m.last_detachment_date;
-        const booked = !!last && differenceInCalendarDays(parseISO(last), /* @__PURE__ */ new Date()) > 0;
+        const last2 = m.last_detachment_date;
+        const booked = !!last2 && differenceInCalendarDays(parseISO(last2), /* @__PURE__ */ new Date()) > 0;
         return /* @__PURE__ */ jsxRuntimeExports.jsx(
           RotaRow,
           {
@@ -79878,8 +80766,8 @@ function DetachmentsTabPanel({ watch, initialSub = "rota" }) {
             name: m.firefighter_name,
             next: "Next in line",
             detail: m.last_to_station && `${booked ? "Booked" : "Last"}: ${[m.last_to_station, m.last_reason].filter(Boolean).join(", ")}`,
-            when: last ? format(parseISO(last), "d MMM yyyy") : void 0,
-            ago: last ? `${daysAgoLabel(last)}${m.total_detachments > 1 ? `, ${m.total_detachments} in all` : ""}` : "Never detached"
+            when: last2 ? format(parseISO(last2), "d MMM yyyy") : void 0,
+            ago: last2 ? `${daysAgoLabel(last2)}${m.total_detachments > 1 ? `, ${m.total_detachments} in all` : ""}` : "Never detached"
           },
           m.firefighter_id
         );
@@ -80603,13 +81491,13 @@ const CITE = /\[(\d{1,2})\]/g;
 function replyInline(text2) {
   const out = [];
   const clean2 = text2.replace(/`([^`]+)`/g, "$1");
-  let last = 0;
+  let last2 = 0;
   for (const m of clean2.matchAll(CITE)) {
-    if (m.index > last) out.push(...parseInline(clean2.slice(last, m.index)));
+    if (m.index > last2) out.push(...parseInline(clean2.slice(last2, m.index)));
     out.push({ kind: "cite", n: Number(m[1]) });
-    last = m.index + m[0].length;
+    last2 = m.index + m[0].length;
   }
-  if (last < clean2.length) out.push(...parseInline(clean2.slice(last)));
+  if (last2 < clean2.length) out.push(...parseInline(clean2.slice(last2)));
   return out.map((x) => x.kind === "text" ? { ...x, text: x.text.replace(/\*\*/g, "") } : x).filter((x) => x.kind !== "text" || x.text !== "");
 }
 const cells = (line2) => line2.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
@@ -82251,8 +83139,8 @@ function SignUp() {
     try {
       const { token } = await backendClient.localauth.signUp({ email, password, name: name.trim() });
       localStorage.setItem("auth_token", token);
-      const isIn = await backendClient.user.get("me").then(() => true, () => false);
-      if (isIn) {
+      const isIn2 = await backendClient.user.get("me").then(() => true, () => false);
+      if (isIn2) {
         window.location.href = "/";
         return;
       }

@@ -16,6 +16,8 @@ export interface CrewingEntry {
   user_rank?: string;
   external_name?: string;
   crew_role: CrewRole;
+  /** Which seat of that role: 2 for BA2, 1 for the rest. None for somebody detached, or second in a seat for one. */
+  seat?: number;
   is_change_of_shift: boolean;
   /** Where somebody detached has gone. */
   to_station?: string;
@@ -31,6 +33,19 @@ export interface ListCrewingRequest {
 
 export interface ListCrewingResponse {
   entries: CrewingEntry[];
+  /** Marked as not in at roll call. For a WC or CC only. */
+  not_in?: string[];
+}
+
+/** Somebody on canteen for one shift. */
+export interface CanteenDuty {
+  id: number;
+  watch: string;
+  shift_date: string;
+  shift_type: ShiftType;
+  user_id: string;
+  user_name: string | null;
+  created_at: string;
 }
 
 export interface AddCrewingRequest {
@@ -41,6 +56,9 @@ export interface AddCrewingRequest {
   user_id?: string;
   external_name?: string;
   crew_role: CrewRole;
+  /** Which seat of that role: 2 for BA2. Left out, it's the first that's free. */
+  seat?: number;
+  /** Worked out now: anyone who isn't on the watch or booked to ride with it. A page open from before still sends it. */
   is_change_of_shift?: boolean;
   notes?: string;
 }
@@ -70,6 +88,8 @@ export interface CopyPreviousRequest {
   watch: string;
   shift_date: string;
   shift_type: ShiftType;
+  /** The page showed nobody on the pumps, so it's stopped if somebody's been put on them since. */
+  if_empty?: boolean;
 }
 
 // ── Roster ────────────────────────────────────────────────────────────────────

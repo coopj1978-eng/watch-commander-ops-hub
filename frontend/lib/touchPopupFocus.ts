@@ -67,6 +67,13 @@ export function leaveOpenerAloneOnTouch(e: Event): void {
 const isLost = (at: Element | null, closing: EventTarget | null) =>
   !at || at === document.body || (closing instanceof Node && closing.contains(at)) || !!at.closest('[role="dialog"][data-state="closed"],[role="alertdialog"][data-state="closed"]');
 
+/** What opened it or, if what was done in it drew that again as something else, whatever has the same `data-opener` now. */
+function openerStill(opener: HTMLElement | null): HTMLElement | null {
+  if (!opener || opener.isConnected) return opener;
+  const { opener: name } = opener.dataset;
+  return name ? document.querySelector<HTMLElement>(`[data-opener="${CSS.escape(name)}"]`) : null;
+}
+
 /**
  * For `onCloseAutoFocus` on a computer: the keyboard goes back to whatever
  * opened the pop-up (`openerNow`, noted as it opened), unless something that
@@ -76,7 +83,9 @@ const isLost = (at: Element | null, closing: EventTarget | null) =>
  */
 export function giveKeyboardBack(e: Event, opener: HTMLElement | null): void {
   leaveOpenerAloneOnTouch(e);
-  if (e.defaultPrevented || !opener?.isConnected || !isLost(document.activeElement, e.currentTarget)) return;
+  if (e.defaultPrevented || !isLost(document.activeElement, e.currentTarget)) return;
+  const to = openerStill(opener);
+  if (!to) return;
   e.preventDefault();
-  opener.focus({ preventScroll: true });
+  to.focus({ preventScroll: true });
 }

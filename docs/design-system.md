@@ -261,6 +261,32 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 1 Jan 2027 — The roll call sheet sets the whole shift up, so a WC or CC needn't open the crewing board on a
+  phone (John: "before the shift starts the CC/WC will set up the crewing, pick detached and canteen"). On a
+  blank sheet "Fill the crew" gives everyone who's in a seat they can do, and "Copy last" puts the watch's own
+  people back where they were, apart from anyone who's off. After that only what's left stands out. A gap is
+  amber, says who'd be next, and has one button.
+  Whatever's pressed opens from the bottom, asks one thing and lists the answers, the likeliest first. Most
+  are one press. Then it closes and says what it did, with Undo. It works from the sheet as it was when it
+  opened, so nothing moves under a finger. A skill somebody hasn't got is a warning beside their name, never a
+  refusal, and the seats they can do come first. Numbers to ring are only fetched once a name's been pressed.
+  One person to a seat, kept by the hub and not by the page, since two commanders can have the same shift
+  open. Each change says who the page showed in the seat as well as who should be in it, and the second of
+  two is stopped and told who's there. A change is all of it or none: nobody's left off a pump halfway
+  through a swap, or an Auto-crew. The crewing board goes by the same rule and is otherwise as it was.
+  "Not coming in" is a mark for that shift, not a sickness record. It counts them out as a booking does, stays
+  on their seat in red until somebody's found, and comes off with "In after all", here or on the board.
+  Booking them off sick is a press further on, and uses the same form as everywhere else.
+  Canteen offers one name before two, because most shifts have one. Detached offers the next in line and
+  when they last went, then the stations the watch has really sent people to. Bringing somebody back takes
+  the day off the detachment rota too, from the board as well as from here.
+  With no signal a change fails at once and says so, and what was open stays open. Presses are saved in the
+  order they're made, each after the one before, so two quick ones both go in. A panel takes no taps for
+  300 ms after its question changes, or while it closes: the second of a double tap would pick somebody.
+  There's only ever one message up. If it says something wasn't saved, and the next thing's saved before that
+  can have been read, the next message says both. Marking somebody as not in and filling their seat is one
+  job, so one Undo takes back both. Undo says "Put back as it was". On a computer the keyboard goes back to
+  the line that was pressed, even if it was a gap and is now a name: both have the same `data-opener`.
 - 31 Dec 2026 — On a phone, a WC's and CC's Home starts with the roll call sheet (John: "this will be
   mainly used on the phone", "ideally a full list of the crewing (full names and positions), canteen,
   detached"). It's read out loud, so there's one name to a line, 17 px, in the order they're called, and
