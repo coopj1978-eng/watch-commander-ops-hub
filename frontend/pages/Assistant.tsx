@@ -36,11 +36,12 @@ import { toBox } from "@/lib/useShortcuts";
 // Station Assistant (John, Dec 2026) — a chat for WCs and CCs, like asking
 // Claude with the SOPs open: "the process for a person returning to work",
 // a screenshot to put in the calendar or book as H4H / TOIL / flexi / training, a
-// long email made short and saved, or a report from the hub ("what BA sets we
-// have and what's missing on the J4, when it went missing and what watch was
-// on"). Answers say which SOP and page they came from. Anything it would add
-// comes up as a card and is only added when you press Confirm. It also fills
-// in Word and Excel forms from Documents, ready to email from your own email.
+// paper TOIL sheet to make someone's record match, a long email made short and
+// saved, or a report from the hub ("what BA sets we have and what's missing on
+// the J4, when it went missing and what watch was on"). Answers say which SOP
+// and page they came from. Anything it would add or change comes up as a card
+// and is only done when you press Confirm. It also fills in Word and Excel
+// forms from Documents, ready to email from your own email.
 // A PDF, Word or Excel file can be added to a message too: it's read for the
 // chat and (ticked, for a WC) kept in Documents for everyone. Library →
 // Documents is where all it answers from is kept, your own saved notes included.
@@ -461,7 +462,7 @@ export default function AssistantPage() {
           <div>
             <h2 className="text-lg font-semibold">Ask about SOPs, send a screenshot or an email, fill in a form, or ask for a report</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Answers say which SOP and page they're from. Anything to add (calendar entries, H4H, TOIL, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
+              Answers say which SOP and page they're from. Anything to add or put right (calendar entries, H4H, TOIL and TOIL records, flexi, training, notes, filled-in forms) comes up as a card, and nothing's done until you press Confirm.
             </p>
           </div>
         </ShortcutButtons>

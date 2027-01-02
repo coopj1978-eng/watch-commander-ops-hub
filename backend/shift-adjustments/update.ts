@@ -1,6 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import db, { type SQLPrimitive } from "../db";
+import { allOrNothing } from "../lib/detach";
 import { toilOffWith } from "../lib/extraShifts";
 import { toMinutes } from "../lib/hoursMinutes";
 import { TOIL_MIN_HOURS, toilProblem } from "../lib/toil";
@@ -11,13 +12,12 @@ import {
   assertNoToilOnIt,
   assertOvertimeHours,
   canModifyAdjustment,
-  deleteAdjustmentEvents,
   financialYearOf,
-  insertAdjustmentEvents,
   linkScheduledOrangeDay,
   loadAdjustment,
   markTakenShifts,
   orangeDayWatch,
+  rewriteAdjustmentEvents,
   sameWatch,
   spentReasonFor,
   toDateOnly,
@@ -188,7 +188,7 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
     // ── Rebuild calendar events ──────────────────────────────────────────────
     // Dates, cover person, shift or hours all feed into event dates/titles
     // (and who gets the cover event), so the simplest correct move is to
-    // replace the linked events with freshly generated ones.
+    // replace the linked events with freshly generated ones, all in one go.
     const affectsEvents =
       req.start_date !== undefined ||
       req.end_date !== undefined ||
@@ -204,11 +204,7 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
         SELECT name FROM users WHERE id = ${existing.user_id}
       `;
       try {
-        await deleteAdjustmentEvents(existing);
-        await insertAdjustmentEvents(updated, {
-          name: owner?.name ?? "Unknown",
-          watch_unit: existing.watch_unit,
-        });
+        await allOrNothing((tx) => rewriteAdjustmentEvents(tx, existing.id, owner?.name ?? "Unknown", existing));
       } catch (err) {
         console.error("Failed to rebuild shift adjustment calendar events:", err);
         throw APIError.unavailable(
@@ -230,17 +226,20 @@ export const update = api<UpdateShiftAdjustmentRequest, ShiftAdjustment>(
     }
 
     // ── Keep the TOIL spent ledger row in step ───────────────────────────────
+    // Its hours are the booking's as it is now: they may have been changed again
+    // while this was being saved (assistant/toilRecord.ts).
     if (isToil && newHours) {
       const coverName = req.covering_name !== undefined ? req.covering_name : existing.covering_name;
       await db.rawExec(
-        `UPDATE toil_ledger SET
-           hours          = $1,
-           incident_date  = $2::date,
-           financial_year = $3,
-           reason         = $4,
+        `WITH booking AS (SELECT id, toil_hours FROM shift_adjustments WHERE id = $4 FOR UPDATE)
+         UPDATE toil_ledger SET
+           hours          = booking.toil_hours,
+           incident_date  = $1::date,
+           financial_year = $2,
+           reason         = $3,
            updated_at     = NOW()
-         WHERE shift_adjustment_id = $5 AND type = 'spent'`,
-        newHours,
+         FROM booking
+         WHERE shift_adjustment_id = booking.id AND type = 'spent'`,
         newStart,
         newFy,
         spentReasonFor(coverName, toilOffWith({ type: existing.type, watch_unit: existing.watch_unit, covering_watch: updated.covering_watch ?? null })),

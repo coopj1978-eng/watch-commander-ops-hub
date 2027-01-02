@@ -12,6 +12,7 @@ import { RIDE_BOTH, RIDE_ONE, shiftStrength } from "../lib/strength";
 import { idsOn, loadStrengthData } from "../lib/strengthData";
 import { hoursWords, toMinutes } from "../lib/hoursMinutes";
 import { toilAvailable } from "../lib/toilData";
+import { checkToilRecord, describeToilRecord } from "../lib/toilRecord";
 import {
   ISO_DATE, checkBookingProposal, checkCalendarProposal, checkNoteProposal, checkToilProposal, checkTrainingProposal,
   missingWindow, partName, timeOffIn, ukDateTimeLabel, ukDayLabel, ukLocal, ukToday, type CheckSighting, type CheckedProposal, type PersonRef,
@@ -25,6 +26,7 @@ import { PEOPLE_QUALIFICATIONS, skillDue, type PeopleQualification } from "../li
 import { OfficeError } from "../lib/office/zip";
 import { describeForm, openForm, scanForm } from "./forms";
 import { anyPassages, readNote, readPages, savedNotes, searchPassages, type Passage } from "./knowledge";
+import { replaceOlderCards, toilRecordOf } from "./toilRecord";
 
 export interface Viewer {
   id: string;
@@ -633,16 +635,22 @@ async function saveProposal(ctx: ToolContext, p: CheckedProposal, ...more: strin
       content: `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It lists every box and its value. Nothing is filled until they check it and press Confirm; then they can download the filled form or email it from their own email with the card's buttons. Tell them it's ready to check, and mention any box you left empty and why.`,
     };
   }
+  const isRecord = p.kind === "toil_record";
+  const notYet = isRecord
+    ? "Nothing on the record has changed yet: it's only done if they press Confirm on the card."
+    : "It has NOT been added — it's only added if they press Confirm on the card.";
+  const old = isRecord ? await replaceOlderCards(row!.id, chatId, String(p.payload.user_id)) : [];
   return {
     content: [
-      `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. It has NOT been added — it's only added if they press Confirm on the card. Tell them it's ready to confirm.`,
+      `Card #${row?.id} is now showing to ${viewer.name}: ${p.summary}. ${notYet} Tell them it's ready to confirm.`,
+      ...(old.length ? [`It takes the place of card #${old.join(" and card #")}, which can't be pressed any more, so anything that was only on that one has to go on this.`] : []),
       ...more,
     ].join("\n"),
   };
 }
 
 /** A suggestion that doesn't add up goes back to the assistant to put right. */
-function check(fn: () => CheckedProposal): CheckedProposal {
+function check<P extends CheckedProposal>(fn: () => P): P {
   try { return fn(); } catch (e) { throw new ToolInputError((e as Error).message); }
 }
 
@@ -710,10 +718,28 @@ async function proposeToil(input: Record<string, unknown>, ctx: ToolContext): Pr
   const left = (toMinutes(available) - toMinutes(hours)) / 60;
   return saveProposal(ctx, p,
     left < 0
-      ? `TOIL hours: the hub has ${hoursWords(available)} for ${person.name}, so this leaves ${hoursWords(left)}. It can still be confirmed, but tell them, and ask how many hours ${person.name} has earned that aren't on the hub (they're added with "Add hours" under Hours on the person's profile).`
+      ? `TOIL hours: the hub has ${hoursWords(available)} for ${person.name}, so this leaves ${hoursWords(left)}. It can still be confirmed, but tell them, and ask what hours ${person.name} has earned that aren't on the hub: you can add them with propose_toil_record, or they can with "Add hours" under Hours on the person's profile.`
       : `TOIL hours: ${hoursWords(available)} on the hub for ${person.name}, ${hoursWords(left)} left after this.`,
     `Crew: ${watch} Watch would have ${crew.available} available that shift. B10P1 rides with ${RIDE_ONE}, both pumps with ${RIDE_BOTH}.`,
   );
+}
+
+/** Someone's TOIL record, line by line. A WC or CC sees anyone's, as on their profile. */
+async function toilRecord(input: Record<string, unknown>, viewer: Viewer): Promise<ToolOutcome> {
+  const person = await whoFor(input, viewer);
+  if (person.id !== viewer.id && viewer.role !== "WC" && viewer.role !== "CC") return { content: "Only a Watch or Crew Commander sees someone else's TOIL record." };
+  const { watch, lines } = await toilRecordOf(person.id);
+  if (!lines.length) return { content: `${person.name} has nothing on their TOIL record yet.` };
+  return { content: json(describeToilRecord({ name: person.name, watch }, lines)) };
+}
+
+/** Every change to one person's TOIL record, on one card (lib/toilRecord.ts). */
+async function proposeToilRecord(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
+  const { id, role, watch: byWatch } = ctx.viewer;
+  const person = await whoFor(input, ctx.viewer);
+  const [{ watch, lines }, bookings] = await Promise.all([toilRecordOf(person.id), bookingsFor(person.id, "2000-01-01", ukToday())]);
+  const { notes, ...p } = check(() => checkToilRecord(input, { person: { ...person, watch }, by: { id, role, watch: byWatch }, lines, bookings }));
+  return saveProposal(ctx, p, ...notes);
 }
 
 /** A calendar entry. Time off the hub can book isn't put on a shared calendar as a note. */
@@ -744,6 +770,8 @@ async function propose(name: string, input: Record<string, unknown>, ctx: ToolCo
       return proposeCalendarEntry(input, ctx);
     case "propose_toil":
       return proposeToil(input, ctx);
+    case "propose_toil_record":
+      return proposeToilRecord(input, ctx);
     case "propose_training_session":
       return saveProposal(ctx, check(() => checkTrainingProposal(input, { watch: viewer.watch })));
     case "save_to_knowledge_base":
@@ -779,6 +807,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       case "absence_record": return await absenceRecord(input, ctx.viewer);
       case "calendar_entries": return await calendarEntries(input, ctx.viewer);
       case "shift_bookings": return await shiftBookings(input);
+      case "toil_record": return await toilRecord(input, ctx.viewer);
       case "training_sessions": return await trainingSessions(input);
       case "watch_on_duty": return watchOnDuty(input);
       case "read_form": return await readForm(input);

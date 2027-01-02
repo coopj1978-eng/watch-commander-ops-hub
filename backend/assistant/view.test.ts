@@ -28,7 +28,7 @@ describe("what the page shows of a chat", () => {
     { role: "assistant", content: [{ type: "fallback", from: { model: "a" }, to: { model: "b" } }, { type: "text", text: "\n\nThe appraisal card is ready to confirm." }] },
     { role: "user", content: [
       { type: "text", text: "[Context] …" },
-      { type: "text", text: "[What happened to your earlier suggestions]\n- #7 Appraisal: Confirmed and added" },
+      { type: "text", text: "[What happened to your earlier suggestions]\n- #7 Appraisal: Confirmed and done" },
       { type: "text", text: "Thanks" },
     ] },
   ];

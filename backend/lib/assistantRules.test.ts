@@ -230,7 +230,7 @@ describe("telling it what happened to its cards", () => {
       { id: 1, summary: "Appraisal", status: "done", result: "Added to the calendar (entry 9)" },
       { id: 2, summary: "Flexi", status: "skipped" },
       { id: 3, summary: "H4H", status: "failed", result: "There's already a Head for Head for that date" },
-    ])).toBe("[What happened to your earlier suggestions]\n- #1 Appraisal: Confirmed and added — Added to the calendar (entry 9)\n- #2 Flexi: Skipped by the user\n- #3 H4H: Confirmed but it failed — There's already a Head for Head for that date");
+    ])).toBe("[What happened to your earlier suggestions]\n- #1 Appraisal: Confirmed and done — Added to the calendar (entry 9)\n- #2 Flexi: Skipped by the user\n- #3 H4H: Confirmed but it failed — There's already a Head for Head for that date");
   });
   it("titles chats from the first message", () => {
     expect(chatTitle("  What's the   process for RTW?  ")).toBe("What's the process for RTW?");

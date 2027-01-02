@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronDown, ChevronRight, Loader2 } from "lucide-react";
 import type { crewing } from "@/client";
 import { spareStep, type CrewStep } from "@/components/home/CrewPanels";
+import { BAND } from "@/components/home/bands";
 import { Button } from "@/components/ui/button";
 import { canteenLine, copyLast, detachedLine, gapHints, outWord, seatKey } from "@/lib/crewPicks";
 import { boardLink, dayWords, emptyBoard, offList, sheetState, type SheetShift } from "@/lib/rollCall";
@@ -152,7 +153,14 @@ const Quiet = ({ children }: { children: ReactNode }) => <span className={cn("te
 
 const nameLines = (people: crewing.SheetPerson[]) => <Names>{people.map((p, i) => <span key={p.id ?? i} className="block font-semibold">{p.name}</span>)}</Names>;
 
-function RestLines({ sheet, to, change, onOff }: { sheet: crewing.CrewSheet; to?: string; change?: SheetChange; onOff?: () => void }) {
+function RestLines({ sheet, to, change, onOff, apart }: {
+  sheet: crewing.CrewSheet;
+  to?: string;
+  change?: SheetChange;
+  onOff?: () => void;
+  /** There's something above them that they aren't part of: without the strip, Canteen read as one more seat on B10P2. */
+  apart: boolean;
+}) {
   const canteenOut = sheet.canteen.filter((c) => c.out);
   const canteenIn = sheet.canteen.filter((c) => !c.out);
   const off = offList(sheet);
@@ -161,7 +169,7 @@ function RestLines({ sheet, to, change, onOff }: { sheet: crewing.CrewSheet; to?
   const spares = emptyBoard(sheet) ? [] : sheet.not_placed;
   const open = (step: CrewStep) => change && (() => change.open(step));
   return (
-    <ul className="divide-y divide-border border-t border-border">
+    <ul className={cn("divide-y divide-border", apart && "border-t-8 border-t-(color:--pp-slate-bg)")}>
       {canteenIn.length > 0 && <Line label="Canteen" onClick={open({ at: "ticks" })} more={!!change}>{nameLines(canteenIn)}</Line>}
       {canteenOut.map((p, i) => <Gap key={p.id ?? i} label="Canteen" name={p.name} say={`${outWord(sheet, p)}, pick someone else`} press="Pick" onClick={open({ at: "canteen" })} to={to} bad />)}
       {sheet.canteen.length === 0 && <Gap label="Canteen" name="Not picked" say={nextUp ? `Next: ${nextUp.name}` : "One or two, still riding"} press="Pick" onClick={open({ at: "canteen" })} to={to} />}
@@ -317,11 +325,11 @@ export function CrewSheet({ shift, now, sheet, old = false, folded = false, onFo
         <>
           {!folded && (blank ? <Blank sheet={sheet} shift={shift} to={to} change={change} /> : sheet.pumps.map((p) => (
             <Fragment key={p.pump}>
-              <PumpHeading className="bg-accent px-4 py-1 text-base font-semibold">{PUMP[p.pump]}</PumpHeading>
+              <PumpHeading className={cn("px-4 py-1 text-base font-semibold", BAND[p.pump])}>{PUMP[p.pump]}</PumpHeading>
               <PumpLines pump={p} to={to} change={change} hints={hints} />
             </Fragment>
           )))}
-          <RestLines sheet={sheet} to={to} change={change} onOff={onOff} />
+          <RestLines sheet={sheet} to={to} change={change} onOff={onOff} apart={!folded} />
           {change?.hint && !blank && !folded && <p className="border-t border-border px-4 py-2 text-center text-[13px] text-muted-foreground">Press a name to change it</p>}
         </>
       )}

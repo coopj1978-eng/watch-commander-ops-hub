@@ -54,6 +54,8 @@ already had. The values are at the top of `index.css`; the `--cal-*` names point
   corner glows); `/50` is for icons only.
 - Colour is for problems: cards have no coloured tops, targets on pace are plain. Deliberate
   palettes (task labels, watches, event types, routine days) are marked `web-design-palette`.
+  The one page that differs is a WC's and CC's Home on a phone: each part of it starts with a pale
+  band in a cool colour of its own (`components/home/bands.ts`).
 
 Contrast (`contrast.cjs`, 23 Dec): every pair passes in both themes. Quiet text 5.0 to 6.1 in
 light and 5.4 to 7.3 in dark; field edges 3.0 to 3.3 and 3.8 to 4.1; red 5.1 or better on its own tint.
@@ -261,6 +263,25 @@ text floor) and which CSS it ignored because nothing loads it.
   colour pair passes. 334 page tests, 417 server tests.
 
 ## Decision log (newest first)
+- 1 Jan 2027 — The assistant can put someone's TOIL record right (John, after showing it a paper TOIL sheet: "can we
+  allow the assistant to do this change?"). It makes one card for one person: every line it would add, change,
+  approve or delete, in date order, then the hours they'd have to take before and after, and whether that's what
+  the sheet says. Nothing on it is folded away until it's confirmed, because that's what's being confirmed.
+  Anything odd (time off on a day they weren't in, hours that are on the record already, a balance below zero) is
+  a warning beside Confirm and not a refusal. A line that makes no difference to the hours, because it's waiting
+  for approval or was rejected, says so. Confirm does all of it or none of it, and it's refused if the record has
+  changed since the card was made, as its sums would be out. A newer card for the same person in the same chat
+  takes the older one's place, and the older one says so instead of keeping its buttons. The word is "delete", as
+  on the profile: "take off" reads as time off. When the lines don't come to what the sheet says, the card says by
+  how much. If the WC or CC says to go by the sheet even so (John, 2 Jan 2027), the difference is a line of its own,
+  "Adjustment to match the paper sheet", and the card says what the lines came to without it.
+- 1 Jan 2027 — On a phone, each part of the roll call page starts with a pale band in its own colour (John, after
+  using it for a shift: "perhaps a little colour to separate sections"). B10P1 is indigo, B10P2 teal, This shift
+  sky blue, Crew's checks purple and Office grey. The three lists had headings on the page above their cards;
+  now they're on the band, so all five start the same way. A thicker grey line comes before Canteen, which read
+  as one more seat on B10P2. All of the colours are cool and come from the calendar's and the people's, so a gap
+  (amber) and somebody who isn't in (red) are still the only warm things on it. Amber, red and the brand's blue
+  can't be read on a band (4.0 to 4.3 : 1 for amber), so the weather and "Add" sit on white chips.
 - 1 Jan 2027 — The roll call sheet sets the whole shift up, so a WC or CC needn't open the crewing board on a
   phone (John: "before the shift starts the CC/WC will set up the crewing, pick detached and canteen"). On a
   blank sheet "Fill the crew" gives everyone who's in a seat they can do, and "Copy last" puts the watch's own
