@@ -94,6 +94,8 @@ export interface Commander { id: string; role: string; watch: string | null }
 
 /** The most changes on one card. */
 const MOST = 40;
+/** What the line is for when they go by the sheet's balance although the lines don't come to it. */
+const ADJUSTMENT = "Adjustment to match the paper sheet";
 /** A date further back than this is a slip of the year. */
 const YEARS_BACK = 5;
 
@@ -213,6 +215,22 @@ function sheetBalance(v: unknown): number | null {
   return all && (h < 0 || m < 0) ? -all : all;
 }
 
+/**
+ * They've said the sheet's balance is the right one although the lines don't
+ * come to it (John, 2 Jan 2027: one shift was on the paper twice, and he goes
+ * by the sheet). One more line for the difference, called what it is. It isn't
+ * a shift off, so nothing about the day it's put on matters.
+ */
+function adjustment(sheet: number | null, comesTo: number, today: string): CardLine | null {
+  if (sheet === null) throw new Error("Give sheet_balance as well: it's the balance to go by.");
+  const minutes = Math.abs(sheet - comesTo);
+  if (!minutes) return null;
+  if (minutes < toMinutes(TOIL_ENTRY.min) || minutes > toMinutes(TOIL_ENTRY.max)) {
+    throw new Error(`The lines come to ${words(comesTo)} and the sheet says ${words(sheet)}. That's ${words(minutes)} apart, and one line can be from ${hoursWords(TOIL_ENTRY.min)} to ${hoursWords(TOIL_ENTRY.max)}. Check the figures with them.`);
+  }
+  return { type: sheet > comesTo ? "earned" : "spent", date: today, minutes, reason: ADJUSTMENT, job_number: null };
+}
+
 // ─── What looks odd ──────────────────────────────────────────────────────────
 
 /** A line that stands for everything before it: "Carried over", "Balance b/f". */
@@ -316,7 +334,7 @@ export function checkToilRecord(input: Input, ctx: {
     return date;
   };
 
-  const add = rows(input, "add").map((v): CardLine => {
+  const asked = rows(input, "add").map((v): CardLine => {
     const type = v.kind === "earned" ? "earned" : v.kind === "taken" ? "spent" : null;
     if (!type) throw new Error(`kind has to be "earned" or "taken" for every line to add.`);
     const date = dateOf(v.date, type);
@@ -365,6 +383,17 @@ export function checkToilRecord(input: Input, ctx: {
     return { id: l.id, ...asCard(l) };
   });
 
+  const gone = new Set(remove.map((l) => l.id));
+  const ok = new Set(approve.map((l) => l.id));
+  const kept = lines.filter((l) => !gone.has(l.id)).map((l) => ({
+    ...(change.find((c) => c.id === l.id)?.now ?? asCard(l)),
+    status: ok.has(l.id) ? "approved" : l.status,
+  }));
+  const comesTo = (more: readonly CardLine[]) => sum([...kept, ...more.map((a) => ({ ...a, status: "approved" }))]);
+  const sheet = sheetBalance(input.sheet_balance);
+  const adjust = input.go_by_sheet === true ? adjustment(sheet, comesTo(asked), today) : null;
+  const add = adjust ? [...asked, adjust] : asked;
+
   const all = add.length + change.length + approve.length + remove.length;
   if (!all) throw new Error(`There's nothing on this to change. If ${person.name}'s record already matches, say so and don't make a card.`);
   if (all > MOST) throw new Error(`That's ${all} changes and a card holds ${MOST}. Do the oldest first, and the rest once they've confirmed it.`);
@@ -372,25 +401,19 @@ export function checkToilRecord(input: Input, ctx: {
   if (no) throw new Error(no);
   if (add.length && !person.watch) throw new Error(`${person.name} isn't on a watch in the hub, so hours can't be added for them yet.`);
 
-  const gone = new Set(remove.map((l) => l.id));
-  const ok = new Set(approve.map((l) => l.id));
-  const kept = lines.filter((l) => !gone.has(l.id)).map((l) => ({
-    ...(change.find((c) => c.id === l.id)?.now ?? asCard(l)),
-    status: ok.has(l.id) ? "approved" : l.status,
-  }));
   const before = toTake(lines);
-  const after = sum([...kept, ...add.map((a) => ({ ...a, status: "approved" }))]);
-  const sheet = sheetBalance(input.sheet_balance);
+  const after = comesTo(add);
 
   const moved = change.filter((c) => c.now.type === "spent" && c.now.date !== c.was.date).map((c) => c.now.date);
-  const taken = [...add.filter((a) => a.type === "spent").map((a) => a.date), ...moved];
-  const warnings = oddThings({ person, kept, add, taken, bookings, after });
+  const taken = [...asked.filter((a) => a.type === "spent").map((a) => a.date), ...moved];
+  const warnings = oddThings({ person, kept, add: asked, taken, bookings, after });
+  if (adjust) warnings.unshift(`The lines come to ${words(comesTo(asked))}. The adjustment ${adjust.type === "spent" ? `takes ${words(adjust.minutes)} off` : `adds ${words(adjust.minutes)}`} to match the sheet.`);
 
   // Fine if they were called in or sent on a course, so it's for the assistant to weigh up and not on the card.
   const due = (date: string) => shiftsDue({ userId: person.id, watch: person.watch, date, bookings });
   const atWork = (date: string) => due(date).length > 0 || due(addDaysIso(date, -1)).some((s) => s.dayNight === "Night");
   const waiting = change.filter((c) => c.now.status === "pending").map((c) => `${label(c.now.date)} (${words(c.now.minutes)})`);
-  const notIn = person.watch ? [...new Set(add.filter((a) => a.type === "earned" && !atWork(a.date)).map((a) => label(a.date)))] : [];
+  const notIn = person.watch ? [...new Set(asked.filter((a) => a.type === "earned" && !atWork(a.date)).map((a) => label(a.date)))] : [];
 
   const card: ToilRecordCard = {
     user_id: person.id, name: person.name, before, after, sheet, add, change, approve, remove, warnings, mark: recordMark(lines),

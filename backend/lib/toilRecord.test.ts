@@ -87,6 +87,40 @@ describe("a TOIL record put right from a paper sheet", () => {
     expect(check({ remove: [3], sheet_balance: { hours: 0, minutes: -30 } }).card.sheet).toBe(-30);
     expect(check({ remove: [3] }).card.sheet).toBeNull();
   });
+  it("goes by the sheet's balance when they say to, with one more line for the difference that says what it is", () => {
+    const { summary, card, notes } = check({ ...sheet, go_by_sheet: true });
+    expect(summary).toBe("Amy Reid's TOIL record: add 5 lines, change 1, delete 2");
+    expect(card.add[4]).toEqual({ type: "spent", date: TODAY, minutes: 600, reason: "Adjustment to match the paper sheet", job_number: null });
+    expect([card.before, card.after, card.sheet]).toEqual([9 * 60 + 30, 13 * 60 + 30, 13 * 60 + 30]);
+    expect(card.warnings).toEqual(["The lines come to 23 hours 30 minutes. The adjustment takes 10 hours off to match the sheet."]);
+    expect(notes).toContain("The card warns: The lines come to 23 hours 30 minutes.");
+    expect(notes).toContain("That's what the sheet says too.");
+    // The other way, and on its own.
+    const more = check({ sheet_balance: { hours: 10, minutes: 15 }, go_by_sheet: true });
+    expect(more.summary).toBe("Amy Reid's TOIL record: add 1 line");
+    expect(more.card.add).toEqual([{ type: "earned", date: TODAY, minutes: 45, reason: "Adjustment to match the paper sheet", job_number: null }]);
+    expect(more.card.warnings).toEqual(["The lines come to 9 hours 30 minutes. The adjustment adds 45 minutes to match the sheet."]);
+  });
+  it("only goes by the sheet when there's a balance to go by, and only when the lines don't come to it", () => {
+    expect(no({ remove: [3], go_by_sheet: true })).toContain("Give sheet_balance as well");
+    expect(check({ remove: [3], sheet_balance: { hours: 8, minutes: 30 }, go_by_sheet: true }).card).toMatchObject({ add: [], warnings: [], after: 510 });
+    expect(no({ sheet_balance: { hours: 9, minutes: 30 }, go_by_sheet: true })).toContain("There's nothing on this to change.");
+    expect(no({ sheet_balance: { hours: 9, minutes: 20 }, go_by_sheet: true })).toContain("That's 10 minutes apart, and one line can be from 15 minutes to 99 hours.");
+    for (const go_by_sheet of [false, undefined, "false", 0]) expect(check({ ...sheet, go_by_sheet }).card.after).toBe(23 * 60 + 30);
+  });
+  it("an adjustment isn't time off: what else is on that day makes no difference", () => {
+    // Made on the day of their booked night shift, which has 16 hours on the record for that date.
+    const { card } = check({ ...sheet, go_by_sheet: true }, { today: "2027-01-02" });
+    expect(card.add[4]).toMatchObject({ type: "spent", date: "2027-01-02", minutes: 600 });
+    expect(card.warnings).toHaveLength(1);
+    // And on a rest day.
+    expect(check({ ...sheet, go_by_sheet: true }, { today: "2027-01-04" }).card.warnings).toHaveLength(1);
+    // What they'd have below zero is still said.
+    expect(check({ remove: [3], sheet_balance: { hours: -4 }, go_by_sheet: true }).card.warnings).toEqual([
+      "The lines come to 8 hours 30 minutes. The adjustment takes 12 hours 30 minutes off to match the sheet.",
+      "This leaves Amy Reid below zero, with more taken than earned.",
+    ]);
+  });
   it("adds up as the record on the profile does", () => {
     const lines = [...record(), line({ type: "earned", hours: "3.00", day: "2026-12-30", status: "pending" }), line({ type: "earned", hours: "5.00", day: "2026-12-30", status: "rejected" })];
     expect(toTake(lines) / 60).toBe(toilStatement(lines)[0].after);

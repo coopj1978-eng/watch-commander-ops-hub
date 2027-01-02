@@ -272,7 +272,9 @@ text floor) and which CSS it ignored because nothing loads it.
   for approval or was rejected, says so. Confirm does all of it or none of it, and it's refused if the record has
   changed since the card was made, as its sums would be out. A newer card for the same person in the same chat
   takes the older one's place, and the older one says so instead of keeping its buttons. The word is "delete", as
-  on the profile: "take off" reads as time off.
+  on the profile: "take off" reads as time off. When the lines don't come to what the sheet says, the card says by
+  how much. If the WC or CC says to go by the sheet even so (John, 2 Jan 2027), the difference is a line of its own,
+  "Adjustment to match the paper sheet", and the card says what the lines came to without it.
 - 1 Jan 2027 — On a phone, each part of the roll call page starts with a pale band in its own colour (John, after
   using it for a shift: "perhaps a little colour to separate sections"). B10P1 is indigo, B10P2 teal, This shift
   sky blue, Crew's checks purple and Office grey. The three lists had headings on the page above their cards;
